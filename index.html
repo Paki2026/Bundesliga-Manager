@@ -651,12 +651,12 @@
 <div id="toast"></div>
 
 <div id="app">
-  <!-- SAUBERE VEREINSAUSWAHL (5 LIGEN, NUR OHNE SPIELSTAND) -->
+  <!-- SAUBERE VEREINSAUSWAHL (23 LIGEN: 1.-3. LIGA + 4 RL + 16 OL) -->
   <div id="screen-start" class="start-screen hidden">
     <div class="logo-box">
-      <div class="mono" style="font-size:10px; color:#94a3b8; margin-bottom:2px;">SAISON 2026/27 • 5 LIGEN • UEFA 36ER-LIGA • EURO (€)</div>
+      <div class="mono" style="font-size:10px; color:#94a3b8; margin-bottom:2px;">SAISON 2026/27 • 23 LIGEN (4 RL • 16 OL) • UEFA 36ER-LIGA • EURO (€)</div>
       <h1 class="retro-title">⚽ BUNDESLIGA MANAGER ULTIMATE</h1>
-      <p>92 deutsche Klubs • 3×36 UEFA Ligaphase • 6 Trainer-Slots</p>
+      <p>384 deutsche Klubs • 4 Regionalligen • 16 Oberligen • 3×36 UEFA</p>
     </div>
 
     <div class="panel">
@@ -684,15 +684,23 @@
     </div>
 
     <div class="panel">
+      <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:6px;">
+        <span class="retro-title text-gold" style="font-size:11.5px;">🏟️ Liga &amp; Verein wählen</span>
+        <button type="button" class="btn btn-xs btn-blue" onclick="openLogoManager()">🛡️ Wappen hochladen (ZIP / Bilder)</button>
+      </div>
       <div class="sub-tabs" style="margin-bottom:7px;">
         <button class="sub-tab active" id="st-1" onclick="setStartLeague(1)">1. BL</button>
         <button class="sub-tab" id="st-2" onclick="setStartLeague(2)">2. BL</button>
         <button class="sub-tab" id="st-3" onclick="setStartLeague(3)">3. Liga</button>
-        <button class="sub-tab" id="st-4" onclick="setStartLeague(4)">Regio</button>
-        <button class="sub-tab" id="st-5" onclick="setStartLeague(5)">Oberl.</button>
+        <button class="sub-tab" id="st-4" onclick="setStartLeague(4)">4× Regio</button>
+        <button class="sub-tab" id="st-5" onclick="setStartLeague(5)">16× Oberl.</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:6px;">
+        <select id="start-subleague-sel" class="hidden" onchange="startLid=this.value; pickFirstClubInStart(); renderStartGrid();" style="font-size:11.5px;"></select>
+        <input type="text" id="start-club-search" placeholder="🔍 Verein suchen (alle 384)..." oninput="startSearch=this.value; renderStartGrid();" style="font-size:11.5px; grid-column:span 2;">
       </div>
       <div class="flex-between" style="margin-bottom:5px;">
-        <span class="stat-label">Verein wählen</span>
+        <span id="start-league-count" class="stat-label">Verein wählen</span>
         <span id="selected-club-label" class="text-gold" style="font-size:11.5px; font-weight:700;"></span>
       </div>
       <div id="club-select-grid" class="club-select-grid"></div>
@@ -787,7 +795,7 @@
 <div id="modal-logos" class="modal-overlay">
   <div class="modal-box">
     <div class="flex-between" style="margin-bottom:8px;">
-      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">🛡️ Wappen-Manager (92 DE)</h2>
+      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">🛡️ Wappen-Manager (384 DE)</h2>
       <button class="btn btn-sm" onclick="closeLogoManager()">✕</button>
     </div>
     <div class="drop-zone">
@@ -805,9 +813,10 @@
       <button class="sub-tab active" id="lm-1" onclick="setLogoFilter(1)">1.BL</button>
       <button class="sub-tab" id="lm-2" onclick="setLogoFilter(2)">2.BL</button>
       <button class="sub-tab" id="lm-3" onclick="setLogoFilter(3)">3.L</button>
-      <button class="sub-tab" id="lm-4" onclick="setLogoFilter(4)">RL</button>
-      <button class="sub-tab" id="lm-5" onclick="setLogoFilter(5)">OL</button>
+      <button class="sub-tab" id="lm-4" onclick="setLogoFilter(4)">4×RL</button>
+      <button class="sub-tab" id="lm-5" onclick="setLogoFilter(5)">16×OL</button>
     </div>
+    <select id="logo-subleague-sel" class="hidden" onchange="logoLid=this.value; openLogoManager();" style="margin-bottom:6px; font-size:11.5px;"></select>
     <input type="file" id="hidden-logo-input" accept="image/*,.svg" class="hidden" onchange="handleLogoFileSelected(event)">
     <div id="logo-manager-list" class="logo-grid"></div>
     <div class="grid-2">
@@ -966,112 +975,24 @@ const LOGO_KEY = 'blm_ult_2627_logos_v1';
 
 const LEAGUE_NAMES = { 1:'1. Bundesliga', 2:'2. Bundesliga', 3:'3. Liga', 4:'Regionalliga', 5:'Oberliga' };
 const LEAGUE_SHORT = { 1:'1. BL', 2:'2. BL', 3:'3. Liga', 4:'Regio', 5:'Oberl.' };
+const LEAGUE_DEFS = [{"id":"bl1","tier":1,"name":"1. Bundesliga","short":"1. BL","parent":null,"region":null},{"id":"bl2","tier":2,"name":"2. Bundesliga","short":"2. BL","parent":"bl1","region":null},{"id":"bl3","tier":3,"name":"3. Liga","short":"3. Liga","parent":"bl2","region":null},{"id":"rl_n","tier":4,"name":"Regionalliga Nord","short":"RL Nord","parent":"bl3","region":"Nord"},{"id":"rl_no","tier":4,"name":"Regionalliga Nordost","short":"RL NO","parent":"bl3","region":"Nordost"},{"id":"rl_w","tier":4,"name":"Regionalliga West","short":"RL West","parent":"bl3","region":"West"},{"id":"rl_sw","tier":4,"name":"Regionalliga Süd/Südwest","short":"RL Süd/SW","parent":"bl3","region":"Süd/Südwest"},{"id":"ol_sh","tier":5,"name":"Oberliga Schleswig-Holstein","short":"OL SH","parent":"rl_n","region":"Nord"},{"id":"ol_hh","tier":5,"name":"Oberliga Hamburg","short":"OL HH","parent":"rl_n","region":"Nord"},{"id":"ol_hb","tier":5,"name":"Bremen-Liga (OL)","short":"OL HB","parent":"rl_n","region":"Nord"},{"id":"ol_ni","tier":5,"name":"Oberliga Niedersachsen","short":"OL NI","parent":"rl_n","region":"Nord"},{"id":"ol_mv","tier":5,"name":"NOFV-Oberliga Nord","short":"OL NO-N","parent":"rl_no","region":"Nordost"},{"id":"ol_be","tier":5,"name":"Oberliga Berlin","short":"OL BE","parent":"rl_no","region":"Nordost"},{"id":"ol_st","tier":5,"name":"Oberliga Sachsen-Anh./Thür.","short":"OL ST/TH","parent":"rl_no","region":"Nordost"},{"id":"ol_sn","tier":5,"name":"NOFV-Oberliga Süd (Sachsen)","short":"OL SN","parent":"rl_no","region":"Nordost"},{"id":"ol_wf","tier":5,"name":"Oberliga Westfalen","short":"OL WF","parent":"rl_w","region":"West"},{"id":"ol_nr","tier":5,"name":"Oberliga Niederrhein","short":"OL NR","parent":"rl_w","region":"West"},{"id":"ol_mr","tier":5,"name":"Mittelrheinliga (OL)","short":"OL MR","parent":"rl_w","region":"West"},{"id":"ol_rl","tier":5,"name":"Oberliga RLP/Saar","short":"OL RLP/S","parent":"rl_w","region":"West"},{"id":"ol_bw","tier":5,"name":"Oberliga Baden-Württemberg","short":"OL BW","parent":"rl_sw","region":"Süd/Südwest"},{"id":"ol_he","tier":5,"name":"Hessenliga (OL)","short":"OL HE","parent":"rl_sw","region":"Süd/Südwest"},{"id":"ol_bn","tier":5,"name":"Bayernliga Nord (OL)","short":"OL BY-N","parent":"rl_sw","region":"Süd/Südwest"},{"id":"ol_bs","tier":5,"name":"Bayernliga Süd (OL)","short":"OL BY-S","parent":"rl_sw","region":"Süd/Südwest"}];
+const LEAGUE_MAP = Object.fromEntries(LEAGUE_DEFS.map(l => [l.id, l]));
+const RL_IDS = ['rl_n','rl_no','rl_w','rl_sw'];
+const OL_BY_RL = {
+  rl_n:  ['ol_sh','ol_hh','ol_hb','ol_ni'],
+  rl_no: ['ol_mv','ol_be','ol_st','ol_sn'],
+  rl_w:  ['ol_wf','ol_nr','ol_mr','ol_rl'],
+  rl_sw: ['ol_bw','ol_he','ol_bn','ol_bs']
+};
+function getLeagueName(lid) { return LEAGUE_MAP[lid] ? LEAGUE_MAP[lid].name : (LEAGUE_NAMES[lid] || String(lid)); }
+function getLeagueShort(lid) { return LEAGUE_MAP[lid] ? LEAGUE_MAP[lid].short : (LEAGUE_SHORT[lid] || String(lid)); }
+function getLeagueTier(lid) { return LEAGUE_MAP[lid] ? LEAGUE_MAP[lid].tier : (Number(lid) || 1); }
+function getLeaguesByTier(tier) { return LEAGUE_DEFS.filter(l => l.tier === tier); }
+function getClubLid(c) { return (c && c.lid) ? c.lid : ({1:'bl1',2:'bl2',3:'bl3',4:'rl_sw',5:'ol_bw'}[c ? c.lg : 1] || 'bl1'); }
 
-// 1. ALLE 92 DEUTSCHEN VEREINE (1. BL, 2. BL, 3. LIGA, REGIONALLIGA, OBERLIGA)
-// Format: [id, lg, name, short, c1, c2, budget, capSt, capSi, capVp, str, u23]
-const DE_CLUBS_RAW = [
-  // 1. BUNDESLIGA (18)
-  ['fcb',1,'FC Bayern München','FCB','#dc052d','#0066b2',55000000,16000,55000,4000,88,0],
-  ['lev',1,'Bayer 04 Leverkusen','B04','#e32221','#111111',40000000,6000,22000,2200,85,0],
-  ['bvb',1,'Borussia Dortmund','BVB','#fde100','#111111',42000000,28000,49000,4300,84,0],
-  ['vfb',1,'VfB Stuttgart','VFB','#ffffff','#e32219',32000000,15000,42000,3000,83,0],
-  ['rbl',1,'RB Leipzig','RBL','#dd0741','#ffffff',38000000,10000,34000,3000,83,0],
-  ['sge',1,'Eintracht Frankfurt','SGE','#e1000f','#111111',33000000,16000,39000,3000,82,0],
-  ['scf',1,'SC Freiburg','SCF','#d1121c','#111111',24000000,12000,21000,1700,79,0],
-  ['fcu',1,'1. FC Union Berlin','FCU','#eb1923','#facc15',19500000,18000,3500,500,76,0],
-  ['svw',1,'SV Werder Bremen','SVW','#1d9053','#ffffff',21000000,14000,26000,2100,77,0],
-  ['m05',1,'1. FSV Mainz 05','M05','#c3141e','#ffffff',20000000,11000,20500,1800,77,0],
-  ['fca',1,'FC Augsburg','FCA','#ba3733','#006633',18500000,11000,18000,1600,75,0],
-  ['wob',1,'VfL Wolfsburg','WOB','#65b32e','#ffffff',28000000,8000,20000,2000,78,0],
-  ['bmg',1,'Borussia M\'gladbach','BMG','#111111','#ffffff',22000000,16000,35000,3000,77,0],
-  ['tsg',1,'TSG 1899 Hoffenheim','TSG','#1961b5','#ffffff',24000000,9000,19000,2100,77,0],
-  ['stp',1,'FC St. Pauli','STP','#623a23','#ffffff',16000000,16500,11500,1500,74,0],
-  ['hsv',1,'Hamburger SV','HSV','#005ca9','#ffffff',22500000,15000,38000,4000,76,0],
-  ['koe',1,'1. FC Köln','KOE','#ed1c24','#ffffff',20500000,12000,35000,3000,76,0],
-  ['hdh',1,'1. FC Heidenheim','HDH','#e2001a','#003d8f',15500000,8000,6200,800,74,0],
-
-  // 2. BUNDESLIGA (18)
-  ['s04',2,'FC Schalke 04','S04','#004d9d','#ffffff',13000000,16000,42000,4200,73,0],
-  ['bsc',2,'Hertha BSC','BSC','#005ca9','#ffffff',12500000,14000,56000,4000,73,0],
-  ['h96',2,'Hannover 96','H96','#1e824c','#111111',10500000,12000,34000,3000,72,0],
-  ['f95',2,'Fortuna Düsseldorf','F95','#e30613','#ffffff',11000000,14000,37000,3000,72,0],
-  ['fck',2,'1. FC Kaiserslautern','FCK','#e30613','#ffffff',9500000,16000,31000,2500,71,0],
-  ['ksc',2,'Karlsruher SC','KSC','#004e9e','#ffffff',9000000,12000,20500,1500,71,0],
-  ['fcn',2,'1. FC Nürnberg','FCN','#8c0020','#ffffff',9000000,14000,33000,3000,70,0],
-  ['scp',2,'SC Paderborn 07','SCP','#005ca9','#111111',8800000,8000,6200,800,71,0],
-  ['d98',2,'SV Darmstadt 98','D98','#004e9e','#ffffff',8800000,9000,8000,800,70,0],
-  ['ksv',2,'Holstein Kiel','KSV','#005ca9','#e30613',9800000,7000,7200,800,71,0],
-  ['boc',2,'VfL Bochum','BOC','#005ca9','#ffffff',10500000,11000,14000,1000,72,0],
-  ['sve',2,'SV Elversberg','SVE','#111111','#ffffff',7800000,7000,7000,1000,70,0],
-  ['fcm',2,'1. FC Magdeburg','FCM','#005ca9','#ffffff',8200000,11000,17500,1500,70,0],
-  ['sgf',2,'SpVgg Greuther Fürth','SGF','#008f4c','#ffffff',8000000,8000,7800,800,69,0],
-  ['prm',2,'Preußen Münster','PRM','#008f4c','#111111',6800000,8000,6500,500,68,0],
-  ['sgd',2,'Dynamo Dresden','SGD','#facc15','#111111',7500000,12000,18500,1500,69,0],
-  ['dsc',2,'Arminia Bielefeld','DSC','#004e9e','#111111',7200000,10000,16000,1300,69,0],
-  ['ebs',2,'Eintracht Braunschweig','EBS','#facc15','#004e9e',6800000,10000,12500,800,68,0],
-
-  // 3. LIGA (20)
-  ['m60',3,'TSV 1860 München','M60','#009ee0','#ffffff',3800000,9000,6000,500,64,0],
-  ['hro',3,'Hansa Rostock','HRO','#005ca9','#ffffff',3700000,9000,18500,1500,65,0],
-  ['rwe',3,'Rot-Weiss Essen','RWE','#e30613','#ffffff',3300000,9500,10000,1000,64,0],
-  ['msv',3,'MSV Duisburg','MSV','#005ca9','#ffffff',3400000,10000,20000,1500,63,0],
-  ['fcs',3,'1. FC Saarbrücken','FCS','#005ca9','#111111',3500000,7000,8500,500,65,0],
-  ['wma',3,'Waldhof Mannheim','WMA','#005ca9','#111111',2900000,9000,14000,1000,62,0],
-  ['osn',3,'VfL Osnabrück','OSN','#6b21a8','#ffffff',3300000,9500,5800,500,63,0],
-  ['svww',3,'SV Wehen Wiesbaden','WW','#e30613','#111111',3200000,5500,7000,600,63,0],
-  ['fce',3,'FC Energie Cottbus','FCE','#e30613','#ffffff',3100000,11000,10500,1000,63,0],
-  ['fci',3,'FC Ingolstadt 04','FCI','#e30613','#111111',3400000,6000,8500,700,64,0],
-  ['aac',3,'Alemannia Aachen','AAC','#facc15','#111111',3000000,12000,19000,1500,62,0],
-  ['aue',3,'FC Erzgebirge Aue','AUE','#6b21a8','#ffffff',3100000,7000,9000,600,63,0],
-  ['ssv',3,'SSV Jahn Regensburg','SSV','#e30613','#ffffff',3300000,6500,8000,700,63,0],
-  ['ulm',3,'SSV Ulm 1846','ULM','#111111','#ffffff',3200000,8000,8500,500,63,0],
-  ['vik',3,'FC Viktoria Köln','VIK','#e30613','#111111',2600000,5000,3000,300,62,0],
-  ['scv',3,'SC Verl','SCV','#111111','#ffffff',2300000,3000,2000,200,61,0],
-  ['vfb2',3,'VfB Stuttgart II','VF2','#ffffff','#e32219',2500000,4000,3000,200,61,1],
-  ['tsg2',3,'TSG Hoffenheim II','TS2','#1961b5','#ffffff',2500000,3500,2500,200,62,1],
-  ['tsv',3,'TSV Havelse','TSV','#e30613','#ffffff',1900000,3500,2500,200,59,0],
-  ['sw05',3,'1. FC Schweinfurt 05','SW5','#008f4c','#ffffff',2100000,6000,4000,300,60,0],
-
-  // REGIONALLIGA (18)
-  ['svk',4,'Stuttgarter Kickers','SVK','#005ca9','#ffffff',1600000,6500,4500,300,58,0],
-  ['ofc',4,'Kickers Offenbach','OFC','#e30613','#ffffff',1700000,9000,10000,600,58,0],
-  ['sga',4,'SG Sonnenhof Großaspach','SGA','#e30613','#111111',1200000,4000,5000,300,56,0],
-  ['svm',4,'SV Meppen','SVM','#005ca9','#ffffff',1400000,7000,6000,400,57,0],
-  ['lok',4,'1. FC Lokomotive Leipzig','LOK','#facc15','#005ca9',1500000,7500,4500,300,58,0],
-  ['cfc',4,'Chemnitzer FC','CFC','#38bdf8','#ffffff',1450000,7000,7500,400,57,0],
-  ['bfc',4,'BFC Dynamo','BFC','#8c0020','#ffffff',1350000,6000,4000,200,57,0],
-  ['hfc',4,'Hallescher FC','HFC','#e30613','#ffffff',1550000,7000,7500,400,58,0],
-  ['fko',4,'Fortuna Köln','FKO','#e30613','#ffffff',1300000,6000,5000,300,57,0],
-  ['rwo',4,'Rot-Weiß Oberhausen','RWO','#e30613','#ffffff',1400000,9000,8000,400,57,0],
-  ['wsv',4,'Wuppertaler SV','WSV','#e30613','#005ca9',1250000,8000,7000,300,56,0],
-  ['fcc',4,'FC Carl Zeiss Jena','FCC','#005ca9','#facc15',1500000,7500,7000,400,58,0],
-  ['fwk',4,'Würzburger Kickers','FWK','#e30613','#ffffff',1450000,5500,7000,400,57,0],
-  ['bay',4,'SpVgg Bayreuth','BAY','#facc15','#111111',1200000,6000,5000,300,56,0],
-  ['fsv',4,'FSV Frankfurt','FSV','#111111','#005ca9',1350000,5500,6500,400,57,0],
-  ['ksvh',4,'KSV Hessen Kassel','KSK','#e30613','#ffffff',1200000,8000,9000,300,56,0],
-  ['vfl',4,'VfB Lübeck','LUB','#008f4c','#ffffff',1400000,6500,5000,300,57,0],
-  ['svs',4,'SV Sandhausen','SVS','#111111','#ffffff',1800000,6500,8000,500,59,0],
-
-  // OBERLIGA (18)
-  ['aal',5,'VfR Aalen','AAL','#111111','#ffffff',750000,6000,5000,200,53,0],
-  ['reu',5,'SSV Reutlingen','REU','#e30613','#ffffff',650000,7000,5000,150,52,0],
-  ['pfo',5,'1. CfR Pforzheim','PFO','#005ca9','#ffffff',550000,3000,1500,100,51,0],
-  ['vfr',5,'VfR Mannheim','VFR','#005ca9','#e30613',600000,4000,2500,100,52,0],
-  ['goe',5,'1. Göppinger SV','GOE','#e30613','#111111',580000,2500,1200,80,52,0],
-  ['bie',5,'FSV 08 Bietigheim-Bissingen','BIE','#111111','#ffffff',520000,2200,1000,80,51,0],
-  ['noe',5,'FC Nöttingen','NOE','#6b21a8','#ffffff',500000,2500,1000,80,51,0],
-  ['gmu',5,'1. FC Normannia Gmünd','GMU','#e30613','#111111',480000,2800,1200,80,50,0],
-  ['vil',5,'FC 08 Villingen','VIL','#111111','#ffffff',540000,3500,1500,100,51,0],
-  ['kfc',5,'KFC Uerdingen 05','KFC','#005ca9','#e30613',720000,7000,6000,200,53,0],
-  ['teb',5,'Tennis Borussia Berlin','TEB','#7c3aed','#ffffff',560000,5000,3000,120,51,0],
-  ['a93',5,'Altona 93','A93','#111111','#ffffff',530000,4000,1500,100,51,0],
-  ['tri',5,'Eintracht Trier','TRI','#005ca9','#111111',680000,6000,4000,150,53,0],
-  ['wor',5,'Wormatia Worms','WOR','#e30613','#ffffff',600000,4500,2000,100,52,0],
-  ['kob',5,'TuS Koblenz','KOB','#005ca9','#111111',620000,5000,3500,120,52,0],
-  ['fkp',5,'FK Pirmasens','FKP','#005ca9','#ffffff',550000,4000,2500,100,51,0],
-  ['vbe',5,'FC Viktoria 1889 Berlin','VBE','#38bdf8','#ffffff',640000,3500,2500,120,52,0],
-  ['del',5,'SV Atlas Delmenhorst','DEL','#005ca9','#facc15',520000,3500,1500,100,50,0]
-];
+// 1. ALLE 384 DEUTSCHEN VEREINE (1. BL, 2. BL, 3. LIGA, 4 REGIONALLIGEN, 16 OBERLIGEN)
+// Format: [id, lg, name, short, c1, c2, budget, capSt, capSi, capVp, str, u23, lid, rlPref, olPref]
+const DE_CLUBS_RAW = [["fcb",1,"FC Bayern München","FCB","#dc052d","#0066b2",55000000,16000,55000,4000,88,0,"bl1","rl_sw","ol_bs"],["lev",1,"Bayer 04 Leverkusen","B04","#e32221","#111111",40000000,6000,22000,2200,85,0,"bl1","rl_w","ol_mr"],["bvb",1,"Borussia Dortmund","BVB","#fde100","#111111",42000000,28000,49000,4300,84,0,"bl1","rl_w","ol_wf"],["vfb",1,"VfB Stuttgart","VFB","#ffffff","#e32219",32000000,15000,42000,3000,83,0,"bl1","rl_sw","ol_bw"],["rbl",1,"RB Leipzig","RBL","#dd0741","#ffffff",38000000,10000,34000,3000,83,0,"bl1","rl_no","ol_sn"],["sge",1,"Eintracht Frankfurt","SGE","#e1000f","#111111",33000000,16000,39000,3000,82,0,"bl1","rl_sw","ol_he"],["scf",1,"SC Freiburg","SCF","#d1121c","#111111",24000000,12000,21000,1700,79,0,"bl1","rl_sw","ol_bw"],["fcu",1,"1. FC Union Berlin","FCU","#eb1923","#facc15",19500000,18000,3500,500,76,0,"bl1","rl_no","ol_be"],["svw",1,"SV Werder Bremen","SVW","#1d9053","#ffffff",21000000,14000,26000,2100,77,0,"bl1","rl_n","ol_hb"],["m05",1,"1. FSV Mainz 05","M05","#c3141e","#ffffff",20000000,11000,20500,1800,77,0,"bl1","rl_w","ol_rl"],["fca",1,"FC Augsburg","FCA","#ba3733","#006633",18500000,11000,18000,1600,75,0,"bl1","rl_sw","ol_bs"],["wob",1,"VfL Wolfsburg","WOB","#65b32e","#ffffff",28000000,8000,20000,2000,78,0,"bl1","rl_n","ol_ni"],["bmg",1,"Borussia M'gladbach","BMG","#111111","#ffffff",22000000,16000,35000,3000,77,0,"bl1","rl_w","ol_nr"],["tsg",1,"TSG 1899 Hoffenheim","TSG","#1961b5","#ffffff",24000000,9000,19000,2100,77,0,"bl1","rl_sw","ol_bw"],["stp",1,"FC St. Pauli","STP","#623a23","#ffffff",16000000,16500,11500,1500,74,0,"bl1","rl_n","ol_hh"],["hsv",1,"Hamburger SV","HSV","#005ca9","#ffffff",22500000,15000,38000,4000,76,0,"bl1","rl_n","ol_hh"],["koe",1,"1. FC Köln","KOE","#ed1c24","#ffffff",20500000,12000,35000,3000,76,0,"bl1","rl_w","ol_mr"],["hdh",1,"1. FC Heidenheim","HDH","#e2001a","#003d8f",15500000,8000,6200,800,74,0,"bl1","rl_sw","ol_bw"],["s04",2,"FC Schalke 04","S04","#004d9d","#ffffff",13000000,16000,42000,4200,73,0,"bl2","rl_w","ol_wf"],["bsc",2,"Hertha BSC","BSC","#005ca9","#ffffff",12500000,14000,56000,4000,73,0,"bl2","rl_no","ol_be"],["h96",2,"Hannover 96","H96","#1e824c","#111111",10500000,12000,34000,3000,72,0,"bl2","rl_n","ol_ni"],["f95",2,"Fortuna Düsseldorf","F95","#e30613","#ffffff",11000000,14000,37000,3000,72,0,"bl2","rl_w","ol_nr"],["fck",2,"1. FC Kaiserslautern","FCK","#e30613","#ffffff",9500000,16000,31000,2500,71,0,"bl2","rl_w","ol_rl"],["ksc",2,"Karlsruher SC","KSC","#004e9e","#ffffff",9000000,12000,20500,1500,71,0,"bl2","rl_sw","ol_bw"],["fcn",2,"1. FC Nürnberg","FCN","#8c0020","#ffffff",9000000,14000,33000,3000,70,0,"bl2","rl_sw","ol_bn"],["scp",2,"SC Paderborn 07","SCP","#005ca9","#111111",8800000,8000,6200,800,71,0,"bl2","rl_w","ol_wf"],["d98",2,"SV Darmstadt 98","D98","#004e9e","#ffffff",8800000,9000,8000,800,70,0,"bl2","rl_sw","ol_he"],["ksv",2,"Holstein Kiel","KSV","#005ca9","#e30613",9800000,7000,7200,800,71,0,"bl2","rl_n","ol_sh"],["boc",2,"VfL Bochum","BOC","#005ca9","#ffffff",10500000,11000,14000,1000,72,0,"bl2","rl_w","ol_wf"],["sve",2,"SV Elversberg","SVE","#111111","#ffffff",7800000,7000,7000,1000,70,0,"bl2","rl_w","ol_rl"],["fcm",2,"1. FC Magdeburg","FCM","#005ca9","#ffffff",8200000,11000,17500,1500,70,0,"bl2","rl_no","ol_st"],["sgf",2,"SpVgg Greuther Fürth","SGF","#008f4c","#ffffff",8000000,8000,7800,800,69,0,"bl2","rl_sw","ol_bn"],["prm",2,"Preußen Münster","PRM","#008f4c","#111111",6800000,8000,6500,500,68,0,"bl2","rl_w","ol_wf"],["sgd",2,"Dynamo Dresden","SGD","#facc15","#111111",7500000,12000,18500,1500,69,0,"bl2","rl_no","ol_sn"],["dsc",2,"Arminia Bielefeld","DSC","#004e9e","#111111",7200000,10000,16000,1300,69,0,"bl2","rl_w","ol_wf"],["ebs",2,"Eintracht Braunschweig","EBS","#facc15","#004e9e",6800000,10000,12500,800,68,0,"bl2","rl_n","ol_ni"],["m60",3,"TSV 1860 München","M60","#009ee0","#ffffff",3800000,9000,6000,500,64,0,"bl3","rl_sw","ol_bs"],["hro",3,"Hansa Rostock","HRO","#005ca9","#ffffff",3700000,9000,18500,1500,65,0,"bl3","rl_no","ol_mv"],["rwe",3,"Rot-Weiss Essen","RWE","#e30613","#ffffff",3300000,9500,10000,1000,64,0,"bl3","rl_w","ol_nr"],["msv",3,"MSV Duisburg","MSV","#005ca9","#ffffff",3400000,10000,20000,1500,63,0,"bl3","rl_w","ol_nr"],["fcs",3,"1. FC Saarbrücken","FCS","#005ca9","#111111",3500000,7000,8500,500,65,0,"bl3","rl_w","ol_rl"],["wma",3,"Waldhof Mannheim","WMA","#005ca9","#111111",2900000,9000,14000,1000,62,0,"bl3","rl_sw","ol_bw"],["osn",3,"VfL Osnabrück","OSN","#6b21a8","#ffffff",3300000,9500,5800,500,63,0,"bl3","rl_n","ol_ni"],["svww",3,"SV Wehen Wiesbaden","WW","#e30613","#111111",3200000,5500,7000,600,63,0,"bl3","rl_sw","ol_he"],["fce",3,"FC Energie Cottbus","FCE","#e30613","#ffffff",3100000,11000,10500,1000,63,0,"bl3","rl_no","ol_mv"],["fci",3,"FC Ingolstadt 04","FCI","#e30613","#111111",3400000,6000,8500,700,64,0,"bl3","rl_sw","ol_bs"],["aac",3,"Alemannia Aachen","AAC","#facc15","#111111",3000000,12000,19000,1500,62,0,"bl3","rl_w","ol_mr"],["aue",3,"FC Erzgebirge Aue","AUE","#6b21a8","#ffffff",3100000,7000,9000,600,63,0,"bl3","rl_no","ol_sn"],["ssv",3,"SSV Jahn Regensburg","SSV","#e30613","#ffffff",3300000,6500,8000,700,63,0,"bl3","rl_sw","ol_bn"],["ulm",3,"SSV Ulm 1846","ULM","#111111","#ffffff",3200000,8000,8500,500,63,0,"bl3","rl_sw","ol_bw"],["vik",3,"FC Viktoria Köln","VIK","#e30613","#111111",2600000,5000,3000,300,62,0,"bl3","rl_w","ol_mr"],["scv",3,"SC Verl","SCV","#111111","#ffffff",2300000,3000,2000,200,61,0,"bl3","rl_w","ol_wf"],["vfb2",3,"VfB Stuttgart II","VF2","#ffffff","#e32219",2500000,4000,3000,200,61,1,"bl3","rl_sw","ol_bw"],["tsg2",3,"TSG Hoffenheim II","TS2","#1961b5","#ffffff",2500000,3500,2500,200,62,1,"bl3","rl_sw","ol_bw"],["tsv",3,"TSV Havelse","TSV","#e30613","#ffffff",1900000,3500,2500,200,59,0,"bl3","rl_n","ol_ni"],["sw05",3,"1. FC Schweinfurt 05","SW5","#008f4c","#ffffff",2100000,6000,4000,300,60,0,"bl3","rl_sw","ol_bn"],["svm",4,"SV Meppen","SVM","#005ca9","#ffffff",1650000,7900,7200,540,58,0,"rl_n","rl_n","ol_ni"],["vfl",4,"VfB Lübeck","LUB","#008f4c","#ffffff",1650000,7900,7200,540,58,0,"rl_n","rl_n","ol_sh"],["old",4,"VfB Oldenburg","OLD","#005ca9","#ffffff",1650000,7900,7200,540,58,0,"rl_n","rl_n","ol_ni"],["dro",4,"SV Drochtersen/Assel","D/A","#e30613","#005ca9",1500000,7100,6300,460,57,0,"rl_n","rl_n","ol_ni"],["phl",4,"1. FC Phönix Lübeck","PHL","#005ca9","#ffffff",1500000,7100,6300,460,57,0,"rl_n","rl_n","ol_sh"],["wef",4,"SC Weiche Flensburg","WFL","#005ca9","#facc15",1500000,7100,6300,460,57,0,"rl_n","rl_n","ol_sh"],["jed",4,"SSV Jeddeloh II","JED","#e30613","#111111",1350000,6300,5400,380,56,0,"rl_n","rl_n","ol_ni"],["loh",4,"Blau-Weiß Lohne","LOH","#005ca9","#ffffff",1350000,6300,5400,380,56,0,"rl_n","rl_n","ol_ni"],["emd",4,"Kickers Emden","EMD","#005ca9","#ffffff",1500000,7100,6300,460,57,0,"rl_n","rl_n","ol_ni"],["nor",4,"Eintracht Norderstedt","NOR","#e30613","#ffffff",1350000,6300,5400,380,56,0,"rl_n","rl_n","ol_hh"],["ott",4,"FC Teutonia 05 Ottensen","TEU","#111111","#ffffff",1350000,6300,5400,380,56,0,"rl_n","rl_n","ol_hh"],["brv",4,"Bremer SV","BSV","#005ca9","#ffffff",1200000,5500,4500,300,55,0,"rl_n","rl_n","ol_hb"],["hsv2",4,"Hamburger SV II","HS2","#005ca9","#ffffff",1500000,7100,6300,460,57,1,"rl_n","rl_n","ol_hh"],["svw2",4,"SV Werder Bremen II","SW2","#1d9053","#ffffff",1500000,7100,6300,460,57,1,"rl_n","rl_n","ol_hb"],["h962",4,"Hannover 96 II","H92","#1e824c","#111111",1500000,7100,6300,460,57,1,"rl_n","rl_n","ol_ni"],["ksv2",4,"Holstein Kiel II","KS2","#005ca9","#e30613",1350000,6300,5400,380,56,1,"rl_n","rl_n","ol_sh"],["stp2",4,"FC St. Pauli II","SP2","#623a23","#ffffff",1200000,5500,4500,300,55,1,"rl_n","rl_n","ol_hh"],["tod",4,"SV Todesfelde","TOD","#005ca9","#facc15",1200000,5500,4500,300,55,0,"rl_n","rl_n","ol_sh"],["lok",4,"1. FC Lokomotive Leipzig","LOK","#facc15","#005ca9",1800000,8700,8100,620,59,0,"rl_no","rl_no","ol_sn"],["hfc",4,"Hallescher FC","HFC","#e30613","#ffffff",1800000,8700,8100,620,59,0,"rl_no","rl_no","ol_st"],["fcc",4,"FC Carl Zeiss Jena","FCC","#005ca9","#facc15",1800000,8700,8100,620,59,0,"rl_no","rl_no","ol_st"],["cfc",4,"Chemnitzer FC","CFC","#38bdf8","#ffffff",1650000,7900,7200,540,58,0,"rl_no","rl_no","ol_sn"],["bfc",4,"BFC Dynamo","BFC","#8c0020","#ffffff",1650000,7900,7200,540,58,0,"rl_no","rl_no","ol_be"],["rwef",4,"FC Rot-Weiß Erfurt","RWEF","#e30613","#ffffff",1650000,7900,7200,540,58,0,"rl_no","rl_no","ol_st"],["zwi",4,"FSV Zwickau","ZWI","#e30613","#ffffff",1650000,7900,7200,540,58,0,"rl_no","rl_no","ol_sn"],["bab",4,"SV Babelsberg 03","B03","#005ca9","#ffffff",1500000,7100,6300,460,57,0,"rl_no","rl_no","ol_mv"],["gre",4,"Greifswalder FC","GFC","#e30613","#ffffff",1650000,7900,7200,540,58,0,"rl_no","rl_no","ol_mv"],["alt",4,"VSG Altglienicke","ALT","#005ca9","#ffffff",1500000,7100,6300,460,57,0,"rl_no","rl_no","ol_be"],["chl",4,"BSG Chemie Leipzig","CHL","#008f4c","#ffffff",1500000,7100,6300,460,57,0,"rl_no","rl_no","ol_sn"],["meu",4,"ZFC Meuselwitz","MEU","#e30613","#ffffff",1350000,6300,5400,380,56,0,"rl_no","rl_no","ol_st"],["luc",4,"FSV 63 Luckenwalde","LUC","#facc15","#005ca9",1350000,6300,5400,380,56,0,"rl_no","rl_no","ol_mv"],["eil",4,"FC Eilenburg","EIL","#e30613","#005ca9",1200000,5500,4500,300,55,0,"rl_no","rl_no","ol_sn"],["her2",4,"Hertha BSC II","HB2","#005ca9","#ffffff",1500000,7100,6300,460,57,1,"rl_no","rl_no","ol_be"],["hzeh",4,"FC Hertha 03 Zehlendorf","H03","#005ca9","#ffffff",1350000,6300,5400,380,56,0,"rl_no","rl_no","ol_be"],["pla",4,"VFC Plauen","PLA","#facc15","#111111",1200000,5500,4500,300,55,0,"rl_no","rl_no","ol_sn"],["vbe",4,"FC Viktoria 1889 Berlin","VBE","#38bdf8","#ffffff",1350000,6300,5400,380,56,0,"rl_no","rl_no","ol_be"],["fko",4,"Fortuna Köln","FKO","#e30613","#ffffff",1800000,8700,8100,620,59,0,"rl_w","rl_w","ol_mr"],["rwo",4,"Rot-Weiß Oberhausen","RWO","#e30613","#ffffff",1650000,7900,7200,540,58,0,"rl_w","rl_w","ol_nr"],["wsv",4,"Wuppertaler SV","WSV","#e30613","#005ca9",1500000,7100,6300,460,57,0,"rl_w","rl_w","ol_nr"],["rod",4,"SV Rödinghausen","SVR","#008f4c","#ffffff",1650000,7900,7200,540,58,0,"rl_w","rl_w","ol_wf"],["boch",4,"1. FC Bocholt","BOH","#111111","#ffffff",1650000,7900,7200,540,58,0,"rl_w","rl_w","ol_nr"],["gue",4,"FC Gütersloh","FCG","#008f4c","#ffffff",1500000,7100,6300,460,57,0,"rl_w","rl_w","ol_wf"],["wie",4,"SC Wiedenbrück","SCW","#005ca9","#ffffff",1350000,6300,5400,380,56,0,"rl_w","rl_w","ol_wf"],["due",4,"1. FC Düren","DUR","#005ca9","#ffffff",1500000,7100,6300,460,57,0,"rl_w","rl_w","ol_mr"],["lot",4,"Sportfreunde Lotte","SFL","#005ca9","#ffffff",1500000,7100,6300,460,57,0,"rl_w","rl_w","ol_wf"],["vel",4,"SSVg Velbert","VEL","#005ca9","#ffffff",1350000,6300,5400,380,56,0,"rl_w","rl_w","ol_nr"],["tue",4,"Türkspor Dortmund","TSD","#e30613","#ffffff",1200000,5500,4500,300,55,0,"rl_w","rl_w","ol_wf"],["hoh",4,"Eintracht Hohkeppel","HOH","#facc15","#111111",1200000,5500,4500,300,55,0,"rl_w","rl_w","ol_mr"],["bvb2",4,"Borussia Dortmund II","BV2","#fde100","#111111",1650000,7900,7200,540,58,1,"rl_w","rl_w","ol_wf"],["koe2",4,"1. FC Köln II","KO2","#ed1c24","#ffffff",1500000,7100,6300,460,57,1,"rl_w","rl_w","ol_mr"],["bmg2",4,"Borussia M'gladbach II","BM2","#111111","#ffffff",1500000,7100,6300,460,57,1,"rl_w","rl_w","ol_nr"],["s042",4,"FC Schalke 04 II","S42","#004d9d","#ffffff",1500000,7100,6300,460,57,1,"rl_w","rl_w","ol_wf"],["f952",4,"Fortuna Düsseldorf II","F92","#e30613","#ffffff",1350000,6300,5400,380,56,1,"rl_w","rl_w","ol_nr"],["scp2",4,"SC Paderborn 07 II","SP2","#005ca9","#111111",1350000,6300,5400,380,56,1,"rl_w","rl_w","ol_wf"],["svk",4,"Stuttgarter Kickers","SVK","#005ca9","#ffffff",1800000,8700,8100,620,59,0,"rl_sw","rl_sw","ol_bw"],["ofc",4,"Kickers Offenbach","OFC","#e30613","#ffffff",1800000,8700,8100,620,59,0,"rl_sw","rl_sw","ol_he"],["svs",4,"SV Sandhausen","SVS","#111111","#ffffff",1800000,8700,8100,620,59,0,"rl_sw","rl_sw","ol_bw"],["fwk",4,"Würzburger Kickers","FWK","#e30613","#ffffff",1650000,7900,7200,540,58,0,"rl_sw","rl_sw","ol_bn"],["bay",4,"SpVgg Bayreuth","BAY","#facc15","#111111",1500000,7100,6300,460,57,0,"rl_sw","rl_sw","ol_bn"],["fsv",4,"FSV Frankfurt","FSV","#111111","#005ca9",1650000,7900,7200,540,58,0,"rl_sw","rl_sw","ol_he"],["ksvh",4,"KSV Hessen Kassel","KSK","#e30613","#ffffff",1500000,7100,6300,460,57,0,"rl_sw","rl_sw","ol_he"],["sga",4,"SG Sonnenhof Großaspach","SGA","#e30613","#111111",1500000,7100,6300,460,57,0,"rl_sw","rl_sw","ol_bw"],["hom",4,"FC 08 Homburg","HOM","#008f4c","#ffffff",1650000,7900,7200,540,58,0,"rl_sw","rl_sw","ol_rl"],["ste",4,"TSV Steinbach Haiger","STE","#005ca9","#ffffff",1500000,7100,6300,460,57,0,"rl_sw","rl_sw","ol_he"],["bar",4,"SG Barockstadt Fulda","FUL","#e30613","#111111",1500000,7100,6300,460,57,0,"rl_sw","rl_sw","ol_he"],["bah",4,"Bahlinger SC","BAH","#e30613","#ffffff",1350000,6300,5400,380,56,0,"rl_sw","rl_sw","ol_bw"],["fre",4,"SGV Freiberg","SGV","#e30613","#005ca9",1500000,7100,6300,460,57,0,"rl_sw","rl_sw","ol_bw"],["ill",4,"FV Illertissen","ILL","#005ca9","#ffffff",1500000,7100,6300,460,57,0,"rl_sw","rl_sw","ol_bs"],["bur",4,"SV Wacker Burghausen","WBU","#111111","#ffffff",1500000,7100,6300,460,57,0,"rl_sw","rl_sw","ol_bs"],["fcb2",4,"FC Bayern München II","FB2","#dc052d","#0066b2",1650000,7900,7200,540,58,1,"rl_sw","rl_sw","ol_bs"],["scf2",4,"SC Freiburg II","SF2","#d1121c","#111111",1650000,7900,7200,540,58,1,"rl_sw","rl_sw","ol_bw"],["sge2",4,"Eintracht Frankfurt II","SG2","#e1000f","#111111",1500000,7100,6300,460,57,1,"rl_sw","rl_sw","ol_he"],["sh01",5,"SV Eichede","EIC","#e30613","#ffffff",730000,5300,3400,200,53,0,"ol_sh","rl_n","ol_sh"],["sh02",5,"Heider SV","HEI","#111111","#ffffff",660000,4600,2850,170,52,0,"ol_sh","rl_n","ol_sh"],["sh03",5,"VfR Neumünster","NMS","#6b21a8","#ffffff",660000,4600,2850,170,52,0,"ol_sh","rl_n","ol_sh"],["sh04",5,"PSV Neumünster","PSV","#008f4c","#ffffff",590000,3900,2300,140,51,0,"ol_sh","rl_n","ol_sh"],["sh05",5,"TSB Flensburg","TSB","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_sh","rl_n","ol_sh"],["sh06",5,"Eckernförder SV","ECK","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_sh","rl_n","ol_sh"],["sh07",5,"Kilia Kiel","KIL","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_sh","rl_n","ol_sh"],["sh08",5,"Oldenburger SV","OSV","#005ca9","#facc15",520000,3200,1750,110,50,0,"ol_sh","rl_n","ol_sh"],["sh09",5,"SV Preußen Reinfeld","REI","#111111","#ffffff",520000,3200,1750,110,50,0,"ol_sh","rl_n","ol_sh"],["sh10",5,"MTSV Hohenwestedt","HOH","#008f4c","#ffffff",520000,3200,1750,110,50,0,"ol_sh","rl_n","ol_sh"],["sh11",5,"Nordmark Satrup","SAT","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_sh","rl_n","ol_sh"],["sh12",5,"TuS Rotenhof","ROT","#e30613","#111111",520000,3200,1750,110,50,0,"ol_sh","rl_n","ol_sh"],["sh13",5,"Eutin 08","EUT","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_sh","rl_n","ol_sh"],["sh14",5,"VfB Lübeck II","LB2","#008f4c","#ffffff",590000,3900,2300,140,51,1,"ol_sh","rl_n","ol_sh"],["sh15",5,"FC Dornbreite Lübeck","DOR","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_sh","rl_n","ol_sh"],["sh16",5,"SC Rönnau 74","RON","#e30613","#ffffff",450000,2500,1200,80,49,0,"ol_sh","rl_n","ol_sh"],["a93",5,"Altona 93","A93","#111111","#ffffff",730000,5300,3400,200,53,0,"ol_hh","rl_n","ol_hh"],["hh02",5,"TuS Dassendorf","DAS","#008f4c","#ffffff",730000,5300,3400,200,53,0,"ol_hh","rl_n","ol_hh"],["hh03",5,"SC Victoria Hamburg","VIC","#005ca9","#facc15",660000,4600,2850,170,52,0,"ol_hh","rl_n","ol_hh"],["hh04",5,"Niendorfer TSV","NTS","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_hh","rl_n","ol_hh"],["hh05",5,"ETSV Hamburg","ETS","#111111","#ffffff",660000,4600,2850,170,52,0,"ol_hh","rl_n","ol_hh"],["hh06",5,"TSV Sasel","SAS","#111111","#ffffff",660000,4600,2850,170,52,0,"ol_hh","rl_n","ol_hh"],["hh07",5,"HEBC Hamburg","HEB","#6b21a8","#ffffff",590000,3900,2300,140,51,0,"ol_hh","rl_n","ol_hh"],["hh08",5,"USC Paloma","PAL","#111111","#ffffff",590000,3900,2300,140,51,0,"ol_hh","rl_n","ol_hh"],["hh09",5,"FC Süderelbe","SUD","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_hh","rl_n","ol_hh"],["hh10",5,"TSV Buchholz 08","BUC","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_hh","rl_n","ol_hh"],["hh11",5,"SV Halstenbek-Rellingen","H-R","#008f4c","#ffffff",520000,3200,1750,110,50,0,"ol_hh","rl_n","ol_hh"],["hh12",5,"FC Alsterbrüder","ALS","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_hh","rl_n","ol_hh"],["hh13",5,"TuRa Harksheide","HAR","#008f4c","#ffffff",520000,3200,1750,110,50,0,"ol_hh","rl_n","ol_hh"],["hh14",5,"FC Türkiye Wilhelmsburg","TUR","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_hh","rl_n","ol_hh"],["hh15",5,"Wandsbeker TSV Concordia","CON","#e30613","#111111",590000,3900,2300,140,51,0,"ol_hh","rl_n","ol_hh"],["hh16",5,"SV Rugenbergen","RUG","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_hh","rl_n","ol_hh"],["hb01",5,"SV Hemelingen","HEM","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_hb","rl_n","ol_hb"],["hb02",5,"OSC Bremerhaven","OSC","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_hb","rl_n","ol_hb"],["hb03",5,"FC Oberneuland","FCO","#008f4c","#ffffff",660000,4600,2850,170,52,0,"ol_hb","rl_n","ol_hb"],["hb04",5,"SG Aumund-Vegesack","SAV","#008f4c","#ffffff",590000,3900,2300,140,51,0,"ol_hb","rl_n","ol_hb"],["hb05",5,"ESC Geestemünde","ESC","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_hb","rl_n","ol_hb"],["hb06",5,"Blumenthaler SV","BLU","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_hb","rl_n","ol_hb"],["hb07",5,"FC Union 60 Bremen","U60","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_hb","rl_n","ol_hb"],["hb08",5,"BTS Neustadt","BTS","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_hb","rl_n","ol_hb"],["hb09",5,"Vatan Sport Bremen","VAT","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_hb","rl_n","ol_hb"],["hb10",5,"Brinkumer SV","BRI","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_hb","rl_n","ol_hb"],["hb11",5,"TuS Komet Arsten","KOM","#008f4c","#ffffff",520000,3200,1750,110,50,0,"ol_hb","rl_n","ol_hb"],["hb12",5,"TS Woltmershausen","TSW","#e30613","#ffffff",450000,2500,1200,80,49,0,"ol_hb","rl_n","ol_hb"],["hb13",5,"Leher TS Bremerhaven","LTS","#005ca9","#facc15",520000,3200,1750,110,50,0,"ol_hb","rl_n","ol_hb"],["hb14",5,"Habenhauser FV","HAB","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_hb","rl_n","ol_hb"],["hb15",5,"SV Werder Bremen III","SW3","#1d9053","#ffffff",590000,3900,2300,140,51,1,"ol_hb","rl_n","ol_hb"],["hb16",5,"SC Borgfeld","BOR","#008f4c","#ffffff",450000,2500,1200,80,49,0,"ol_hb","rl_n","ol_hb"],["del",5,"SV Atlas Delmenhorst","DEL","#005ca9","#facc15",660000,4600,2850,170,52,0,"ol_ni","rl_n","ol_ni"],["ni02",5,"TuS Bersenbrück","BER","#005ca9","#ffffff",730000,5300,3400,200,53,0,"ol_ni","rl_n","ol_ni"],["ni03",5,"VfV 06 Hildesheim","HIL","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_ni","rl_n","ol_ni"],["ni04",5,"SV Wilhelmshaven","WHV","#e30613","#facc15",660000,4600,2850,170,52,0,"ol_ni","rl_n","ol_ni"],["ni05",5,"FSV Schöningen","SCH","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_ni","rl_n","ol_ni"],["ni06",5,"1. FC Germania Egestorf","EGE","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_ni","rl_n","ol_ni"],["ni07",5,"HSC Hannover","HSC","#008f4c","#ffffff",590000,3900,2300,140,51,0,"ol_ni","rl_n","ol_ni"],["ni08",5,"Heeslinger SC","HEE","#008f4c","#ffffff",590000,3900,2300,140,51,0,"ol_ni","rl_n","ol_ni"],["ni09",5,"BSV Rehden","REH","#111111","#ffffff",660000,4600,2850,170,52,0,"ol_ni","rl_n","ol_ni"],["ni10",5,"Lupos Martini Wolfsburg","LUP","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_ni","rl_n","ol_ni"],["ni11",5,"SV Meppen II","SM2","#005ca9","#ffffff",590000,3900,2300,140,51,1,"ol_ni","rl_n","ol_ni"],["ni12",5,"Arminia Hannover","ARM","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_ni","rl_n","ol_ni"],["ni13",5,"SSV Vorsfelde","VOR","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_ni","rl_n","ol_ni"],["ni14",5,"FC Verden 04","VER","#008f4c","#ffffff",520000,3200,1750,110,50,0,"ol_ni","rl_n","ol_ni"],["ni15",5,"Lüneburger SK Hansa","LSK","#111111","#ffffff",590000,3900,2300,140,51,0,"ol_ni","rl_n","ol_ni"],["ni16",5,"Eintracht Celle","CEL","#005ca9","#facc15",520000,3200,1750,110,50,0,"ol_ni","rl_n","ol_ni"],["mv01",5,"TSG Neustrelitz","NEU","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_mv","rl_no","ol_mv"],["mv02",5,"FC Anker Wismar","WIS","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_mv","rl_no","ol_mv"],["mv03",5,"Hansa Rostock II","HR2","#005ca9","#ffffff",730000,5300,3400,200,53,1,"ol_mv","rl_no","ol_mv"],["mv04",5,"Rostocker FC","RFC","#008f4c","#ffffff",590000,3900,2300,140,51,0,"ol_mv","rl_no","ol_mv"],["mv05",5,"SG Dynamo Schwerin","SCHW","#8c0020","#ffffff",590000,3900,2300,140,51,0,"ol_mv","rl_no","ol_mv"],["mv06",5,"Optik Rathenow","OPT","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_mv","rl_no","ol_mv"],["mv07",5,"SV Grün-Weiss Ahrensfelde","AHR","#008f4c","#ffffff",520000,3200,1750,110,50,0,"ol_mv","rl_no","ol_mv"],["mv08",5,"TuS Makkabi Nord","MKN","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_mv","rl_no","ol_mv"],["mv09",5,"1. FC Frankfurt (Oder)","FFO","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_mv","rl_no","ol_mv"],["mv10",5,"SV Altlüdersdorf","ALD","#6b21a8","#ffffff",520000,3200,1750,110,50,0,"ol_mv","rl_no","ol_mv"],["mv11",5,"Brandenburger SC Süd","BSC5","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_mv","rl_no","ol_mv"],["mv12",5,"Oranienburger FC","OFC2","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_mv","rl_no","ol_mv"],["mv13",5,"MSV Neuruppin","NEUR","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_mv","rl_no","ol_mv"],["mv14",5,"FC Mecklenburg Schwerin","FCM2","#005ca9","#facc15",520000,3200,1750,110,50,0,"ol_mv","rl_no","ol_mv"],["mv15",5,"Malchower SV","MAL","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_mv","rl_no","ol_mv"],["mv16",5,"SV Warnemünde","WAR","#005ca9","#ffffff",450000,2500,1200,80,49,0,"ol_mv","rl_no","ol_mv"],["teb",5,"Tennis Borussia Berlin","TEB","#7c3aed","#ffffff",730000,5300,3400,200,53,0,"ol_be","rl_no","ol_be"],["be02",5,"SV Lichtenberg 47","L47","#e30613","#ffffff",730000,5300,3400,200,53,0,"ol_be","rl_no","ol_be"],["be03",5,"BFC Preussen","PRE","#111111","#ffffff",660000,4600,2850,170,52,0,"ol_be","rl_no","ol_be"],["be04",5,"SV Tasmania Berlin","TAS","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_be","rl_no","ol_be"],["be05",5,"TuS Makkabi Berlin","MAK","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_be","rl_no","ol_be"],["be06",5,"Berliner AK 07","BAK","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_be","rl_no","ol_be"],["be07",5,"Eintracht Mahlsdorf","MAH","#6b21a8","#ffffff",660000,4600,2850,170,52,0,"ol_be","rl_no","ol_be"],["be08",5,"SV Sparta Lichtenberg","SPA","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_be","rl_no","ol_be"],["be09",5,"SC Staaken","STA","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_be","rl_no","ol_be"],["be10",5,"Füchse Berlin Reinickendorf","FUC","#008f4c","#ffffff",520000,3200,1750,110,50,0,"ol_be","rl_no","ol_be"],["be11",5,"SD Croatia Berlin","CRO","#e30613","#005ca9",520000,3200,1750,110,50,0,"ol_be","rl_no","ol_be"],["be12",5,"Berliner SC","BER2","#facc15","#111111",520000,3200,1750,110,50,0,"ol_be","rl_no","ol_be"],["be13",5,"TSV Rudow","RUD","#008f4c","#ffffff",520000,3200,1750,110,50,0,"ol_be","rl_no","ol_be"],["be14",5,"SFC Stern 1900","ST90","#005ca9","#facc15",520000,3200,1750,110,50,0,"ol_be","rl_no","ol_be"],["be15",5,"SV Empor Berlin","EMP","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_be","rl_no","ol_be"],["be16",5,"Blau-Weiß 90 Berlin","BW90","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_be","rl_no","ol_be"],["st01",5,"VfB Germania Halberstadt","HAL","#e30613","#111111",730000,5300,3400,200,53,0,"ol_st","rl_no","ol_st"],["st02",5,"VfL Halle 96","H96B","#005ca9","#e30613",660000,4600,2850,170,52,0,"ol_st","rl_no","ol_st"],["st03",5,"1. FC Magdeburg II","FM2","#005ca9","#ffffff",730000,5300,3400,200,53,1,"ol_st","rl_no","ol_st"],["st04",5,"FC Einheit Wernigerode","WER","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_st","rl_no","ol_st"],["st05",5,"SG Union Sandersdorf","SAN","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_st","rl_no","ol_st"],["st06",5,"SV Blau-Weiß Zorbau","ZOR","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_st","rl_no","ol_st"],["st07",5,"1. FC Lok Stendal","STE2","#e30613","#111111",590000,3900,2300,140,51,0,"ol_st","rl_no","ol_st"],["st08",5,"SV Dessau 05","DES","#111111","#ffffff",520000,3200,1750,110,50,0,"ol_st","rl_no","ol_st"],["st09",5,"FC Einheit Rudolstadt","RUD2","#008f4c","#facc15",590000,3900,2300,140,51,0,"ol_st","rl_no","ol_st"],["st10",5,"Wacker Nordhausen","NOR2","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_st","rl_no","ol_st"],["st11",5,"BSG Wismut Gera","GER","#fb923c","#111111",590000,3900,2300,140,51,0,"ol_st","rl_no","ol_st"],["st12",5,"FC An der Fahner Höhe","FAH","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_st","rl_no","ol_st"],["st13",5,"SV Schott Jena","SCH2","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_st","rl_no","ol_st"],["st14",5,"1. SC 1911 Heiligenstadt","HEI2","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_st","rl_no","ol_st"],["st15",5,"TV Askania Bernburg","BER3","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_st","rl_no","ol_st"],["st16",5,"FSV Barleben","BAR2","#e30613","#ffffff",450000,2500,1200,80,49,0,"ol_st","rl_no","ol_st"],["sn01",5,"Bischofswerdaer FV 08","BFV","#005ca9","#ffffff",730000,5300,3400,200,53,0,"ol_sn","rl_no","ol_sn"],["sn02",5,"VfB Auerbach","AUE2","#facc15","#111111",660000,4600,2850,170,52,0,"ol_sn","rl_no","ol_sn"],["sn03",5,"FSV Budissa Bautzen","BAU","#111111","#ffffff",660000,4600,2850,170,52,0,"ol_sn","rl_no","ol_sn"],["sn04",5,"SC Freital","FRE2","#111111","#facc15",660000,4600,2850,170,52,0,"ol_sn","rl_no","ol_sn"],["sn05",5,"VfB Krieschow","KRI","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_sn","rl_no","ol_sn"],["sn06",5,"FC Grimma","GRI","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_sn","rl_no","ol_sn"],["sn07",5,"RSV Eintracht 1949","RSV","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_sn","rl_no","ol_sn"],["sn08",5,"BSG Stahl Riesa","RIE","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_sn","rl_no","ol_sn"],["sn09",5,"SV Oberlausitz Neugersdorf","NEU2","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_sn","rl_no","ol_sn"],["sn10",5,"Dresdner SC 1898","DSC2","#e30613","#111111",590000,3900,2300,140,51,0,"ol_sn","rl_no","ol_sn"],["sn11",5,"SSV Markranstädt","MAR","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_sn","rl_no","ol_sn"],["sn12",5,"FV Dresden 06 Laubegast","LAU","#facc15","#005ca9",520000,3200,1750,110,50,0,"ol_sn","rl_no","ol_sn"],["sn13",5,"VfL Pirna-Copitz","PIR","#6b21a8","#ffffff",520000,3200,1750,110,50,0,"ol_sn","rl_no","ol_sn"],["sn14",5,"FC Oberlausitz","OBE","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_sn","rl_no","ol_sn"],["sn15",5,"SG Motor Wilsdruff","WIL","#e30613","#ffffff",450000,2500,1200,80,49,0,"ol_sn","rl_no","ol_sn"],["sn16",5,"Kickers 94 Markkleeberg","MKB","#005ca9","#ffffff",450000,2500,1200,80,49,0,"ol_sn","rl_no","ol_sn"],["wf01",5,"SG Wattenscheid 09","WAT","#111111","#ffffff",730000,5300,3400,200,53,0,"ol_wf","rl_w","ol_wf"],["wf02",5,"Sportfreunde Siegen","SIE","#e30613","#ffffff",730000,5300,3400,200,53,0,"ol_wf","rl_w","ol_wf"],["wf03",5,"VfL Bochum II","BO2","#005ca9","#ffffff",730000,5300,3400,200,53,1,"ol_wf","rl_w","ol_wf"],["wf04",5,"ASC 09 Dortmund","ASC","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_wf","rl_w","ol_wf"],["wf05",5,"Westfalia Rhynern","RHY","#008f4c","#ffffff",660000,4600,2850,170,52,0,"ol_wf","rl_w","ol_wf"],["wf06",5,"SG Finnentrop/Bamenohl","FIN","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_wf","rl_w","ol_wf"],["wf07",5,"SV Lippstadt 08","LIP","#e30613","#111111",660000,4600,2850,170,52,0,"ol_wf","rl_w","ol_wf"],["wf08",5,"SpVgg Erkenschwick","ERK","#e30613","#111111",660000,4600,2850,170,52,0,"ol_wf","rl_w","ol_wf"],["wf09",5,"TuS Ennepetal","ENN","#008f4c","#ffffff",590000,3900,2300,140,51,0,"ol_wf","rl_w","ol_wf"],["wf10",5,"1. FC Gievenbeck","GIE","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_wf","rl_w","ol_wf"],["wf11",5,"TSG Sprockhövel","SPR","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_wf","rl_w","ol_wf"],["wf12",5,"Victoria Clarholz","CLA","#008f4c","#ffffff",590000,3900,2300,140,51,0,"ol_wf","rl_w","ol_wf"],["wf13",5,"SV Schermbeck","SCM","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_wf","rl_w","ol_wf"],["wf14",5,"Rot Weiss Ahlen","AHL","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_wf","rl_w","ol_wf"],["wf15",5,"Preußen Münster II","PM2","#008f4c","#111111",590000,3900,2300,140,51,1,"ol_wf","rl_w","ol_wf"],["wf16",5,"SC Westfalia Herne","HER","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_wf","rl_w","ol_wf"],["kfc",5,"KFC Uerdingen 05","KFC","#005ca9","#e30613",730000,5300,3400,200,53,0,"ol_nr","rl_w","ol_nr"],["nr02",5,"ETB Schwarz-Weiß Essen","ETB","#111111","#ffffff",730000,5300,3400,200,53,0,"ol_nr","rl_w","ol_nr"],["nr03",5,"SpVg Schonnebeck","SBE","#008f4c","#ffffff",660000,4600,2850,170,52,0,"ol_nr","rl_w","ol_nr"],["nr04",5,"Ratingen 04/19","RAT","#005ca9","#facc15",660000,4600,2850,170,52,0,"ol_nr","rl_w","ol_nr"],["nr05",5,"VfB 03 Hilden","HLD","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_nr","rl_w","ol_nr"],["nr06",5,"SC St. Tönis 11/20","TON","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_nr","rl_w","ol_nr"],["nr07",5,"SV Sonsbeck","SON","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_nr","rl_w","ol_nr"],["nr08",5,"VfB Homberg","HMB","#facc15","#111111",660000,4600,2850,170,52,0,"ol_nr","rl_w","ol_nr"],["nr09",5,"1. FC Kleve","KLE","#e30613","#005ca9",590000,3900,2300,140,51,0,"ol_nr","rl_w","ol_nr"],["nr10",5,"TVD Velbert","TVD","#008f4c","#ffffff",590000,3900,2300,140,51,0,"ol_nr","rl_w","ol_nr"],["nr11",5,"SF Baumberg","BAU2","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_nr","rl_w","ol_nr"],["nr12",5,"TSV Meerbusch","MEE","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_nr","rl_w","ol_nr"],["nr13",5,"1. FC Monheim","MON","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_nr","rl_w","ol_nr"],["nr14",5,"Mülheimer FC 97","MUL","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_nr","rl_w","ol_nr"],["nr15",5,"SC Union Nettetal","NET","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_nr","rl_w","ol_nr"],["nr16",5,"SV Biemenhorst","BIE2","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_nr","rl_w","ol_nr"],["mr01",5,"Bonner SC","BON","#005ca9","#e30613",730000,5300,3400,200,53,0,"ol_mr","rl_w","ol_mr"],["mr02",5,"SV Bergisch Gladbach 09","BGL","#e30613","#111111",660000,4600,2850,170,52,0,"ol_mr","rl_w","ol_mr"],["mr03",5,"FC Hennef 05","HEN","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_mr","rl_w","ol_mr"],["mr04",5,"FC Wegberg-Beeck","WEG","#e30613","#111111",660000,4600,2850,170,52,0,"ol_mr","rl_w","ol_mr"],["mr05",5,"VfL Vichttal","VIC2","#111111","#ffffff",590000,3900,2300,140,51,0,"ol_mr","rl_w","ol_mr"],["mr06",5,"SpVg Frechen 20","FRE3","#111111","#ffffff",590000,3900,2300,140,51,0,"ol_mr","rl_w","ol_mr"],["mr07",5,"Siegburger SV 04","SIE2","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_mr","rl_w","ol_mr"],["mr08",5,"SV Eintracht Hohkeppel II","HO2","#facc15","#111111",520000,3200,1750,110,50,1,"ol_mr","rl_w","ol_mr"],["mr09",5,"TuS Königsdorf","KON","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_mr","rl_w","ol_mr"],["mr10",5,"FC Hürth","HUR","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_mr","rl_w","ol_mr"],["mr11",5,"SpVg Porz","POR","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_mr","rl_w","ol_mr"],["mr12",5,"Union Schafhausen","SCH3","#008f4c","#ffffff",520000,3200,1750,110,50,0,"ol_mr","rl_w","ol_mr"],["mr13",5,"SSV Merten","MER","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_mr","rl_w","ol_mr"],["mr14",5,"FC Pesch","PES","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_mr","rl_w","ol_mr"],["mr15",5,"SC Fortuna Köln II","FK2","#e30613","#ffffff",590000,3900,2300,140,51,1,"ol_mr","rl_w","ol_mr"],["mr16",5,"SV Blau-Weiß Königsdorf","BWK","#005ca9","#ffffff",450000,2500,1200,80,49,0,"ol_mr","rl_w","ol_mr"],["tri",5,"Eintracht Trier","TRI","#005ca9","#111111",730000,5300,3400,200,53,0,"ol_rl","rl_w","ol_rl"],["wor",5,"Wormatia Worms","WOR","#e30613","#ffffff",730000,5300,3400,200,53,0,"ol_rl","rl_w","ol_rl"],["kob",5,"TuS Koblenz","KOB","#005ca9","#111111",660000,4600,2850,170,52,0,"ol_rl","rl_w","ol_rl"],["fkp",5,"FK Pirmasens","FKP","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_rl","rl_w","ol_rl"],["rl05",5,"TSV Schott Mainz","SMA","#005ca9","#ffffff",730000,5300,3400,200,53,0,"ol_rl","rl_w","ol_rl"],["rl06",5,"1. FC Kaiserslautern II","FK2B","#e30613","#ffffff",660000,4600,2850,170,52,1,"ol_rl","rl_w","ol_rl"],["rl07",5,"SV Gonsenheim","GON","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_rl","rl_w","ol_rl"],["rl08",5,"FV Engers 07","ENG","#008f4c","#ffffff",590000,3900,2300,140,51,0,"ol_rl","rl_w","ol_rl"],["rl09",5,"FC Rot-Weiß Koblenz","RWK","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_rl","rl_w","ol_rl"],["rl10",5,"SV Auersmacher","AUE3","#008f4c","#ffffff",590000,3900,2300,140,51,0,"ol_rl","rl_w","ol_rl"],["rl11",5,"FV 07 Diefflen","DIE","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_rl","rl_w","ol_rl"],["rl12",5,"SV Morlautern","MOR","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_rl","rl_w","ol_rl"],["rl13",5,"FC Karbach","KAR","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_rl","rl_w","ol_rl"],["rl14",5,"Arminia Ludwigshafen","LUD","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_rl","rl_w","ol_rl"],["rl15",5,"SC 07 Idar-Oberstein","IDA","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_rl","rl_w","ol_rl"],["rl16",5,"Borussia Neunkirchen","NEU3","#111111","#ffffff",590000,3900,2300,140,51,0,"ol_rl","rl_w","ol_rl"],["aal",5,"VfR Aalen","AAL","#111111","#ffffff",730000,5300,3400,200,53,0,"ol_bw","rl_sw","ol_bw"],["reu",5,"SSV Reutlingen","REU","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_bw","rl_sw","ol_bw"],["pfo",5,"1. CfR Pforzheim","PFO","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_bw","rl_sw","ol_bw"],["vfr",5,"VfR Mannheim","VFR","#005ca9","#e30613",660000,4600,2850,170,52,0,"ol_bw","rl_sw","ol_bw"],["goe",5,"1. Göppinger SV","GOE","#e30613","#111111",660000,4600,2850,170,52,0,"ol_bw","rl_sw","ol_bw"],["bie",5,"FSV 08 Bietigheim-Bissingen","BIE","#111111","#ffffff",590000,3900,2300,140,51,0,"ol_bw","rl_sw","ol_bw"],["noe",5,"FC Nöttingen","NOE","#6b21a8","#ffffff",590000,3900,2300,140,51,0,"ol_bw","rl_sw","ol_bw"],["gmu",5,"1. FC Normannia Gmünd","GMU","#e30613","#111111",590000,3900,2300,140,51,0,"ol_bw","rl_sw","ol_bw"],["vil",5,"FC 08 Villingen","VIL","#111111","#ffffff",660000,4600,2850,170,52,0,"ol_bw","rl_sw","ol_bw"],["bw10",5,"TSG Balingen","BAL","#e30613","#111111",730000,5300,3400,200,53,0,"ol_bw","rl_sw","ol_bw"],["bw11",5,"FV Ravensburg","RAV","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_bw","rl_sw","ol_bw"],["bw12",5,"FSV Hollenbach","HOL","#005ca9","#e30613",590000,3900,2300,140,51,0,"ol_bw","rl_sw","ol_bw"],["bw13",5,"SV Oberachern","OBE2","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_bw","rl_sw","ol_bw"],["bw14",5,"TSG Backnang","BAC","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_bw","rl_sw","ol_bw"],["bw15",5,"SSV Essingen","ESS","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_bw","rl_sw","ol_bw"],["bw16",5,"FC Denzlingen","DEN","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_bw","rl_sw","ol_bw"],["he01",5,"FC Bayern Alzenau","ALZ","#005ca9","#ffffff",730000,5300,3400,200,53,0,"ol_he","rl_sw","ol_he"],["he02",5,"Türk Gücü Friedberg","FRI","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_he","rl_sw","ol_he"],["he03",5,"FSV Fernwald","FER","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_he","rl_sw","ol_he"],["he04",5,"KSV Baunatal","BAU3","#111111","#ffffff",660000,4600,2850,170,52,0,"ol_he","rl_sw","ol_he"],["he05",5,"FC Eddersheim","EDD","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_he","rl_sw","ol_he"],["he06",5,"SC Waldgirmes","WAL","#e30613","#111111",590000,3900,2300,140,51,0,"ol_he","rl_sw","ol_he"],["he07",5,"1. Hanauer FC 1893","HAN","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_he","rl_sw","ol_he"],["he08",5,"SV Rot-Weiß Walldorf","WLD","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_he","rl_sw","ol_he"],["he09",5,"Hünfelder SV","HUN","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_he","rl_sw","ol_he"],["he10",5,"SV Adler Weidenhausen","WEI","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_he","rl_sw","ol_he"],["he11",5,"SV Darmstadt 98 II","D92","#004e9e","#ffffff",660000,4600,2850,170,52,1,"ol_he","rl_sw","ol_he"],["he12",5,"TSV Steinbach II","ST2","#005ca9","#ffffff",520000,3200,1750,110,50,1,"ol_he","rl_sw","ol_he"],["he13",5,"SC Viktoria Griesheim","GRI2","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_he","rl_sw","ol_he"],["he14",5,"TuS Hornau","HOR","#008f4c","#ffffff",520000,3200,1750,110,50,0,"ol_he","rl_sw","ol_he"],["he15",5,"VfB Marburg","MAR2","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_he","rl_sw","ol_he"],["he16",5,"SV Unter-Flockenbach","UFL","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_he","rl_sw","ol_he"],["bn01",5,"VfB Eichstätt","EIC2","#008f4c","#ffffff",730000,5300,3400,200,53,0,"ol_bn","rl_sw","ol_bn"],["bn02",5,"SC Eltersdorf","ELT","#facc15","#005ca9",730000,5300,3400,200,53,0,"ol_bn","rl_sw","ol_bn"],["bn03",5,"TSV Abtswind","ABT","#008f4c","#ffffff",660000,4600,2850,170,52,0,"ol_bn","rl_sw","ol_bn"],["bn04",5,"DJK Gebenbach","GEB","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_bn","rl_sw","ol_bn"],["bn05",5,"FC Ingolstadt 04 II","FI2","#e30613","#111111",660000,4600,2850,170,52,1,"ol_bn","rl_sw","ol_bn"],["bn06",5,"ATSV Erlangen","ERL","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_bn","rl_sw","ol_bn"],["bn07",5,"SSV Jahn Regensburg II","SJ2","#e30613","#ffffff",660000,4600,2850,170,52,1,"ol_bn","rl_sw","ol_bn"],["bn08",5,"SV Fortuna Regensburg","FRE4","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_bn","rl_sw","ol_bn"],["bn09",5,"ASV Cham","CHA","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_bn","rl_sw","ol_bn"],["bn10",5,"DJK Ammerthal","AMM","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_bn","rl_sw","ol_bn"],["bn11",5,"ASV Neumarkt","NMK","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_bn","rl_sw","ol_bn"],["bn12",5,"SpVgg Bayern Hof","HOF","#facc15","#111111",660000,4600,2850,170,52,0,"ol_bn","rl_sw","ol_bn"],["bn13",5,"TSV Neudrossenfeld","NDR","#008f4c","#ffffff",590000,3900,2300,140,51,0,"ol_bn","rl_sw","ol_bn"],["bn14",5,"FC Eintracht Münchberg","MUN2","#e30613","#ffffff",520000,3200,1750,110,50,0,"ol_bn","rl_sw","ol_bn"],["bn15",5,"TSV Kornburg","KOR","#111111","#ffffff",590000,3900,2300,140,51,0,"ol_bn","rl_sw","ol_bn"],["bn16",5,"Würzburger FV","WFV","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_bn","rl_sw","ol_bn"],["bs01",5,"FC Memmingen","MEM","#e30613","#ffffff",730000,5300,3400,200,53,0,"ol_bs","rl_sw","ol_bs"],["bs02",5,"TSV 1860 München II","M62","#009ee0","#ffffff",730000,5300,3400,200,53,1,"ol_bs","rl_sw","ol_bs"],["bs03",5,"SV Erlbach","ERB","#008f4c","#ffffff",660000,4600,2850,170,52,0,"ol_bs","rl_sw","ol_bs"],["bs04",5,"SV Schalding-Heining","SHA","#008f4c","#ffffff",660000,4600,2850,170,52,0,"ol_bs","rl_sw","ol_bs"],["bs05",5,"FC Pipinsried","PIP","#facc15","#005ca9",660000,4600,2850,170,52,0,"ol_bs","rl_sw","ol_bs"],["bs06",5,"TSV Landsberg","LAN","#e30613","#ffffff",660000,4600,2850,170,52,0,"ol_bs","rl_sw","ol_bs"],["bs07",5,"SV Heimstetten","HMS","#005ca9","#ffffff",660000,4600,2850,170,52,0,"ol_bs","rl_sw","ol_bs"],["bs08",5,"FC Deisenhofen","DEI","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_bs","rl_sw","ol_bs"],["bs09",5,"TSV 1861 Nördlingen","NRD","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_bs","rl_sw","ol_bs"],["bs10",5,"FC Ismaning","ISM","#111111","#ffffff",590000,3900,2300,140,51,0,"ol_bs","rl_sw","ol_bs"],["bs11",5,"Türkspor Augsburg","TAU","#e30613","#ffffff",590000,3900,2300,140,51,0,"ol_bs","rl_sw","ol_bs"],["bs12",5,"SV Kirchanschöring","KIR","#facc15","#111111",590000,3900,2300,140,51,0,"ol_bs","rl_sw","ol_bs"],["bs13",5,"TSV Kottern","KOT","#005ca9","#ffffff",590000,3900,2300,140,51,0,"ol_bs","rl_sw","ol_bs"],["bs14",5,"1. FC Sonthofen","SNH","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_bs","rl_sw","ol_bs"],["bs15",5,"TSV Dachau 1865","DAC","#005ca9","#ffffff",520000,3200,1750,110,50,0,"ol_bs","rl_sw","ol_bs"],["bs16",5,"SpVgg Unterhaching II","UH2","#e30613","#005ca9",590000,3900,2300,140,51,1,"ol_bs","rl_sw","ol_bs"]];
 
 // 2. EUROPÄISCHE KLUBS FÜR 3 × 36ER UEFA-LIGAPHASE (101 AUSLÄNDISCHE KLUBS)
 const EURO_RAW = {
@@ -1280,11 +1201,11 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 
 // UI-Zustand
 let state = null, customLogos = {};
-let activeTab = 'office', startLg = 1, selStartId = 'fcb', startInjuries = true;
-let officeSub = 'overview', calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = '1';
+let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true;
+let officeSub = 'overview', calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table';
 let selSwapIdx = null, buyCountry = 'ALL', buyPos = 'ALL', buySearch = '';
-let logoFilter = 1, pendingLogoCid = null, confirmCb = null;
+let logoFilter = 1, logoLid = 'bl1', pendingLogoCid = null, confirmCb = null;
 let matchCtx = null, matchTimer = null, animFrameId = null;
 
 /* ==========================================================================
@@ -1347,9 +1268,11 @@ function renderClubLogo(id, size = 28) {
 /* ==========================================================================
    KADER-, SPIELPLAN- & 36ER UEFA-SWISS-SYSTEM-ERZEUGUNG
    ========================================================================== */
-function buildSquad(id, lg, baseStr) {
+function buildSquad(id, lg, baseStr, isUserClub = false) {
   const real = REAL_PLAYERS[id] || [];
-  const target = { TW:2, ABW:5, MF:5, ST:4 }; // 16er Kader (schnell & kompakt für 92 Vereine)
+  const target = (isUserClub || lg <= 3)
+    ? { TW:2, ABW:5, MF:5, ST:4 }
+    : (lg === 4 ? { TW:2, ABW:4, MF:5, ST:3 } : { TW:2, ABW:4, MF:4, ST:3 });
   const bk = { TW:[], ABW:[], MF:[], ST:[] };
   let pid = 1;
   for (const [name, pos, str, age] of real) {
@@ -1368,7 +1291,7 @@ function buildSquad(id, lg, baseStr) {
     }
   }
   Object.keys(bk).forEach(p => bk[p].sort((a, b) => b.str - a.str));
-  return [bk.TW[0], ...bk.ABW.slice(0,4), ...bk.MF.slice(0,4), ...bk.ST.slice(0,2), bk.TW[1], bk.ABW[4], bk.MF[4], ...bk.ST.slice(2)];
+  return [bk.TW[0], ...bk.ABW.slice(0,4), ...bk.MF.slice(0,4), ...bk.ST.slice(0,2), bk.TW[1], ...bk.ABW.slice(4), ...bk.MF.slice(4), ...bk.ST.slice(2)];
 }
 
 function genSchedule(ids) {
@@ -1422,16 +1345,16 @@ function buildSwissUefaComp(key, germanIds, euroClubsMap, seasonSeed) {
 function createInitialState(mgrName, userClubId) {
   const clubs = {};
   for (const r of DE_CLUBS_RAW) {
-    const [id, lg, name, short, c1, c2, bud, st, si, vp, str, u23] = r;
+    const [id, lg, name, short, c1, c2, bud, st, si, vp, str, u23, lid, rlPref, olPref] = r;
     clubs[id] = {
-      id, lg, u23:!!u23, name, short, c1, c2, budget:bud, loan:0,
+      id, lg, lid, rlPref, olPref, u23:!!u23, name, short, c1, c2, budget:bud, loan:0,
       st, si, vp,
       pSt: lg===1?19:lg===2?15:lg===3?12:lg===4?9:7,
       pSi: lg===1?48:lg===2?34:lg===3?24:lg===4?17:12,
       pVp: lg===1?160:lg===2?105:lg===3?70:lg===4?45:30,
       infra: { imbiss:1, fanshop:1, parkhaus:1, jugend:1 },
       morale: 76, form: [], formation: '4-4-2', tactic: 'bal', effort: 'norm',
-      squad: buildSquad(id, lg, str),
+      squad: buildSquad(id, lg, str, id === userClubId),
       stats: { p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 }
     };
   }
@@ -1454,9 +1377,10 @@ function createInitialState(mgrName, userClubId) {
   });
 
   const leagues = {};
-  [1,2,3,4,5].forEach(l => {
-    const ids = Object.values(clubs).filter(c => c.lg === l).map(c => c.id);
-    leagues[l] = { md:0, max: l===3?38:34, sched: genSchedule(ids) };
+  LEAGUE_DEFS.forEach(ld => {
+    const ids = Object.values(clubs).filter(c => c.lid === ld.id).map(c => c.id);
+    const maxMd = Math.max(2, (ids.length - 1) * 2);
+    leagues[ld.id] = { md:0, max:maxMd, sched:genSchedule(ids) };
   });
 
   const europa = {
@@ -1516,7 +1440,7 @@ function getStaffEffects() {
   const offS  = st.off  ? st.off.stars  : 0;
   const jugS  = st.jug  ? st.jug.stars  : 0;
   const meta  = state ? ensureStaffMeta() : { chefTalkMd:-1, coScoutMd:-1 };
-  const curMd = state ? state.leagues[getUC().lg].md : 0;
+  const curMd = (state && state.leagues[getClubLid(getUC())]) ? state.leagues[getClubLid(getUC())].md : 0;
   const scoutBonus = (coS > 0 && meta.coScoutMd === curMd) ? 0.8 : 0;
   const talkBonus  = (chefS > 0 && meta.chefTalkMd === curMd) ? 0.5 : 0;
   return {
@@ -1575,8 +1499,9 @@ function getTeamStr(id) {
   return state.euroClubs[id] ? Math.round(state.euroClubs[id].str + 1.5 + diff.aiStrBonus) : 75;
 }
 
-function getStandings(lg) {
-  return Object.values(state.clubs).filter(c => c.lg === lg)
+function getStandings(lid) {
+  const targetLid = LEAGUE_MAP[lid] ? lid : ({1:'bl1',2:'bl2',3:'bl3',4:'rl_sw',5:'ol_bw'}[Number(lid)] || 'bl1');
+  return Object.values(state.clubs).filter(c => getClubLid(c) === targetLid)
     .sort((a, b) => (b.stats.pts - a.stats.pts) || ((b.stats.gf - b.stats.ga) - (a.stats.gf - a.stats.ga)) || (b.stats.gf - a.stats.gf));
 }
 
@@ -1585,9 +1510,9 @@ function getUefaStandings(ck) {
     .sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf) || (b.awg - a.awg) || (b.w - a.w));
 }
 
-function getUserRank() { const uc = getUC(); return getStandings(uc.lg).findIndex(c => c.id === uc.id) + 1; }
+function getUserRank() { const uc = getUC(); return getStandings(getClubLid(uc)).findIndex(c => c.id === uc.id) + 1; }
 function getUserUefaComp() { for (const k of ['ucl','uel','uecl']) if (state.europa[k].teams.includes(state.userClubId)) return k; return null; }
-function isEuroNightNext() { const uc = getUC(), tr = EURO_TRIGGERS[state.euroStep]; return tr !== undefined && state.leagues[uc.lg].md >= tr; }
+function isEuroNightNext() { const uc = getUC(), tr = EURO_TRIGGERS[state.euroStep]; const lo = state.leagues[getClubLid(uc)]; return tr !== undefined && lo && lo.md >= tr; }
 function getStaffBoostPct() { let p = 0; STAFF_ROLES.forEach(r => { if (state.staff[r.key]) p += state.staff[r.key].stars * r.boost; }); return p; }
 function getStaffWeeklySalary() { let s = 0; STAFF_ROLES.forEach(r => { if (state.staff[r.key]) s += state.staff[r.key].sal; }); return s; }
 
@@ -1599,17 +1524,51 @@ function showStartScreen() {
   document.getElementById('screen-game').classList.add('hidden');
   renderStartGrid();
 }
+function populateSubleagueSelect(selId, tier, currentLid) {
+  const sel = document.getElementById(selId);
+  if (!sel) return;
+  const list = getLeaguesByTier(tier);
+  if (list.length <= 1) {
+    sel.classList.add('hidden');
+    return;
+  }
+  sel.classList.remove('hidden');
+  if (tier === 5) {
+    sel.innerHTML = RL_IDS.map(rlid => {
+      const ols = OL_BY_RL[rlid].map(olid => `<option value="${olid}" ${olid===currentLid?'selected':''}>${getLeagueName(olid)}</option>`).join('');
+      return `<optgroup label="↳ Aufstieg in ${getLeagueName(rlid)}">${ols}</optgroup>`;
+    }).join('');
+  } else {
+    sel.innerHTML = list.map(l => `<option value="${l.id}" ${l.id===currentLid?'selected':''}>${l.name}</option>`).join('');
+  }
+}
+function pickFirstClubInStart() {
+  const first = DE_CLUBS_RAW.find(r => r[12] === startLid);
+  if (first) selStartId = first[0];
+}
 function setStartLeague(lg) {
   startLg = lg;
+  startSearch = '';
+  const srch = document.getElementById('start-club-search');
+  if (srch) srch.value = '';
   [1,2,3,4,5].forEach(i => document.getElementById(`st-${i}`).classList.toggle('active', i === lg));
-  selStartId = DE_CLUBS_RAW.find(r => r[1] === lg)[0];
+  const lgs = getLeaguesByTier(lg);
+  startLid = (lg === 4 && RL_IDS.includes('rl_sw')) ? 'rl_sw' : (lg === 5 ? 'ol_bw' : lgs[0].id);
+  populateSubleagueSelect('start-subleague-sel', lg, startLid);
+  if (srch) srch.style.gridColumn = lgs.length > 1 ? 'span 1' : 'span 2';
+  pickFirstClubInStart();
   renderStartGrid();
 }
 function renderStartGrid() {
-  const list = DE_CLUBS_RAW.filter(r => r[1] === startLg);
+  const q = (startSearch || '').trim().toLowerCase();
+  const list = q
+    ? DE_CLUBS_RAW.filter(r => r[2].toLowerCase().includes(q) || r[3].toLowerCase().includes(q) || getLeagueName(r[12]).toLowerCase().includes(q)).slice(0, 60)
+    : DE_CLUBS_RAW.filter(r => r[12] === startLid);
+  const cntEl = document.getElementById('start-league-count');
+  if (cntEl) cntEl.textContent = q ? `Suche: ${list.length} Treffer` : `${getLeagueName(startLid)} (${list.length} Klubs)`;
   document.getElementById('club-select-grid').innerHTML = list.map(r => {
-    const [id, lg, name, short, c1, c2, bud, st, si, vp, str] = r;
-    const tag = ['fcb','lev','bvb','vfb'].includes(id)?'<span class="pill lp-ucl">UCL</span>':['rbl','sge'].includes(id)?'<span class="pill lp-uel">UEL</span>':id==='scf'?'<span class="pill lp-uecl">UECL</span>':'';
+    const [id, lg, name, short, c1, c2, bud, st, si, vp, str, u23, lid] = r;
+    const tag = ['fcb','lev','bvb','vfb'].includes(id)?'<span class="pill lp-ucl">UCL</span>':['rbl','sge'].includes(id)?'<span class="pill lp-uel">UEL</span>':id==='scf'?'<span class="pill lp-uecl">UECL</span>':(q?`<span class="pill lp-${lg}">${getLeagueShort(lid)}</span>`:'');
     return `<div class="club-card ${id===selStartId?'selected':''}" onclick="selStartId='${id}'; renderStartGrid();">
       <div class="flex-center" style="justify-content:flex-start; gap:6px;">
         ${renderClubLogo(id, 26)}
@@ -1619,7 +1578,7 @@ function renderStartGrid() {
         </div>
       </div>
     </div>`;
-  }).join('');
+  }).join('') || '<div class="text-muted" style="padding:12px; grid-column:1/-1; text-align:center;">Kein Verein gefunden.</div>';
   document.getElementById('selected-club-label').textContent = getClubInfo(selStartId).name;
 }
 function startNewGame() {
@@ -1628,7 +1587,7 @@ function startNewGame() {
   state = createInitialState(mgr, selStartId);
   state.difficulty = diffSel ? diffSel.value : 'profi';
   state.injuriesEnabled = startInjuries;
-  statsFilter = String(getUC().lg);
+  statsFilter = getClubLid(getUC());
   euroComp = getUserUefaComp() || 'ucl';
   saveGame(); enterGame(); openSponsorModal();
 }
@@ -1642,10 +1601,10 @@ function enterGame() {
    HEADER, NAVIGATION & EINSTELLUNGEN
    ========================================================================== */
 function updateTopBar() {
-  const uc = getUC(), lg = state.leagues[uc.lg];
+  const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
   document.getElementById('top-logo').innerHTML = renderClubLogo(uc.id, 32);
   document.getElementById('top-club-name').textContent = uc.name;
-  document.getElementById('top-season-info').textContent = `${state.year}/${(state.year+1)%100} • ${LEAGUE_SHORT[uc.lg]} • SpT ${Math.min(lg.md+1, lg.max)}/${lg.max}`;
+  document.getElementById('top-season-info').textContent = `${state.year}/${(state.year+1)%100} • ${getLeagueShort(uLid)} • SpT ${Math.min(lg.md+1, lg.max)}/${lg.max}`;
   document.getElementById('top-budget').textContent = fmtShort(uc.budget);
   document.getElementById('top-rank').textContent = `Platz ${getUserRank()}`;
 
@@ -1657,7 +1616,7 @@ function updateTopBar() {
   const ck = getUserUefaComp();
   const dCfg = getDiffCfg();
   const dBadge = `<span class="pill" style="background:#334155; color:var(--gold); border:1px solid var(--gold-d); margin-right:3px;">${dCfg.short}</span>`;
-  document.getElementById('top-euro-pill').innerHTML = dBadge + (ck ? `<span class="pill ${UEFA_CFG[ck].badge}">${UEFA_CFG[ck].short}</span>` : `<span class="pill lp-${uc.lg}">${LEAGUE_SHORT[uc.lg]}</span>`);
+  document.getElementById('top-euro-pill').innerHTML = dBadge + (ck ? `<span class="pill ${UEFA_CFG[ck].badge}">${UEFA_CFG[ck].short}</span>` : `<span class="pill lp-${uc.lg}">${getLeagueShort(uLid)}</span>`);
 
   const b = document.getElementById('nav-offer-badge');
   if (state.offers.length) { b.textContent = state.offers.length; b.classList.remove('hidden'); } else b.classList.add('hidden');
@@ -1711,7 +1670,7 @@ function confirmNewGame() { closeModal('modal-settings'); openConfirm('Neues Spi
 function openBackupModal() { closeModal('modal-settings'); document.getElementById('import-json-area').value = ''; document.getElementById('modal-backup').classList.add('open'); }
 function copySaveJson() { const ta = document.createElement('textarea'); ta.value = JSON.stringify(state); document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); showToast('JSON kopiert!'); } catch (e) {} document.body.removeChild(ta); }
 function downloadSaveJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'})); a.download = `blm_ult_${getUC().short}_${state.year}.json`; a.click(); }
-function importSaveJson() { try { const p = JSON.parse(document.getElementById('import-json-area').value.trim()); if (!p.clubs) throw 0; state = p; saveGame(); closeModal('modal-backup'); showToast('Spielstand geladen!'); renderCurrentTab(); } catch (e) { showToast('Ungültiges JSON!'); } }
+function importSaveJson() { try { const p = JSON.parse(document.getElementById('import-json-area').value.trim()); if (!p.clubs) throw 0; state = p; migrateStateIfNeeded(); statsFilter = getClubLid(getUC()); saveGame(); closeModal('modal-backup'); showToast('Spielstand geladen!'); renderCurrentTab(); } catch (e) { showToast('Ungültiges JSON!'); } }
 
 function openSponsorModal() {
   const uc = getUC();
@@ -1817,7 +1776,7 @@ function renderSponsorsView() {
 }
 
 function buildSeasonCalendar() {
-  const uc = getUC(), lg = state.leagues[uc.lg];
+  const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
   const ck = getUserUefaComp();
   const months = ['Aug','Aug','Aug','Sep','Sep','Sep','Okt','Okt','Okt','Nov','Nov','Nov','Dez','Dez','Dez','Jan','Jan','Feb','Feb','Feb','Mär','Mär','Mär','Apr','Apr','Apr','Mai','Mai','Mai'];
   const pokalAt = { 1:'DFB-Pokal 1. Runde', 9:'DFB-Pokal 2. Runde', 15:'DFB-Pokal Achtelfinale', 21:'DFB-Pokal Viertelfinale', 29:'DFB-Pokal Halbfinale' };
@@ -1854,7 +1813,7 @@ function buildSeasonCalendar() {
     if (isNext) nextMarked = true;
     items.push({
       type:'liga', date:dateLbl,
-      title:`${LEAGUE_SHORT[uc.lg]} SpT ${md+1}: ${isH?'vs':'@'} ${opp.name}`,
+      title:`${getLeagueShort(uLid)} SpT ${md+1}: ${isH?'vs':'@'} ${opp.name}`,
       sub:`${isH?'Heimspiel':'Auswärtsspiel'} • ⚡${getTeamStr(opp.id)}`,
       oppId: opp.id, done, isNext, res
     });
@@ -1931,7 +1890,7 @@ function renderCalendarView() {
 }
 
 function renderOfficeOverview() {
-  const uc = getUC(), lg = state.leagues[uc.lg];
+  const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
   const isFinished = lg.md >= lg.max;
   const euroNext = !isFinished && isEuroNightNext();
   let nextHtml = '';
@@ -1966,7 +1925,7 @@ function renderOfficeOverview() {
     nextHtml = `
       <div class="panel" style="border-color:var(--gold);">
         <div class="flex-between" style="margin-bottom:7px;">
-          <span class="retro-title text-gold" style="font-size:11.5px;">${LEAGUE_NAMES[uc.lg]} • SpT ${lg.md+1}/${lg.max}</span>
+          <span class="retro-title text-gold" style="font-size:11.5px;">${getLeagueName(uLid)} • SpT ${lg.md+1}/${lg.max}</span>
           <span class="pill lp-${uc.lg}">${m.h===uc.id?'HEIM':'AUSWÄRTS'}</span>
         </div>
         <div class="grid-2" style="background:rgba(0,0,0,0.3); padding:8px; border-radius:6px; margin-bottom:8px;">
@@ -1975,7 +1934,7 @@ function renderOfficeOverview() {
             <div style="min-width:0;"><div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${uc.short}</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(uc.id)} ${moraleEmoji(uc.morale)}${uc.morale}%</div></div>
           </div>
           <div class="flex-center" style="justify-content:flex-end; gap:6px; min-width:0;">
-            <div style="min-width:0; text-align:right;"><div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${opp.short} (#${getStandings(uc.lg).findIndex(c=>c.id===opp.id)+1})</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(opp.id)} ${moraleEmoji(opp.morale)}${opp.morale}%</div></div>
+            <div style="min-width:0; text-align:right;"><div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${opp.short} (#${getStandings(uLid).findIndex(c=>c.id===opp.id)+1})</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(opp.id)} ${moraleEmoji(opp.morale)}${opp.morale}%</div></div>
             ${renderClubLogo(opp.id, 30)}
           </div>
         </div>
@@ -2161,7 +2120,7 @@ function renderSubCfgView() {
 
 function renderStaffView() {
   const uc = getUC(), eff = getStaffEffects(), meta = ensureStaffMeta();
-  const curMd = state.leagues[uc.lg].md;
+  const curMd = state.leagues[getClubLid(uc)].md;
   const canTalk = eff.chefStars > 0 && meta.chefTalkMd !== curMd;
   const canScout = eff.coStars > 0 && meta.coScoutMd !== curMd;
   const youthCd = Math.max(0, 5 - (curMd - meta.youthScoutMd));
@@ -2225,7 +2184,7 @@ function renderStaffView() {
 }
 
 function runChefTalk() {
-  const uc = getUC(), meta = ensureStaffMeta(), curMd = state.leagues[uc.lg].md;
+  const uc = getUC(), meta = ensureStaffMeta(), curMd = state.leagues[getClubLid(uc)].md;
   if (!state.staff.chef || meta.chefTalkMd === curMd) return;
   meta.chefTalkMd = curMd;
   const gain = 2 + state.staff.chef.stars;
@@ -2234,7 +2193,7 @@ function runChefTalk() {
 }
 
 function runCoScout() {
-  const uc = getUC(), meta = ensureStaffMeta(), lg = state.leagues[uc.lg];
+  const uc = getUC(), meta = ensureStaffMeta(), lg = state.leagues[getClubLid(uc)];
   if (!state.staff.co || meta.coScoutMd === lg.md) return;
   meta.coScoutMd = lg.md;
   const round = lg.sched[lg.md];
@@ -2251,7 +2210,7 @@ function runCoScout() {
 }
 
 function runYouthScout() {
-  const uc = getUC(), meta = ensureStaffMeta(), curMd = state.leagues[uc.lg].md;
+  const uc = getUC(), meta = ensureStaffMeta(), curMd = state.leagues[getClubLid(uc)].md;
   if (!state.staff.jug) return;
   if (curMd - meta.youthScoutMd < 5) { showToast('Jugend-Scout ist noch unterwegs!'); return; }
   if (uc.squad.length >= 24) { showToast('Kader voll (max. 24 Spieler)!'); return; }
@@ -2331,7 +2290,7 @@ function renderTransfersTab() {
 function renderBuyView() {
   const uc = getUC(); let list = [];
   if (buyCountry === 'ALL' || buyCountry === 'DE') {
-    Object.values(state.clubs).forEach(c => { if (c.id !== uc.id) c.squad.forEach(p => list.push({ p, intl:false, cid:c.id, cl:c.short, lg:LEAGUE_SHORT[c.lg], fl:'🇩🇪' })); });
+    Object.values(state.clubs).forEach(c => { if (c.id !== uc.id) c.squad.forEach(p => list.push({ p, intl:false, cid:c.id, cl:c.short, lg:getLeagueShort(getClubLid(c)), fl:'🇩🇪' })); });
   }
   state.intlMarket.forEach(p => { if (buyCountry === 'ALL' || buyCountry === p.c) list.push({ p, intl:true, cid:'', cl:p.cl, lg:p.lg, fl:p.fl }); });
   list = list.filter(x => (buyPos==='ALL'||x.p.pos===buyPos) && (!buySearch || x.p.name.toLowerCase().includes(buySearch.toLowerCase()) || x.cl.toLowerCase().includes(buySearch.toLowerCase()))).sort((a,b)=>b.p.str-a.p.str).slice(0,30);
@@ -2341,7 +2300,7 @@ function renderBuyView() {
       <div class="grid-2">
         <select onchange="buyCountry=this.value; renderCurrentTab();" style="font-size:11px;">
           <option value="ALL" ${buyCountry==='ALL'?'selected':''}>🌍 Alle Länder</option>
-          <option value="DE" ${buyCountry==='DE'?'selected':''}>🇩🇪 Deutschland (5 Ligen)</option>
+          <option value="DE" ${buyCountry==='DE'?'selected':''}>🇩🇪 Deutschland (23 Ligen / 384 Klubs)</option>
           <option value="EN" ${buyCountry==='EN'?'selected':''}>🏴󠁧󠁢󠁥󠁮󠁧󠁿 England</option>
           <option value="ES" ${buyCountry==='ES'?'selected':''}>🇪🇸 Spanien</option>
           <option value="IT" ${buyCountry==='IT'?'selected':''}>🇮🇹 Italien</option>
@@ -2438,35 +2397,59 @@ function acceptOffer(i) {
 /* ==========================================================================
    TAB 4: TABELLEN & TORSCHÜTZEN-STATISTIK (BUGFIX: ALLE 5 LIGEN + 3 UEFA!)
    ========================================================================== */
+function getZoneClass(lid, rank) {
+  const tier = getLeagueTier(lid);
+  if (tier === 1) return rank<=4?'zone-cl':rank<=6?'zone-po':rank===7?'zone-uecl':rank===16?'zone-rel':rank>=17?'zone-down':'';
+  if (tier === 2) return rank<=2?'zone-cl':(rank===3||rank===16)?'zone-rel':rank>=17?'zone-down':'';
+  if (tier === 3) return rank<=2?'zone-cl':rank===3?'zone-rel':rank>=17?'zone-down':'';
+  if (tier === 4) return rank===1?'zone-cl':rank>=15?'zone-down':'';
+  return rank===1?'zone-cl':'';
+}
+
+function getZoneLegend(lid) {
+  const tier = getLeagueTier(lid);
+  if (tier === 1) return '🟢 1–4 CL • 🔵 5–6 EL • 🟣 7 ECL • 🟠 16 Rel • 🔴 17–18 Abstieg';
+  if (tier === 2) return '🟢 1–2 Aufstieg • 🟠 3/16 Relegation • 🔴 17–18 Abstieg';
+  if (tier === 3) return '🟢 1–2 Aufstieg • 🟠 3 Relegation • 🔴 17–20 Abstieg (in 4 RL)';
+  if (tier === 4) return '🟢 1 Direktaufstieg 3. Liga • 🔴 15–18 Abstieg (in 4 OL)';
+  const p = LEAGUE_MAP[lid] ? LEAGUE_MAP[lid].parent : 'rl_sw';
+  return `🟢 1 Direktaufstieg in ${getLeagueName(p)}`;
+}
+
 function renderStatsTab() {
-  const uc = getUC();
+  const uc = getUC(), uLid = getClubLid(uc);
   let body = '';
   if (statsSub === 'standings') {
-    const lg = Number(statsFilter) || 1;
-    const st = getStandings(lg);
+    const lid = LEAGUE_MAP[statsFilter] ? statsFilter : uLid;
+    const tier = getLeagueTier(lid);
+    const tierLigs = getLeaguesByTier(tier);
+    const st = getStandings(lid);
+    const subSel = tierLigs.length > 1 ? (tier === 5
+      ? `<select onchange="statsFilter=this.value; renderCurrentTab();" style="margin-bottom:6px; font-size:11.5px;">${RL_IDS.map(rlid => `<optgroup label="↳ ${getLeagueName(rlid)}">${OL_BY_RL[rlid].map(olid => `<option value="${olid}" ${olid===lid?'selected':''}>${getLeagueName(olid)}</option>`).join('')}</optgroup>`).join('')}</select>`
+      : `<select onchange="statsFilter=this.value; renderCurrentTab();" style="margin-bottom:6px; font-size:11.5px;">${tierLigs.map(l => `<option value="${l.id}" ${l.id===lid?'selected':''}>${l.name}</option>`).join('')}</select>`
+    ) : '';
+
     body = `
       <div class="sub-tabs" style="margin-bottom:6px;">
-        ${[1,2,3,4,5].map(l => `<button class="sub-tab ${lg===l?'active':''}" onclick="statsFilter='${l}'; renderCurrentTab();">${LEAGUE_SHORT[l]}</button>`).join('')}
+        ${[1,2,3,4,5].map(t => {
+          const defId = t===4 ? (getLeagueTier(uLid)===4?uLid:'rl_sw') : t===5 ? (getLeagueTier(uLid)===5?uLid:'ol_bw') : getLeaguesByTier(t)[0].id;
+          return `<button class="sub-tab ${tier===t?'active':''}" onclick="statsFilter='${defId}'; renderCurrentTab();">${t===4?'4× Regio':t===5?'16× Oberl.':LEAGUE_SHORT[t]}</button>`;
+        }).join('')}
       </div>
+      ${subSel}
+      <div class="mono text-muted" style="font-size:10px; margin-bottom:5px;">${getZoneLegend(lid)}</div>
       <table class="league-table mono">
         <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
         <tbody>${st.map((c, i) => {
-          const r = i + 1;
-          let z = '';
-          if (lg === 1) z = r<=4?'zone-cl':r<=6?'zone-po':r===7?'zone-uecl':r===16?'zone-rel':r>=17?'zone-down':'';
-          else if (lg === 2) z = r<=2?'zone-cl':(r===3||r===16)?'zone-rel':r>=17?'zone-down':'';
-          else if (lg === 3) z = r<=2?'zone-cl':r===3?'zone-rel':r>=17?'zone-down':'';
-          else z = r<=2?'zone-cl':r===3?'zone-rel':r>=16?'zone-down':'';
-          const d = c.stats.gf - c.stats.ga;
+          const r = i + 1, z = getZoneClass(lid, r), d = c.stats.gf - c.stats.ga;
           return `<tr class="${c.id===uc.id?'user-row':''}">
             <td class="${z}" style="padding-left:4px;">${r}</td>
-            <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,16)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:155px;">${c.name}${c.u23?' *':''}</span></div></td>
+            <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,16)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:175px;">${c.name}${c.u23?' *':''}</span></div></td>
             <td>${c.stats.p}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${c.stats.pts}</td>
           </tr>`;
         }).join('')}</tbody>
       </table>`;
   } else {
-    // TORJÄGERLISTE FÜR ALLE 5 LIGEN, 3 UEFA-WETTBEWERBE & EIGENEN KADER
     let scorers = [];
     if (statsFilter === 'own') {
       uc.squad.forEach(p => scorers.push({ name:p.name, cid:uc.id, short:uc.short, goals:p.lgGoals+p.euGoals, assists:p.assists, apps:p.apps }));
@@ -2477,23 +2460,29 @@ function renderStatsTab() {
         else if (state.euroClubs[tid]) state.euroClubs[tid].scorers.forEach(p => { if (p.euGoals > 0) scorers.push({ name:p.name, cid:tid, short:state.euroClubs[tid].short, goals:p.euGoals, assists:p.assists, apps:comp.table[tid].p }); });
       });
     } else {
-      const lg = Number(statsFilter) || 1;
-      Object.values(state.clubs).filter(c => c.lg === lg).forEach(c => {
+      const lid = LEAGUE_MAP[statsFilter] ? statsFilter : uLid;
+      Object.values(state.clubs).filter(c => getClubLid(c) === lid).forEach(c => {
         c.squad.forEach(p => { if (p.lgGoals > 0) scorers.push({ name:p.name, cid:c.id, short:c.short, goals:p.lgGoals, assists:p.assists, apps:p.apps }); });
       });
     }
     scorers.sort((a, b) => (b.goals - a.goals) || (b.assists - a.assists));
     body = `
       <select onchange="statsFilter=this.value; renderCurrentTab();" style="margin-bottom:7px; font-size:11.5px;">
-        <option value="1" ${statsFilter==='1'?'selected':''}>🏆 1. Bundesliga Torjäger</option>
-        <option value="2" ${statsFilter==='2'?'selected':''}>🏆 2. Bundesliga Torjäger</option>
-        <option value="3" ${statsFilter==='3'?'selected':''}>🏆 3. Liga Torjäger</option>
-        <option value="4" ${statsFilter==='4'?'selected':''}>🏆 Regionalliga Torjäger</option>
-        <option value="5" ${statsFilter==='5'?'selected':''}>🏆 Oberliga Torjäger</option>
-        <option value="ucl" ${statsFilter==='ucl'?'selected':''}>⭐ Champions League Torjäger</option>
-        <option value="uel" ${statsFilter==='uel'?'selected':''}>🟠 Europa League Torjäger</option>
-        <option value="uecl" ${statsFilter==='uecl'?'selected':''}>🟢 Conference League Torjäger</option>
         <option value="own" ${statsFilter==='own'?'selected':''}>👕 Eigener Verein (${uc.short})</option>
+        <optgroup label="Bundesligen &amp; 3. Liga">
+          ${LEAGUE_DEFS.filter(l=>l.tier<=3).map(l=>`<option value="${l.id}" ${statsFilter===l.id?'selected':''}>🏆 ${l.name}</option>`).join('')}
+        </optgroup>
+        <optgroup label="4 Regionalligen">
+          ${LEAGUE_DEFS.filter(l=>l.tier===4).map(l=>`<option value="${l.id}" ${statsFilter===l.id?'selected':''}>🏆 ${l.name}</option>`).join('')}
+        </optgroup>
+        <optgroup label="16 Oberligen">
+          ${LEAGUE_DEFS.filter(l=>l.tier===5).map(l=>`<option value="${l.id}" ${statsFilter===l.id?'selected':''}>🏆 ${l.name}</option>`).join('')}
+        </optgroup>
+        <optgroup label="UEFA Europapokal">
+          <option value="ucl" ${statsFilter==='ucl'?'selected':''}>⭐ Champions League</option>
+          <option value="uel" ${statsFilter==='uel'?'selected':''}>🟠 Europa League</option>
+          <option value="uecl" ${statsFilter==='uecl'?'selected':''}>🟢 Conference League</option>
+        </optgroup>
       </select>
       ${scorers.length ? `<table class="league-table mono">
         <thead><tr><th>#</th><th>Spieler</th><th>Klub</th><th>⚽</th><th>🅰️</th></tr></thead>
@@ -2510,7 +2499,7 @@ function renderStatsTab() {
   return `
     <div class="panel">
       <div class="sub-tabs">
-        <button class="sub-tab ${statsSub==='standings'?'active':''}" onclick="statsSub='standings'; if(isNaN(Number(statsFilter))) statsFilter='${uc.lg}'; renderCurrentTab();">🏆 Tabellen (5 Ligen)</button>
+        <button class="sub-tab ${statsSub==='standings'?'active':''}" onclick="statsSub='standings'; if(!LEAGUE_MAP[statsFilter]) statsFilter='${uLid}'; renderCurrentTab();">🏆 Tabellen (23 Ligen)</button>
         <button class="sub-tab ${statsSub==='scorers'?'active':''}" onclick="statsSub='scorers'; renderCurrentTab();">⚽ Torjägerliste</button>
       </div>
       ${body}
@@ -2796,9 +2785,9 @@ function checkLineupAvailable() {
 }
 function startLeagueMatchday() {
   if (!checkLineupAvailable()) return;
-  const uc = getUC(), lg = state.leagues[uc.lg], round = lg.sched[lg.md];
+  const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid], round = lg.sched[lg.md];
   const um = round.find(m => m.h === uc.id || m.a === uc.id);
-  launchLiveMatch({ mode:'league', um, others:round.filter(m=>m!==um), label:`${LEAGUE_SHORT[uc.lg]} • SPT ${lg.md+1}/${lg.max}`, ck:null, isKoDecider:false });
+  launchLiveMatch({ mode:'league', um, others:round.filter(m=>m!==um), label:`${getLeagueShort(uLid)} • SPT ${lg.md+1}/${lg.max}`, ck:null, isKoDecider:false });
 }
 function startEuroNight() {
   const ck = getUserUefaComp(), um = ck ? findUserUefaMatch(ck) : null;
@@ -3064,16 +3053,16 @@ function concludeMatch() {
     ['ucl','uel','uecl'].forEach(k => advanceUefaStage(k, k === ck));
     state.euroStep++;
   } else {
-    const ulg = state.leagues[uc.lg];
+    const uLid = getClubLid(uc), ulg = state.leagues[uLid];
     matchCtx.um.hg = matchCtx.hg; matchCtx.um.ag = matchCtx.ag;
     applyLgRes(state.clubs[matchCtx.hc.id], state.clubs[matchCtx.ac.id], matchCtx.hg, matchCtx.ag);
     matchCtx.others.forEach(om => { const r = simQuickMatch(om.h, om.a, true, false); om.hg = r.hg; om.ag = r.ag; applyLgRes(state.clubs[om.h], state.clubs[om.a], om.hg, om.ag); });
     ulg.md++;
-    // Alle anderen 4 deutschen Ligen parallel simulieren (inkl. Torschützen!)
-    [1,2,3,4,5].forEach(l => {
-      if (l === uc.lg) return;
-      const lo = state.leagues[l];
-      if (lo.md < lo.max) { lo.sched[lo.md].forEach(m => { const r = simQuickMatch(m.h, m.a, true, false); m.hg = r.hg; m.ag = r.ag; applyLgRes(state.clubs[m.h], state.clubs[m.a], m.hg, m.ag); }); lo.md++; }
+    // Alle anderen 22 deutschen Ligen parallel simulieren (inkl. Torschützen!)
+    LEAGUE_DEFS.forEach(ld => {
+      if (ld.id === uLid) return;
+      const lo = state.leagues[ld.id];
+      if (lo && lo.md < lo.max) { lo.sched[lo.md].forEach(m => { const r = simQuickMatch(m.h, m.a, true, false); m.hg = r.hg; m.ag = r.ag; applyLgRes(state.clubs[m.h], state.clubs[m.a], m.hg, m.ag); }); lo.md++; }
     });
     const spMap = ensureSponsors(), diff = getDiffCfg();
     const userGoals = isHome ? matchCtx.hg : matchCtx.ag;
@@ -3431,26 +3420,19 @@ function buildReportTableHtml(r) {
         </div>
       </div>`;
   } else {
-    const lg = uc.lg;
-    const st = getStandings(lg);
+    const uLid = getClubLid(uc);
+    const st = getStandings(uLid);
     return `
       <div class="panel-navy" style="padding:9px; margin-bottom:0;">
         <div class="flex-between" style="margin-bottom:6px;">
-          <span class="retro-title text-gold" style="font-size:11.5px;">🏆 Tabelle • ${LEAGUE_NAMES[lg]}</span>
+          <span class="retro-title text-gold" style="font-size:11.5px;">🏆 Tabelle • ${getLeagueName(uLid)}</span>
           <span class="mono text-muted" style="font-size:10px;">Platz ${getUserRank()}</span>
         </div>
         <div class="report-table-scroll">
           <table class="league-table mono">
             <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
             <tbody>${st.map((c, i) => {
-              const rank = i + 1;
-              let z = '';
-              if (lg === 1) z = rank<=4?'zone-cl':rank<=6?'zone-po':rank===7?'zone-uecl':rank===16?'zone-rel':rank>=17?'zone-down':'';
-              else if (lg === 2) z = rank<=2?'zone-cl':(rank===3||rank===16)?'zone-rel':rank>=17?'zone-down':'';
-              else if (lg === 3) z = rank<=2?'zone-cl':rank===3?'zone-rel':rank>=17?'zone-down':'';
-              else z = rank<=2?'zone-cl':rank===3?'zone-rel':rank>=16?'zone-down':'';
-              const d = c.stats.gf - c.stats.ga;
-              const isOpp = c.id === oppId;
+              const rank = i + 1, z = getZoneClass(uLid, rank), d = c.stats.gf - c.stats.ga, isOpp = c.id === oppId;
               return `<tr class="${c.id===uid?'user-row':''}" style="${isOpp?'background:rgba(56,189,248,0.14);':''}">
                 <td class="${z}" style="padding-left:4px;">${rank}</td>
                 <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:145px;">${c.name}${c.u23?' *':''}</span></div></td>
@@ -3532,41 +3514,92 @@ function closeMatchReport() { closeModal('modal-report'); renderCurrentTab(); }
    SAISONABSCHLUSS: 5 LIGEN AUF-/ABSTIEG + KOMPLETTE UEFA-NEUAUSLOSUNG!
    ========================================================================== */
 function openSeasonEnd() {
-  [1,2,3,4,5].forEach(l => { const lo = state.leagues[l]; while (lo.md < lo.max) { lo.sched[lo.md].forEach(m => { const r = simQuickMatch(m.h, m.a, true, false); m.hg = r.hg; m.ag = r.ag; applyLgRes(state.clubs[m.h], state.clubs[m.a], m.hg, m.ag); }); lo.md++; } });
+  LEAGUE_DEFS.forEach(ld => {
+    const lo = state.leagues[ld.id];
+    while (lo && lo.md < lo.max) {
+      lo.sched[lo.md].forEach(m => { const r = simQuickMatch(m.h, m.a, true, false); m.hg = r.hg; m.ag = r.ag; applyLgRes(state.clubs[m.h], state.clubs[m.a], m.hg, m.ag); });
+      lo.md++;
+    }
+  });
   ['ucl','uel','uecl'].forEach(k => { while (state.europa[k].stage <= 16) advanceUefaStage(k, false); });
 
-  const t = { 1:getStandings(1), 2:getStandings(2), 3:getStandings(3), 4:getStandings(4), 5:getStandings(5) };
-  const t3e = t[3].filter(c => !c.u23);
-  const rel12 = simQuickMatch(t[1][15].id, t[2][2].id, false, false), w12 = rel12.hg > rel12.ag ? t[1][15] : t[2][2];
-  const rel23 = simQuickMatch(t[2][15].id, t3e[2].id, false, false), w23 = rel23.hg > rel23.ag ? t[2][15] : t3e[2];
+  const t1 = getStandings('bl1'), t2 = getStandings('bl2'), t3 = getStandings('bl3');
+  const t3e = t3.filter(c => !c.u23);
+  const rel12 = simQuickMatch(t1[15].id, t2[2].id, false, false), w12 = rel12.hg > rel12.ag ? t1[15] : t2[2];
+  const rel23 = simQuickMatch(t2[15].id, t3e[2].id, false, false), w23 = rel23.hg > rel23.ag ? t2[15] : t3e[2];
+
+  // Alle Bewegungen als [clubId, newTier, newLid]
+  const moves = [];
+  // 1. BL <-> 2. BL
+  [t1[16].id, t1[17].id, ...(w12.id===t2[2].id?[t1[15].id]:[])].forEach(id => moves.push([id, 2, 'bl2']));
+  [t2[0].id, t2[1].id, ...(w12.id===t2[2].id?[t2[2].id]:[])].forEach(id => moves.push([id, 1, 'bl1']));
+  // 2. BL <-> 3. Liga
+  [t2[16].id, t2[17].id, ...(w23.id===t3e[2].id?[t2[15].id]:[])].forEach(id => moves.push([id, 3, 'bl3']));
+  [t3e[0].id, t3e[1].id, ...(w23.id===t3e[2].id?[t3e[2].id]:[])].forEach(id => moves.push([id, 2, 'bl2']));
+
+  // 3. Liga (4 Absteiger) <-> 4 Regionalligen (4 Meister steigen direkt auf!)
+  const rlChamps = RL_IDS.map(rlid => getStandings(rlid)[0]);
+  rlChamps.forEach(c => moves.push([c.id, 3, 'bl3']));
+
+  const bl3Relegated = [t3[16], t3[17], t3[18], t3[19]];
+  const rlSlots = Object.fromEntries(RL_IDS.map(id => [id, 1])); // Jede RL gibt 1 Meister ab -> genau 1 Platz frei
+  const unassignedBl3 = [];
+  bl3Relegated.forEach(c => {
+    const pref = (c.rlPref && rlSlots[c.rlPref] > 0) ? c.rlPref : null;
+    if (pref) { moves.push([c.id, 4, pref]); rlSlots[pref]--; }
+    else unassignedBl3.push(c);
+  });
+  unassignedBl3.forEach(c => {
+    const openRl = RL_IDS.find(id => rlSlots[id] > 0) || 'rl_sw';
+    moves.push([c.id, 4, openRl]); rlSlots[openRl]--;
+  });
+
+  // Jede der 4 Regionalligen (4 Absteiger: Platz 15-18) <-> ihre 4 Oberligen (4 Meister steigen direkt auf!)
+  RL_IDS.forEach(rlid => {
+    const rlSt = getStandings(rlid);
+    const olIds = OL_BY_RL[rlid];
+    olIds.forEach(olid => {
+      const olChamp = getStandings(olid)[0];
+      moves.push([olChamp.id, 4, rlid]);
+    });
+    const rlRelegated = rlSt.slice(-4);
+    const olSlots = Object.fromEntries(olIds.map(id => [id, 1]));
+    const unassignedRl = [];
+    rlRelegated.forEach(c => {
+      const pref = (c.olPref && olSlots[c.olPref] > 0) ? c.olPref : null;
+      if (pref) { moves.push([c.id, 5, pref]); olSlots[pref]--; }
+      else unassignedRl.push(c);
+    });
+    unassignedRl.forEach(c => {
+      const openOl = olIds.find(id => olSlots[id] > 0) || olIds[0];
+      moves.push([c.id, 5, openOl]); olSlots[openOl]--;
+    });
+  });
 
   state._next = {
-    moves: [
-      ...([t[1][16].id, t[1][17].id, ...(w12.id===t[2][2].id?[t[1][15].id]:[])].map(id=>[id,2])),
-      ...([t[2][0].id, t[2][1].id, ...(w12.id===t[2][2].id?[t[2][2].id]:[])].map(id=>[id,1])),
-      ...([t[2][16].id, t[2][17].id, ...(w23.id===t3e[2].id?[t[2][15].id]:[])].map(id=>[id,3])),
-      ...([t3e[0].id, t3e[1].id, ...(w23.id===t3e[2].id?[t3e[2].id]:[])].map(id=>[id,2])),
-      ...([t[3][17].id, t[3][18].id, t[3][19].id].map(id=>[id,4])),
-      ...([t[4][0].id, t[4][1].id, t[4][2].id].map(id=>[id,3])),
-      ...([t[4][15].id, t[4][16].id, t[4][17].id].map(id=>[id,5])),
-      ...([t[5][0].id, t[5][1].id, t[5][2].id].map(id=>[id,4]))
-    ],
-    ucl:[t[1][0].id,t[1][1].id,t[1][2].id,t[1][3].id],
-    uel:[t[1][4].id,t[1][5].id],
-    uecl:[t[1][6].id]
+    moves,
+    ucl:[t1[0].id,t1[1].id,t1[2].id,t1[3].id],
+    uel:[t1[4].id,t1[5].id],
+    uecl:[t1[6].id]
   };
 
   document.getElementById('season-end-content').innerHTML = `
-    <div class="stat-box" style="margin-bottom:7px; border-color:var(--gold);"><div class="stat-label">Deutscher Meister ${state.year}/${(state.year+1)%100}</div><div class="stat-val text-gold">🏆 ${t[1][0].name}</div></div>
+    <div class="stat-box" style="margin-bottom:7px; border-color:var(--gold);"><div class="stat-label">Deutscher Meister ${state.year}/${(state.year+1)%100}</div><div class="stat-val text-gold">🏆 ${t1[0].name}</div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">UEFA-Sieger</div><div style="font-size:11.5px;">⭐ CL: <strong>${getClubInfo(state.europa.ucl.ko.winner).name}</strong><br>🟠 EL: <strong>${getClubInfo(state.europa.uel.ko.winner).name}</strong><br>🟢 ECL: <strong>${getClubInfo(state.europa.uecl.ko.winner).name}</strong></div></div>
-    <div class="stat-box"><div class="stat-label">Meister der unteren Ligen</div><div style="font-size:11px;">2.BL: ${t[2][0].name} • 3.L: ${t[3][0].name}<br>Regio: ${t[4][0].name} • Oberl.: ${t[5][0].name}</div></div>
+    <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">Aufsteiger in 1., 2. &amp; 3. Liga</div><div style="font-size:11px;">2.BL Meister: <strong>${t2[0].name}</strong> • 3.L Meister: <strong>${t3[0].name}</strong><br>4× RL-Meister → 3. Liga: ${rlChamps.map(c=>c.short).join(', ')}</div></div>
   `;
   document.getElementById('modal-season-end').classList.add('open');
 }
 
 function startNextSeason() {
   const n = state._next;
-  n.moves.forEach(([id, newLg]) => { state.clubs[id]._oldLg = state.clubs[id].lg; state.clubs[id].lg = newLg; });
+  n.moves.forEach(([id, newLg, newLid]) => {
+    const c = state.clubs[id];
+    if (!c) return;
+    c._oldLg = c.lg;
+    c.lg = newLg;
+    c.lid = newLid;
+  });
   state.year++; state.euroStep = 0; state.uefaEarnings = 0; state.lastReport = null; state.staffMeta = { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 };
   const spMap = ensureSponsors();
   SPONSOR_SLOTS.forEach(sl => {
@@ -3585,16 +3618,13 @@ function startNextSeason() {
     const isAi = c.id !== state.userClubId;
     c.squad.forEach(p => {
       p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96; p.inj=0; p.ban=0;
-      // Realistischer Alters-Abbau ab 31+ Jahren (für User & KI)
       if (p.age >= 35 && Math.random() < 0.80) p.str = Math.max(45, p.str - (Math.random() < 0.35 ? 2 : 1));
       else if (p.age >= 33 && Math.random() < 0.55) p.str = Math.max(45, p.str - 1);
       else if (p.age >= 31 && Math.random() < 0.25) p.str = Math.max(45, p.str - 1);
-      // Junge Talente entwickeln sich am Saisonwechsel mit
       else if (p.age <= 22 && p.str < 90 && Math.random() < (isAi ? 0.35 : 0.22)) p.str++;
       p.val = calcValue(p.str, p.age);
       p.sal = calcSalary(p.str, c.lg);
     });
-    // KI-Aufsteiger verstärken sich, KI-Absteiger verlieren leicht
     if (isAi && promotedIds.has(c.id)) {
       c.squad.slice(0, 6).forEach(p => { if (p.str < 88) { p.str += 2; p.val = calcValue(p.str, p.age); } });
     } else if (isAi && relegatedIds.has(c.id)) {
@@ -3607,11 +3637,13 @@ function startNextSeason() {
     ec.str = Math.max(68, Math.min(93, ec.str + Math.floor(Math.random() * 3) - 1));
   });
 
-  [1,2,3,4,5].forEach(l => {
-    state.leagues[l] = { md:0, max:l===3?38:34, sched:genSchedule(Object.values(state.clubs).filter(c=>c.lg===l).map(c=>c.id)) };
+  state.leagues = {};
+  LEAGUE_DEFS.forEach(ld => {
+    const ids = Object.values(state.clubs).filter(c => getClubLid(c) === ld.id).map(c => c.id);
+    const maxMd = Math.max(2, (ids.length - 1) * 2);
+    state.leagues[ld.id] = { md:0, max:maxMd, sched:genSchedule(ids) };
   });
 
-  // NEUE SAISON = KOMPLETTE NEUAUSLOSUNG ALLER 3 UEFA-LIGAPHASEN (36 Teams, 4H/4A)!
   const seed = state.year * 1337 + Math.floor(Math.random() * 999);
   state.europa = {
     ucl:  buildSwissUefaComp('ucl',  n.ucl,  state.euroClubs, seed + 1),
@@ -3620,8 +3652,8 @@ function startNextSeason() {
   };
   delete state._next;
   closeModal('modal-season-end');
-  statsFilter = String(getUC().lg);
-  saveGame(); showToast(`Saison ${state.year}/${(state.year+1)%100} gestartet – neue UEFA-Auslosung!`);
+  statsFilter = getClubLid(getUC());
+  saveGame(); showToast(`Saison ${state.year}/${(state.year+1)%100} gestartet – neue Auslosung!`);
   renderCurrentTab(); if (!ensureSponsors().main) openSponsorModal();
 }
 
@@ -3710,9 +3742,19 @@ function procLogo(file) {
     else { r.onload = e => { const img = new Image(); img.onload = () => { const sc = Math.min(1,128/Math.max(img.width,img.height)); const cv = document.createElement('canvas'); cv.width = Math.max(1,Math.round(img.width*sc)); cv.height = Math.max(1,Math.round(img.height*sc)); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); res(cv.toDataURL('image/png',0.85)); }; img.onerror = rej; img.src = e.target.result; }; r.readAsDataURL(file); }
   });
 }
-function setLogoFilter(f) { logoFilter = f; [1,2,3,4,5].forEach(i => document.getElementById(`lm-${i}`).classList.toggle('active', i===f)); openLogoManager(); }
+function setLogoFilter(f) {
+  logoFilter = f;
+  [1,2,3,4,5].forEach(i => document.getElementById(`lm-${i}`).classList.toggle('active', i===f));
+  const lgs = getLeaguesByTier(f);
+  logoLid = (f === 4) ? 'rl_sw' : (f === 5 ? 'ol_bw' : lgs[0].id);
+  openLogoManager();
+}
 function openLogoManager() {
-  const list = DE_CLUBS_RAW.filter(r => r[1] === logoFilter);
+  if (!LEAGUE_MAP[logoLid] || getLeagueTier(logoLid) !== logoFilter) {
+    logoLid = getLeaguesByTier(logoFilter)[0].id;
+  }
+  populateSubleagueSelect('logo-subleague-sel', logoFilter, logoLid);
+  const list = DE_CLUBS_RAW.filter(r => r[12] === logoLid);
   document.getElementById('logo-manager-list').innerHTML = list.map(r => {
     const has = !!customLogos[r[0]];
     return `<div class="logo-grid-card ${has?'has-custom':''}">
@@ -3772,9 +3814,67 @@ async function handleBulkLogoInput(e) {
 function triggerLogoUpload(cid) { pendingLogoCid = cid; const i = document.getElementById('hidden-logo-input'); i.value = ''; i.click(); }
 async function handleLogoFileSelected(e) { const f = e.target.files[0]; if (!f || !pendingLogoCid) return; try { customLogos[pendingLogoCid] = await procLogo(f); saveLogos(); openLogoManager(); } catch (err) {} }
 function resetAllLogos() { openConfirm('Alle Logos zurücksetzen?', 'Alle eigenen Wappen werden entfernt.', () => { customLogos = {}; saveLogos(); openLogoManager(); }); }
-function closeLogoManager() { closeModal('modal-logos'); if (state) renderCurrentTab(); }
+function closeLogoManager() { closeModal('modal-logos'); if (state) renderCurrentTab(); else renderStartGrid(); }
 
 window.addEventListener('resize', () => { if (matchCtx && !matchCtx.finished) resizeMatchCanvas(); });
+
+function migrateStateIfNeeded() {
+  if (!state || !state.clubs) return;
+  if (state.leagues && state.leagues['bl1'] && Object.keys(state.clubs).length >= 300) return;
+
+  // 1. Bestehende Vereine mit lid/rlPref/olPref aus DE_CLUBS_RAW anreichern
+  const rawById = Object.fromEntries(DE_CLUBS_RAW.map(r => [r[0], r]));
+  Object.values(state.clubs).forEach(c => {
+    const r = rawById[c.id];
+    if (r) {
+      c.rlPref = r[13]; c.olPref = r[14];
+      if (!c.lid) c.lid = c.lg === 1 ? 'bl1' : c.lg === 2 ? 'bl2' : c.lg === 3 ? 'bl3' : c.lg === 4 ? r[13] : r[14];
+    } else if (!c.lid) {
+      c.lid = {1:'bl1',2:'bl2',3:'bl3',4:'rl_sw',5:'ol_bw'}[c.lg] || 'bl1';
+    }
+  });
+
+  // 2. Neue Vereine (aus 4 RL & 16 OL) ergänzen
+  for (const r of DE_CLUBS_RAW) {
+    const [id, lg, name, short, c1, c2, bud, st, si, vp, str, u23, lid, rlPref, olPref] = r;
+    if (!state.clubs[id]) {
+      state.clubs[id] = {
+        id, lg, lid, rlPref, olPref, u23:!!u23, name, short, c1, c2, budget:bud, loan:0,
+        st, si, vp,
+        pSt: lg===4?9:7, pSi: lg===4?17:12, pVp: lg===4?45:30,
+        infra: { imbiss:1, fanshop:1, parkhaus:1, jugend:1 },
+        morale: 76, form: [], formation: '4-4-2', tactic: 'bal', effort: 'norm',
+        squad: buildSquad(id, lg, str, false),
+        stats: { p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 }
+      };
+    }
+  }
+
+  // 3. Ligen-Objekt auf 23 Ligen migrieren (bestehende 1.-3. Liga-Spielpläne direkt übernehmen!)
+  const oldLeagues = state.leagues || {};
+  const newLeagues = {};
+  if (oldLeagues[1]) newLeagues['bl1'] = oldLeagues[1];
+  if (oldLeagues[2]) newLeagues['bl2'] = oldLeagues[2];
+  if (oldLeagues[3]) newLeagues['bl3'] = oldLeagues[3];
+  const refMd = oldLeagues[1] ? oldLeagues[1].md : 0;
+
+  LEAGUE_DEFS.forEach(ld => {
+    if (!newLeagues[ld.id]) {
+      const ids = Object.values(state.clubs).filter(c => getClubLid(c) === ld.id).map(c => c.id);
+      const maxMd = Math.max(2, (ids.length - 1) * 2);
+      const lo = { md:0, max:maxMd, sched:genSchedule(ids) };
+      // Bis zum aktuellen Spieltag vorsimulieren
+      const targetMd = Math.min(refMd, maxMd - 1);
+      while (lo.md < targetMd) {
+        lo.sched[lo.md].forEach(m => { const res = simQuickMatch(m.h, m.a, true, false); m.hg = res.hg; m.ag = res.ag; applyLgRes(state.clubs[m.h], state.clubs[m.a], m.hg, m.ag); });
+        lo.md++;
+      }
+      newLeagues[ld.id] = lo;
+    }
+  });
+  state.leagues = newLeagues;
+  saveGame();
+}
 
 // APP-START
 window.onload = function() {
@@ -3783,7 +3883,8 @@ window.onload = function() {
     const saved = localStorage.getItem(SAVE_KEY);
     if (saved) {
       state = JSON.parse(saved);
-      statsFilter = String(getUC().lg);
+      migrateStateIfNeeded();
+      statsFilter = getClubLid(getUC());
       euroComp = getUserUefaComp() || 'ucl';
       enterGame();
       if (!state.sponsor) openSponsorModal();
