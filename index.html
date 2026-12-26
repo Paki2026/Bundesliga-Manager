@@ -491,10 +491,14 @@
       <button class="btn btn-sm" onclick="closeLogoManager()">✕</button>
     </div>
     <div class="drop-zone">
-      <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:4px;">⚡ Mehrfach-Upload (PNG/JPG/SVG)</div>
-      <div class="text-muted" style="font-size:10.5px; margin-bottom:6px;">Automatische Zuordnung anhand der Dateinamen (z.B. bayern.svg, aalen.png).</div>
-      <input type="file" id="bulk-logo-input" multiple accept="image/*,.svg" class="hidden" onchange="handleBulkLogoInput(event)">
-      <button class="btn btn-gold btn-block btn-sm" onclick="document.getElementById('bulk-logo-input').click()">📂 Dateien auswählen</button>
+      <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:4px;">⚡ Mehrfach- &amp; ZIP-Upload (PNG/JPG/SVG/ZIP)</div>
+      <div class="text-muted" style="font-size:10.5px; margin-bottom:6px;">Lade einzelne Wappen oder direkt ein komplettes <strong>.zip-Paket</strong> hoch (automatische Zuordnung nach Dateiname).</div>
+      <input type="file" id="bulk-logo-input" multiple accept="image/*,.svg,.zip,application/zip" class="hidden" onchange="handleBulkLogoInput(event)">
+      <input type="file" id="zip-logo-input" accept=".zip,application/zip,application/x-zip-compressed" class="hidden" onchange="handleBulkLogoInput(event)">
+      <div class="grid-2">
+        <button class="btn btn-gold btn-sm" onclick="document.getElementById('bulk-logo-input').click()">📂 Bilder wählen</button>
+        <button class="btn btn-green btn-sm" onclick="document.getElementById('zip-logo-input').click()">📦 ZIP-Paket laden</button>
+      </div>
     </div>
     <div id="bulk-upload-status" class="hidden stat-box" style="margin-bottom:7px; border-color:var(--green); font-size:11px;"></div>
     <div class="sub-tabs" style="margin-bottom:6px;">
@@ -3081,11 +3085,79 @@ function startNextSeason() {
 /* ==========================================================================
    WAPPEN-MANAGER (IM ⚙️-MENÜ)
    ========================================================================== */
-function normName(s) { return s.toLowerCase().replace(/\.[^/.]+$/,'').replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/[^a-z0-9]/g,''); }
+function normName(s) {
+  const base = String(s || '').split('/').pop().split('\\').pop();
+  return base.toLowerCase().replace(/\.[^/.]+$/,'').replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/[^a-z0-9]/g,'');
+}
 function matchClub(fn) {
   const n = normName(fn);
-  for (const r of DE_CLUBS_RAW) if (n.includes(r[0]) || n.includes(normName(r[3])) || n.includes(normName(r[2]))) return r[0];
+  if (!n) return null;
+  // 1. Exakte Treffer zuerst (verhindert z.B. dass vfb2 auf vfb gematcht wird)
+  for (const r of DE_CLUBS_RAW) if (n === r[0] || n === normName(r[3]) || n === normName(r[2])) return r[0];
+  // 2. Teilstring-Treffer (längste Vereins-ID zuerst)
+  const sorted = [...DE_CLUBS_RAW].sort((a, b) => b[0].length - a[0].length);
+  for (const r of sorted) if (n.includes(r[0]) || n.includes(normName(r[3])) || n.includes(normName(r[2]))) return r[0];
   return null;
+}
+
+// Offline-fähiger ZIP-Entpacker ohne externe Bibliotheken (Store & Deflate via DecompressionStream)
+async function extractImagesFromZip(zipFile) {
+  const buf = await zipFile.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  const len = bytes.length;
+
+  // End of Central Directory (EOCD) suchen
+  let eocd = -1;
+  const minPos = Math.max(0, len - 65557);
+  for (let i = len - 22; i >= minPos; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('Ungültige ZIP-Datei');
+
+  const cdCount = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder('utf-8');
+  const outFiles = [];
+
+  for (let i = 0; i < cdCount && off + 46 <= len; i++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const compSize = dv.getUint32(off + 20, true);
+    const nameLen = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const commentLen = dv.getUint16(off + 32, true);
+    const localOff = dv.getUint32(off + 42, true);
+    const rawName = dec.decode(bytes.subarray(off + 46, off + 46 + nameLen));
+    off += 46 + nameLen + extraLen + commentLen;
+
+    const baseName = rawName.split('/').pop();
+    if (!baseName || rawName.endsWith('/') || rawName.includes('__MACOSX/') || baseName.startsWith('._')) continue;
+    const ext = baseName.toLowerCase().split('.').pop();
+    const mimeMap = { svg:'image/svg+xml', png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp' };
+    if (!mimeMap[ext]) continue;
+
+    if (localOff + 30 > len || dv.getUint32(localOff, true) !== 0x04034b50) continue;
+    const lNameLen = dv.getUint16(localOff + 26, true);
+    const lExtraLen = dv.getUint16(localOff + 28, true);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    if (dataStart + compSize > len) continue;
+    const compBytes = bytes.subarray(dataStart, dataStart + compSize);
+
+    let plainBytes = null;
+    if (method === 0) {
+      plainBytes = compBytes;
+    } else if (method === 8) {
+      if (typeof DecompressionStream === 'undefined') throw new Error('Browser unterstützt kein ZIP-Deflate');
+      const ds = new DecompressionStream('deflate-raw');
+      const ab = await new Response(new Blob([compBytes]).stream().pipeThrough(ds)).arrayBuffer();
+      plainBytes = new Uint8Array(ab);
+    } else {
+      continue;
+    }
+    outFiles.push(new File([plainBytes], baseName, { type: mimeMap[ext] }));
+  }
+  return outFiles;
 }
 function procLogo(file) {
   return new Promise((res, rej) => {
@@ -3112,12 +3184,47 @@ function openLogoManager() {
   document.getElementById('modal-logos').classList.add('open');
 }
 async function handleBulkLogoInput(e) {
-  const files = Array.from(e.target.files || []); let m = 0;
-  for (const f of files) { try { const u = await procLogo(f), cid = matchClub(f.name); if (cid) { customLogos[cid] = u; m++; } } catch (err) {} }
+  const rawFiles = Array.from(e.target.files || []);
+  if (!rawFiles.length) return;
+  const st = document.getElementById('bulk-upload-status');
+  st.classList.remove('hidden');
+  st.innerHTML = '<span class="text-gold">⏳ Dateien / ZIP-Paket werden verarbeitet...</span>';
+
+  let allFiles = [], zipErrors = 0, usedZip = false;
+  for (const f of rawFiles) {
+    if (f.name.toLowerCase().endsWith('.zip') || f.type === 'application/zip' || f.type === 'application/x-zip-compressed') {
+      usedZip = true;
+      try {
+        const extracted = await extractImagesFromZip(f);
+        allFiles.push(...extracted);
+      } catch (err) {
+        zipErrors++;
+      }
+    } else {
+      allFiles.push(f);
+    }
+  }
+
+  let m = 0;
+  for (const f of allFiles) {
+    try {
+      const cid = matchClub(f.name);
+      if (cid) {
+        const u = await procLogo(f);
+        customLogos[cid] = u;
+        m++;
+      }
+    } catch (err) {}
+  }
+
   if (m > 0) saveLogos();
-  const st = document.getElementById('bulk-upload-status'); st.classList.remove('hidden');
-  st.innerHTML = `<span class="text-green">✅ ${m} Wappen automatisch erkannt &amp; gespeichert!</span>`;
-  e.target.value = ''; openLogoManager();
+  if (zipErrors > 0 && m === 0) {
+    st.innerHTML = '<span class="text-red">❌ ZIP-Datei konnte nicht entpackt werden (bitte Standard-ZIP verwenden).</span>';
+  } else {
+    st.innerHTML = `<span class="text-green">✅ ${m} Wappen ${usedZip ? 'aus ZIP-Paket ' : ''}automatisch erkannt &amp; gespeichert!</span>`;
+  }
+  e.target.value = '';
+  openLogoManager();
 }
 function triggerLogoUpload(cid) { pendingLogoCid = cid; const i = document.getElementById('hidden-logo-input'); i.value = ''; i.click(); }
 async function handleLogoFileSelected(e) { const f = e.target.files[0]; if (!f || !pendingLogoCid) return; try { customLogos[pendingLogoCid] = await procLogo(f); saveLogos(); openLogoManager(); } catch (err) {} }
