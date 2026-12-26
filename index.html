@@ -1269,7 +1269,8 @@ let state = null, customLogos = {}, customSquads = {};
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true;
 let officeSub = 'overview', calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table';
-let selSwapIdx = null, buyCountry = 'ALL', buyPos = 'ALL', buySearch = '';
+let selSwapIdx = null, buySource = 'ALL', buyPos = 'ALL', buySearch = '';
+let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
 let logoFilter = 1, logoLid = 'bl1', pendingLogoCid = null, confirmCb = null;
 let matchCtx = null, matchTimer = null, animFrameId = null;
 
@@ -1296,15 +1297,17 @@ function openConfirm(title, text, cb) {
 }
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return Math.abs(h); }
 function calcValue(str, age) {
-  const base = Math.pow(Math.max(1, str - 42), 2.5) * 1150;
-  const mult = age <= 22 ? 1.35 : age <= 27 ? 1.15 : age <= 31 ? 0.9 : 0.55;
-  return Math.max(25000, Math.round((base * mult) / 25000) * 25000);
+  const base = 55000 * Math.exp(0.158 * (str - 49));
+  const mult = age <= 22 ? 1.25 : age <= 27 ? 1.08 : age <= 31 ? 0.85 : 0.55;
+  const raw = base * mult;
+  const step = raw < 150000 ? 5000 : (raw < 1500000 ? 25000 : 100000);
+  return Math.max(15000, Math.round(raw / step) * step);
 }
 function calcSalary(str, lg) {
-  const mv = calcValue(str, 26);
+  const salBase = Math.pow(Math.max(1, str - 42), 2.5) * 1150;
   const f = lg === 1 ? 0.0028 : lg === 2 ? 0.0022 : lg === 3 ? 0.0018 : lg === 4 ? 0.0014 : 0.0011;
   const starMult = str >= 90 ? 1.55 : str >= 85 ? 1.30 : str >= 80 ? 1.12 : 1.0;
-  return Math.max(600, Math.round((mv * f * starMult) / 200) * 200);
+  return Math.max(500, Math.round((salBase * f * starMult) / 200) * 200);
 }
 
 /* ==========================================================================
@@ -1481,6 +1484,107 @@ function drawNextPokalRound(winners, roundIdx, clubsMap, seed) {
   return matches;
 }
 
+const MARKET_POOLS = [
+  { c:'AT', fl:'🇦🇹', lgLow:'2. Liga (AT)', lgHigh:'Österr. BL', clubs:['Admira Wacker','SKN St. Pölten','SV Ried','First Vienna','FAC Wien','GAK 1902','Wolfsberger AC','TSV Hartberg','SCR Altach','WSG Tirol'], fn:['Lukas','Florian','Tobias','Sebastian','Stefan','Christoph','Philipp','Marcel','Matthias','Dominik'], ln:['Gruber','Huber','Bauer','Steiner','Moser','Pichler','Hofer','Leitner','Berger','Fuchs'] },
+  { c:'CH', fl:'🇨🇭', lgLow:'Challenge League', lgHigh:'Super League', clubs:['FC Aarau','FC Thun','FC Vaduz','Xamax','FC Wil','Stade Lausanne','FC Luzern','FC St. Gallen','FC Zürich','Servette FC'], fn:['Nico','Noah','Fabian','Cedric','Silvan','Loris','Matteo','Sandro','Timo','Yannick'], ln:['Keller','Frei','Brunner','Baumann','Moser','Steiner','Widmer','Suter','Zuber','Vogel'] },
+  { c:'NL', fl:'🇳🇱', lgLow:'Eerste Divisie', lgHigh:'Eredivisie', clubs:['ADO Den Haag','De Graafschap','SC Cambuur','Roda JC','VVV-Venlo','FC Emmen','SC Heerenveen','NEC Nijmegen','Go Ahead Eagles','Sparta Rotterdam'], fn:['Daan','Sem','Bram','Thijs','Timo','Stijn','Joost','Sven','Jelle','Koen'], ln:['de Vries','Bakker','Jansen','Visser','Smit','Meijer','de Boer','Mulder','Bos','Hendriks'] },
+  { c:'PL', fl:'🇵🇱', lgLow:'1. Liga (PL)', lgHigh:'Ekstraklasa', clubs:['Wisła Krakau','Arka Gdynia','Ruch Chorzów','Miedź Legnica','ŁKS Łódź','Górnik Zabrze','Pogoń Stettin','Raków','Cracovia','Widzew Łódź'], fn:['Kacper','Jakub','Mateusz','Piotr','Michał','Dawid','Szymon','Filip','Tomasz','Bartosz'], ln:['Kowalski','Nowak','Wiśniewski','Wójcik','Kamiński','Lewandowski','Zieliński','Szymański','Woźniak','Dąbrowski'] },
+  { c:'CZ', fl:'🇨🇿', lgLow:'FNL (CZ)', lgHigh:'Chance Liga', clubs:['Zbrojovka Brünn','Vysočina Jihlava','FC Táborsko','FK Varnsdorf','Baník Ostrava','Sigma Olmütz','Slovan Liberec','FK Jablonec','Bohemians Prag','FK Teplice'], fn:['Jakub','Tomáš','Lukáš','Matěj','Ondřej','Filip','Vojtěch','Adam','Petr','Marek'], ln:['Novák','Svoboda','Novotný','Dvořák','Černý','Procházka','Kučera','Veselý','Horák','Němec'] },
+  { c:'DK', fl:'🇩🇰', lgLow:'1. Division (DK)', lgHigh:'Superliga', clubs:['Esbjerg fB','AC Horsens','Kolding IF','Hobro IK','Odense BK','Aarhus GF','Brøndby IF','Silkeborg IF','Viborg FF','Randers FC'], fn:['Mikkel','Kasper','Mads','Frederik','Emil','Magnus','Rasmus','Oliver','Tobias','Jonas'], ln:['Nielsen','Jensen','Hansen','Pedersen','Andersen','Christensen','Larsen','Sørensen','Rasmussen','Møller'] },
+  { c:'BE', fl:'🇧🇪', lgLow:'Challenger Pro', lgHigh:'Jupiler Pro', clubs:['Lommel SK','Zulte Waregem','SK Beveren','RWDM Brüssel','KAS Eupen','KV Mechelen','Standard Lüttich','KVC Westerlo','OH Leuven','Charleroi'], fn:['Arne','Bram','Jorne','Thibo','Robbe','Wout','Senne','Seppe','Tibo','Kobe'], ln:['Peeters','Janssens','Maes','Jacobs','Mertens','Willems','Claes','Goossens','Wouters','De Smet'] },
+  { c:'HR', fl:'🇭🇷', lgLow:'1. NL (HR)', lgHigh:'HNL (HR)', clubs:['HNK Vukovar','NK Opatija','HNK Cibalia','NK Rudeš','NK Osijek','HNK Rijeka','NK Varaždin','Istra 1961','Lokomotiva Zagreb','Slaven Belupo'], fn:['Luka','Marko','Ivan','Filip','Josip','Ante','Lovro','Mateo','Petar','Bruno'], ln:['Horvat','Kovačević','Babić','Marić','Jurić','Novak','Kovačić','Vuković','Knežević','Marković'] },
+  { c:'EN', fl:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', lgLow:'League One', lgHigh:'Championship', clubs:['Bolton','Reading FC','Barnsley','Wigan','Blackpool','Leeds Utd','Sunderland','Middlesbrough','Coventry','Norwich City'], fn:['Jack','Harry','Oliver','Callum','George','Charlie','Alfie','Sam','Liam','Ethan'], ln:['Smith','Jones','Taylor','Brown','Williams','Wilson','Davies','Evans','Walker','Wright'] },
+  { c:'ES', fl:'🇪🇸', lgLow:'Primera RFEF', lgHigh:'LaLiga 2', clubs:['Real Murcia','Hércules','Ibiza','Nàstic','Córdoba CF','Real Zaragoza','Sporting Gijón','Racing Santander','CD Teneriffa','Granada CF'], fn:['Alejandro','Pablo','Javier','Sergio','Álvaro','Diego','Adrián','Carlos','Rubén','Iker'], ln:['García','Martínez','López','Sánchez','González','Pérez','Rodríguez','Fernández','Ruiz','Moreno'] },
+  { c:'IT', fl:'🇮🇹', lgLow:'Serie C', lgHigh:'Serie B', clubs:['Vicenza','Padova','Catania','Avellino','Triestina','Palermo FC','Sampdoria','Bari','Modena','Spezia'], fn:['Matteo','Lorenzo','Alessandro','Federico','Marco','Andrea','Simone','Davide','Luca','Gabriele'], ln:['Rossi','Russo','Ferrari','Esposito','Bianchi','Romano','Colombo','Ricci','Marino','Conti'] },
+  { c:'FR', fl:'🇫🇷', lgLow:'National (FR)', lgHigh:'Ligue 2', clubs:['AS Nancy','FC Sochaux','Le Mans FC','Dijon FCO','Valenciennes','FC Metz','Paris FC','SM Caen','EA Guingamp','SC Bastia'], fn:['Lucas','Hugo','Théo','Enzo','Léo','Nathan','Raphaël','Clément','Maxime','Mathis'], ln:['Martin','Bernard','Thomas','Petit','Robert','Richard','Durand','Dubois','Moreau','Laurent'] },
+  { c:'PT', fl:'🇵🇹', lgLow:'Liga 2 (PT)', lgHigh:'Liga Portugal', clubs:['Paços Ferreira','Marítimo','Académico Viseu','Leixões','CD Tondela','Famalicão','Gil Vicente','Moreirense','Rio Ave','Estoril'], fn:['Diogo','Tiago','João','Gonçalo','Rodrigo','Pedro','Rafael','Miguel','André','Duarte'], ln:['Silva','Santos','Ferreira','Pereira','Oliveira','Costa','Rodrigues','Martins','Sousa','Fernandes'] },
+  { c:'TR', fl:'🇹🇷', lgLow:'1. Lig (TR)', lgHigh:'Süper Lig', clubs:['Kocaelispor','Sakaryaspor','Gençlerbirliği','Ankaragücü','Bandırmaspor','Göztepe','Samsunspor','Antalyaspor','Konyaspor','Kasımpaşa'], fn:['Kerem','Yusuf','Emre','Mert','Arda','Enes','Burak','Kaan','Oğuz','Eren'], ln:['Yılmaz','Kaya','Demir','Şahin','Çelik','Yıldız','Yıldırım','Öztürk','Aydın','Arslan'] },
+  { c:'SA', fl:'🇧🇷', lgLow:'Série B / Primera', lgHigh:'Südamerika', clubs:['Santos FC','Sport Recife','Ceará','Coritiba','Goiás','Belgrano','Lanús','Banfield','Peñarol','Nacional'], fn:['Matheus','Gabriel','Lucas','Pedro','Thiago','Nicolás','Santiago','Lautaro','Facundo','Tomás'], ln:['Silva','Santos','Oliveira','Souza','Costa','Gómez','Fernández','López','Díaz','Romero'] }
+];
+
+function buildExtendedTransferMarket(seasonYear) {
+  let seed = hashStr('blm_market_v2_' + seasonYear);
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
+  const pickPos = () => {
+    const r = rnd();
+    return r < 0.13 ? 'TW' : r < 0.45 ? 'ABW' : r < 0.78 ? 'MF' : 'ST';
+  };
+  const usedNames = new Set(INTL_PLAYERS.map(p => p.name));
+  const out = INTL_PLAYERS.map(p => ({
+    ...p, cat:'intl', fit:96, morale:76, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+    val:calcValue(p.str, p.age), sal:calcSalary(p.str, p.str>=74?1:p.str>=65?2:p.str>=58?3:p.str>=53?4:5)
+  }));
+
+  const mkEntry = (id, name, pos, str, age, c, fl, cl, lg, cat) => {
+    const lgTier = str >= 74 ? 1 : str >= 66 ? 2 : str >= 59 ? 3 : str >= 53 ? 4 : 5;
+    return {
+      id, name, pos, str, age, c, fl, cl, lg, cat,
+      fit:95, morale:75, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+      val:calcValue(str, age), sal:calcSalary(str, lgTier)
+    };
+  };
+
+  let idx = 1;
+  // 1. 150 Vereinslose / Ablösefreie Spieler (STR 48–74, Schwerpunkt 50–66 für untere & mittlere Ligen)
+  const freeBands = [
+    { n:50, min:48, max:54, minAge:18, maxAge:34 },
+    { n:45, min:55, max:60, minAge:19, maxAge:34 },
+    { n:32, min:61, max:66, minAge:20, maxAge:33 },
+    { n:23, min:67, max:74, minAge:22, maxAge:34 }
+  ];
+  const freeFn = [...FNAMES, 'Marcel','Dominik','Timo','Pascal','Robin','Bastian','Sven','Sascha','Christian','Hendrik','Jannik','Marius','Nils','Tarik','Emir','Luka','Mateo','Kilian','Enrico','Cedric'];
+  const freeLn = [...LNAMES, 'Keller','Brandt','Krämer','Vogel','Stein','Jäger','Otto','Groß','Seidel','Heinrich','Böhm','Haas','Bergmann','Sommer','Winter','Baumann','Albrecht','Franke','Schuster','Ludwig'];
+  for (const b of freeBands) {
+    for (let i = 0; i < b.n; i++) {
+      let nm = '';
+      for (let t = 0; t < 10; t++) { nm = `${pick(freeFn)} ${pick(freeLn)}`; if (!usedNames.has(nm)) break; }
+      usedNames.add(nm);
+      const str = b.min + Math.floor(rnd() * (b.max - b.min + 1));
+      const age = b.minAge + Math.floor(rnd() * (b.maxAge - b.minAge + 1));
+      out.push(mkEntry(`fr_${seasonYear}_${idx++}`, nm, pickPos(), str, age, 'FREE', '🆓', 'Vereinslos', 'Ablösefrei (0 €)', 'free'));
+    }
+  }
+
+  // 2. 120 Deutsche Transferlisten-Schnäppchen (-20% Rabatt, STR 49–76, inkl. NLZ-Talente & RL/OL-Spieler)
+  const deBands = [
+    { n:38, min:49, max:55, cl:'Oberliga-Scouting', lg:'Transferliste -20%' },
+    { n:38, min:56, max:62, cl:'Regionalliga-Markt', lg:'Transferliste -20%' },
+    { n:26, min:63, max:69, cl:'3. Liga / NLZ-Talent', lg:'Transferliste -20%' },
+    { n:18, min:70, max:76, cl:'Profi-Transferliste', lg:'Transferliste -20%' }
+  ];
+  for (const b of deBands) {
+    for (let i = 0; i < b.n; i++) {
+      let nm = '';
+      for (let t = 0; t < 10; t++) { nm = `${pick(freeFn)} ${pick(freeLn)}`; if (!usedNames.has(nm)) break; }
+      usedNames.add(nm);
+      const str = b.min + Math.floor(rnd() * (b.max - b.min + 1));
+      const age = 18 + Math.floor(rnd() * 14);
+      out.push(mkEntry(`tl_${seasonYear}_${idx++}`, nm, pickPos(), str, age, 'DE', '🏷️', b.cl, b.lg, 'bargain'));
+    }
+  }
+
+  // 3. 210 Internationale Spieler aus 15 Ländern (je 14 Spieler: 50–83, inkl. 2. Ligen & Nachbarländer!)
+  for (const mp of MARKET_POOLS) {
+    for (let i = 0; i < 14; i++) {
+      let nm = '';
+      for (let t = 0; t < 10; t++) { nm = `${pick(mp.fn)} ${pick(mp.ln)}`; if (!usedNames.has(nm)) break; }
+      usedNames.add(nm);
+      let str;
+      if (i < 5) str = 50 + Math.floor(rnd() * 8);       // 50–57 (OL / RL)
+      else if (i < 9) str = 58 + Math.floor(rnd() * 8);  // 58–65 (RL / 3. Liga)
+      else if (i < 12) str = 66 + Math.floor(rnd() * 8); // 66–73 (2. BL)
+      else str = 74 + Math.floor(rnd() * 10);            // 74–83 (1. BL)
+      const age = 18 + Math.floor(rnd() * 14);
+      const isHigh = str >= 66;
+      const cl = isHigh ? mp.clubs[5 + Math.floor(rnd() * 5)] : mp.clubs[Math.floor(rnd() * 5)];
+      const lg = isHigh ? mp.lgHigh : mp.lgLow;
+      out.push(mkEntry(`im_${seasonYear}_${mp.c}_${idx++}`, nm, pickPos(), str, age, mp.c, mp.fl, cl, lg, 'intl'));
+    }
+  }
+  return out;
+}
+
 function createInitialState(mgrName, userClubId) {
   const clubs = {};
   for (const r of DE_CLUBS_RAW) {
@@ -1533,14 +1637,11 @@ function createInitialState(mgrName, userClubId) {
     if (europa[k].teams.includes(userClubId)) { startUefa = UEFA_CFG[k].start; clubs[userClubId].budget += startUefa; }
   });
 
-  const intlMarket = INTL_PLAYERS.map(p => ({
-    ...p, fit:96, morale:76, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
-    val:calcValue(p.str, p.age), sal:calcSalary(p.str, p.str>=74?1:p.str>=65?2:3)
-  }));
+  const intlMarket = buildExtendedTransferMarket(2026);
 
   const pokal = buildPokalSeason(clubs, userClubId, 2026);
   return {
-    year: 2026, managerName: mgrName || 'Manager', userClubId,
+    year: 2026, marketVer: 2, managerName: mgrName || 'Manager', userClubId,
     difficulty: 'profi', injuriesEnabled: true, pokal,
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
@@ -1737,6 +1838,7 @@ function renderStartGrid() {
   document.getElementById('selected-club-label').textContent = getClubInfo(selStartId).name;
 }
 function startNewGame() {
+  buyPresetInit = false;
   const mgr = document.getElementById('manager-name-input').value.trim() || 'Manager';
   const diffSel = document.getElementById('start-diff-sel');
   state = createInitialState(mgr, selStartId);
@@ -1747,6 +1849,7 @@ function startNewGame() {
   saveGame(); enterGame(); openSponsorModal();
 }
 function enterGame() {
+  buyPresetInit = false;
   document.getElementById('screen-start').classList.add('hidden');
   document.getElementById('screen-game').classList.remove('hidden');
   switchTab('office');
@@ -2479,78 +2582,391 @@ function applyTrain(focus) {
 }
 
 /* ==========================================================================
-   TAB 3: TRANSFERS (WELTWEIT KAUFEN + VERKAUFEN + ANGEBOTE)
+   TAB 3: TRANSFERS (KOMPLETT-ÜBERARBEITUNG: 5.700+ SPIELER, AB STÄRKE 48+, ALLE 5 LIGEN)
    ========================================================================== */
+function getBuyTotalPrice(p, isIntl) {
+  if (p.cat === 'free' || p.c === 'FREE') return 0;
+  if (p.cat === 'bargain') {
+    const raw = p.val * 0.80;
+    const step = raw < 150000 ? 5000 : 25000;
+    return Math.max(10000, Math.round(raw / step) * step);
+  }
+  return isIntl ? Math.round((p.val * 1.05) / 5000) * 5000 : p.val;
+}
+
+function getRecommendedStrRange(uc) {
+  const baseByLg = { 1:[72,95], 2:[64,78], 3:[56,70], 4:[51,64], 5:[46,59] }[uc.lg] || [48,70];
+  const tStr = getTeamStr(uc.id);
+  const lo = Math.max(45, Math.min(baseByLg[0], tStr - 6));
+  const hi = Math.min(95, Math.max(baseByLg[1], tStr + 7));
+  return [lo, hi];
+}
+
+function applyMarketPreset(preset) {
+  const uc = getUC();
+  buyPage = 1;
+  buySearch = '';
+  buyPos = 'ALL';
+  buyAge = 'ALL';
+  buyAffordable = false;
+  if (preset === 'fit') {
+    const [lo, hi] = getRecommendedStrRange(uc);
+    buySource = 'ALL';
+    buyMinStr = lo;
+    buyMaxStr = hi;
+    buySort = 'str_desc';
+    buyAffordable = true;
+  } else if (preset === 'free') {
+    buySource = 'FREE';
+    buyMinStr = 45;
+    buyMaxStr = 95;
+    buySort = 'str_desc';
+  } else if (preset === 'bargain') {
+    buySource = 'BARGAIN';
+    buyMinStr = 45;
+    buyMaxStr = 95;
+    buySort = 'str_desc';
+    buyAffordable = true;
+  } else if (preset === 'affordable') {
+    buySource = 'ALL';
+    buyMinStr = 45;
+    buyMaxStr = 95;
+    buySort = 'str_desc';
+    buyAffordable = true;
+  } else if (preset === 'talents') {
+    const [lo, hi] = getRecommendedStrRange(uc);
+    buySource = 'ALL';
+    buyMinStr = Math.max(45, lo - 2);
+    buyMaxStr = hi;
+    buyAge = 'u22';
+    buySort = 'str_desc';
+    buyAffordable = true;
+  } else {
+    buySource = 'ALL';
+    buyMinStr = 45;
+    buyMaxStr = 95;
+    buySort = 'str_desc';
+  }
+  renderCurrentTab();
+}
+
+function collectTransferCandidates() {
+  const uc = getUC();
+  const list = [];
+  const wantClubs = ['ALL','DE','DE1','DE2','DE3','DE4','DE5'].includes(buySource);
+  if (wantClubs) {
+    const reqTier = buySource.startsWith('DE') && buySource.length === 3 ? Number(buySource[2]) : 0;
+    Object.values(state.clubs).forEach(c => {
+      if (c.id === uc.id) return;
+      if (reqTier && c.lg !== reqTier) return;
+      const lgLbl = getLeagueShort(getClubLid(c));
+      c.squad.forEach(p => {
+        const fee = getBuyTotalPrice(p, false);
+        list.push({ p, intl:false, cid:c.id, cl:c.name, short:c.short, lg:lgLbl, fl:'🇩🇪', fee, cat:'club' });
+      });
+    });
+  }
+  (state.intlMarket || []).forEach(p => {
+    const pCat = p.cat || (p.c === 'FREE' ? 'free' : 'intl');
+    if (buySource === 'FREE' && pCat !== 'free') return;
+    if (buySource === 'BARGAIN' && pCat !== 'bargain') return;
+    if (buySource === 'INTL' && pCat !== 'intl') return;
+    if (['DE1','DE2','DE3','DE4','DE5'].includes(buySource)) return;
+    if (buySource === 'DE' && pCat !== 'bargain') return;
+    if (!['ALL','FREE','BARGAIN','INTL','DE'].includes(buySource) && p.c !== buySource) return;
+    const fee = getBuyTotalPrice(p, pCat === 'intl');
+    list.push({ p, intl:true, cid:'', cl:p.cl, short:p.cl, lg:p.lg, fl:p.fl, fee, cat:pCat });
+  });
+
+  const q = (buySearch || '').trim().toLowerCase();
+  const minS = Math.min(buyMinStr, buyMaxStr);
+  const maxS = Math.max(buyMinStr, buyMaxStr);
+
+  const filtered = list.filter(x => {
+    if (buyPos !== 'ALL' && x.p.pos !== buyPos) return false;
+    if (x.p.str < minS || x.p.str > maxS) return false;
+    if (buyAge === 'u22' && x.p.age > 22) return false;
+    if (buyAge === 'mid' && (x.p.age < 23 || x.p.age > 28)) return false;
+    if (buyAge === 'vet' && x.p.age < 29) return false;
+    if (buyAffordable && x.fee > 0 && x.fee > uc.budget) return false;
+    if (q) {
+      const hit = x.p.name.toLowerCase().includes(q) || x.cl.toLowerCase().includes(q) || x.lg.toLowerCase().includes(q);
+      if (!hit) return false;
+    }
+    return true;
+  });
+
+  if (buySort === 'str_desc') filtered.sort((a,b) => (b.p.str - a.p.str) || (a.fee - b.fee));
+  else if (buySort === 'str_asc') filtered.sort((a,b) => (a.p.str - b.p.str) || (a.fee - b.fee));
+  else if (buySort === 'fee_asc') filtered.sort((a,b) => (a.fee - b.fee) || (b.p.str - a.p.str));
+  else if (buySort === 'fee_desc') filtered.sort((a,b) => (b.fee - a.fee) || (b.p.str - a.p.str));
+  else if (buySort === 'age_asc') filtered.sort((a,b) => (a.p.age - b.p.age) || (b.p.str - a.p.str));
+
+  return { totalPool: list.length, filtered };
+}
+
+function renderTransferResultsInner() {
+  const uc = getUC();
+  const { filtered } = collectTransferCandidates();
+  const perPage = 40;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  if (buyPage > totalPages) buyPage = totalPages;
+  if (buyPage < 1) buyPage = 1;
+  const start = (buyPage - 1) * perPage;
+  const pageItems = filtered.slice(start, start + perPage);
+
+  const pager = totalPages > 1 ? `
+    <div class="flex-between" style="margin:6px 0;">
+      <button class="btn btn-xs" ${buyPage<=1?'disabled':''} onclick="buyPage--; updateTransferResults();">◀ Zurück</button>
+      <span class="mono text-gold" style="font-size:11px; font-weight:800;">Seite ${buyPage} / ${totalPages}</span>
+      <button class="btn btn-xs" ${buyPage>=totalPages?'disabled':''} onclick="buyPage++; updateTransferResults();">Weiter ▶</button>
+    </div>` : '';
+
+  const rowsHtml = pageItems.map(x => {
+    const salHere = calcSalary(x.p.str, uc.lg);
+    const canAfford = x.fee === 0 || uc.budget >= x.fee;
+    const isFree = x.fee === 0;
+    const tag = x.cat === 'free'
+      ? '<span class="pill lp-3">FREI</span>'
+      : (x.cat === 'bargain' ? '<span class="pill lp-5">-20%</span>' : '');
+    const btnCls = isFree ? 'btn-green' : (canAfford ? 'btn-gold' : '');
+    const btnTxt = isFree ? '0 € (Frei)' : fmtShort(x.fee);
+    return `<div class="player-row" style="cursor:default;">
+      <div class="flex-center" style="gap:6px; min-width:0; flex:1;">
+        <span class="pos-badge pos-${x.p.pos}">${x.p.pos}</span>
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${x.fl} ${x.p.name} <span class="text-gold">(⚡${x.p.str})</span> ${tag}</div>
+          <div class="mono text-muted" style="font-size:9.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${x.short} • ${x.lg} • ${x.p.age}J • ${fmtShort(salHere)}/W</div>
+        </div>
+      </div>
+      <button class="btn btn-xs ${btnCls}" style="flex-shrink:0;" onclick="openBuyDialog(${x.intl},'${x.cid}','${x.p.id}')">${btnTxt}</button>
+    </div>`;
+  }).join('') || `<div class="text-muted" style="text-align:center; padding:14px;">Keine Spieler für diese Filter gefunden.<br><button class="btn btn-xs btn-blue" style="margin-top:8px;" onclick="applyMarketPreset('all')">Filter zurücksetzen</button></div>`;
+
+  return `
+    <div class="flex-between" style="margin-bottom:6px; flex-wrap:wrap; gap:4px;">
+      <span class="retro-title text-gold" style="font-size:11px;">📋 ${filtered.length.toLocaleString('de-DE')} Spieler gefunden</span>
+      <span class="mono text-muted" style="font-size:10px;">Budget: <strong class="text-gold">${fmtShort(uc.budget)}</strong> • Kader: ${uc.squad.length}/24</span>
+    </div>
+    ${pager}
+    ${rowsHtml}
+    ${pager}
+  `;
+}
+
+function updateTransferResults() {
+  const box = document.getElementById('transfer-results-box');
+  if (box) box.innerHTML = renderTransferResultsInner();
+  else renderCurrentTab();
+}
+
 function renderTransfersTab() {
+  if (!buyPresetInit && state) {
+    buyPresetInit = true;
+    const [lo, hi] = getRecommendedStrRange(getUC());
+    buySource = 'ALL'; buyPos = 'ALL'; buySearch = ''; buyAge = 'ALL';
+    buyMinStr = lo; buyMaxStr = hi; buySort = 'str_desc'; buyAffordable = true; buyPage = 1;
+  }
   return `
     <div class="sub-tabs">
-      <button class="sub-tab ${transSub==='buy'?'active':''}" onclick="transSub='buy'; renderCurrentTab();">🌍 Kaufen</button>
+      <button class="sub-tab ${transSub==='buy'?'active':''}" onclick="transSub='buy'; renderCurrentTab();">🌍 Transfermarkt</button>
       <button class="sub-tab ${transSub==='sell'?'active':''}" onclick="transSub='sell'; renderCurrentTab();">💰 Verkaufen</button>
       <button class="sub-tab ${transSub==='offers'?'active':''}" onclick="transSub='offers'; renderCurrentTab();">📩 Angebote (${state.offers.length})</button>
     </div>
     ${transSub==='buy'?renderBuyView():transSub==='sell'?renderSellView():renderOffersView()}
   `;
 }
+
 function renderBuyView() {
-  const uc = getUC(); let list = [];
-  if (buyCountry === 'ALL' || buyCountry === 'DE') {
-    Object.values(state.clubs).forEach(c => { if (c.id !== uc.id) c.squad.forEach(p => list.push({ p, intl:false, cid:c.id, cl:c.short, lg:getLeagueShort(getClubLid(c)), fl:'🇩🇪' })); });
-  }
-  state.intlMarket.forEach(p => { if (buyCountry === 'ALL' || buyCountry === p.c) list.push({ p, intl:true, cid:'', cl:p.cl, lg:p.lg, fl:p.fl }); });
-  list = list.filter(x => (buyPos==='ALL'||x.p.pos===buyPos) && (!buySearch || x.p.name.toLowerCase().includes(buySearch.toLowerCase()) || x.cl.toLowerCase().includes(buySearch.toLowerCase()))).sort((a,b)=>b.p.str-a.p.str).slice(0,30);
+  const uc = getUC();
+  const [recLo, recHi] = getRecommendedStrRange(uc);
+  const strOptsMin = [45,48,50,53,55,58,60,63,65,68,70,75,80,85];
+  const strOptsMax = [53,55,58,60,63,65,68,70,75,80,85,90,95];
+  const ensureOpt = (arr, val) => arr.includes(val) ? arr : [...arr, val].sort((a,b)=>a-b);
+  const minOpts = ensureOpt(strOptsMin, buyMinStr);
+  const maxOpts = ensureOpt(strOptsMax, buyMaxStr);
+
   return `
     <div class="panel">
-      <input type="text" placeholder="Spieler oder Verein suchen..." value="${buySearch}" oninput="buySearch=this.value; renderCurrentTab();" style="margin-bottom:6px;">
-      <div class="grid-2">
-        <select onchange="buyCountry=this.value; renderCurrentTab();" style="font-size:11px;">
-          <option value="ALL" ${buyCountry==='ALL'?'selected':''}>🌍 Alle Länder</option>
-          <option value="DE" ${buyCountry==='DE'?'selected':''}>🇩🇪 Deutschland (23 Ligen / 384 Klubs)</option>
-          <option value="EN" ${buyCountry==='EN'?'selected':''}>🏴󠁧󠁢󠁥󠁮󠁧󠁿 England</option>
-          <option value="ES" ${buyCountry==='ES'?'selected':''}>🇪🇸 Spanien</option>
-          <option value="IT" ${buyCountry==='IT'?'selected':''}>🇮🇹 Italien</option>
-          <option value="FR" ${buyCountry==='FR'?'selected':''}>🇫🇷 Frankreich</option>
-          <option value="NL" ${buyCountry==='NL'?'selected':''}>🇳🇱 Niederlande</option>
-          <option value="PT" ${buyCountry==='PT'?'selected':''}>🇵🇹 Portugal</option>
-          <option value="AT" ${buyCountry==='AT'?'selected':''}>🇦🇹 Österreich</option>
-          <option value="CH" ${buyCountry==='CH'?'selected':''}>🇨🇭 Schweiz</option>
-          <option value="TR" ${buyCountry==='TR'?'selected':''}>🇹🇷 Türkei</option>
-          <option value="SA" ${buyCountry==='SA'?'selected':''}>🇧🇷 Südamerika</option>
+      <div class="flex-center" style="justify-content:flex-start; flex-wrap:wrap; gap:4px; margin-bottom:7px;">
+        <button class="btn btn-xs btn-gold" onclick="applyMarketPreset('fit')">🎯 Passend (${recLo}–${recHi})</button>
+        <button class="btn btn-xs btn-green" onclick="applyMarketPreset('free')">🆓 Ablösefrei (0 €)</button>
+        <button class="btn btn-xs btn-blue" onclick="applyMarketPreset('bargain')">🏷️ Schnäppchen -20%</button>
+        <button class="btn btn-xs" onclick="applyMarketPreset('talents')">🌱 Talente ≤22J</button>
+        <button class="btn btn-xs" onclick="applyMarketPreset('affordable')">💰 Bezahlbar</button>
+        <button class="btn btn-xs" onclick="applyMarketPreset('all')">🌍 Alle</button>
+      </div>
+
+      <input type="text" placeholder="🔍 Spieler, Verein oder Liga suchen..." value="${buySearch.replace(/"/g,'&quot;')}" oninput="buySearch=this.value; buyPage=1; updateTransferResults();" style="margin-bottom:6px;">
+
+      <div class="grid-2" style="margin-bottom:6px;">
+        <select onchange="buySource=this.value; buyPage=1; updateTransferResults();" style="font-size:11px;">
+          <option value="ALL" ${buySource==='ALL'?'selected':''}>🌍 Alle Ligen &amp; Märkte</option>
+          <option value="FREE" ${buySource==='FREE'?'selected':''}>🆓 Nur Ablösefreie (Vereinslos)</option>
+          <option value="BARGAIN" ${buySource==='BARGAIN'?'selected':''}>🏷️ Nur Transferliste (-20%)</option>
+          <optgroup label="🇩🇪 Deutschland (384 Klubs)">
+            <option value="DE" ${buySource==='DE'?'selected':''}>🇩🇪 Alle 23 deutschen Ligen</option>
+            <option value="DE1" ${buySource==='DE1'?'selected':''}>🇩🇪 1. Bundesliga</option>
+            <option value="DE2" ${buySource==='DE2'?'selected':''}>🇩🇪 2. Bundesliga</option>
+            <option value="DE3" ${buySource==='DE3'?'selected':''}>🇩🇪 3. Liga</option>
+            <option value="DE4" ${buySource==='DE4'?'selected':''}>🇩🇪 4× Regionalliga</option>
+            <option value="DE5" ${buySource==='DE5'?'selected':''}>🇩🇪 16× Oberliga</option>
+          </optgroup>
+          <optgroup label="✈️ International (ab Stärke 50)">
+            <option value="INTL" ${buySource==='INTL'?'selected':''}>✈️ Alle Auslandsligen</option>
+            <option value="AT" ${buySource==='AT'?'selected':''}>🇦🇹 Österreich</option>
+            <option value="CH" ${buySource==='CH'?'selected':''}>🇨🇭 Schweiz</option>
+            <option value="NL" ${buySource==='NL'?'selected':''}>🇳🇱 Niederlande</option>
+            <option value="PL" ${buySource==='PL'?'selected':''}>🇵🇱 Polen</option>
+            <option value="CZ" ${buySource==='CZ'?'selected':''}>🇨🇿 Tschechien</option>
+            <option value="DK" ${buySource==='DK'?'selected':''}>🇩🇰 Dänemark</option>
+            <option value="BE" ${buySource==='BE'?'selected':''}>🇧🇪 Belgien</option>
+            <option value="HR" ${buySource==='HR'?'selected':''}>🇭🇷 Kroatien</option>
+            <option value="EN" ${buySource==='EN'?'selected':''}>🏴󠁧󠁢󠁥󠁮󠁧󠁿 England</option>
+            <option value="ES" ${buySource==='ES'?'selected':''}>🇪🇸 Spanien</option>
+            <option value="IT" ${buySource==='IT'?'selected':''}>🇮🇹 Italien</option>
+            <option value="FR" ${buySource==='FR'?'selected':''}>🇫🇷 Frankreich</option>
+            <option value="PT" ${buySource==='PT'?'selected':''}>🇵🇹 Portugal</option>
+            <option value="TR" ${buySource==='TR'?'selected':''}>🇹🇷 Türkei</option>
+            <option value="SA" ${buySource==='SA'?'selected':''}>🇧🇷 Südamerika</option>
+          </optgroup>
         </select>
-        <select onchange="buyPos=this.value; renderCurrentTab();" style="font-size:11px;">
+
+        <select onchange="buyPos=this.value; buyPage=1; updateTransferResults();" style="font-size:11px;">
           <option value="ALL" ${buyPos==='ALL'?'selected':''}>Alle Positionen</option>
-          <option value="TW" ${buyPos==='TW'?'selected':''}>TW</option><option value="ABW" ${buyPos==='ABW'?'selected':''}>ABW</option>
-          <option value="MF" ${buyPos==='MF'?'selected':''}>MF</option><option value="ST" ${buyPos==='ST'?'selected':''}>ST</option>
+          <option value="TW" ${buyPos==='TW'?'selected':''}>🧤 Torwart (TW)</option>
+          <option value="ABW" ${buyPos==='ABW'?'selected':''}>🛡️ Abwehr (ABW)</option>
+          <option value="MF" ${buyPos==='MF'?'selected':''}>⚙️ Mittelfeld (MF)</option>
+          <option value="ST" ${buyPos==='ST'?'selected':''}>⚽ Sturm (ST)</option>
         </select>
       </div>
+
+      <div class="grid-3" style="margin-bottom:6px;">
+        <select onchange="buyMinStr=Number(this.value); buyPage=1; updateTransferResults();" style="font-size:10.5px;">
+          ${minOpts.map(v => `<option value="${v}" ${buyMinStr===v?'selected':''}>⚡ Ab ${v}</option>`).join('')}
+        </select>
+        <select onchange="buyMaxStr=Number(this.value); buyPage=1; updateTransferResults();" style="font-size:10.5px;">
+          ${maxOpts.map(v => `<option value="${v}" ${buyMaxStr===v?'selected':''}>⚡ Bis ${v}</option>`).join('')}
+        </select>
+        <select onchange="buyAge=this.value; buyPage=1; updateTransferResults();" style="font-size:10.5px;">
+          <option value="ALL" ${buyAge==='ALL'?'selected':''}>Alle Alter</option>
+          <option value="u22" ${buyAge==='u22'?'selected':''}>≤ 22 J (Talent)</option>
+          <option value="mid" ${buyAge==='mid'?'selected':''}>23–28 J</option>
+          <option value="vet" ${buyAge==='vet'?'selected':''}>≥ 29 J</option>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <select onchange="buySort=this.value; buyPage=1; updateTransferResults();" style="font-size:10.5px;">
+          <option value="str_desc" ${buySort==='str_desc'?'selected':''}>Sort: ⚡ Stärke ↓</option>
+          <option value="str_asc" ${buySort==='str_asc'?'selected':''}>Sort: ⚡ Stärke ↑</option>
+          <option value="fee_asc" ${buySort==='fee_asc'?'selected':''}>Sort: 💰 Preis ↑</option>
+          <option value="fee_desc" ${buySort==='fee_desc'?'selected':''}>Sort: 💰 Preis ↓</option>
+          <option value="age_asc" ${buySort==='age_asc'?'selected':''}>Sort: 🎂 Alter ↑</option>
+        </select>
+        <button type="button" class="btn btn-xs ${buyAffordable?'btn-green':''}" onclick="buyAffordable=!buyAffordable; buyPage=1; renderCurrentTab();">${buyAffordable?'✓ Nur bezahlbar':'💰 Alle Preise'}</button>
+      </div>
     </div>
-    <div class="panel">
-      ${list.map(x => `<div class="player-row" style="cursor:default;">
-        <div class="flex-center" style="gap:6px; min-width:0;"><span class="pos-badge pos-${x.p.pos}">${x.p.pos}</span>
-          <div style="min-width:0;"><div style="font-weight:700; font-size:12px;">${x.fl} ${x.p.name} <span class="text-gold">(⚡${x.p.str})</span></div><div class="mono text-muted" style="font-size:9.5px;">${x.cl} • ${x.lg} • ${x.p.age}J</div></div>
-        </div>
-        <button class="btn btn-xs btn-green" onclick="openBuyDialog(${x.intl},'${x.cid}','${x.p.id}')">${fmtShort(x.p.val)}</button>
-      </div>`).join('') || '<div class="text-muted" style="text-align:center; padding:10px;">Keine Treffer.</div>'}
-    </div>`;
+
+    <div id="transfer-results-box" class="panel">${renderTransferResultsInner()}</div>`;
 }
-function openBuyDialog(intl, cid, pid) {
-  const uc = getUC(), p = intl ? state.intlMarket.find(x=>x.id===pid) : state.clubs[cid].squad.find(x=>x.id===pid);
+
+let pendingBuyNeg = null;
+function openBuyDialog(intl, cid, pid, negPrice = null, negTried = false) {
+  const uc = getUC(), p = intl ? state.intlMarket.find(x=>x.id===pid) : (state.clubs[cid] ? state.clubs[cid].squad.find(x=>x.id===pid) : null);
   if (!p) return;
-  const total = p.val + (intl ? Math.round(p.val * 0.05) : 0);
-  document.getElementById('trade-modal-title').textContent = '🤝 Spieler kaufen';
+  const pCat = intl ? (p.cat || (p.c === 'FREE' ? 'free' : 'intl')) : 'club';
+  const baseTotal = getBuyTotalPrice(p, intl && pCat === 'intl');
+  const total = negPrice !== null ? negPrice : baseTotal;
+  const salHere = calcSalary(p.str, uc.lg);
+  const fromLbl = intl ? `${p.fl} ${p.cl} (${p.lg})` : `🇩🇪 ${state.clubs[cid].name} (${getLeagueShort(getClubLid(state.clubs[cid]))})`;
+  const feeNote = pCat === 'free'
+    ? '<span class="text-green">Ablösefrei (0 €)</span>'
+    : pCat === 'bargain'
+      ? `${fmtEuro(total)} <span class="text-green">(Transferliste -20%)</span>`
+      : (intl ? `${fmtEuro(total)} <span class="text-muted">(inkl. 5% Gebühr)</span>` : fmtEuro(total));
+  pendingBuyNeg = { intl, cid, pid, baseTotal };
+
+  document.getElementById('trade-modal-title').textContent = pCat === 'free' ? '🆓 Ablösefrei verpflichten' : '🤝 Spieler verpflichten';
   document.getElementById('trade-modal-content').innerHTML = `
-    <div class="stat-box" style="margin-bottom:9px;"><div style="font-weight:800; color:var(--gold);">${p.name} (${p.pos} • ⚡${p.str})</div>
-    <div class="mono" style="font-size:11px; margin-top:5px;">Ablöse: ${fmtEuro(p.val)}<br>Gesamt: <strong class="text-gold">${fmtEuro(total)}</strong> • Gehalt: ${fmtEuro(p.sal)}/W</div></div>
-    <div class="grid-2"><button class="btn" onclick="closeModal('modal-trade')">Abbrechen</button><button class="btn btn-green" ${uc.budget<total?'disabled':''} onclick="execBuy(${intl},'${cid}','${pid}',${total})">Kaufen ✓</button></div>`;
+    <div class="stat-box" style="margin-bottom:9px;">
+      <div style="font-weight:800; color:var(--gold); font-size:13.5px;">${p.name} <span class="pos-badge pos-${p.pos}" style="margin-left:4px;">${p.pos}</span> ⚡${p.str}</div>
+      <div class="mono text-muted" style="font-size:10.5px; margin-top:3px;">${fromLbl} • ${p.age} Jahre</div>
+      <div class="mono" style="font-size:11px; margin-top:6px; line-height:1.55;">
+        Marktwert: ${fmtEuro(p.val)}<br>
+        Ablöse: <strong class="text-gold">${feeNote}</strong><br>
+        Gehalt (${LEAGUE_SHORT[uc.lg]}): <strong>${fmtEuro(salHere)}/W</strong><br>
+        Kontostand danach: <strong class="${uc.budget-total<0?'text-red':'text-green'}">${fmtEuro(uc.budget - total)}</strong> • Kader: ${uc.squad.length}/24
+      </div>
+    </div>
+    ${pCat !== 'free' && !negTried ? `<button class="btn btn-sm btn-blue btn-block" style="margin-bottom:7px;" onclick="negotiateBuyPrice()">💬 Ablöse verhandeln (-12% bieten)</button>` : ''}
+    <div class="grid-2">
+      <button class="btn" onclick="closeModal('modal-trade')">Abbrechen</button>
+      <button class="btn btn-green" ${(total>0&&uc.budget<total)||uc.squad.length>=24?'disabled':''} onclick="execBuy(${intl},'${cid}','${pid}',${total})">${pCat==='free'?'Verpflichten (0 €) ✓':'Kaufen ✓'}</button>
+    </div>`;
   document.getElementById('modal-trade').classList.add('open');
 }
-function execBuy(intl, cid, pid, total) {
-  const uc = getUC(); if (uc.squad.length >= 24) { showToast('Kader voll (max. 24)!'); return; }
-  let p = null;
-  if (intl) p = state.intlMarket.splice(state.intlMarket.findIndex(x=>x.id===pid), 1)[0];
-  else { const fc = state.clubs[cid]; if (fc.squad.length <= 14) { showToast('Verein gibt keinen ab.'); return; } p = fc.squad.splice(fc.squad.findIndex(x=>x.id===pid), 1)[0]; fc.budget += p.val; }
-  uc.budget -= total; uc.squad.push({ ...p, fit:95, listed:null });
-  closeModal('modal-trade'); saveGame(); showToast(`${p.name} verpflichtet!`); renderCurrentTab();
+
+function negotiateBuyPrice() {
+  if (!pendingBuyNeg) return;
+  const { intl, cid, pid, baseTotal } = pendingBuyNeg;
+  if (Math.random() < 0.58) {
+    const step = baseTotal < 150000 ? 5000 : 25000;
+    const disc = Math.max(10000, Math.round((baseTotal * 0.88) / step) * step);
+    showToast(`✅ Preis gedrückt auf ${fmtShort(disc)}!`);
+    openBuyDialog(intl, cid, pid, disc, true);
+  } else {
+    showToast('❌ Verein bleibt stur beim geforderten Preis.');
+    openBuyDialog(intl, cid, pid, baseTotal, true);
+  }
 }
+
+function execBuy(intl, cid, pid, total) {
+  const uc = getUC();
+  if (uc.squad.length >= 24) { showToast('Kader voll (max. 24 Spieler)!'); return; }
+  if (total > 0 && uc.budget < total) { showToast('Zu wenig Budget!'); return; }
+  let p = null;
+  if (intl) {
+    const idx = state.intlMarket.findIndex(x => x.id === pid);
+    if (idx < 0) return;
+    p = state.intlMarket.splice(idx, 1)[0];
+  } else {
+    const fc = state.clubs[cid];
+    if (!fc) return;
+    const idx = fc.squad.findIndex(x => x.id === pid);
+    if (idx < 0) return;
+    p = fc.squad.splice(idx, 1)[0];
+    fc.budget += total;
+    // KI-Verein füllt automatisch aus eigener Jugend auf, falls Mindestgröße oder TW fehlt
+    const minAi = fc.lg <= 3 ? 15 : (fc.lg === 4 ? 14 : 13);
+    const needGk = !fc.squad.some(x => x.pos === 'TW');
+    if (fc.squad.length < minAi || needGk) {
+      const rPos = needGk ? 'TW' : p.pos;
+      const fn = FNAMES[Math.floor(Math.random() * FNAMES.length)], ln = LNAMES[Math.floor(Math.random() * LNAMES.length)];
+      const rawClub = DE_CLUBS_RAW.find(r => r[0] === fc.id);
+      const baseStr = rawClub ? rawClub[10] : 55;
+      const rStr = Math.max(44, Math.min(86, baseStr - 2 + Math.floor(Math.random() * 3)));
+      const rAge = 18 + Math.floor(Math.random() * 4);
+      fc.squad.push({
+        id:`${fc.id}_r_${Date.now()}_${Math.floor(Math.random()*999)}`, name:`${fn} ${ln}`, pos:rPos, str:rStr, age:rAge,
+        fit:96, morale:75, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+        val:calcValue(rStr, rAge), sal:calcSalary(rStr, fc.lg)
+      });
+    }
+  }
+  uc.budget -= total;
+  const newPlayer = {
+    id:`${uc.id}_b_${Date.now()}_${Math.floor(Math.random()*999)}`,
+    name:p.name, pos:p.pos, str:p.str, age:p.age, fit:96, morale:80,
+    lgGoals:p.lgGoals||0, euGoals:p.euGoals||0, assists:p.assists||0, apps:p.apps||0, yc:0, rc:0, listed:null,
+    val:calcValue(p.str, p.age), sal:calcSalary(p.str, uc.lg)
+  };
+  uc.squad.push(newPlayer);
+  closeModal('modal-trade'); saveGame();
+  showToast(total === 0 ? `🆓 ${p.name} ablösefrei verpflichtet!` : `🤝 ${p.name} für ${fmtShort(total)} verpflichtet!`);
+  renderCurrentTab();
+}
+
 function renderSellView() {
   const uc = getUC();
   return `<div class="panel"><div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">💰 Eigener Kader (${uc.squad.length} • min. 14)</div>
@@ -2573,10 +2989,27 @@ function openListDialog(pid) {
 function setListed(pid, t) { const p = getUC().squad.find(x=>x.id===pid); if (p) p.listed = t; closeModal('modal-trade'); saveGame(); renderCurrentTab(); }
 function genOffers(pid) {
   const uc = getUC(), p = uc.squad.find(x=>x.id===pid); if (!p || uc.squad.length <= 14) return;
-  const buyers = Object.values(state.euroClubs), n = 1 + Math.floor(Math.random() * 2);
+  const n = 1 + Math.floor(Math.random() * 2);
+  const mult = p.listed === '-15%' ? 0.85 : p.listed === '+20%' ? 1.12 : 1.0;
+  const step = p.val < 150000 ? 5000 : 25000;
+  const targetLg = p.str >= 73 ? 1 : p.str >= 66 ? 2 : p.str >= 59 ? 3 : p.str >= 53 ? 4 : 5;
+  const deBuyers = Object.values(state.clubs).filter(c => c.id !== uc.id && Math.abs(c.lg - targetLg) <= 1);
+  const euBuyers = Object.values(state.euroClubs);
   for (let i = 0; i < n; i++) {
-    const b = buyers[Math.floor(Math.random() * buyers.length)];
-    state.offers.unshift({ pid:p.id, pName:p.name, pStr:p.str, buyer:`${b.country} ${b.name}`, price:Math.round((p.val*(0.88+Math.random()*0.24))/25000)*25000, neg:false });
+    let buyerLbl = '';
+    if (p.str >= 74 && Math.random() < 0.65 && euBuyers.length) {
+      const b = euBuyers[Math.floor(Math.random() * euBuyers.length)];
+      buyerLbl = `${b.country} ${b.name}`;
+    } else if (deBuyers.length) {
+      const b = deBuyers[Math.floor(Math.random() * deBuyers.length)];
+      buyerLbl = `🇩🇪 ${b.name} (${getLeagueShort(getClubLid(b))})`;
+    } else {
+      const b = euBuyers[Math.floor(Math.random() * euBuyers.length)];
+      buyerLbl = `${b.country} ${b.name}`;
+    }
+    const rawP = p.val * mult * (0.88 + Math.random() * 0.24);
+    const price = Math.max(10000, Math.round(rawP / step) * step);
+    state.offers.unshift({ pid:p.id, pName:p.name, pStr:p.str, buyer:buyerLbl, price, neg:false });
   }
   transSub = 'offers'; saveGame(); showToast(`${n} Angebot(e) eingetroffen!`); renderCurrentTab();
 }
@@ -2590,7 +3023,7 @@ function renderOffersView() {
       <button class="btn btn-xs btn-red" onclick="state.offers.splice(${i},1); saveGame(); renderCurrentTab();">Ablehnen</button>
     </div></div>`).join('')}</div>`;
 }
-function negOffer(i) { const o = state.offers[i]; o.neg = true; if (Math.random() < 0.6) { o.price = Math.round((o.price*1.14)/25000)*25000; showToast('Erhöht auf ' + fmtShort(o.price)); } else { state.offers.splice(i,1); showToast('Angebot zurückgezogen!'); } saveGame(); renderCurrentTab(); }
+function negOffer(i) { const o = state.offers[i]; o.neg = true; const step = o.price < 150000 ? 5000 : 25000; if (Math.random() < 0.6) { o.price = Math.round((o.price*1.14)/step)*step; showToast('Erhöht auf ' + fmtShort(o.price)); } else { state.offers.splice(i,1); showToast('Angebot zurückgezogen!'); } saveGame(); renderCurrentTab(); }
 function acceptOffer(i) {
   const uc = getUC(), o = state.offers[i]; if (uc.squad.length <= 14) { showToast('Min. 14 Spieler nötig!'); return; }
   const idx = uc.squad.findIndex(p => p.id === o.pid);
@@ -4092,6 +4525,8 @@ function startNextSeason() {
     state.leagues[ld.id] = { md:0, max:maxMd, sched:genSchedule(ids) };
   });
 
+  state.intlMarket = buildExtendedTransferMarket(state.year);
+  state.marketVer = 2;
   const seed = state.year * 1337 + Math.floor(Math.random() * 999);
   state.pokal = buildPokalSeason(state.clubs, state.userClubId, seed);
   state.europa = {
@@ -4269,7 +4704,17 @@ window.addEventListener('resize', () => { if (matchCtx && !matchCtx.finished) re
 
 function migrateStateIfNeeded() {
   if (!state || !state.clubs) return;
-  if (!state.pokal) { state.pokal = buildPokalSeason(state.clubs, state.userClubId, state.year || 2026); saveGame(); }
+  let dirty = false;
+  if (!state.pokal) { state.pokal = buildPokalSeason(state.clubs, state.userClubId, state.year || 2026); dirty = true; }
+  if (!state.marketVer || state.marketVer < 2 || !Array.isArray(state.intlMarket) || state.intlMarket.length < 150) {
+    state.intlMarket = buildExtendedTransferMarket(state.year || 2026);
+    Object.values(state.clubs).forEach(c => {
+      if (Array.isArray(c.squad)) c.squad.forEach(p => { p.val = calcValue(p.str, p.age); });
+    });
+    state.marketVer = 2;
+    dirty = true;
+  }
+  if (dirty) saveGame();
   if (state.leagues && state.leagues['bl1'] && Object.keys(state.clubs).length >= 300) return;
 
   // 1. Bestehende Vereine mit lid/rlPref/olPref aus DE_CLUBS_RAW anreichern
