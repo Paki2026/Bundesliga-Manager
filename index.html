@@ -660,8 +660,27 @@
     </div>
 
     <div class="panel">
-      <label class="stat-label" for="manager-name-input">Dein Managername</label>
-      <input type="text" id="manager-name-input" value="Otto Rehhagel" maxlength="22" style="margin-top:4px;">
+      <div class="grid-2" style="margin-bottom:7px;">
+        <div>
+          <label class="stat-label" for="manager-name-input">Dein Managername</label>
+          <input type="text" id="manager-name-input" value="Otto Rehhagel" maxlength="22" style="margin-top:4px;">
+        </div>
+        <div>
+          <label class="stat-label" for="start-diff-sel">Schwierigkeitsgrad</label>
+          <select id="start-diff-sel" style="margin-top:4px;">
+            <option value="normal">⚽ Normal (Einsteiger)</option>
+            <option value="profi" selected>🔥 Profi (Ausgewogen)</option>
+            <option value="legende">💀 Legende (Hardcore)</option>
+          </select>
+        </div>
+      </div>
+      <div class="stat-box flex-between">
+        <div>
+          <div style="font-weight:700; font-size:11.5px;">🏥 Verletzungen &amp; 🟨 Gelbsperren</div>
+          <div class="text-muted" style="font-size:10px;">5. Gelbe = 1 SpT Sperre • leichte Verletzungen (1–3 SpT)</div>
+        </div>
+        <button id="start-inj-btn" type="button" class="switch-btn switch-on" onclick="startInjuries=!startInjuries; this.className='switch-btn '+(startInjuries?'switch-on':'switch-off'); this.textContent=startInjuries?'AN':'AUS';">AN</button>
+      </div>
     </div>
 
     <div class="panel">
@@ -726,6 +745,19 @@
     <div class="flex-between" style="margin-bottom:10px;">
       <h2 class="retro-title text-gold" style="margin:0; font-size:15.5px;">⚙️ Einstellungen &amp; Menü</h2>
       <button class="btn btn-sm" onclick="closeModal('modal-settings')">✕</button>
+    </div>
+    <div class="panel-navy" style="margin-bottom:10px;">
+      <div class="stat-label" style="margin-bottom:5px;">⚖️ Schwierigkeitsgrad (KI, Training &amp; Finanzen)</div>
+      <div class="grid-3" style="margin-bottom:8px;">
+        <button class="btn btn-xs" id="set-diff-normal" onclick="setDifficulty('normal')">⚽ Normal</button>
+        <button class="btn btn-xs" id="set-diff-profi" onclick="setDifficulty('profi')">🔥 Profi</button>
+        <button class="btn btn-xs" id="set-diff-legende" onclick="setDifficulty('legende')">💀 Legende</button>
+      </div>
+      <div id="set-diff-desc" class="mono text-muted" style="font-size:10px; margin-bottom:8px;"></div>
+      <div class="stat-box flex-between">
+        <span style="font-size:11.5px; font-weight:700;">🏥 Verletzungen &amp; 🟨 Gelbsperren</span>
+        <button id="set-inj-btn" class="switch-btn switch-on" onclick="toggleInjuriesSetting()">AN</button>
+      </div>
     </div>
     <div class="flex-col" style="gap:8px;">
       <button class="btn btn-blue btn-block" onclick="closeModal('modal-settings'); openLogoManager();">🛡️ Wappen-Manager (Mehrfach-Upload)</button>
@@ -1137,13 +1169,19 @@ const INTL_PLAYERS = [
 // 5. 6-KÖPFIGER TRAINERSTAB
 const MAX_STADIUM_CAP = 150000;
 
+const DIFF_CFG = {
+  normal:  { label:'Normal',  short:'NORM', aiStrBonus:0, trainMult:1.00, finMult:0.90, injMult:0.70, desc:'Normal: Faire KI (+0), reguläres Training, 90% Einnahmen.' },
+  profi:   { label:'Profi',   short:'PROFI', aiStrBonus:2, trainMult:0.72, finMult:0.78, injMult:1.00, desc:'Profi: Stärkere KI (+2), realistisches Training, straffere Finanzen.' },
+  legende: { label:'Legende', short:'LEG.', aiStrBonus:4, trainMult:0.52, finMult:0.65, injMult:1.30, desc:'Legende: Harte KI (+4), langsameres Wachstum, enge Kasse & mehr Härte.' }
+};
+
 const STAFF_ROLES = [
-  { key:'chef', title:'Cheftrainer', icon:'👔', desc:'Taktik-Stärke (+0,8/★), weniger Positions-Malus & Auto-Training', boost:15 },
-  { key:'co',   title:'Co-Trainer', icon:'📋', desc:'Gegner-Analyse (+2 Match-Bonus), Match-Stärke (+0,6/★) & Auto-Wechsel', boost:10 },
-  { key:'tw',   title:'Torwarttrainer', icon:'🧤', desc:'Paraden-Bonus (-3% Gegentore/★) & gezieltes TW-Training', boost:12 },
-  { key:'ath',  title:'Athletiktrainer', icon:'🏃', desc:'Weniger Fitness-Verlust im Spiel & +3%/★ Regeneration', boost:10 },
-  { key:'off',  title:'Offensivtrainer', icon:'🎯', desc:'Abschluss-Bonus (+3% eigene Tore/★) & MF/ST-Training', boost:12 },
-  { key:'jug',  title:'Jugendtrainer', icon:'🌱', desc:'U19-Talent-Scouting (alle 5 SpT) & Turbo-Entwicklung ≤22 J.', boost:14 }
+  { key:'chef', title:'Cheftrainer', icon:'👔', desc:'Taktik-Stärke (+0,3/★, max +2,0), weniger Positions-Malus & Auto-Training', boost:10 },
+  { key:'co',   title:'Co-Trainer', icon:'📋', desc:'Gegner-Analyse (+0,8 Bonus), Match-Stärke (+0,2/★) & Auto-Wechsel', boost:8 },
+  { key:'tw',   title:'Torwarttrainer', icon:'🧤', desc:'Paraden-Bonus (-1,5% Gegentore/★) & gezieltes TW-Training', boost:9 },
+  { key:'ath',  title:'Athletiktrainer', icon:'🏃', desc:'Weniger Fitness-Verlust im Spiel & +2%/★ Regeneration', boost:8 },
+  { key:'off',  title:'Offensivtrainer', icon:'🎯', desc:'Abschluss-Bonus (+1,5% eigene Tore/★) & MF/ST-Training', boost:9 },
+  { key:'jug',  title:'Jugendtrainer', icon:'🌱', desc:'U19-Talent-Scouting (alle 5 SpT) & Entwicklung ≤22 J.', boost:10 }
 ];
 const STAFF_CANDS = {
   chef: [{id:'c1',name:'Ede Meyer',stars:1,fee:30000,sal:4000},{id:'c2',name:'Dirk Taktik',stars:3,fee:320000,sal:22000},{id:'c3',name:'Julian Meister',stars:4,fee:950000,sal:48000},{id:'c4',name:'Pepino World',stars:5,fee:2600000,sal:95000}],
@@ -1242,7 +1280,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 
 // UI-Zustand
 let state = null, customLogos = {};
-let activeTab = 'office', startLg = 1, selStartId = 'fcb';
+let activeTab = 'office', startLg = 1, selStartId = 'fcb', startInjuries = true;
 let officeSub = 'overview', calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = '1';
 let euroComp = 'ucl', euroSub = 'table';
 let selSwapIdx = null, buyCountry = 'ALL', buyPos = 'ALL', buySearch = '';
@@ -1278,8 +1316,9 @@ function calcValue(str, age) {
 }
 function calcSalary(str, lg) {
   const mv = calcValue(str, 26);
-  const f = lg === 1 ? 0.0025 : lg === 2 ? 0.0021 : lg === 3 ? 0.0017 : lg === 4 ? 0.0014 : 0.0011;
-  return Math.max(600, Math.round((mv * f) / 200) * 200);
+  const f = lg === 1 ? 0.0028 : lg === 2 ? 0.0022 : lg === 3 ? 0.0018 : lg === 4 ? 0.0014 : 0.0011;
+  const starMult = str >= 90 ? 1.55 : str >= 85 ? 1.30 : str >= 80 ? 1.12 : 1.0;
+  return Math.max(600, Math.round((mv * f * starMult) / 200) * 200);
 }
 
 /* ==========================================================================
@@ -1440,6 +1479,7 @@ function createInitialState(mgrName, userClubId) {
 
   return {
     year: 2026, managerName: mgrName || 'Manager', userClubId,
+    difficulty: 'profi', injuriesEnabled: true,
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
     autoTraining: false, trainedThisWeek: false, lastTrainReport: null,
@@ -1458,6 +1498,17 @@ function ensureStaffMeta() {
   return state.staffMeta;
 }
 
+function getDiffCfg() {
+  const d = (state && state.difficulty && DIFF_CFG[state.difficulty]) ? state.difficulty : 'profi';
+  return DIFF_CFG[d];
+}
+function isInjuriesEnabled() {
+  return !state || state.injuriesEnabled !== false;
+}
+function isPlayerUnavailable(p) {
+  return isInjuriesEnabled() && ((p.inj || 0) > 0 || (p.ban || 0) > 0);
+}
+
 function getStaffEffects() {
   const st = (state && state.staff) ? state.staff : {};
   const chefS = st.chef ? st.chef.stars : 0;
@@ -1468,18 +1519,18 @@ function getStaffEffects() {
   const jugS  = st.jug  ? st.jug.stars  : 0;
   const meta  = state ? ensureStaffMeta() : { chefTalkMd:-1, coScoutMd:-1 };
   const curMd = state ? state.leagues[getUC().lg].md : 0;
-  const scoutBonus = (coS > 0 && meta.coScoutMd === curMd) ? 2.0 : 0;
-  const talkBonus  = (chefS > 0 && meta.chefTalkMd === curMd) ? 1.5 : 0;
+  const scoutBonus = (coS > 0 && meta.coScoutMd === curMd) ? 0.8 : 0;
+  const talkBonus  = (chefS > 0 && meta.chefTalkMd === curMd) ? 0.5 : 0;
   return {
     chefStars: chefS, coStars: coS, twStars: twS, athStars: athS, offStars: offS, jugStars: jugS,
-    tacticStrBonus: +(chefS * 0.8 + talkBonus).toFixed(1),
-    coStrBonus: +(coS * 0.6 + scoutBonus).toFixed(1),
-    posMalusReduction: Math.min(0.75, chefS * 0.15),
-    gkConcedeReduction: twS * 0.03,      // bis -15% Gegentore
-    offGoalBoost: offS * 0.03,           // bis +15% eigene Tore
-    matchFitDrain: Math.max(1, 3 - Math.floor(athS * 0.45)), // 3 -> 1 pro 10 Min
-    regenBonus: athS * 3,                // +0% bis +15% Extra-Regeneration
-    youthDevMult: 1 + jugS * 0.35,       // bis 2.75x Entwicklung für <=22J
+    tacticStrBonus: +Math.min(2.0, chefS * 0.3 + talkBonus).toFixed(1),
+    coStrBonus: +Math.min(1.8, coS * 0.2 + scoutBonus).toFixed(1),
+    posMalusReduction: Math.min(0.50, chefS * 0.10),
+    gkConcedeReduction: twS * 0.015,     // bis -7,5% Gegentore
+    offGoalBoost: offS * 0.015,          // bis +7,5% eigene Tore
+    matchFitDrain: Math.max(2, 3 - Math.floor(athS * 0.35)), // 3 -> 2 pro 10 Min
+    regenBonus: athS * 2,                // +0% bis +10% Extra-Regeneration
+    youthDevMult: 1 + jugS * 0.20,       // bis 2.0x Entwicklung für <=22J
     scoutActive: scoutBonus > 0,
     talkActive: talkBonus > 0
   };
@@ -1511,6 +1562,7 @@ function getTeamSectorStats(c) {
 }
 
 function getTeamStr(id) {
+  const diff = getDiffCfg();
   if (state && state.clubs[id]) {
     const c = state.clubs[id], st = c.squad.slice(0, 11);
     const coords = FORMATION_COORDS[c.formation] || FORMATION_COORDS['4-4-2'];
@@ -1518,10 +1570,11 @@ function getTeamStr(id) {
     const avg = st.reduce((s, p, i) => s + getSlotEffectiveStr(p, coords[i] ? coords[i].pos : p.pos, isUser), 0) / st.length;
     const moraleMod = (c.morale - 70) * 0.08;
     const eff = isUser ? getStaffEffects() : null;
-    const staffMod = isUser ? (eff.tacticStrBonus + eff.coStrBonus) : 0;
+    const aiLgStaff = {1:1.5, 2:0.9, 3:0.5, 4:0.2, 5:0}[c.lg] || 0;
+    const staffMod = isUser ? (eff.tacticStrBonus + eff.coStrBonus) : (aiLgStaff + diff.aiStrBonus);
     return Math.round(avg + moraleMod + staffMod);
   }
-  return state.euroClubs[id] ? state.euroClubs[id].str : 75;
+  return state.euroClubs[id] ? Math.round(state.euroClubs[id].str + 1.5 + diff.aiStrBonus) : 75;
 }
 
 function getStandings(lg) {
@@ -1573,7 +1626,10 @@ function renderStartGrid() {
 }
 function startNewGame() {
   const mgr = document.getElementById('manager-name-input').value.trim() || 'Manager';
+  const diffSel = document.getElementById('start-diff-sel');
   state = createInitialState(mgr, selStartId);
+  state.difficulty = diffSel ? diffSel.value : 'profi';
+  state.injuriesEnabled = startInjuries;
   statsFilter = String(getUC().lg);
   euroComp = getUserUefaComp() || 'ucl';
   saveGame(); enterGame(); openSponsorModal();
@@ -1601,7 +1657,9 @@ function updateTopBar() {
   mw.innerHTML = `${moraleEmoji(uc.morale)} Moral: <strong style="color:${moraleColor(uc.morale)}">${uc.morale}%</strong>`;
 
   const ck = getUserUefaComp();
-  document.getElementById('top-euro-pill').innerHTML = ck ? `<span class="pill ${UEFA_CFG[ck].badge}">${UEFA_CFG[ck].short}</span>` : `<span class="pill lp-${uc.lg}">${LEAGUE_SHORT[uc.lg]}</span>`;
+  const dCfg = getDiffCfg();
+  const dBadge = `<span class="pill" style="background:#334155; color:var(--gold); border:1px solid var(--gold-d); margin-right:3px;">${dCfg.short}</span>`;
+  document.getElementById('top-euro-pill').innerHTML = dBadge + (ck ? `<span class="pill ${UEFA_CFG[ck].badge}">${UEFA_CFG[ck].short}</span>` : `<span class="pill lp-${uc.lg}">${LEAGUE_SHORT[uc.lg]}</span>`);
 
   const b = document.getElementById('nav-offer-badge');
   if (state.offers.length) { b.textContent = state.offers.length; b.classList.remove('hidden'); } else b.classList.add('hidden');
@@ -1623,7 +1681,34 @@ function renderCurrentTab() {
   else if (activeTab === 'stadium') mc.innerHTML = renderStadiumTab();
 }
 
-function openSettingsModal() { document.getElementById('modal-settings').classList.add('open'); }
+function refreshSettingsModal() {
+  const d = (state && state.difficulty && DIFF_CFG[state.difficulty]) ? state.difficulty : 'profi';
+  ['normal','profi','legende'].forEach(k => {
+    const el = document.getElementById('set-diff-' + k);
+    if (el) el.classList.toggle('btn-gold', k === d);
+  });
+  const desc = document.getElementById('set-diff-desc');
+  if (desc) desc.textContent = DIFF_CFG[d].desc;
+  const injBtn = document.getElementById('set-inj-btn');
+  if (injBtn) {
+    const on = isInjuriesEnabled();
+    injBtn.className = 'switch-btn ' + (on ? 'switch-on' : 'switch-off');
+    injBtn.textContent = on ? 'AN' : 'AUS';
+  }
+}
+function openSettingsModal() { refreshSettingsModal(); document.getElementById('modal-settings').classList.add('open'); }
+function setDifficulty(d) {
+  if (!state || !DIFF_CFG[d]) return;
+  state.difficulty = d;
+  saveGame(); refreshSettingsModal(); renderCurrentTab();
+  showToast('Schwierigkeitsgrad: ' + DIFF_CFG[d].label);
+}
+function toggleInjuriesSetting() {
+  if (!state) return;
+  state.injuriesEnabled = !isInjuriesEnabled();
+  saveGame(); refreshSettingsModal(); renderCurrentTab();
+  showToast('Verletzungen & Sperren: ' + (state.injuriesEnabled ? 'AN' : 'AUS'));
+}
 function confirmNewGame() { closeModal('modal-settings'); openConfirm('Neues Spiel?', 'Aktueller Spielstand wird gelöscht.', () => { localStorage.removeItem(SAVE_KEY); state = null; showStartScreen(); }); }
 function openBackupModal() { closeModal('modal-settings'); document.getElementById('import-json-area').value = ''; document.getElementById('modal-backup').classList.add('open'); }
 function copySaveJson() { const ta = document.createElement('textarea'); ta.value = JSON.stringify(state); document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); showToast('JSON kopiert!'); } catch (e) {} document.body.removeChild(ta); }
@@ -1961,15 +2046,17 @@ function renderLineupView() {
     const effVal = Math.round(getSlotEffectiveStr(p, slot.pos, true));
     const lastName = p.name.split(' ').pop();
     const fitCol = p.fit > 70 ? '#22c55e' : p.fit > 45 ? '#facc15' : '#ef4444';
-    const jBg = slot.pos === 'TW' ? '#eab308' : uc.c1;
-    const jTxt = slot.pos === 'TW' ? '#111' : tc;
+    const unavail = isPlayerUnavailable(p);
+    const statusIcon = (isInjuriesEnabled() && (p.inj||0) > 0) ? '🏥' : (isInjuriesEnabled() && (p.ban||0) > 0) ? '🟥' : (mismatch ? '⚠️' : '');
+    const jBg = unavail ? '#7f1d1d' : (slot.pos === 'TW' ? '#eab308' : uc.c1);
+    const jTxt = unavail ? '#fecaca' : (slot.pos === 'TW' ? '#111' : tc);
     return `
-      <div class="pitch-node ${selSwapIdx===i?'selected':''} ${mismatch?'out-of-pos':''}" style="left:${slot.x}%; top:${slot.y}%;" onclick="tapSquad(${i})">
+      <div class="pitch-node ${selSwapIdx===i?'selected':''} ${mismatch||unavail?'out-of-pos':''}" style="left:${slot.x}%; top:${slot.y}%;" onclick="tapSquad(${i})">
         <div class="pitch-jersey" style="background:${jBg}; color:${jTxt};">
           ${effVal}
           <span class="pitch-pos-tag pos-${p.pos}">${p.pos}</span>
         </div>
-        <div class="pitch-name" title="${p.name}">${mismatch?'⚠️':''}${lastName}</div>
+        <div class="pitch-name" title="${p.name}">${statusIcon}${lastName}</div>
         <div class="pitch-fit-bar"><div class="pitch-fit-fill" style="width:${p.fit}%; background:${fitCol};"></div></div>
       </div>`;
   }).join('');
@@ -1982,7 +2069,7 @@ function renderLineupView() {
       <div class="flex-center" style="gap:6px; min-width:0;">
         <span class="pos-badge pos-${p.pos}">${p.pos}</span>
         <div style="min-width:0;">
-          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name} ${mismatch?`<span class="text-orange" style="font-size:10px;">(auf ${slotPos})</span>`:''}</div>
+          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name} ${(isInjuriesEnabled()&&(p.inj||0)>0)?`<span class="pill lp-1">🏥 ${p.inj} SpT</span>`:''}${(isInjuriesEnabled()&&(p.ban||0)>0)?`<span class="pill" style="background:#b91c1c;color:#fff;">🟥 Gesp.</span>`:''} ${mismatch?`<span class="text-orange" style="font-size:10px;">(auf ${slotPos})</span>`:''}</div>
           <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • ⚽${p.lgGoals+p.euGoals} • 🅰️${p.assists} • ${moraleEmoji(p.morale)}${p.morale}%</div>
         </div>
       </div>
@@ -2045,10 +2132,14 @@ function tapSquad(idx) {
   else { [uc.squad[selSwapIdx], uc.squad[idx]] = [uc.squad[idx], uc.squad[selSwapIdx]]; selSwapIdx = null; saveGame(); showToast('Spieler getauscht!'); renderCurrentTab(); }
 }
 function autoPickLineup() {
-  const uc = getUC(), req = FORMATIONS[uc.formation], pool = [...uc.squad].sort((a,b)=>(b.str*b.fit)-(a.str*a.fit)), picked = [];
+  const uc = getUC(), req = FORMATIONS[uc.formation];
+  const avail = uc.squad.filter(p => !isPlayerUnavailable(p)).sort((a,b)=>(b.str*b.fit)-(a.str*a.fit));
+  const unavail = uc.squad.filter(p => isPlayerUnavailable(p));
+  const pool = [...avail], picked = [];
   for (const pos of ['TW','ABW','MF','ST']) { let n = req[pos]; for (let i=0; i<pool.length && n>0; i++) if (pool[i].pos===pos) { picked.push(pool.splice(i,1)[0]); i--; n--; } }
   while (picked.length < 11 && pool.length) picked.push(pool.shift());
-  uc.squad = [...picked, ...pool]; saveGame(); showToast('Beste 11 aufgestellt!'); renderCurrentTab();
+  while (picked.length < 11 && unavail.length) picked.push(unavail.shift());
+  uc.squad = [...picked, ...pool, ...unavail]; saveGame(); showToast('Beste fitte 11 aufgestellt!'); renderCurrentTab();
 }
 
 function renderSubCfgView() {
@@ -2141,7 +2232,7 @@ function runChefTalk() {
   meta.chefTalkMd = curMd;
   const gain = 2 + state.staff.chef.stars;
   uc.morale = Math.min(100, uc.morale + gain);
-  saveGame(); showToast(`👔 Taktik-Ansprache: Moral +${gain}%, Teamstärke +1,5 fürs nächste Spiel!`); renderCurrentTab();
+  saveGame(); showToast(`👔 Taktik-Ansprache: Moral +${gain}%, Taktik-Bonus +0,5 fürs nächste Spiel!`); renderCurrentTab();
 }
 
 function runCoScout() {
@@ -2154,11 +2245,11 @@ function runCoScout() {
     const opp = state.clubs[m.h === uc.id ? m.a : m.h];
     const diff = getTeamStr(uc.id) - getTeamStr(opp.id);
     const tip = diff >= 4 ? 'Offensiv (⚔️)' : diff <= -4 ? 'Defensiv & Konter (🛡️)' : 'Ausgewogen (⚖️)';
-    meta.coScoutOpp = `Gegen ${opp.name} (⚡${getTeamStr(opp.id)}): Empfehlung ${tip}. +2 Match-Bonus aktiv!`;
+    meta.coScoutOpp = `Gegen ${opp.name} (⚡${getTeamStr(opp.id)}): Empfehlung ${tip}. +0,8 Match-Bonus aktiv!`;
   } else {
-    meta.coScoutOpp = 'Gegner-Analyse abgeschlossen: +2 Match-Bonus aktiv!';
+    meta.coScoutOpp = 'Gegner-Analyse abgeschlossen: +0,8 Match-Bonus aktiv!';
   }
-  saveGame(); showToast('📋 Gegner-Analyse erstellt (+2 Stärke)!'); renderCurrentTab();
+  saveGame(); showToast('📋 Gegner-Analyse erstellt (+0,8 Stärke)!'); renderCurrentTab();
 }
 
 function runYouthScout() {
@@ -2191,33 +2282,38 @@ function hireStaff(rk, cid) {
 }
 function doManualTrain(t) { if (state.trainedThisWeek) return; state.trainedThisWeek = true; applyTrain(t); saveGame(); renderCurrentTab(); }
 function applyTrain(focus) {
-  const uc = getUC(), eff = getStaffEffects(), boost = getStaffBoostPct(), up = [];
+  const uc = getUC(), eff = getStaffEffects(), boost = getStaffBoostPct(), diff = getDiffCfg(), up = [];
   if (focus === 'regen') {
-    const g = 13 + eff.regenBonus;
-    uc.squad.forEach(p => { p.fit = Math.min(100, p.fit + g); p.morale = Math.min(100, p.morale + 2); });
-    uc.morale = Math.min(100, uc.morale + 3);
+    const g = 11 + eff.regenBonus;
+    uc.squad.forEach(p => { p.fit = Math.min(100, p.fit + g); p.morale = Math.min(100, p.morale + 1); });
+    uc.morale = Math.min(100, uc.morale + 2);
     state.lastTrainReport = `Regeneration: Frische +${g}% (Athletik +${eff.regenBonus}%), Moral ${uc.morale}%.`;
   } else {
-    const rolls = 1 + Math.floor(boost / 55);
-    for (let i = 0; i < rolls; i++) {
-      let pool = uc.squad.filter(p => p.str < 96);
-      if (state.staff.tw && Math.random() < 0.22) pool = pool.filter(p => p.pos === 'TW');
-      else if (state.staff.off && Math.random() < 0.35) pool = pool.filter(p => p.pos === 'MF' || p.pos === 'ST');
-      else if (state.staff.jug && Math.random() < 0.40) pool = pool.filter(p => p.age <= 22);
-      if (!pool.length) pool = uc.squad.filter(p => p.str < 96);
+    const maxRolls = (state.difficulty === 'normal' && boost >= 160) ? 2 : 1;
+    for (let i = 0; i < maxRolls; i++) {
+      let pool = uc.squad.filter(p => p.str < 94 && !isPlayerUnavailable(p));
+      if (state.staff.tw && Math.random() < 0.20) pool = pool.filter(p => p.pos === 'TW');
+      else if (state.staff.off && Math.random() < 0.30) pool = pool.filter(p => p.pos === 'MF' || p.pos === 'ST');
+      else if (state.staff.jug && Math.random() < 0.38) pool = pool.filter(p => p.age <= 22);
+      if (!pool.length) pool = uc.squad.filter(p => p.str < 94 && !isPlayerUnavailable(p));
       if (pool.length) {
         const p = pool[Math.floor(Math.random() * pool.length)];
-        const ageBonus = p.age <= 22 ? eff.youthDevMult : 1.0;
-        const chance = Math.min(0.95, (0.32 + boost / 230) * ageBonus);
+        const strFactor = p.str >= 90 ? 0.06 : p.str >= 85 ? 0.18 : p.str >= 80 ? 0.38 : p.str >= 75 ? 0.62 : 1.0;
+        const ageFactor = p.age <= 22 ? eff.youthDevMult : p.age >= 31 ? 0.15 : p.age >= 28 ? 0.50 : 1.0;
+        const baseChance = 0.20 + Math.min(0.28, boost / 650);
+        const chance = Math.min(0.65, baseChance * strFactor * ageFactor * diff.trainMult);
         if (Math.random() < chance) {
-          p.str++; p.val = calcValue(p.str, p.age); up.push(`${p.name} (→${p.str})`);
+          p.str++;
+          p.val = calcValue(p.str, p.age);
+          p.sal = Math.max(p.sal, calcSalary(p.str, uc.lg));
+          up.push(`${p.name} (→${p.str})`);
         }
       }
     }
-    const fitDelta = focus === 'cond' ? (6 + Math.round(eff.regenBonus * 0.4)) : -Math.max(1, 3 - Math.floor(eff.athStars / 2));
-    uc.squad.forEach(p => p.fit = Math.max(45, Math.min(100, p.fit + fitDelta)));
-    if (focus === 'tact') uc.morale = Math.min(100, uc.morale + 3 + Math.floor(eff.chefStars / 2));
-    state.lastTrainReport = up.length ? `Aufwertungen: ${up.join(', ')}!` : `Training absolviert (Moral ${uc.morale}%).`;
+    const fitDelta = focus === 'cond' ? (5 + Math.round(eff.regenBonus * 0.35)) : -Math.max(2, 4 - Math.floor(eff.athStars / 2));
+    uc.squad.forEach(p => p.fit = Math.max(40, Math.min(100, p.fit + fitDelta)));
+    if (focus === 'tact') uc.morale = Math.min(100, uc.morale + 2);
+    state.lastTrainReport = up.length ? `Aufwertung: ${up.join(', ')}!` : `Intensives Training ohne Sprung (Moral ${uc.morale}%).`;
   }
 }
 
@@ -2689,7 +2785,19 @@ function simEuroNightQuick() { ['ucl','uel','uecl'].forEach(k => advanceUefaStag
 /* ==========================================================================
    LIVE-2D-MATCH-ENGINE (STANDARD 1x, BALL-IM-TOR-ANIMATION, MODERNER BERICHT)
    ========================================================================== */
+function checkLineupAvailable() {
+  if (!isInjuriesEnabled()) return true;
+  const bad = getUC().squad.slice(0, 11).filter(p => isPlayerUnavailable(p));
+  if (bad.length) {
+    const names = bad.map(p => `${p.name} (${(p.inj||0)>0?'🏥 verletzt':'🟥 gesperrt'})`).join(', ');
+    showToast(`⚠️ Nicht einsatzbereit: ${names} — bitte im Kader tauschen oder "Beste 11" nutzen!`);
+    switchTab('squad');
+    return false;
+  }
+  return true;
+}
 function startLeagueMatchday() {
+  if (!checkLineupAvailable()) return;
   const uc = getUC(), lg = state.leagues[uc.lg], round = lg.sched[lg.md];
   const um = round.find(m => m.h === uc.id || m.a === uc.id);
   launchLiveMatch({ mode:'league', um, others:round.filter(m=>m!==um), label:`${LEAGUE_SHORT[uc.lg]} • SPT ${lg.md+1}/${lg.max}`, ck:null, isKoDecider:false });
@@ -2697,6 +2805,7 @@ function startLeagueMatchday() {
 function startEuroNight() {
   const ck = getUserUefaComp(), um = ck ? findUserUefaMatch(ck) : null;
   if (!um) { simEuroNightQuick(); return; }
+  if (!checkLineupAvailable()) return;
   launchLiveMatch({ mode:'euro', ck, um, others:[], label:`${UEFA_CFG[ck].short} • ${getUefaStageLabel(ck)}`, isKoDecider:!!(um.isFinal || um.leg===2) });
 }
 
@@ -2776,7 +2885,7 @@ function toggleLiveSubBox() {
   if (!b.classList.contains('hidden')) { b.classList.add('hidden'); return; }
   const uc = getUC();
   document.getElementById('sub-out-sel').innerHTML = uc.squad.slice(0,11).map((p,i)=>`<option value="${i}">${p.pos} ${p.name} (${p.fit}%)</option>`).join('');
-  document.getElementById('sub-in-sel').innerHTML = uc.squad.slice(11).map((p,i)=>`<option value="${i+11}">${p.pos} ${p.name} (⚡${p.str})</option>`).join('');
+  document.getElementById('sub-in-sel').innerHTML = uc.squad.slice(11).map((p,i)=>isPlayerUnavailable(p)?'':`<option value="${i+11}">${p.pos} ${p.name} (⚡${p.str})</option>`).join('');
   b.classList.remove('hidden');
 }
 function executeSub(outIdx, inIdx, isAuto = false) {
@@ -2968,22 +3077,67 @@ function concludeMatch() {
       const lo = state.leagues[l];
       if (lo.md < lo.max) { lo.sched[lo.md].forEach(m => { const r = simQuickMatch(m.h, m.a, true, false); m.hg = r.hg; m.ag = r.ag; applyLgRes(state.clubs[m.h], state.clubs[m.a], m.hg, m.ag); }); lo.md++; }
     });
-    const spMap = ensureSponsors();
+    const spMap = ensureSponsors(), diff = getDiffCfg();
     const userGoals = isHome ? matchCtx.hg : matchCtx.ag;
     const capNow = uc.st + uc.si + uc.vp;
-    let sponInc = 0;
+    const infraLvl = uc.infra.imbiss + uc.infra.fanshop + uc.infra.parkhaus + uc.infra.jugend;
+    let sponInc = 0, stadMaint = 0;
     if (isHome) {
-      inc += Math.round(matchCtx.att * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(matchCtx.att * (uc.infra.imbiss*3 + uc.infra.fanshop*2.5));
+      inc += Math.round(matchCtx.att * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(matchCtx.att * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0));
       if (spMap.main) sponInc += spMap.main.base;
       if (spMap.boards) { sponInc += spMap.boards.base; if (matchCtx.att >= capNow * 0.75) sponInc += spMap.boards.bonus; }
       if (spMap.stadium) { sponInc += spMap.stadium.base; if (won && getUserRank() <= 6) sponInc += spMap.stadium.bonus; }
+      stadMaint = Math.round(capNow * 3.5 + infraLvl * 18000);
     }
     if (spMap.kit) sponInc += spMap.kit.base + userGoals * spMap.kit.bonus;
     if (won && spMap.main) sponInc += spMap.main.bonus;
-    const tv = {1:850000,2:260000,3:75000,4:22000,5:8000}[uc.lg];
-    inc += tv + sponInc;
-    sal = uc.squad.reduce((s,p)=>s+p.sal, 0) + getStaffWeeklySalary() + Math.round(uc.loan*0.002);
+    const tv = {1:680000,2:215000,3:65000,4:20000,5:7500}[uc.lg];
+    inc = Math.round((inc + tv + sponInc) * diff.finMult);
+    sal = uc.squad.reduce((s,p)=>s+p.sal, 0) + getStaffWeeklySalary() + Math.round(uc.loan*0.0025) + stadMaint;
     uc.budget += (inc - sal);
+
+    // Alle 8 Spieltage: KI-Kader entwickeln sich leicht mit
+    if (ulg.md % 8 === 0) {
+      Object.values(state.clubs).forEach(c => {
+        if (c.id === uc.id) return;
+        c.squad.forEach(p => {
+          if (p.age <= 23 && p.str < 92 && Math.random() < 0.14) { p.str++; p.val = calcValue(p.str, p.age); }
+          else if (p.age >= 33 && p.str > 50 && Math.random() < 0.12) { p.str--; p.val = calcValue(p.str, p.age); }
+        });
+      });
+    }
+  }
+
+  // Verletzungen & Gelbsperren abbauen und neu auswerten
+  uc.squad.forEach(p => {
+    if ((p.inj || 0) > 0) p.inj--;
+    if ((p.ban || 0) > 0) p.ban--;
+  });
+  if (isInjuriesEnabled()) {
+    const diff = getDiffCfg();
+    // 5., 10., 15. Gelbe Karte -> 1 Spieltag Sperre
+    if (matchCtx.mode === 'league') {
+      matchCtx.userYcIds.forEach(pid => {
+        const p = uc.squad.find(x => x.id === pid);
+        if (p && p.yc > 0 && p.yc % 5 === 0) {
+          p.ban = 1;
+          matchCtx.events.push({ min:90, type:'yc', text:`🟥 Gelbsperre: ${p.name} (${p.yc}. Gelbe → 1 SpT gesperrt)` });
+        }
+      });
+    }
+    // Verletzungsrisiko (erhöht bei Vollgas oder niedriger Fitness)
+    const effortMult = uc.effort === 'high' ? 1.55 : uc.effort === 'low' ? 0.65 : 1.0;
+    const baseInjChance = 0.08 * diff.injMult * effortMult;
+    if (Math.random() < baseInjChance) {
+      const cands = uc.squad.slice(0, 11).filter(p => (p.inj || 0) === 0);
+      if (cands.length) {
+        cands.sort((a, b) => a.fit - b.fit); // Müde Spieler zuerst gefährdet
+        const victim = Math.random() < 0.6 ? cands[0] : cands[Math.floor(Math.random() * cands.length)];
+        const dur = 1 + Math.floor(Math.random() * 3); // 1-3 SpT
+        victim.inj = dur;
+        matchCtx.events.push({ min:90, type:'yc', text:`🏥 Verletzung: ${victim.name} fällt ${dur} Spieltag${dur>1?'e':''} aus!` });
+      }
+    }
   }
 
   uc.morale = Math.max(20, Math.min(100, moraleBefore + (won?5:draw?1:-5)));
@@ -3414,7 +3568,7 @@ function openSeasonEnd() {
 
 function startNextSeason() {
   const n = state._next;
-  n.moves.forEach(([id, newLg]) => state.clubs[id].lg = newLg);
+  n.moves.forEach(([id, newLg]) => { state.clubs[id]._oldLg = state.clubs[id].lg; state.clubs[id].lg = newLg; });
   state.year++; state.euroStep = 0; state.uefaEarnings = 0; state.lastReport = null; state.staffMeta = { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 };
   const spMap = ensureSponsors();
   SPONSOR_SLOTS.forEach(sl => {
@@ -3425,11 +3579,35 @@ function startNextSeason() {
   });
   state.sponsor = spMap.main ? { name: spMap.main.name, base: spMap.main.base, win: spMap.main.bonus } : null;
 
+  const promotedIds = new Set(n.moves.filter(([id, newLg]) => state.clubs[id] && newLg < state.clubs[id]._oldLg).map(([id]) => id));
+  const relegatedIds = new Set(n.moves.filter(([id, newLg]) => state.clubs[id] && newLg > state.clubs[id]._oldLg).map(([id]) => id));
+
   Object.values(state.clubs).forEach(c => {
     c.stats = {p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}; c.form = []; c.morale = 76;
-    c.squad.forEach(p => { p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96; });
+    const isAi = c.id !== state.userClubId;
+    c.squad.forEach(p => {
+      p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96; p.inj=0; p.ban=0;
+      // Realistischer Alters-Abbau ab 31+ Jahren (für User & KI)
+      if (p.age >= 35 && Math.random() < 0.80) p.str = Math.max(45, p.str - (Math.random() < 0.35 ? 2 : 1));
+      else if (p.age >= 33 && Math.random() < 0.55) p.str = Math.max(45, p.str - 1);
+      else if (p.age >= 31 && Math.random() < 0.25) p.str = Math.max(45, p.str - 1);
+      // Junge Talente entwickeln sich am Saisonwechsel mit
+      else if (p.age <= 22 && p.str < 90 && Math.random() < (isAi ? 0.35 : 0.22)) p.str++;
+      p.val = calcValue(p.str, p.age);
+      p.sal = calcSalary(p.str, c.lg);
+    });
+    // KI-Aufsteiger verstärken sich, KI-Absteiger verlieren leicht
+    if (isAi && promotedIds.has(c.id)) {
+      c.squad.slice(0, 6).forEach(p => { if (p.str < 88) { p.str += 2; p.val = calcValue(p.str, p.age); } });
+    } else if (isAi && relegatedIds.has(c.id)) {
+      c.squad.slice(0, 4).forEach(p => { if (p.str > 52) { p.str -= 1; p.val = calcValue(p.str, p.age); } });
+    }
+    delete c._oldLg;
   });
-  Object.values(state.euroClubs).forEach(ec => ec.scorers.forEach(s => { s.euGoals=0; s.assists=0; }));
+  Object.values(state.euroClubs).forEach(ec => {
+    ec.scorers.forEach(s => { s.euGoals=0; s.assists=0; });
+    ec.str = Math.max(68, Math.min(93, ec.str + Math.floor(Math.random() * 3) - 1));
+  });
 
   [1,2,3,4,5].forEach(l => {
     state.leagues[l] = { md:0, max:l===3?38:34, sched:genSchedule(Object.values(state.clubs).filter(c=>c.lg===l).map(c=>c.id)) };
