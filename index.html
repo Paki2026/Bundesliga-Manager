@@ -844,11 +844,18 @@
     </div>
     <div class="drop-zone">
       <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:4px;">⚡ original_kader.json laden</div>
-      <div class="text-muted" style="font-size:10.5px; margin-bottom:7px;">Erstellt mit <code>python3 kader_downloader.py</code>. Wird lokal im Browser gespeichert (nicht öffentlich im Netz). Fehlende Vereine/Positionen werden automatisch aufgefüllt.</div>
+      <div class="text-muted" style="font-size:10.5px; margin-bottom:7px;">Erstellt mit <code>python3 kader_downloader.py</code>. Wird lokal im Browser gespeichert (nicht öffentlich im Netz). Fehlende Vereine/Positionen werden automatisch aufgefüllt; dein Verein übernimmt bis zu 24 echte Spieler.</div>
       <input type="file" id="kader-json-input" accept=".json,application/json" class="hidden" onchange="handleKaderFileSelected(event)">
       <button class="btn btn-green btn-sm btn-block" onclick="document.getElementById('kader-json-input').click()">📂 original_kader.json auswählen</button>
     </div>
     <div id="kader-status-box" class="stat-box" style="margin-bottom:8px; font-size:11.5px;"></div>
+    <div id="kader-preview-wrap" class="hidden stat-box" style="margin-bottom:8px;">
+      <div class="flex-between" style="margin-bottom:5px; gap:6px;">
+        <span class="stat-label" style="white-space:nowrap;">🔍 Kader-Vorschau</span>
+        <select id="kader-preview-sel" onchange="renderKaderPreview()" style="padding:4px 6px; font-size:11px; flex:1;"></select>
+      </div>
+      <div id="kader-preview-list" class="mono" style="max-height:170px; overflow-y:auto; font-size:10.5px;"></div>
+    </div>
     <div id="kader-active-apply" class="hidden" style="margin-bottom:8px;">
       <button class="btn btn-blue btn-sm btn-block" onclick="applyCustomSquadsToRunningGame()">🔄 Geladene Kader auf laufende Karriere anwenden</button>
     </div>
@@ -1330,29 +1337,52 @@ function renderClubLogo(id, size = 28) {
    ========================================================================== */
 function buildSquad(id, lg, baseStr, isUserClub = false) {
   const imported = (customSquads && Array.isArray(customSquads[id]) && customSquads[id].length) ? customSquads[id] : null;
-  const real = imported || REAL_PLAYERS[id] || [];
-  const target = (isUserClub || lg <= 3)
+  const realRaw = imported || REAL_PLAYERS[id] || [];
+  // Stärkste echte Spieler zuerst berücksichtigen, damit kein Topspieler abgeschnitten wird
+  const real = [...realRaw].sort((a, b) => (Number(b[2]) || 0) - (Number(a[2]) || 0));
+  const minPos = (isUserClub || lg <= 3)
     ? { TW:2, ABW:5, MF:5, ST:4 }
     : (lg === 4 ? { TW:2, ABW:4, MF:5, ST:3 } : { TW:2, ABW:4, MF:4, ST:3 });
+  const maxTotal = isUserClub ? 24 : (lg <= 3 ? 16 : (lg === 4 ? 14 : 13));
   const bk = { TW:[], ABW:[], MF:[], ST:[] };
+  const extras = [];
   let pid = 1;
+  const mkPlayer = (name, pos, str, age, morale) => ({
+    id:`${id}_${pid++}`, name, pos, str, age, fit:96, morale, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+    val:calcValue(str, age), sal:calcSalary(str, lg)
+  });
+
+  // 1. Erst Positions-Mindestbedarf mit den stärksten echten Spielern füllen
   for (const [name, pos, str, age] of real) {
-    if (bk[pos] && bk[pos].length < target[pos]) {
-      bk[pos].push({ id:`${id}_${pid++}`, name, pos, str, age, fit:96, morale:76, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null, val:calcValue(str,age), sal:calcSalary(str,lg) });
-    }
+    if (!bk[pos]) continue;
+    const pObj = mkPlayer(name, pos, Math.max(44, Math.min(92, Number(str) || baseStr)), Math.max(16, Math.min(44, Number(age) || 24)), 76);
+    if (bk[pos].length < minPos[pos]) bk[pos].push(pObj);
+    else extras.push(pObj);
   }
+
+  // 2. Fehlende Positions-Slots mit leicht schwächeren Platzhaltern auffüllen (überdecken nie echte Profis)
   let seed = hashStr(id + '_ult2627');
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   for (const pos of ['TW','ABW','MF','ST']) {
-    while (bk[pos].length < target[pos]) {
+    while (bk[pos].length < minPos[pos]) {
       const fn = FNAMES[Math.floor(rnd() * FNAMES.length)], ln = LNAMES[Math.floor(rnd() * LNAMES.length)];
-      const str = Math.max(44, Math.min(92, baseStr + Math.round(rnd() * 6 - 3) - 1));
+      const fillerCap = real.length ? Math.max(44, baseStr - 2) : Math.min(92, baseStr + 1);
+      const str = Math.max(44, Math.min(fillerCap, baseStr - 4 + Math.round(rnd() * 3)));
       const age = 18 + Math.floor(rnd() * 14);
-      bk[pos].push({ id:`${id}_${pid++}`, name:`${fn} ${ln}`, pos, str, age, fit:96, morale:75, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null, val:calcValue(str,age), sal:calcSalary(str,lg) });
+      bk[pos].push(mkPlayer(`${fn} ${ln}`, pos, str, age, 75));
     }
   }
   Object.keys(bk).forEach(p => bk[p].sort((a, b) => b.str - a.str));
-  return [bk.TW[0], ...bk.ABW.slice(0,4), ...bk.MF.slice(0,4), ...bk.ST.slice(0,2), bk.TW[1], ...bk.ABW.slice(4), ...bk.MF.slice(4), ...bk.ST.slice(2)];
+
+  // 3. Startelf (1-4-4-2) + Bank + beim eigenen Verein weitere echte Spieler bis max. 24 Kaderplätze
+  const starters = [bk.TW[0], ...bk.ABW.slice(0,4), ...bk.MF.slice(0,4), ...bk.ST.slice(0,2)];
+  const bench = [bk.TW[1], ...bk.ABW.slice(4), ...bk.MF.slice(4), ...bk.ST.slice(2), ...bk.TW.slice(2)];
+  const full = [...starters, ...bench];
+  for (const p of extras) {
+    if (full.length >= maxTotal) break;
+    full.push(p);
+  }
+  return full.slice(0, Math.max(maxTotal, starters.length));
 }
 
 function genSchedule(ids) {
@@ -4303,6 +4333,18 @@ function updateStartKaderBtn() {
   btn.textContent = cnt > 0 ? `📋 Kader (${cnt})` : '📋 Kader (.json)';
 }
 
+function renderKaderPreview() {
+  const sel = document.getElementById('kader-preview-sel');
+  const list = document.getElementById('kader-preview-list');
+  if (!sel || !list) return;
+  const cid = sel.value;
+  const arr = (customSquads && customSquads[cid]) ? customSquads[cid] : [];
+  if (!arr.length) { list.innerHTML = '<span class="text-muted">Keine Spieler.</span>'; return; }
+  const pOrd = { TW:0, ABW:1, MF:2, ST:3 };
+  const sorted = [...arr].sort((a, b) => ((pOrd[a[1]] ?? 9) - (pOrd[b[1]] ?? 9)) || ((b[2] || 0) - (a[2] || 0)));
+  list.innerHTML = sorted.map(p => `<div class="flex-between" style="padding:2px 0; border-bottom:1px dashed rgba(255,255,255,0.08);"><span><span class="pos-badge pos-${p[1]}" style="width:28px; font-size:9px; margin-right:4px;">${p[1]}</span>${p[0]}</span><span class="text-gold">${p[3]}J • ⚡${p[2]}</span></div>`).join('');
+}
+
 function renderKaderStatus() {
   const box = document.getElementById('kader-status-box');
   if (!box) return;
@@ -4314,6 +4356,19 @@ function renderKaderStatus() {
   } else {
     box.style.borderColor = 'rgba(255,255,255,0.12)';
     box.innerHTML = '<span class="text-muted">Aktuell kein externes Kader-Paket geladen (Standard-Kader aktiv).</span>';
+  }
+  const prevWrap = document.getElementById('kader-preview-wrap');
+  const prevSel = document.getElementById('kader-preview-sel');
+  if (prevWrap && prevSel) {
+    prevWrap.classList.toggle('hidden', keys.length === 0);
+    if (keys.length) {
+      const nameMap = Object.fromEntries(DE_CLUBS_RAW.map(r => [r[0], r[2]]));
+      const prevVal = prevSel.value;
+      const defCid = keys.includes(prevVal) ? prevVal : (state && keys.includes(state.userClubId) ? state.userClubId : (keys.includes('fcb') ? 'fcb' : keys[0]));
+      const ordered = [...keys].sort((a, b) => (nameMap[a] || a).localeCompare(nameMap[b] || b, 'de'));
+      prevSel.innerHTML = ordered.map(k => `<option value="${k}" ${k===defCid?'selected':''}>${nameMap[k] || k} (${customSquads[k].length})</option>`).join('');
+      renderKaderPreview();
+    }
   }
   const applyWrap = document.getElementById('kader-active-apply');
   if (applyWrap) applyWrap.classList.toggle('hidden', !(state && keys.length > 0));
