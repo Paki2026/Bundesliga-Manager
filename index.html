@@ -376,6 +376,135 @@
   .spon-card.active { border-color: var(--gold); background: rgba(250,204,21,0.08); }
 
 
+
+  /* ==========================================================================
+     RESPONSIVE LAYOUT: IPAD (>= 768px) & MAC / DESKTOP (>= 1080px)
+     ========================================================================== */
+  @media (min-width: 768px) {
+    body {
+      font-size: 14.5px;
+      background: radial-gradient(circle at 50% 0%, #0d2418 0%, #030906 75%);
+    }
+    #app {
+      max-width: 960px;
+      min-height: 100vh;
+      border-left: 1px solid rgba(250, 204, 21, 0.18);
+      border-right: 1px solid rgba(250, 204, 21, 0.18);
+    }
+
+    /* Startbildschirm auf iPad & Mac */
+    .start-screen {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 24px 20px 36px 20px;
+    }
+    .logo-box { padding: 18px; margin-bottom: 14px; }
+    .logo-box h1 { font-size: 24px; }
+    .club-select-grid {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      max-height: 52vh;
+    }
+
+    /* Hauptspiel: Feste linke Sidebar statt schmaler Bottom-Bar */
+    #screen-game {
+      padding-left: 185px;
+    }
+    .top-bar {
+      padding: 12px 18px 10px 18px;
+    }
+    .main-content {
+      padding: 16px 18px 28px 18px;
+    }
+    .bottom-nav {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: max(0px, calc(50% - 480px));
+      transform: none;
+      width: 185px;
+      max-width: 185px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 6px;
+      padding: 18px 10px;
+      border-top: none;
+      border-right: 2px solid var(--gold-d);
+      background: linear-gradient(180deg, #0f172a 0%, #07140d 100%);
+    }
+    .bottom-nav::before {
+      content: "⚽ BL 26/27";
+      display: block;
+      font-family: "Courier New", Courier, monospace;
+      font-weight: 900;
+      font-size: 15px;
+      color: var(--gold);
+      text-align: center;
+      padding: 6px 4px 12px 4px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid rgba(250, 204, 21, 0.25);
+      letter-spacing: 0.5px;
+    }
+    .nav-item {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      text-align: left;
+    }
+    .nav-item .nav-icon { font-size: 19px; }
+    .nav-item.active {
+      border-top: none;
+      margin-top: 0;
+      border-left: 3px solid var(--gold);
+      background: rgba(250, 204, 21, 0.16);
+    }
+    .nav-badge {
+      position: static;
+      margin-left: auto;
+    }
+
+    /* Größere, übersichtlichere Elemente */
+    .panel, .panel-navy, .panel-uefa {
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .tactic-pitch {
+      max-width: 440px;
+      margin: 0 auto 10px auto;
+    }
+    .stadium-svg-box svg {
+      max-height: 210px;
+      margin: 0 auto;
+    }
+    table.league-table { font-size: 13px; }
+    table.league-table th { font-size: 11px; padding: 7px 6px; }
+    table.league-table td { padding: 6.5px 6px; }
+
+    /* Breitere Modals & großes 2D-Match-Spielfeld */
+    .modal-overlay { padding: 20px; }
+    .modal-box { max-width: 660px; padding: 16px; }
+    #match-modal-box { max-width: 820px; }
+    .ticker-box { height: 145px; font-size: 12px; }
+    .logo-grid { grid-template-columns: repeat(5, 1fr); gap: 8px; max-height: 46vh; }
+  }
+
+  @media (min-width: 1140px) {
+    #app { max-width: 1140px; }
+    #screen-game { padding-left: 215px; }
+    .bottom-nav {
+      left: max(0px, calc(50% - 570px));
+      width: 215px;
+      max-width: 215px;
+    }
+    .club-select-grid { grid-template-columns: repeat(4, 1fr); }
+    .logo-grid { grid-template-columns: repeat(6, 1fr); }
+    .main-content { padding: 18px 24px 32px 24px; }
+  }
+
 </style>
 </head>
 <body>
@@ -3230,6 +3359,8 @@ function triggerLogoUpload(cid) { pendingLogoCid = cid; const i = document.getEl
 async function handleLogoFileSelected(e) { const f = e.target.files[0]; if (!f || !pendingLogoCid) return; try { customLogos[pendingLogoCid] = await procLogo(f); saveLogos(); openLogoManager(); } catch (err) {} }
 function resetAllLogos() { openConfirm('Alle Logos zurücksetzen?', 'Alle eigenen Wappen werden entfernt.', () => { customLogos = {}; saveLogos(); openLogoManager(); }); }
 function closeLogoManager() { closeModal('modal-logos'); if (state) renderCurrentTab(); }
+
+window.addEventListener('resize', () => { if (matchCtx && !matchCtx.finished) resizeMatchCanvas(); });
 
 // APP-START
 window.onload = function() {
