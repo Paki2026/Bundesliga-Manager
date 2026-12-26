@@ -59,6 +59,11 @@
   }
   .panel-navy { background: var(--navy); border: 1.5px solid #334155; border-radius: 7px; padding: 10px; margin-bottom: 9px; }
   .panel-uefa { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); border: 2px solid var(--blue); border-radius: 7px; padding: 10px; margin-bottom: 9px; }
+  .panel-pokal { background: linear-gradient(135deg, #1b0f2a 0%, #2e1065 100%); border: 2px solid var(--purple); border-radius: 3px; padding: 10px; margin-bottom: 9px; box-shadow: inset 0 0 14px rgba(192,132,252,0.18); }
+  .pen-dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .pen-dot { width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900; border: 1.5px solid rgba(255,255,255,0.35); background: #0f172a; }
+  .pen-dot.hit { background: #16a34a; border-color: #86efac; color: #fff; }
+  .pen-dot.miss { background: #dc2626; border-color: #fca5a5; color: #fff; }
 
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -928,6 +933,25 @@
           <button class="btn btn-gold btn-block btn-sm" onclick="resumeSecondHalf()">2. HALBZEIT STARTEN ▶</button>
         </div>
 
+        <div id="penalty-box" class="panel-pokal hidden" style="margin-bottom:6px;">
+          <div class="flex-between" style="margin-bottom:6px;">
+            <span class="retro-title text-gold" style="font-size:11.5px;">🎯 ELFMETERSCHIESSEN</span>
+            <span id="pen-score-lbl" class="mono led-score" style="font-size:13px; font-weight:900;">0 : 0</span>
+          </div>
+          <div class="grid-2" style="margin-bottom:6px;">
+            <div class="stat-box">
+              <div id="pen-home-lbl" class="stat-label" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Heim</div>
+              <div id="pen-home-dots" class="pen-dots"></div>
+            </div>
+            <div class="stat-box">
+              <div id="pen-away-lbl" class="stat-label" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Gast</div>
+              <div id="pen-away-dots" class="pen-dots"></div>
+            </div>
+          </div>
+          <div id="pen-status-txt" class="mono text-gold" style="font-size:10.5px; margin-bottom:6px; text-align:center;">Bereit zum ersten Schuss...</div>
+          <button id="btn-pen-fast" class="btn btn-xs btn-gold btn-block" onclick="finishPenaltyInstant()">⏭ Sofort auswerten</button>
+        </div>
+
         <div id="match-ticker" class="ticker-box mono"></div>
 
         <button id="btn-to-report" class="btn btn-gold btn-block hidden" onclick="openMatchReport()">📋 ZUM SPIELBERICHT &amp; TABELLE ▶</button>
@@ -1121,6 +1145,11 @@ const UEFA_CFG = {
 
 // 17 UEFA-Abende: 8x Ligaphase + 2x Playoffs (9-24) + 2x AF + 2x VF + 2x HF + 1x Finale
 const EURO_TRIGGERS = [2,4,6,8,10,12,14,16, 18,20, 22,24, 26,28, 30,31, 33];
+// 6 DFB-Pokal-Runden (kompatibel auch mit 30-Spieltage-Oberligen!)
+const POKAL_TRIGGERS = [1, 7, 13, 19, 25, 29];
+const POKAL_ROUND_NAMES = ['1. Hauptrunde','2. Hauptrunde','Achtelfinale','Viertelfinale','Halbfinale','🏆 FINALE (Berlin)'];
+const POKAL_PRIZES = [210000, 420000, 840000, 1680000, 3350000, 2880000];
+const POKAL_WIN_BONUS = 1440000;
 
 const FORMATIONS = {
   '4-4-2':   {TW:1,ABW:4,MF:4,ST:2},
@@ -1342,6 +1371,54 @@ function buildSwissUefaComp(key, germanIds, euroClubsMap, seasonSeed) {
   };
 }
 
+function buildPokalSeason(clubsMap, userClubId, seed) {
+  const all = Object.values(clubsMap);
+  const pros = all.filter(c => c.lg === 1 || c.lg === 2).map(c => c.id); // 36 Profis
+  const l3Top = all.filter(c => c.lg === 3 && !c.u23).slice(0, 4).map(c => c.id); // 4 Drittligisten
+  const used = new Set([...pros, ...l3Top]);
+
+  // 24 Amateur-Vertreter (3. Liga Rest, 4 RL, 16 OL — keine U23)
+  const amateursPool = all.filter(c => !used.has(c.id) && !c.u23);
+  amateursPool.sort((a, b) => (hashStr(a.id + '_pokal_' + seed) % 1009) - (hashStr(b.id + '_pokal_' + seed) % 1009));
+
+  const amateurs = [];
+  // User-Club (falls Amateur & nicht U23) direkt als Landespokalsieger qualifizieren!
+  if (userClubId && clubsMap[userClubId] && !used.has(userClubId) && !clubsMap[userClubId].u23) {
+    amateurs.push(userClubId);
+    used.add(userClubId);
+  }
+  for (const c of amateursPool) {
+    if (amateurs.length >= 24) break;
+    if (!used.has(c.id)) { amateurs.push(c.id); used.add(c.id); }
+  }
+
+  // Topf 1 (32 Profis: 18x 1.BL + 14x 2.BL) vs Topf 2 (32 Amateure/Rest: 4x 2.BL + 4x 3.L + 24 Amateure)
+  const pot1 = [...pros.slice(0, 32)].sort((a, b) => (hashStr(a + '_p1_' + seed) % 997) - (hashStr(b + '_p1_' + seed) % 997));
+  const pot2 = [...pros.slice(32), ...l3Top, ...amateurs].slice(0, 32).sort((a, b) => (hashStr(a + '_p2_' + seed) % 997) - (hashStr(b + '_p2_' + seed) % 997));
+
+  const r1 = [];
+  for (let i = 0; i < 32; i++) {
+    const a = pot2[i], b = pot1[i];
+    // Heimrecht für den klassentieferen Verein (Topf 2)
+    r1.push({ h: a, a: b, hg: null, ag: null, et: false, pen: false, penScore: null, winner: null });
+  }
+  return { round: 0, rounds: [r1], winner: null, earnings: 0 };
+}
+
+function drawNextPokalRound(winners, roundIdx, clubsMap, seed) {
+  const arr = [...winners].sort((a, b) => (hashStr(a + '_pr' + roundIdx + '_' + seed) % 997) - (hashStr(b + '_pr' + roundIdx + '_' + seed) % 997));
+  const matches = [];
+  for (let i = 0; i < arr.length; i += 2) {
+    let h = arr[i], a = arr[i + 1];
+    // In Runde 2 bis Halbfinale: Amateur (lg >= 3) hat Heimrecht gegen Profi (lg <= 2)
+    if (roundIdx < 5 && clubsMap[h] && clubsMap[a]) {
+      if (clubsMap[a].lg >= 3 && clubsMap[h].lg <= 2) { [h, a] = [a, h]; }
+    }
+    matches.push({ h, a, hg: null, ag: null, et: false, pen: false, penScore: null, winner: null, isFinal: roundIdx === 5 });
+  }
+  return matches;
+}
+
 function createInitialState(mgrName, userClubId) {
   const clubs = {};
   for (const r of DE_CLUBS_RAW) {
@@ -1399,9 +1476,10 @@ function createInitialState(mgrName, userClubId) {
     val:calcValue(p.str, p.age), sal:calcSalary(p.str, p.str>=74?1:p.str>=65?2:3)
   }));
 
+  const pokal = buildPokalSeason(clubs, userClubId, 2026);
   return {
     year: 2026, managerName: mgrName || 'Manager', userClubId,
-    difficulty: 'profi', injuriesEnabled: true,
+    difficulty: 'profi', injuriesEnabled: true, pokal,
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
     autoTraining: false, trainedThisWeek: false, lastTrainReport: null,
@@ -1512,6 +1590,20 @@ function getUefaStandings(ck) {
 
 function getUserRank() { const uc = getUC(); return getStandings(getClubLid(uc)).findIndex(c => c.id === uc.id) + 1; }
 function getUserUefaComp() { for (const k of ['ucl','uel','uecl']) if (state.europa[k].teams.includes(state.userClubId)) return k; return null; }
+function ensurePokal() {
+  if (!state.pokal) state.pokal = buildPokalSeason(state.clubs, state.userClubId, state.year || 2026);
+  return state.pokal;
+}
+function isPokalNightNext() {
+  const pk = ensurePokal(), uc = getUC(), lo = state.leagues[getClubLid(uc)];
+  const tr = POKAL_TRIGGERS[pk.round];
+  return pk.round < 6 && tr !== undefined && lo && lo.md >= tr;
+}
+function findUserPokalMatch() {
+  const pk = ensurePokal();
+  if (pk.round >= 6 || !pk.rounds[pk.round]) return null;
+  return pk.rounds[pk.round].find(m => m.h === state.userClubId || m.a === state.userClubId) || null;
+}
 function isEuroNightNext() { const uc = getUC(), tr = EURO_TRIGGERS[state.euroStep]; const lo = state.leagues[getClubLid(uc)]; return tr !== undefined && lo && lo.md >= tr; }
 function getStaffBoostPct() { let p = 0; STAFF_ROLES.forEach(r => { if (state.staff[r.key]) p += state.staff[r.key].stars * r.boost; }); return p; }
 function getStaffWeeklySalary() { let s = 0; STAFF_ROLES.forEach(r => { if (state.staff[r.key]) s += state.staff[r.key].sal; }); return s; }
@@ -1779,7 +1871,8 @@ function buildSeasonCalendar() {
   const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
   const ck = getUserUefaComp();
   const months = ['Aug','Aug','Aug','Sep','Sep','Sep','Okt','Okt','Okt','Nov','Nov','Nov','Dez','Dez','Dez','Jan','Jan','Feb','Feb','Feb','Mär','Mär','Mär','Apr','Apr','Apr','Mai','Mai','Mai'];
-  const pokalAt = { 1:'DFB-Pokal 1. Runde', 9:'DFB-Pokal 2. Runde', 15:'DFB-Pokal Achtelfinale', 21:'DFB-Pokal Viertelfinale', 29:'DFB-Pokal Halbfinale' };
+  const pk = ensurePokal();
+  const pokalNextNow = isPokalNightNext();
   const freeAt  = { 3:'Länderspielpause (Spielfrei)', 7:'Länderspielpause (Spielfrei)', 17:'Winterpause (Trainingslager)', 26:'Länderspielpause (Spielfrei)' };
 
   const items = [];
@@ -1790,9 +1883,27 @@ function buildSeasonCalendar() {
     const mIdx = Math.min(months.length - 1, Math.floor((md / lg.max) * months.length));
     const dateLbl = `${months[mIdx]} ${md >= 15 ? state.year + 1 : state.year}`;
 
-    // Pokal-Termin vor Spieltag
-    if (pokalAt[md]) {
-      items.push({ type:'pokal', date:dateLbl, title:pokalAt[md], sub:'Pokalrunde (Rahmentermin)', done: md < lg.md, isNext:false, res:null });
+    // Echter DFB-Pokal-Termin nach diesem Spieltag?
+    const pkIdx = POKAL_TRIGGERS.indexOf(md);
+    if (pkIdx >= 0) {
+      const pkDone = pk.round > pkIdx;
+      const pkIsNext = !pkDone && pokalNextNow && pk.round === pkIdx;
+      if (pkIsNext) nextMarked = true;
+      const rArr = pk.rounds[pkIdx] || [];
+      const pm = rArr.find(x => x.h === uc.id || x.a === uc.id);
+      let pTitle = `DFB-Pokal: ${POKAL_ROUND_NAMES[pkIdx]}`, pSub = pk.round > pkIdx ? 'Ausgeschieden / Spielfrei' : 'Offen', pOppId = null, pRes = null;
+      if (pm) {
+        const ph = pm.h === uc.id, pOpp = state.clubs[ph ? pm.a : pm.h];
+        pTitle = `DFB-Pokal (${POKAL_ROUND_NAMES[pkIdx]}): ${ph?'vs':'@'} ${pOpp.name}`;
+        pSub = `${pm.isFinal?'Berlin (Neutral)':ph?'Heimspiel':'Auswärtsspiel'} • ⚡${getTeamStr(pOpp.id)}`;
+        pOppId = pOpp.id;
+        if (pm.hg !== null) {
+          const w = pm.winner === uc.id;
+          const suf = pm.pen ? ` (${pm.penScore[0]}:${pm.penScore[1]} n.E.)` : pm.et ? ' n.V.' : '';
+          pRes = { txt: `${pm.hg}:${pm.ag}${suf}`, cls: w ? 'w' : 'l' };
+        }
+      }
+      items.push({ type:'pokal', date:dateLbl, title:pTitle, sub:pSub, oppId:pOppId, done:pkDone, isNext:pkIsNext, res:pRes });
     }
     // Spielfreie Woche / Pause
     if (freeAt[md]) {
@@ -1892,10 +2003,40 @@ function renderCalendarView() {
 function renderOfficeOverview() {
   const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
   const isFinished = lg.md >= lg.max;
-  const euroNext = !isFinished && isEuroNightNext();
+  const pokalNext = !isFinished && isPokalNightNext();
+  const euroNext = !isFinished && !pokalNext && isEuroNightNext();
   let nextHtml = '';
 
-  if (euroNext) {
+  if (pokalNext) {
+    const pk = ensurePokal(), pm = findUserPokalMatch(), rName = POKAL_ROUND_NAMES[pk.round] || 'DFB-Pokal';
+    if (pm) {
+      const oppId = pm.h === uc.id ? pm.a : pm.h, opp = getClubInfo(oppId);
+      nextHtml = `
+        <div class="panel-pokal">
+          <div class="flex-between" style="margin-bottom:7px;">
+            <span class="retro-title text-purple" style="font-size:11.5px;">🏆 DFB-POKAL • ${rName}</span>
+            <span class="pill lp-4">${pm.isFinal?'BERLIN':pm.h===uc.id?'HEIM':'AUSWÄRTS'}</span>
+          </div>
+          <div class="flex-between" style="background:rgba(0,0,0,0.4); padding:8px; border-radius:4px; margin-bottom:8px;">
+            <div class="flex-center" style="gap:7px; min-width:0;">
+              ${renderClubLogo(oppId, 36)}
+              <div style="min-width:0;">
+                <div style="font-weight:800; font-size:13.5px;">${opp.name}</div>
+                <div class="mono text-muted" style="font-size:10.5px;">${getLeagueShort(getClubLid(opp))} • ⚡${getTeamStr(oppId)} • Prämie: ${fmtShort(POKAL_PRIZES[pk.round]||0)}</div>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-gold btn-block retro-title" style="padding:11px;" onclick="startPokalNight()">🏆 DFB-POKAL STARTEN ▶</button>
+        </div>`;
+    } else {
+      nextHtml = `
+        <div class="panel-pokal">
+          <div class="retro-title text-purple" style="font-size:11.5px; margin-bottom:5px;">🏆 DFB-POKAL • ${rName}</div>
+          <p class="text-muted" style="margin:0 0 8px 0; font-size:11.5px;">Dein Verein ist im DFB-Pokal nicht mehr vertreten. Simuliere die Pokalrunde.</p>
+          <button class="btn btn-gold btn-block retro-title" onclick="simPokalRoundQuick()">🏆 POKALRUNDE SIMULIEREN ▶</button>
+        </div>`;
+    }
+  } else if (euroNext) {
     const ck = getUserUefaComp(), um = ck ? findUserUefaMatch(ck) : null;
     if (um) {
       const oppId = um.h === uc.id ? um.a : um.h, opp = getClubInfo(oppId), uefa = UEFA_CFG[ck];
@@ -2449,6 +2590,37 @@ function renderStatsTab() {
           </tr>`;
         }).join('')}</tbody>
       </table>`;
+  } else if (statsSub === 'pokal') {
+    const pk = ensurePokal();
+    const maxR = pk.rounds.length - 1;
+    if (typeof window._pokalViewRound !== 'number' || window._pokalViewRound > maxR) window._pokalViewRound = maxR;
+    const rIdx = window._pokalViewRound;
+    const ms = pk.rounds[rIdx] || [];
+    body = `
+      <div class="panel-pokal flex-between" style="margin-bottom:8px;">
+        <div>
+          <div class="retro-title text-purple" style="font-size:12px;">🏆 DFB-POKAL ${state.year}/${(state.year+1)%100}</div>
+          <div class="mono text-muted" style="font-size:10px;">Aktuelle Runde: ${pk.winner ? 'Abgeschlossen' : POKAL_ROUND_NAMES[pk.round]}</div>
+        </div>
+        ${pk.winner ? `<span class="pill lp-4">🏆 ${getClubInfo(pk.winner).short}</span>` : ''}
+      </div>
+      <div class="sub-tabs" style="margin-bottom:7px;">
+        ${pk.rounds.map((_, i) => `<button class="sub-tab ${rIdx===i?'active':''}" onclick="window._pokalViewRound=${i}; renderCurrentTab();">${i===5?'Finale':['R1','R2','AF','VF','HF'][i]}</button>`).join('')}
+      </div>
+      <div style="max-height:56vh; overflow-y:auto;">
+        ${ms.map(m => {
+          const h = getClubInfo(m.h), a = getClubInfo(m.a);
+          const isU = m.h === uc.id || m.a === uc.id;
+          const resTxt = m.hg !== null
+            ? (m.pen ? `${m.hg}:${m.ag} (${m.penScore[0]}:${m.penScore[1]} n.E.)` : m.et ? `${m.hg}:${m.ag} n.V.` : `${m.hg}:${m.ag}`)
+            : 'vs';
+          return `<div class="flex-between mono" style="padding:5px 6px; border-bottom:1px dashed rgba(255,255,255,0.09); font-size:11px; ${isU?'background:rgba(250,204,21,0.16); border-left:3px solid var(--gold);':''}">
+            <span style="flex:1; display:flex; align-items:center; gap:4px; min-width:0; ${m.winner===m.h?'font-weight:900; color:var(--green);':''}">${renderClubLogo(m.h,15)}<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${h.name}</span></span>
+            <span class="text-gold" style="padding:0 6px; font-weight:900; flex-shrink:0;">${resTxt}</span>
+            <span style="flex:1; display:flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0; ${m.winner===m.a?'font-weight:900; color:var(--green);':''}"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${a.name}</span>${renderClubLogo(m.a,15)}</span>
+          </div>`;
+        }).join('')}
+      </div>`;
   } else {
     let scorers = [];
     if (statsFilter === 'own') {
@@ -2499,8 +2671,9 @@ function renderStatsTab() {
   return `
     <div class="panel">
       <div class="sub-tabs">
-        <button class="sub-tab ${statsSub==='standings'?'active':''}" onclick="statsSub='standings'; if(!LEAGUE_MAP[statsFilter]) statsFilter='${uLid}'; renderCurrentTab();">🏆 Tabellen (23 Ligen)</button>
-        <button class="sub-tab ${statsSub==='scorers'?'active':''}" onclick="statsSub='scorers'; renderCurrentTab();">⚽ Torjägerliste</button>
+        <button class="sub-tab ${statsSub==='standings'?'active':''}" onclick="statsSub='standings'; if(!LEAGUE_MAP[statsFilter]) statsFilter='${uLid}'; renderCurrentTab();">🏆 Tabellen</button>
+        <button class="sub-tab ${statsSub==='pokal'?'active':''}" onclick="statsSub='pokal'; renderCurrentTab();">🏆 DFB-Pokal</button>
+        <button class="sub-tab ${statsSub==='scorers'?'active':''}" onclick="statsSub='scorers'; renderCurrentTab();">⚽ Torjäger</button>
       </div>
       ${body}
     </div>`;
@@ -2769,6 +2942,72 @@ function advanceUefaStage(ck, skipUser = false) {
 
 function simEuroNightQuick() { ['ucl','uel','uecl'].forEach(k => advanceUefaStage(k, false)); state.euroStep++; saveGame(); showToast('UEFA-Abend simuliert!'); renderCurrentTab(); }
 
+function simKoMatchQuick(hId, aId, isEuro = false) {
+  const r = simQuickMatch(hId, aId, true, isEuro);
+  let hg = r.hg, ag = r.ag, et = false, pen = false, penScore = null;
+  if (hg === ag) {
+    et = true;
+    const hs = getTeamStr(hId) + 2, as = getTeamStr(aId), d = (hs - as) / 20;
+    if (Math.random() < Math.max(0.12, 0.28 + d)) { hg++; awardGoalToClub(hId, isEuro); }
+    if (Math.random() < Math.max(0.12, 0.24 - d)) { ag++; awardGoalToClub(aId, isEuro); }
+    if (hg === ag) {
+      pen = true;
+      let ph = 0, pa = 0;
+      for (let i = 0; i < 5; i++) {
+        if (Math.random() < 0.76) ph++;
+        if (Math.random() < 0.76) pa++;
+        const rem = 4 - i;
+        if (ph > pa + rem || pa > ph + rem) break;
+      }
+      while (ph === pa) {
+        const sh = Math.random() < 0.74, sa = Math.random() < 0.74;
+        if (sh) ph++;
+        if (sa) pa++;
+      }
+      penScore = [ph, pa];
+    }
+  }
+  const winner = pen ? (penScore[0] > penScore[1] ? hId : aId) : (hg > ag ? hId : aId);
+  return { hg, ag, et, pen, penScore, winner };
+}
+
+function advancePokalRound(skipUser = false) {
+  const pk = ensurePokal();
+  if (pk.round >= 6) return;
+  const rArr = pk.rounds[pk.round] || [];
+  const uid = state.userClubId;
+  rArr.forEach(m => {
+    if (skipUser && (m.h === uid || m.a === uid)) return;
+    const r = simKoMatchQuick(m.h, m.a, false);
+    m.hg = r.hg; m.ag = r.ag; m.et = r.et; m.pen = r.pen; m.penScore = r.penScore; m.winner = r.winner;
+  });
+  if (pk.round < 5) {
+    const winners = rArr.map(m => m.winner);
+    pk.rounds.push(drawNextPokalRound(winners, pk.round + 1, state.clubs, state.year * 97 + pk.round));
+  } else {
+    pk.winner = rArr[0] ? rArr[0].winner : null;
+  }
+  pk.round++;
+}
+
+function simPokalRoundQuick() {
+  advancePokalRound(false);
+  saveGame();
+  showToast('🏆 DFB-Pokalrunde simuliert!');
+  renderCurrentTab();
+}
+
+function startPokalNight() {
+  const pk = ensurePokal(), pm = findUserPokalMatch();
+  if (!pm) { simPokalRoundQuick(); return; }
+  if (!checkLineupAvailable()) return;
+  launchLiveMatch({
+    mode: 'pokal', ck: null, um: pm, others: [],
+    label: `🏆 DFB-POKAL • ${POKAL_ROUND_NAMES[pk.round]}`,
+    isKoDecider: true
+  });
+}
+
 /* ==========================================================================
    LIVE-2D-MATCH-ENGINE (STANDARD 1x, BALL-IM-TOR-ANIMATION, MODERNER BERICHT)
    ========================================================================== */
@@ -2798,12 +3037,12 @@ function startEuroNight() {
 
 function launchLiveMatch(cfg) {
   const uc = getUC(), hc = getClubInfo(cfg.um.h), ac = getClubInfo(cfg.um.a);
-  const cap = (hc.st||15000)+(hc.si||35000)+(hc.vp||3000);
-  const att = Math.round(cap * (cfg.mode==='euro'?0.96:0.78));
+  const cap = (cfg.mode==='pokal' && cfg.um.isFinal) ? 74475 : ((hc.st||15000)+(hc.si||35000)+(hc.vp||3000));
+  const att = Math.round(cap * (cfg.mode==='euro' || cfg.mode==='pokal' ? 0.96 : 0.78));
 
   matchCtx = {
     ...cfg, hc, ac, min:0, hg:0, ag:0, htH:0, htA:0, speed:1, paused:false, finished:false, htDone:false,
-    att, subsUsed:0, windowsUsed:0, lastSubMin:-1, inExtraTime:false, pen:false,
+    att, subsUsed:0, windowsUsed:0, lastSubMin:-1, inExtraTime:false, pen:false, penScore:null, penState:null,
     userYcIds: new Set(), events: [],
     stats: { shotsH:0, shotsA:0, onTargetH:0, onTargetA:0, xgH:0, xgA:0, cornersH:0, cornersA:0, foulsH:0, foulsA:0, possH:50 },
     bx:0.5, by:0.5, tx:0.5, ty:0.5,
@@ -2814,7 +3053,8 @@ function launchLiveMatch(cfg) {
   };
   initMatchAgents();
 
-  document.getElementById('match-modal-box').style.borderColor = cfg.mode==='euro'?'#38bdf8':'var(--gold)';
+  document.getElementById('match-modal-box').style.borderColor = cfg.mode==='euro'?'#38bdf8':cfg.mode==='pokal'?'var(--purple)':'var(--gold)';
+  document.getElementById('penalty-box').classList.add('hidden');
   document.getElementById('match-day-label').textContent = cfg.label;
   document.getElementById('match-minute-label').textContent = "0'";
   document.getElementById('match-home-logo').innerHTML = renderClubLogo(hc.id, 26);
@@ -2988,18 +3228,148 @@ function tickMinute(instant = false) {
     if (!instant) { matchCtx.paused = true; clearInterval(matchTimer); document.getElementById('halftime-box').classList.remove('hidden'); }
   }
 
-  if (matchCtx.min === 90 && matchCtx.isKoDecider) {
-    const tied = matchCtx.um.isFinal ? (matchCtx.hg === matchCtx.ag) : ((matchCtx.um.tie.l1[1] + matchCtx.hg) === (matchCtx.um.tie.l1[0] + matchCtx.ag));
-    if (tied) { matchCtx.inExtraTime = true; updateSubLabel(); addTicker("90' VERLÄNGERUNG!", true); return; }
+  const isKoTied = () => {
+    if (matchCtx.mode === 'pokal' || matchCtx.um.isFinal) return matchCtx.hg === matchCtx.ag;
+    if (matchCtx.um.tie && matchCtx.um.tie.l1) return (matchCtx.um.tie.l1[1] + matchCtx.hg) === (matchCtx.um.tie.l1[0] + matchCtx.ag);
+    return matchCtx.hg === matchCtx.ag;
+  };
+
+  if (matchCtx.min === 90 && matchCtx.isKoDecider && isKoTied()) {
+    matchCtx.inExtraTime = true;
+    updateSubLabel();
+    matchCtx.events.push({ min:90, type:'sub', text:'⏱️ Verlängerung (2×15 Min, +1 Wechsel)' });
+    addTicker("90' ⏱️ VERLÄNGERUNG! 2×15 Minuten extra (+1 Wechsel)!", true);
+    return;
+  }
+
+  if (matchCtx.min === 105 && matchCtx.inExtraTime) {
+    addTicker("105' Seitenwechsel in der Verlängerung.");
   }
 
   if ((matchCtx.min >= 90 && !matchCtx.inExtraTime) || matchCtx.min >= 120) {
-    if (matchCtx.inExtraTime) {
-      const stillTied = matchCtx.um.isFinal ? (matchCtx.hg === matchCtx.ag) : ((matchCtx.um.tie.l1[1] + matchCtx.hg) === (matchCtx.um.tie.l1[0] + matchCtx.ag));
-      if (stillTied) { matchCtx.pen = true; if (Math.random() < 0.52) matchCtx.hg++; else matchCtx.ag++; document.getElementById('match-score').textContent = `${matchCtx.hg} : ${matchCtx.ag} n.E.`; }
+    if (matchCtx.inExtraTime && isKoTied()) {
+      startPenaltyShootout(instant);
+      return;
     }
     concludeMatch();
   }
+}
+
+let penTimer = null;
+
+function getPenaltyTakers(clubId) {
+  if (state.clubs[clubId]) {
+    const sq = state.clubs[clubId].squad.slice(0, 11);
+    return [...sq].sort((a, b) => ((b.pos==='TW'?0:b.str) - (a.pos==='TW'?0:a.str))).map(p => ({ name: p.name, str: p.str }));
+  }
+  const ec = state.euroClubs[clubId];
+  const base = ec ? ec.str : 76;
+  return [1,2,3,4,5,6,7,8,9,10,11].map(n => ({ name: `${ec?ec.short:'Gegner'} Schütze #${n}`, str: base }));
+}
+
+function renderPenaltyBox() {
+  const ps = matchCtx && matchCtx.penState;
+  if (!ps) return;
+  document.getElementById('pen-score-lbl').textContent = `${ps.hScore} : ${ps.aScore}`;
+  document.getElementById('pen-home-lbl').textContent = matchCtx.hc.name;
+  document.getElementById('pen-away-lbl').textContent = matchCtx.ac.name;
+  const slots = Math.max(5, ps.hKicks.length, ps.aKicks.length);
+  const mkDots = arr => Array.from({length: slots}, (_, i) => {
+    if (i >= arr.length) return '<span class="pen-dot">·</span>';
+    return arr[i] ? '<span class="pen-dot hit">✓</span>' : '<span class="pen-dot miss">✕</span>';
+  }).join('');
+  document.getElementById('pen-home-dots').innerHTML = mkDots(ps.hKicks);
+  document.getElementById('pen-away-dots').innerHTML = mkDots(ps.aKicks);
+  document.getElementById('match-score').textContent = `${matchCtx.hg} : ${matchCtx.ag} (${ps.hScore}:${ps.aScore} n.E.)`;
+}
+
+function isPenaltyDecided(ps) {
+  const hN = ps.hKicks.length, aN = ps.aKicks.length;
+  if (hN <= 5 && aN <= 5) {
+    const hRem = 5 - hN, aRem = 5 - aN;
+    if (ps.hScore > ps.aScore + aRem) return true;
+    if (ps.aScore > ps.hScore + hRem) return true;
+    if (hN === 5 && aN === 5 && ps.hScore !== ps.aScore) return true;
+    return false;
+  }
+  // Sudden Death: erst nach gleicher Schussanzahl entschieden
+  return hN === aN && ps.hScore !== ps.aScore;
+}
+
+function stepPenaltyKick(silent = false) {
+  if (!matchCtx || !matchCtx.penState || matchCtx.finished) return true;
+  const ps = matchCtx.penState;
+  if (isPenaltyDecided(ps)) return true;
+
+  const isHomeTurn = ps.turn === 'h';
+  const takers = isHomeTurn ? ps.hTakers : ps.aTakers;
+  const idx = isHomeTurn ? ps.hKicks.length : ps.aKicks.length;
+  const taker = takers[idx % takers.length];
+  const oppId = isHomeTurn ? matchCtx.ac.id : matchCtx.hc.id;
+  const oppGkBonus = (oppId === state.userClubId) ? getStaffEffects().gkConcedeReduction : 0;
+  const prob = Math.max(0.58, Math.min(0.88, 0.72 + (taker.str - 72) * 0.004 - oppGkBonus));
+  const scored = Math.random() < prob;
+
+  if (isHomeTurn) {
+    ps.hKicks.push(scored);
+    if (scored) ps.hScore++;
+    ps.turn = 'a';
+  } else {
+    ps.aKicks.push(scored);
+    if (scored) ps.aScore++;
+    ps.turn = 'h';
+  }
+
+  const teamShort = isHomeTurn ? matchCtx.hc.short : matchCtx.ac.short;
+  const msg = scored
+    ? `🎯 ${taker.name} (${teamShort}) verwandelt sicher! (${ps.hScore}:${ps.aScore})`
+    : `🧤 ${taker.name} (${teamShort}) verschossen / gehalten! (${ps.hScore}:${ps.aScore})`;
+  if (!silent) {
+    addTicker(msg, scored);
+    document.getElementById('pen-status-txt').textContent = msg;
+    renderPenaltyBox();
+  }
+
+  if (isPenaltyDecided(ps)) {
+    clearInterval(penTimer); penTimer = null;
+    matchCtx.pen = true;
+    matchCtx.penScore = [ps.hScore, ps.aScore];
+    const winName = ps.hScore > ps.aScore ? matchCtx.hc.name : matchCtx.ac.name;
+    matchCtx.events.push({ min:120, type:'goal', text:`🎯 Elfmeterschießen: ${ps.hScore}:${ps.aScore} — ${winName} gewinnt!` });
+    addTicker(`🏆 ENDE n.E.! ${winName} gewinnt ${ps.hScore}:${ps.aScore} im Elfmeterschießen!`, true);
+    document.getElementById('pen-status-txt').textContent = `🏆 ${winName} gewinnt ${ps.hScore}:${ps.aScore} n.E.!`;
+    document.getElementById('btn-pen-fast').classList.add('hidden');
+    renderPenaltyBox();
+    concludeMatch();
+    return true;
+  }
+  return false;
+}
+
+function startPenaltyShootout(instant = false) {
+  if (!matchCtx || matchCtx.penState) return;
+  clearInterval(matchTimer); matchTimer = null;
+  matchCtx.penState = {
+    hScore: 0, aScore: 0, hKicks: [], aKicks: [], turn: 'h',
+    hTakers: getPenaltyTakers(matchCtx.hc.id),
+    aTakers: getPenaltyTakers(matchCtx.ac.id)
+  };
+  document.getElementById('match-minute-label').textContent = 'n.E.';
+  addTicker("120' 🎯 ELFMETERSCHIESSEN! Jetzt entscheiden die Nerven!", true);
+  if (instant) {
+    while (!stepPenaltyKick(true)) {}
+    return;
+  }
+  document.getElementById('penalty-box').classList.remove('hidden');
+  document.getElementById('btn-pen-fast').classList.remove('hidden');
+  renderPenaltyBox();
+  penTimer = setInterval(() => stepPenaltyKick(false), 950);
+}
+
+function finishPenaltyInstant() {
+  if (!matchCtx || !matchCtx.penState || matchCtx.finished) return;
+  clearInterval(penTimer); penTimer = null;
+  while (!stepPenaltyKick(true)) {}
 }
 
 function addTicker(txt, g = false, s = false) {
@@ -3011,6 +3381,7 @@ function htSpeech(t) { const uc = getUC(); if (t==='praise') { uc.morale=Math.mi
 function resumeSecondHalf() { document.getElementById('halftime-box').classList.add('hidden'); matchCtx.paused = false; setMatchSpeed(matchCtx.speed); }
 function finishMatchInstant() {
   if (!matchCtx || matchCtx.finished) return;
+  if (matchCtx.penState) { finishPenaltyInstant(); return; }
   matchCtx.paused = false; matchCtx.htDone = true; matchCtx.goalAnim = null;
   document.getElementById('goal-banner').classList.add('hidden');
   document.getElementById('halftime-box').classList.add('hidden');
@@ -3021,15 +3392,27 @@ function finishMatchInstant() {
 function concludeMatch() {
   matchCtx.finished = true; clearInterval(matchTimer); cancelAnimationFrame(animFrameId);
   const uc = getUC(), isHome = matchCtx.hc.id === uc.id;
-  const won = (isHome && matchCtx.hg > matchCtx.ag) || (!isHome && matchCtx.ag > matchCtx.hg);
-  const draw = matchCtx.hg === matchCtx.ag;
+  const penWon = matchCtx.pen && matchCtx.penScore ? ((isHome && matchCtx.penScore[0] > matchCtx.penScore[1]) || (!isHome && matchCtx.penScore[1] > matchCtx.penScore[0])) : false;
+  const won = matchCtx.pen ? penWon : ((isHome && matchCtx.hg > matchCtx.ag) || (!isHome && matchCtx.ag > matchCtx.hg));
+  const draw = !matchCtx.pen && matchCtx.hg === matchCtx.ag;
   const moraleBefore = uc.morale;
   let inc = 0, sal = 0;
 
   // Einsätze zählen
   uc.squad.slice(0,11).forEach(p => p.apps++);
 
-  if (matchCtx.mode === 'euro') {
+  if (matchCtx.mode === 'pokal') {
+    const pk = ensurePokal(), pm = matchCtx.um;
+    pm.hg = matchCtx.hg; pm.ag = matchCtx.ag;
+    pm.et = matchCtx.inExtraTime; pm.pen = matchCtx.pen; pm.penScore = matchCtx.penScore;
+    pm.winner = won ? uc.id : (isHome ? matchCtx.ac.id : matchCtx.hc.id);
+    const prize = (POKAL_PRIZES[pk.round] || 0) + (pm.isFinal && won ? POKAL_WIN_BONUS : 0);
+    const ticketShare = Math.round(matchCtx.att * (pm.isFinal ? 36 : 16));
+    inc = prize + ticketShare;
+    pk.earnings = (pk.earnings || 0) + prize;
+    uc.budget += inc;
+    advancePokalRound(true);
+  } else if (matchCtx.mode === 'euro') {
     const ck = matchCtx.ck, uefa = UEFA_CFG[ck], comp = state.europa[ck], um = matchCtx.um;
     let bonus = 0;
     if (comp.stage < 8) {
@@ -3041,7 +3424,7 @@ function concludeMatch() {
       else {
         um.tie.l2 = [matchCtx.hg, matchCtx.ag]; um.tie.pen = matchCtx.pen;
         const aggA = um.tie.l1[0]+um.tie.l2[1], aggB = um.tie.l1[1]+um.tie.l2[0];
-        um.tie.winner = aggA > aggB ? um.tie.a : um.tie.b;
+        um.tie.winner = matchCtx.pen && matchCtx.penScore ? (matchCtx.penScore[0] > matchCtx.penScore[1] ? um.tie.b : um.tie.a) : (aggA > aggB ? um.tie.a : um.tie.b);
         if (um.tie.winner === uc.id) bonus = comp.stage===9?uefa.r16:comp.stage===11?uefa.qf:comp.stage===13?uefa.sf:uefa.fin;
       }
     } else if (um.isFinal) {
@@ -3145,7 +3528,7 @@ function concludeMatch() {
     label: matchCtx.label,
     hId: matchCtx.hc.id, aId: matchCtx.ac.id,
     hName: matchCtx.hc.name, aName: matchCtx.ac.name,
-    hg: matchCtx.hg, ag: matchCtx.ag, htH: matchCtx.htH, htA: matchCtx.htA, pen: matchCtx.pen,
+    hg: matchCtx.hg, ag: matchCtx.ag, htH: matchCtx.htH, htA: matchCtx.htA, et: matchCtx.inExtraTime, pen: matchCtx.pen, penScore: matchCtx.penScore,
     att: matchCtx.att, inc, sal, net: inc - sal,
     moraleDelta: uc.morale - moraleBefore, moraleNow: uc.morale,
     stats: matchCtx.stats, events: matchCtx.events, grades, motm
@@ -3461,7 +3844,7 @@ function openMatchReport() {
       <div class="flex-between">
         <div style="flex:1; text-align:center;">${renderClubLogo(r.hId, 38)}<div style="font-weight:800; font-size:12.5px; margin-top:3px;">${r.hName}</div></div>
         <div style="padding:0 8px;">
-          <div class="mono led-score" style="font-size:28px; font-weight:900;">${r.hg} : ${r.ag}${r.pen?' n.E.':''}</div>
+          <div class="mono led-score" style="font-size:26px; font-weight:900;">${r.hg} : ${r.ag}${r.pen && r.penScore ? ` (${r.penScore[0]}:${r.penScore[1]} n.E.)` : r.pen ? ' n.E.' : r.et ? ' n.V.' : ''}</div>
           <div class="mono text-muted" style="font-size:10.5px; margin-top:3px;">Halbzeit (${r.htH}:${r.htA})</div>
         </div>
         <div style="flex:1; text-align:center;">${renderClubLogo(r.aId, 38)}<div style="font-weight:800; font-size:12.5px; margin-top:3px;">${r.aName}</div></div>
@@ -3522,6 +3905,7 @@ function openSeasonEnd() {
     }
   });
   ['ucl','uel','uecl'].forEach(k => { while (state.europa[k].stage <= 16) advanceUefaStage(k, false); });
+  while (ensurePokal().round < 6) advancePokalRound(false);
 
   const t1 = getStandings('bl1'), t2 = getStandings('bl2'), t3 = getStandings('bl3');
   const t3e = t3.filter(c => !c.u23);
@@ -3579,12 +3963,13 @@ function openSeasonEnd() {
   state._next = {
     moves,
     ucl:[t1[0].id,t1[1].id,t1[2].id,t1[3].id],
-    uel:[t1[4].id,t1[5].id],
+    uel:(() => { const pw = ensurePokal().winner; const base = [t1[4].id, t1[5].id]; return (pw && ![t1[0].id,t1[1].id,t1[2].id,t1[3].id,...base].includes(pw)) ? [pw, t1[4].id] : base; })(),
     uecl:[t1[6].id]
   };
 
   document.getElementById('season-end-content').innerHTML = `
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--gold);"><div class="stat-label">Deutscher Meister ${state.year}/${(state.year+1)%100}</div><div class="stat-val text-gold">🏆 ${t1[0].name}</div></div>
+    <div class="stat-box" style="margin-bottom:7px; border-color:var(--purple);"><div class="stat-label">DFB-Pokalsieger</div><div class="stat-val text-purple">🏆 ${ensurePokal().winner ? getClubInfo(ensurePokal().winner).name : '—'}</div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">UEFA-Sieger</div><div style="font-size:11.5px;">⭐ CL: <strong>${getClubInfo(state.europa.ucl.ko.winner).name}</strong><br>🟠 EL: <strong>${getClubInfo(state.europa.uel.ko.winner).name}</strong><br>🟢 ECL: <strong>${getClubInfo(state.europa.uecl.ko.winner).name}</strong></div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">Aufsteiger in 1., 2. &amp; 3. Liga</div><div style="font-size:11px;">2.BL Meister: <strong>${t2[0].name}</strong> • 3.L Meister: <strong>${t3[0].name}</strong><br>4× RL-Meister → 3. Liga: ${rlChamps.map(c=>c.short).join(', ')}</div></div>
   `;
@@ -3645,6 +4030,7 @@ function startNextSeason() {
   });
 
   const seed = state.year * 1337 + Math.floor(Math.random() * 999);
+  state.pokal = buildPokalSeason(state.clubs, state.userClubId, seed);
   state.europa = {
     ucl:  buildSwissUefaComp('ucl',  n.ucl,  state.euroClubs, seed + 1),
     uel:  buildSwissUefaComp('uel',  n.uel,  state.euroClubs, seed + 2),
@@ -3820,6 +4206,7 @@ window.addEventListener('resize', () => { if (matchCtx && !matchCtx.finished) re
 
 function migrateStateIfNeeded() {
   if (!state || !state.clubs) return;
+  if (!state.pokal) { state.pokal = buildPokalSeason(state.clubs, state.userClubId, state.year || 2026); saveGame(); }
   if (state.leagues && state.leagues['bl1'] && Object.keys(state.clubs).length >= 300) return;
 
   // 1. Bestehende Vereine mit lid/rlPref/olPref aus DE_CLUBS_RAW anreichern
