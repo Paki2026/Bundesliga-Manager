@@ -691,7 +691,10 @@
     <div class="panel">
       <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:6px;">
         <span class="retro-title text-gold" style="font-size:11.5px;">🏟️ Liga &amp; Verein wählen</span>
-        <button type="button" class="btn btn-xs btn-blue" onclick="openLogoManager()">🛡️ Wappen hochladen (ZIP / Bilder)</button>
+        <div class="flex-center" style="gap:5px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-xs btn-blue" onclick="openLogoManager()">🛡️ Wappen (ZIP)</button>
+          <button type="button" id="start-kader-btn" class="btn btn-xs btn-green" onclick="openKaderManager()">📋 Kader (.json)</button>
+        </div>
       </div>
       <div class="sub-tabs" style="margin-bottom:7px;">
         <button class="sub-tab active" id="st-1" onclick="setStartLeague(1)">1. BL</button>
@@ -774,6 +777,7 @@
     </div>
     <div class="flex-col" style="gap:8px;">
       <button class="btn btn-blue btn-block" onclick="closeModal('modal-settings'); openLogoManager();">🛡️ Wappen-Manager (Mehrfach-Upload)</button>
+      <button class="btn btn-green btn-block" onclick="closeModal('modal-settings'); openKaderManager();">📋 Original-Kader laden (.json)</button>
       <button class="btn btn-block" onclick="openBackupModal()">💾 Spielstand exportieren / importieren (JSON)</button>
       <button class="btn btn-red btn-block" onclick="confirmNewGame()">🔄 Neues Spiel starten</button>
     </div>
@@ -827,6 +831,30 @@
     <div class="grid-2">
       <button class="btn btn-sm btn-red" onclick="resetAllLogos()">Alle zurücksetzen</button>
       <button class="btn btn-sm btn-gold" onclick="closeLogoManager()">Fertig</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: KADER-MANAGER -->
+<div id="modal-kader" class="modal-overlay">
+  <div class="modal-box">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">📋 Original-Kader Import (.json)</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-kader')">✕</button>
+    </div>
+    <div class="drop-zone">
+      <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:4px;">⚡ original_kader.json laden</div>
+      <div class="text-muted" style="font-size:10.5px; margin-bottom:7px;">Erstellt mit <code>python3 kader_downloader.py</code>. Wird lokal im Browser gespeichert (nicht öffentlich im Netz). Fehlende Vereine/Positionen werden automatisch aufgefüllt.</div>
+      <input type="file" id="kader-json-input" accept=".json,application/json" class="hidden" onchange="handleKaderFileSelected(event)">
+      <button class="btn btn-green btn-sm btn-block" onclick="document.getElementById('kader-json-input').click()">📂 original_kader.json auswählen</button>
+    </div>
+    <div id="kader-status-box" class="stat-box" style="margin-bottom:8px; font-size:11.5px;"></div>
+    <div id="kader-active-apply" class="hidden" style="margin-bottom:8px;">
+      <button class="btn btn-blue btn-sm btn-block" onclick="applyCustomSquadsToRunningGame()">🔄 Geladene Kader auf laufende Karriere anwenden</button>
+    </div>
+    <div class="grid-2">
+      <button class="btn btn-sm btn-red" onclick="resetCustomSquads()">Zurücksetzen</button>
+      <button class="btn btn-sm btn-gold" onclick="closeModal('modal-kader')">Fertig</button>
     </div>
   </div>
 </div>
@@ -996,6 +1024,7 @@
 
 const SAVE_KEY = 'blm_ult_2627_v1';
 const LOGO_KEY = 'blm_ult_2627_logos_v1';
+const KADER_KEY = 'blm_ult_2627_kader_v1';
 
 const LEAGUE_NAMES = { 1:'1. Bundesliga', 2:'2. Bundesliga', 3:'3. Liga', 4:'Regionalliga', 5:'Oberliga' };
 const LEAGUE_SHORT = { 1:'1. BL', 2:'2. BL', 3:'3. Liga', 4:'Regio', 5:'Oberl.' };
@@ -1229,7 +1258,7 @@ const FNAMES = ['Lukas','Jonas','Leon','Felix','Tim','Noah','Paul','Max','Julian
 const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagner','Becker','Schulz','Hoffmann','Schäfer','Koch','Bauer','Richter','Klein','Wolf','Schröder','Neumann','Schwarz','Zimmermann','Braun','Krüger','Hofmann','Hartmann','Lange','Schmitt','Werner','Schmitz','Krause','Meier'];
 
 // UI-Zustand
-let state = null, customLogos = {};
+let state = null, customLogos = {}, customSquads = {};
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true;
 let officeSub = 'overview', calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table';
@@ -1275,6 +1304,8 @@ function calcSalary(str, lg) {
    WAPPEN-RENDERER
    ========================================================================== */
 function loadLogos() { try { customLogos = JSON.parse(localStorage.getItem(LOGO_KEY) || '{}'); } catch (e) { customLogos = {}; } }
+function loadCustomSquads() { try { customSquads = JSON.parse(localStorage.getItem(KADER_KEY) || '{}'); } catch (e) { customSquads = {}; } }
+function saveCustomSquads() { try { localStorage.setItem(KADER_KEY, JSON.stringify(customSquads)); } catch (e) { showToast('⚠️ Speicher voll – ggf. nur Liga 1–3 laden.'); } }
 function saveLogos() { try { localStorage.setItem(LOGO_KEY, JSON.stringify(customLogos)); } catch (e) {} }
 function getClubInfo(id) {
   if (state && state.clubs[id]) return state.clubs[id];
@@ -1298,7 +1329,8 @@ function renderClubLogo(id, size = 28) {
    KADER-, SPIELPLAN- & 36ER UEFA-SWISS-SYSTEM-ERZEUGUNG
    ========================================================================== */
 function buildSquad(id, lg, baseStr, isUserClub = false) {
-  const real = REAL_PLAYERS[id] || [];
+  const imported = (customSquads && Array.isArray(customSquads[id]) && customSquads[id].length) ? customSquads[id] : null;
+  const real = imported || REAL_PLAYERS[id] || [];
   const target = (isUserClub || lg <= 3)
     ? { TW:2, ABW:5, MF:5, ST:4 }
     : (lg === 4 ? { TW:2, ABW:4, MF:5, ST:3 } : { TW:2, ABW:4, MF:4, ST:3 });
@@ -1614,6 +1646,7 @@ function getStaffWeeklySalary() { let s = 0; STAFF_ROLES.forEach(r => { if (stat
 function showStartScreen() {
   document.getElementById('screen-start').classList.remove('hidden');
   document.getElementById('screen-game').classList.add('hidden');
+  updateStartKaderBtn();
   renderStartGrid();
 }
 function populateSubleagueSelect(selId, tier, currentLid) {
@@ -4263,9 +4296,94 @@ function migrateStateIfNeeded() {
   saveGame();
 }
 
+function updateStartKaderBtn() {
+  const btn = document.getElementById('start-kader-btn');
+  if (!btn) return;
+  const cnt = Object.keys(customSquads || {}).length;
+  btn.textContent = cnt > 0 ? `📋 Kader (${cnt})` : '📋 Kader (.json)';
+}
+
+function renderKaderStatus() {
+  const box = document.getElementById('kader-status-box');
+  if (!box) return;
+  const keys = Object.keys(customSquads || {});
+  const totalP = keys.reduce((s, k) => s + (Array.isArray(customSquads[k]) ? customSquads[k].length : 0), 0);
+  if (keys.length) {
+    box.style.borderColor = 'var(--green)';
+    box.innerHTML = `<span class="text-green">✅ <strong>${keys.length} Vereine</strong> (${totalP.toLocaleString('de-DE')} Originalspieler) geladen.</span>`;
+  } else {
+    box.style.borderColor = 'rgba(255,255,255,0.12)';
+    box.innerHTML = '<span class="text-muted">Aktuell kein externes Kader-Paket geladen (Standard-Kader aktiv).</span>';
+  }
+  const applyWrap = document.getElementById('kader-active-apply');
+  if (applyWrap) applyWrap.classList.toggle('hidden', !(state && keys.length > 0));
+  updateStartKaderBtn();
+}
+
+function openKaderManager() {
+  renderKaderStatus();
+  document.getElementById('modal-kader').classList.add('open');
+}
+
+function handleKaderFileSelected(e) {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const parsed = JSON.parse(String(ev.target.result));
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Format');
+      const validIds = new Set(DE_CLUBS_RAW.map(x => x[0]));
+      const cleaned = {};
+      let pCount = 0;
+      for (const [cid, arr] of Object.entries(parsed)) {
+        if (!validIds.has(cid) || !Array.isArray(arr)) continue;
+        const okPlayers = arr.filter(p => Array.isArray(p) && p.length >= 4 && typeof p[0] === 'string' && ['TW','ABW','MF','ST'].includes(p[1]));
+        if (okPlayers.length) { cleaned[cid] = okPlayers; pCount += okPlayers.length; }
+      }
+      if (!Object.keys(cleaned).length) throw new Error('Leer');
+      customSquads = cleaned;
+      saveCustomSquads();
+      renderKaderStatus();
+      showToast(`📋 ${Object.keys(cleaned).length} Kader (${pCount} Spieler) importiert!`);
+    } catch (err) {
+      showToast('❌ Ungültige original_kader.json!');
+    }
+    e.target.value = '';
+  };
+  r.readAsText(f);
+}
+
+function applyCustomSquadsToRunningGame() {
+  if (!state || !state.clubs) return;
+  const rawById = Object.fromEntries(DE_CLUBS_RAW.map(r => [r[0], r]));
+  let updated = 0;
+  for (const [cid, arr] of Object.entries(customSquads || {})) {
+    if (!state.clubs[cid] || !Array.isArray(arr) || !arr.length) continue;
+    const c = state.clubs[cid];
+    const baseStr = rawById[cid] ? rawById[cid][10] : 65;
+    c.squad = buildSquad(cid, c.lg, baseStr, cid === state.userClubId);
+    updated++;
+  }
+  saveGame();
+  closeModal('modal-kader');
+  renderCurrentTab();
+  showToast(`✅ Original-Kader für ${updated} Vereine übernommen!`);
+}
+
+function resetCustomSquads() {
+  openConfirm('Original-Kader entfernen?', 'Das importierte Kader-Paket wird aus dem Browser entfernt.', () => {
+    customSquads = {};
+    try { localStorage.removeItem(KADER_KEY); } catch (e) {}
+    renderKaderStatus();
+    showToast('Kader-Paket zurückgesetzt.');
+  });
+}
+
 // APP-START
 window.onload = function() {
   loadLogos();
+  loadCustomSquads();
   try {
     const saved = localStorage.getItem(SAVE_KEY);
     if (saved) {
