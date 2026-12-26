@@ -373,6 +373,33 @@
   .cal-res.d { background: #ca8a04; color: #111; }
   .cal-res.l { background: #b91c1c; color: #fff; }
 
+  /* Finanzen & Kassenbuch */
+  .fin-line { display: flex; justify-content: space-between; align-items: center; padding: 3.5px 0; border-bottom: 1px dashed rgba(255,255,255,0.08); font-size: 11px; }
+  .fin-line:last-child { border-bottom: none; }
+  .fin-total { border-top: 1.5px solid var(--gold-d); margin-top: 4px; padding-top: 5px; font-weight: 900; font-size: 11.5px; }
+
+  /* Titelbild / Siegerehrung & Trophäen-Vitrine */
+  .trophy-poster-wrap {
+    position: relative; width: 100%; border: 2px solid var(--gold);
+    border-radius: 5px; overflow: hidden; margin-bottom: 9px;
+    box-shadow: 0 0 22px rgba(250, 204, 21, 0.35);
+    background: #020617;
+  }
+  .trophy-poster-wrap svg { width: 100%; height: auto; display: block; }
+  .trophy-crest-overlay {
+    position: absolute; top: 10px; right: 12px;
+    background: rgba(2, 6, 23, 0.78); border: 2px solid var(--gold);
+    border-radius: 50%; padding: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.75);
+  }
+  .trophy-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: linear-gradient(135deg, rgba(250,204,21,0.16), rgba(15,23,42,0.85));
+    border: 1.5px solid var(--gold-d); border-radius: 4px;
+    padding: 4px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    color: var(--text);
+  }
+  .trophy-chip:hover { border-color: var(--gold); background: rgba(250,204,21,0.25); }
+
   /* Sponsoring-Karten */
   .spon-card {
     background: rgba(0,0,0,0.28); border: 1.5px solid var(--bl);
@@ -1009,6 +1036,18 @@
     <h2 class="retro-title text-gold" style="text-align:center; margin:0 0 8px 0;">🏆 SAISONABSCHLUSS &amp; NEUAUSLOSUNG</h2>
     <div id="season-end-content"></div>
     <button class="btn btn-gold btn-block" style="margin-top:12px;" onclick="startNextSeason()">NÄCHSTE SAISON STARTEN ▶</button>
+  </div>
+</div>
+
+<!-- MODAL: SIEGEREHRUNG / TITELBILD -->
+<div id="modal-trophy" class="modal-overlay" style="z-index:160;">
+  <div class="modal-box" style="border-color:var(--gold); max-width:620px; background:linear-gradient(180deg,#0f172a 0%,#07140d 100%);">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 id="trophy-modal-heading" class="retro-title text-gold" style="margin:0; font-size:16px;">🏆 TITELGEWINN!</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-trophy')">✕</button>
+    </div>
+    <div id="trophy-modal-body"></div>
+    <button class="btn btn-gold btn-block retro-title" style="margin-top:8px; padding:10px;" onclick="closeModal('modal-trophy')">🥂 FEIERN &amp; WEITER ▶</button>
   </div>
 </div>
 
@@ -1724,20 +1763,28 @@ function getTeamSectorStats(c) {
   return { def: avg(sums.ABW), mid: avg(sums.MF), att: avg(sums.ST) };
 }
 
-function getTeamStr(id) {
+function getTeamStrBreakdown(id) {
   const diff = getDiffCfg();
   if (state && state.clubs[id]) {
     const c = state.clubs[id], st = c.squad.slice(0, 11);
     const coords = FORMATION_COORDS[c.formation] || FORMATION_COORDS['4-4-2'];
     const isUser = id === state.userClubId;
-    const avg = st.reduce((s, p, i) => s + getSlotEffectiveStr(p, coords[i] ? coords[i].pos : p.pos, isUser), 0) / st.length;
+    const rawAvg = st.reduce((s, p) => s + p.str, 0) / st.length;
+    const effAvg = st.reduce((s, p, i) => s + getSlotEffectiveStr(p, coords[i] ? coords[i].pos : p.pos, isUser), 0) / st.length;
+    const fitPosMod = effAvg - rawAvg;
     const moraleMod = (c.morale - 70) * 0.08;
     const eff = isUser ? getStaffEffects() : null;
     const aiLgStaff = {1:1.5, 2:0.9, 3:0.5, 4:0.2, 5:0}[c.lg] || 0;
     const staffMod = isUser ? (eff.tacticStrBonus + eff.coStrBonus) : (aiLgStaff + diff.aiStrBonus);
-    return Math.round(avg + moraleMod + staffMod);
+    const total = Math.round(effAvg + moraleMod + staffMod);
+    return { rawAvg, effAvg, fitPosMod, moraleMod, staffMod, total };
   }
-  return state.euroClubs[id] ? Math.round(state.euroClubs[id].str + 1.5 + diff.aiStrBonus) : 75;
+  const v = state && state.euroClubs[id] ? Math.round(state.euroClubs[id].str + 1.5 + diff.aiStrBonus) : 75;
+  return { rawAvg:v, effAvg:v, fitPosMod:0, moraleMod:0, staffMod:0, total:v };
+}
+
+function getTeamStr(id) {
+  return getTeamStrBreakdown(id).total;
 }
 
 function getStandings(lid) {
@@ -1961,6 +2008,433 @@ function signSponsor(slotKey, offerIdx, fromModal = false) {
 }
 
 /* ==========================================================================
+   FINANZEN, BANK, GELDANLAGEN & TROPHÄEN-TITELBILDER
+   ========================================================================== */
+function ensureFinances() {
+  if (!state) return null;
+  if (!state.fin) {
+    const uc = getUC();
+    state.fin = {
+      loans: [],
+      tagesgeld: 0,
+      festgeld: [],
+      stocks: 0,
+      lastStockPct: 0,
+      fanBond: null,
+      season: { inc:0, exp:0, tickets:0, tv:0, spon:0, prizes:0, interestInc:0, wages:0, staff:0, interestExp:0, maint:0, transfersNet:0 },
+      ledger: []
+    };
+    if (uc && uc.loan > 0) {
+      state.fin.loans.push({ id:'mig_loan', name:'Bestandskredit', amount:uc.loan, orig:uc.loan, rate:0.0028, weeklyPay:Math.round(uc.loan/25), weeksLeft:25 });
+    }
+  }
+  if (!Array.isArray(state.fin.loans)) state.fin.loans = [];
+  if (!Array.isArray(state.fin.festgeld)) state.fin.festgeld = [];
+  if (!Array.isArray(state.fin.ledger)) state.fin.ledger = [];
+  if (!state.fin.season) state.fin.season = { inc:0, exp:0, tickets:0, tv:0, spon:0, prizes:0, interestInc:0, wages:0, staff:0, interestExp:0, maint:0, transfersNet:0 };
+  return state.fin;
+}
+
+function syncClubLoanTotal() {
+  const uc = getUC(), fin = ensureFinances();
+  if (!uc || !fin) return 0;
+  const sumLoans = fin.loans.reduce((s, l) => s + l.amount, 0);
+  const sumBond = fin.fanBond ? fin.fanBond.amount : 0;
+  uc.loan = Math.round(sumLoans + sumBond);
+  return uc.loan;
+}
+
+function getCreditLimit() {
+  const uc = getUC();
+  const baseByLg = { 1:45000000, 2:18000000, 3:6000000, 4:2500000, 5:1000000 }[uc.lg] || 5000000;
+  const cap = uc.st + uc.si + uc.vp;
+  return baseByLg + Math.round(cap * 120);
+}
+
+function getTotalInvestments() {
+  const fin = ensureFinances();
+  const fg = fin.festgeld.reduce((s, f) => s + f.amount, 0);
+  return Math.round((fin.tagesgeld || 0) + fg + (fin.stocks || 0));
+}
+
+function addLedgerEntry(label, amount) {
+  if (!state || !amount) return;
+  const fin = ensureFinances(), uc = getUC();
+  const lo = state.leagues[getClubLid(uc)];
+  const md = lo ? lo.md : 0;
+  fin.ledger.unshift({ label, amount: Math.round(amount), bal: Math.round(uc.budget), md, year: state.year });
+  if (fin.ledger.length > 25) fin.ledger.length = 25;
+}
+
+function calcWeeklyFinanceBreakdown() {
+  const uc = getUC(), spMap = ensureSponsors(), diff = getDiffCfg(), fin = ensureFinances();
+  const cap = uc.st + uc.si + uc.vp;
+  const estAtt = Math.round(cap * 0.78);
+  const infraLvl = uc.infra.imbiss + uc.infra.fanshop + uc.infra.parkhaus + uc.infra.jugend;
+
+  const tvRaw = {1:680000, 2:215000, 3:65000, 4:20000, 5:7500}[uc.lg] || 20000;
+  const ticketsRaw = Math.round(estAtt * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(estAtt * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0));
+  const sponAwayRaw = spMap.kit ? spMap.kit.base : 0;
+  const sponHomeRaw = sponAwayRaw + (spMap.main ? spMap.main.base : 0) + (spMap.boards ? spMap.boards.base : 0) + (spMap.stadium ? spMap.stadium.base : 0);
+
+  const tv = Math.round(tvRaw * diff.finMult);
+  const ticketsHome = Math.round(ticketsRaw * diff.finMult);
+  const sponHome = Math.round(sponHomeRaw * diff.finMult);
+  const sponAway = Math.round(sponAwayRaw * diff.finMult);
+  const interestInc = Math.round((fin.tagesgeld || 0) * 0.0012 + fin.festgeld.reduce((s, f) => s + f.amount * f.rate, 0));
+
+  const wages = uc.squad.reduce((s, p) => s + p.sal, 0);
+  const staff = getStaffWeeklySalary();
+  const loanInterest = Math.round(fin.loans.reduce((s, l) => s + l.amount * l.rate, 0) + (fin.fanBond ? fin.fanBond.amount * fin.fanBond.rate : 0));
+  const loanRepay = Math.round(fin.loans.reduce((s, l) => s + Math.min(l.amount, l.weeklyPay), 0));
+  const maintHome = Math.round(cap * 3.5 + infraLvl * 18000);
+
+  const incHome = tv + ticketsHome + sponHome + interestInc;
+  const incAway = tv + sponAway + interestInc;
+  const expHome = wages + staff + loanInterest + loanRepay + maintHome;
+  const expAway = wages + staff + loanInterest + loanRepay;
+
+  return {
+    tv, ticketsHome, sponHome, sponAway, interestInc,
+    wages, staff, loanInterest, loanRepay, maintHome,
+    incHome, incAway, expHome, expAway,
+    netHome: incHome - expHome, netAway: incAway - expAway
+  };
+}
+
+function processWeeklyBankTick() {
+  const uc = getUC(), fin = ensureFinances();
+  let bankInc = 0, bankExp = 0, stockDelta = 0;
+
+  // 1. Tagesgeld-Zinsen (+0,12% pro Spieltag)
+  if (fin.tagesgeld > 0) {
+    const z = Math.round(fin.tagesgeld * 0.0012);
+    if (z > 0) {
+      fin.tagesgeld += z;
+      fin.season.interestInc += z;
+      bankInc += z;
+    }
+  }
+
+  // 2. Festgeld-Sparbriefe prüfen & auszahlen
+  const remainFg = [];
+  for (const fg of fin.festgeld) {
+    fg.accrued = (fg.accrued || 0) + Math.round(fg.amount * fg.rate);
+    fg.weeksLeft--;
+    if (fg.weeksLeft <= 0) {
+      const payout = fg.amount + fg.accrued;
+      uc.budget += payout;
+      fin.season.interestInc += fg.accrued;
+      fin.season.inc += fg.accrued;
+      addLedgerEntry(`🏦 Festgeld fällig (+${fmtShort(fg.accrued)} Zins)`, payout);
+      showToast(`🏦 Festgeld ausgezahlt: ${fmtShort(payout)}!`);
+    } else {
+      remainFg.push(fg);
+    }
+  }
+  fin.festgeld = remainFg;
+
+  // 3. Aktien- & Sportfonds-Depot (Kursänderung -2.0% bis +2.8%, Ø +0.4%)
+  if (fin.stocks > 0) {
+    const pct = -0.020 + Math.random() * 0.048;
+    stockDelta = Math.round(fin.stocks * pct);
+    fin.stocks = Math.max(0, fin.stocks + stockDelta);
+    fin.lastStockPct = +(pct * 100).toFixed(2);
+    if (stockDelta >= 0) fin.season.interestInc += stockDelta;
+    else fin.season.interestExp += Math.abs(stockDelta);
+  } else {
+    fin.lastStockPct = 0;
+  }
+
+  // 4. Bankkredite: Zinsen + planmäßige Tilgung
+  const remLoans = [];
+  for (const l of fin.loans) {
+    const zins = Math.round(l.amount * l.rate);
+    const tilg = Math.min(l.amount, l.weeklyPay);
+    l.amount -= tilg;
+    l.weeksLeft = Math.max(0, l.weeksLeft - 1);
+    bankExp += zins + tilg;
+    fin.season.interestExp += zins;
+    if (l.amount > 0) remLoans.push(l);
+    else addLedgerEntry(`✅ Kredit getilgt: ${l.name}`, 0);
+  }
+  fin.loans = remLoans;
+
+  // 5. Fan-Anleihe
+  if (fin.fanBond) {
+    const bz = Math.round(fin.fanBond.amount * fin.fanBond.rate);
+    bankExp += bz;
+    fin.season.interestExp += bz;
+    fin.fanBond.weeksLeft--;
+    if (fin.fanBond.weeksLeft <= 0) {
+      const repay = fin.fanBond.amount;
+      uc.budget -= repay;
+      addLedgerEntry('📣 Fan-Anleihe zurückgezahlt', -repay);
+      fin.fanBond = null;
+      showToast(`📣 Fan-Anleihe über ${fmtShort(repay)} zurückgezahlt!`);
+    }
+  }
+
+  syncClubLoanTotal();
+  return { bankInc, bankExp, stockDelta };
+}
+
+function getLoanOffers() {
+  const uc = getUC();
+  const m = {1:1, 2:0.40, 3:0.15, 4:0.06, 5:0.025}[uc.lg] || 0.2;
+  const r = v => Math.max(50000, Math.round((v * m) / 50000) * 50000);
+  return [
+    { id:'short', name:'Kurzzeit-Kredit', amount:r(2500000), weeks:12, rate:0.0024, desc:'Schnelle Liquidität, kurze Laufzeit' },
+    { id:'inv',   name:'Investitions-Kredit', amount:r(6000000), weeks:24, rate:0.0030, desc:'Für Transfers & Kader-Ausbau' },
+    { id:'stad',  name:'Stadion-Großkredit', amount:r(15000000), weeks:36, rate:0.0036, desc:'Langfristig für Mega-Arena' }
+  ];
+}
+
+function takeBankLoan(offerId) {
+  const uc = getUC(), fin = ensureFinances();
+  const offer = getLoanOffers().find(x => x.id === offerId);
+  if (!offer) return;
+  const curDebt = syncClubLoanTotal(), lim = getCreditLimit();
+  if (curDebt + offer.amount > lim) { showToast(`Kreditlimit (${fmtShort(lim)}) überschritten!`); return; }
+  fin.loans.push({
+    id: 'ln_' + Date.now(), name: offer.name, amount: offer.amount, orig: offer.amount,
+    rate: offer.rate, weeklyPay: Math.round(offer.amount / offer.weeks), weeksLeft: offer.weeks
+  });
+  uc.budget += offer.amount;
+  syncClubLoanTotal();
+  addLedgerEntry(`🏦 ${offer.name} aufgenommen`, offer.amount);
+  saveGame(); showToast(`🏦 ${fmtShort(offer.amount)} gutgeschrieben!`); renderCurrentTab();
+}
+
+function repayBankLoan(loanId, fraction) {
+  const uc = getUC(), fin = ensureFinances();
+  const idx = fin.loans.findIndex(l => l.id === loanId);
+  if (idx < 0) return;
+  const l = fin.loans[idx];
+  const pay = fraction >= 1 ? l.amount : Math.min(l.amount, Math.max(25000, Math.round((l.amount * fraction) / 25000) * 25000));
+  if (uc.budget < pay) { showToast('Zu wenig Guthaben auf dem Girokonto!'); return; }
+  uc.budget -= pay;
+  l.amount -= pay;
+  if (l.amount <= 0) fin.loans.splice(idx, 1);
+  syncClubLoanTotal();
+  addLedgerEntry(`✅ Sondertilgung (${l.name})`, -pay);
+  saveGame(); showToast(`✅ ${fmtShort(pay)} getilgt!`); renderCurrentTab();
+}
+
+function issueFanBond() {
+  const uc = getUC(), fin = ensureFinances();
+  if (fin.fanBond) { showToast('Es läuft bereits eine Fan-Anleihe!'); return; }
+  const amt = {1:8000000, 2:3000000, 3:1000000, 4:400000, 5:150000}[uc.lg] || 1000000;
+  fin.fanBond = { amount: amt, rate: 0.0015, weeksLeft: 34 };
+  uc.budget += amt;
+  syncClubLoanTotal();
+  addLedgerEntry('📣 Fan-Anleihe aufgelegt', amt);
+  saveGame(); showToast(`📣 Fan-Anleihe erfolgreich: +${fmtShort(amt)}!`); renderCurrentTab();
+}
+
+function repayFanBond() {
+  const uc = getUC(), fin = ensureFinances();
+  if (!fin.fanBond) return;
+  const amt = fin.fanBond.amount;
+  if (uc.budget < amt) { showToast('Zu wenig Guthaben!'); return; }
+  uc.budget -= amt;
+  fin.fanBond = null;
+  syncClubLoanTotal();
+  addLedgerEntry('📣 Fan-Anleihe abgelöst', -amt);
+  saveGame(); showToast('📣 Fan-Anleihe komplett zurückgezahlt!'); renderCurrentTab();
+}
+
+function moveTagesgeld(delta) {
+  const uc = getUC(), fin = ensureFinances();
+  if (delta > 0) {
+    const amt = Math.min(delta, Math.max(0, uc.budget));
+    if (amt <= 0) { showToast('Kein verfügbares Guthaben!'); return; }
+    uc.budget -= amt; fin.tagesgeld += amt;
+    addLedgerEntry('💳 Einzahlung Tagesgeld', -amt);
+    showToast(`💳 ${fmtShort(amt)} aufs Tagesgeld überwiesen!`);
+  } else {
+    const amt = Math.min(Math.abs(delta), fin.tagesgeld);
+    if (amt <= 0) { showToast('Tagesgeld ist leer!'); return; }
+    fin.tagesgeld -= amt; uc.budget += amt;
+    addLedgerEntry('💳 Auszahlung Tagesgeld', amt);
+    showToast(`💳 ${fmtShort(amt)} vom Tagesgeld abgehoben!`);
+  }
+  saveGame(); renderCurrentTab();
+}
+
+function openFestgeld(amount, weeks, rate) {
+  const uc = getUC(), fin = ensureFinances();
+  if (uc.budget < amount) { showToast('Zu wenig Guthaben auf dem Girokonto!'); return; }
+  if (fin.festgeld.length >= 6) { showToast('Max. 6 aktive Festgelder gleichzeitig!'); return; }
+  uc.budget -= amount;
+  fin.festgeld.push({ id:'fg_' + Date.now(), amount, rate, weeksLeft:weeks, totalWeeks:weeks, accrued:0 });
+  addLedgerEntry(`🔒 Festgeld (${weeks} SpT) angelegt`, -amount);
+  saveGame(); showToast(`🔒 ${fmtShort(amount)} für ${weeks} SpT angelegt!`); renderCurrentTab();
+}
+
+function moveStocks(delta) {
+  const uc = getUC(), fin = ensureFinances();
+  if (delta > 0) {
+    const amt = Math.min(delta, Math.max(0, uc.budget));
+    if (amt <= 0) { showToast('Kein verfügbares Guthaben!'); return; }
+    uc.budget -= amt; fin.stocks += amt;
+    addLedgerEntry('📈 Aktienfonds gekauft', -amt);
+    showToast(`📈 ${fmtShort(amt)} in Aktienfonds investiert!`);
+  } else {
+    const amt = Math.min(Math.abs(delta), fin.stocks);
+    if (amt <= 0) { showToast('Depot ist leer!'); return; }
+    fin.stocks -= amt; uc.budget += amt;
+    addLedgerEntry('📈 Aktienfonds verkauft', amt);
+    showToast(`📈 ${fmtShort(amt)} aus Depot verkauft!`);
+  }
+  saveGame(); renderCurrentTab();
+}
+
+/* ---------- TROPHÄEN & TITELBILDER (SVG-SIEGERPOSTER) ---------- */
+function ensureTrophies() {
+  if (!state) return [];
+  if (!Array.isArray(state.trophies)) state.trophies = [];
+  return state.trophies;
+}
+
+function awardUserTrophy(type, title, subtitle) {
+  const uc = getUC(), list = ensureTrophies();
+  const season = `${state.year}/${(state.year + 1) % 100}`;
+  const existing = list.find(t => t.type === type && t.season === season && t.clubId === uc.id);
+  if (existing) return existing;
+  const trophy = {
+    id: `tr_${state.year}_${type}_${Date.now()}`,
+    type, title, subtitle, season,
+    clubId: uc.id, clubName: uc.name, c1: uc.c1, c2: uc.c2, manager: state.managerName
+  };
+  list.unshift(trophy);
+  saveGame();
+  return trophy;
+}
+
+function renderTrophyPosterSvg(t) {
+  const c1 = t.c1 || '#dc052d', c2 = t.c2 || '#facc15';
+  const theme = {
+    meisterschale: { bg1:'#1a1204', bg2:'#3b2806', accent:'#facc15', glow:'rgba(250,204,21,0.55)', badge:'DEUTSCHER MEISTER' },
+    liga_cup:      { bg1:'#071d14', bg2:'#14532d', accent:'#facc15', glow:'rgba(34,197,94,0.45)',  badge:'LIGA-MEISTER' },
+    dfb_pokal:     { bg1:'#1b092b', bg2:'#3b0764', accent:'#facc15', glow:'rgba(192,132,252,0.5)', badge:'DFB-POKAL BERLIN' },
+    ucl:           { bg1:'#050d26', bg2:'#1d4ed8', accent:'#38bdf8', glow:'rgba(56,189,248,0.55)', badge:'UEFA CHAMPIONS LEAGUE' },
+    uel:           { bg1:'#230e04', bg2:'#9a3412', accent:'#fb923c', glow:'rgba(251,146,60,0.55)', badge:'UEFA EUROPA LEAGUE' },
+    uecl:          { bg1:'#041f12', bg2:'#15803d', accent:'#4ade80', glow:'rgba(74,222,128,0.50)', badge:'UEFA CONFERENCE LEAGUE' }
+  }[t.type] || { bg1:'#0f172a', bg2:'#1e293b', accent:'#facc15', glow:'rgba(250,204,21,0.45)', badge:'TITELGEWINN' };
+
+  let cupSvg = '';
+  if (t.type === 'meisterschale') {
+    cupSvg = `
+      <circle cx="240" cy="116" r="56" fill="url(#silverGrad)" stroke="#fef08a" stroke-width="4"/>
+      <circle cx="240" cy="116" r="46" fill="none" stroke="#b45309" stroke-width="2.5" stroke-dasharray="6 4"/>
+      <circle cx="240" cy="116" r="34" fill="url(#goldGrad)" stroke="#78350f" stroke-width="2"/>
+      <circle cx="240" cy="116" r="14" fill="${c1}" stroke="#fef08a" stroke-width="2.5"/>
+      <circle cx="240" cy="68" r="5" fill="#22c55e" stroke="#fff" stroke-width="1.2"/>
+      <circle cx="288" cy="116" r="5" fill="#22c55e" stroke="#fff" stroke-width="1.2"/>
+      <circle cx="240" cy="164" r="5" fill="#22c55e" stroke="#fff" stroke-width="1.2"/>
+      <circle cx="192" cy="116" r="5" fill="#22c55e" stroke="#fff" stroke-width="1.2"/>`;
+  } else if (t.type === 'dfb_pokal') {
+    cupSvg = `
+      <rect x="210" y="156" width="60" height="16" rx="3" fill="#064e3b" stroke="#facc15" stroke-width="2.5"/>
+      <ellipse cx="240" cy="156" rx="30" ry="6" fill="#10b981" stroke="#facc15" stroke-width="1.5"/>
+      <path d="M228 152 L224 128 L256 128 L252 152 Z" fill="url(#goldGrad)"/>
+      <path d="M204 72 C202 106 218 130 240 130 C262 130 278 106 276 72 Z" fill="url(#goldGrad)" stroke="#fef08a" stroke-width="2.5"/>
+      <ellipse cx="240" cy="72" rx="36" ry="9" fill="#fde047" stroke="#b45309" stroke-width="2"/>
+      <circle cx="240" cy="102" r="10" fill="#15803d" stroke="#fef08a" stroke-width="2"/>`;
+  } else if (t.type === 'ucl') {
+    cupSvg = `
+      <rect x="214" y="156" width="52" height="15" rx="3" fill="#1e293b" stroke="#93c5fd" stroke-width="2"/>
+      <path d="M230 156 L234 126 L246 126 L250 156 Z" fill="url(#silverGrad)"/>
+      <path d="M210 66 L270 66 L260 126 L220 126 Z" fill="url(#silverGrad)" stroke="#e2e8f0" stroke-width="2.5"/>
+      <path d="M210 74 C178 72 178 118 219 114" fill="none" stroke="#e2e8f0" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M270 74 C302 72 302 118 261 114" fill="none" stroke="#e2e8f0" stroke-width="6.5" stroke-linecap="round"/>
+      <ellipse cx="240" cy="66" rx="30" ry="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>`;
+  } else {
+    cupSvg = `
+      <rect x="212" y="156" width="56" height="16" rx="3" fill="#0f172a" stroke="${theme.accent}" stroke-width="2.5"/>
+      <path d="M230 156 L234 126 L246 126 L250 156 Z" fill="url(#goldGrad)"/>
+      <path d="M206 70 L274 70 C272 108 258 128 240 128 C222 128 208 108 206 70 Z" fill="url(#goldGrad)" stroke="#fef08a" stroke-width="2.5"/>
+      <path d="M207 78 C184 82 186 112 214 112" fill="none" stroke="#fde047" stroke-width="4.5"/>
+      <path d="M273 78 C296 82 294 112 266 112" fill="none" stroke="#fde047" stroke-width="4.5"/>
+      <polygon points="240,86 244,96 255,96 246,102 249,112 240,106 231,112 234,102 225,96 236,96" fill="${c1}" stroke="#fff" stroke-width="1"/>`;
+  }
+
+  // Konfetti-Partikel (deterministisch anhand Titelname)
+  let confetti = '';
+  const cols = ['#facc15', '#ffffff', c1, c2, theme.accent];
+  for (let i = 0; i < 34; i++) {
+    const cx = 18 + ((i * 53 + 17) % 444);
+    const cy = 14 + ((i * 37 + 11) % 210);
+    const rot = (i * 41) % 180;
+    const col = cols[i % cols.length];
+    confetti += `<rect x="${cx}" y="${cy}" width="6" height="3" rx="1" fill="${col}" opacity="0.85" transform="rotate(${rot} ${cx} ${cy})"/>`;
+  }
+
+  const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return `
+    <div class="trophy-poster-wrap">
+      <svg viewBox="0 0 480 270" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bgGrad_${t.type}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${theme.bg1}"/>
+            <stop offset="65%" stop-color="${theme.bg2}"/>
+            <stop offset="100%" stop-color="#040b07"/>
+          </linearGradient>
+          <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="50%" stop-color="#facc15"/>
+            <stop offset="100%" stop-color="#a16207"/>
+          </linearGradient>
+          <linearGradient id="silverGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="50%" stop-color="#cbd5e1"/>
+            <stop offset="100%" stop-color="#64748b"/>
+          </linearGradient>
+          <radialGradient id="spotGlow_${t.type}" cx="50%" cy="42%" r="48%">
+            <stop offset="0%" stop-color="${theme.glow}"/>
+            <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+          </radialGradient>
+        </defs>
+        <rect width="480" height="270" fill="url(#bgGrad_${t.type})"/>
+        <!-- Stadion-Flutlichtstrahlen -->
+        <polygon points="0,0 130,0 265,240 160,240" fill="rgba(255,255,255,0.06)"/>
+        <polygon points="480,0 350,0 215,240 320,240" fill="rgba(255,255,255,0.06)"/>
+        <circle cx="240" cy="116" r="105" fill="url(#spotGlow_${t.type})"/>
+        <!-- Vereinsfarben-Bannerstreifen -->
+        <rect x="0" y="0" width="480" height="6" fill="${c1}"/>
+        <rect x="0" y="6" width="480" height="3" fill="${c2}"/>
+        <!-- Konfetti -->
+        ${confetti}
+        <!-- Oberes Wettbewerbs-Label -->
+        <rect x="120" y="16" width="240" height="20" rx="3" fill="rgba(2,6,23,0.78)" stroke="${theme.accent}" stroke-width="1.2"/>
+        <text x="240" y="30" font-family="Courier New, monospace" font-size="11" font-weight="900" fill="${theme.accent}" text-anchor="middle" letter-spacing="1">${theme.badge} • ${esc(t.season)}</text>
+        <!-- Trophäe -->
+        ${cupSvg}
+        <!-- Unteres Sieger-Banner -->
+        <rect x="0" y="184" width="480" height="86" fill="rgba(2,6,23,0.88)"/>
+        <rect x="0" y="184" width="480" height="2.5" fill="${theme.accent}"/>
+        <text x="240" y="211" font-family="Courier New, monospace" font-size="20" font-weight="900" fill="#facc15" text-anchor="middle" letter-spacing="1">${esc(t.title)}</text>
+        <text x="240" y="233" font-family="sans-serif" font-size="14" font-weight="800" fill="#ffffff" text-anchor="middle">${esc(t.clubName)}</text>
+        <text x="240" y="253" font-family="Courier New, monospace" font-size="10.5" fill="#94a3b8" text-anchor="middle">${esc(t.subtitle)} • Manager: ${esc(t.manager)}</text>
+      </svg>
+      <div class="trophy-crest-overlay">${renderClubLogo(t.clubId, 38)}</div>
+    </div>`;
+}
+
+function openTrophyModal(trophy) {
+  if (!trophy) return;
+  document.getElementById('trophy-modal-heading').textContent = `🏆 ${trophy.title}`;
+  document.getElementById('trophy-modal-body').innerHTML = renderTrophyPosterSvg(trophy);
+  document.getElementById('modal-trophy').classList.add('open');
+}
+
+function openTrophyById(tid) {
+  const t = ensureTrophies().find(x => x.id === tid);
+  if (t) openTrophyModal(t);
+}
+
+/* ==========================================================================
    TAB 1: BÜRO (MIT STÄRKE + MORAL VERGLEICH IN DER VORSCHAU)
    ========================================================================== */
 function renderOffice() {
@@ -1969,10 +2443,175 @@ function renderOffice() {
   return `
     <div class="sub-tabs">
       <button class="sub-tab ${officeSub==='overview'?'active':''}" onclick="officeSub='overview'; renderCurrentTab();">🏠 Übersicht</button>
+      <button class="sub-tab ${officeSub==='finances'?'active':''}" onclick="officeSub='finances'; renderCurrentTab();">🏦 Finanzen</button>
       <button class="sub-tab ${officeSub==='calendar'?'active':''}" onclick="officeSub='calendar'; renderCurrentTab();">📅 Kalender</button>
       <button class="sub-tab ${officeSub==='sponsors'?'active':''}" onclick="officeSub='sponsors'; renderCurrentTab();">💼 Sponsoren (${activeSponCount}/4)</button>
     </div>
-    ${officeSub==='overview' ? renderOfficeOverview() : officeSub==='calendar' ? renderCalendarView() : renderSponsorsView()}
+    ${officeSub==='overview' ? renderOfficeOverview() : officeSub==='finances' ? renderFinancesView() : officeSub==='calendar' ? renderCalendarView() : renderSponsorsView()}
+  `;
+}
+
+function renderFinancesView() {
+  const uc = getUC(), fin = ensureFinances(), wk = calcWeeklyFinanceBreakdown();
+  const totalDebt = syncClubLoanTotal();
+  const creditLim = getCreditLimit();
+  const totalInv = getTotalInvestments();
+  const netWorth = Math.round(uc.budget + totalInv - totalDebt);
+  const offers = getLoanOffers();
+  const stepUnit = {1:1000000, 2:500000, 3:200000, 4:100000, 5:50000}[uc.lg] || 250000;
+  const fgAmt1 = stepUnit, fgAmt2 = stepUnit * 3;
+  const fanBondAmt = {1:8000000, 2:3000000, 3:1000000, 4:400000, 5:150000}[uc.lg] || 1000000;
+  const s = fin.season;
+
+  return `
+    <div class="panel" style="border-color:var(--gold);">
+      <div class="retro-title text-gold" style="font-size:12px; margin-bottom:7px;">🏦 Vereinsbank &amp; Vermögensstatus</div>
+      <div class="grid-4" style="margin-bottom:7px;">
+        <div class="stat-box"><div class="stat-label">Girokonto</div><div class="stat-val mono ${uc.budget<0?'text-red':'text-gold'}" style="font-size:12px;">${fmtShort(uc.budget)}</div></div>
+        <div class="stat-box"><div class="stat-label">Anlagen</div><div class="stat-val mono text-green" style="font-size:12px;">${fmtShort(totalInv)}</div></div>
+        <div class="stat-box"><div class="stat-label">Schulden</div><div class="stat-val mono text-red" style="font-size:12px;">${fmtShort(totalDebt)}</div></div>
+        <div class="stat-box"><div class="stat-label">Eigenkap.</div><div class="stat-val mono ${netWorth<0?'text-red':'text-blue'}" style="font-size:12px;">${fmtShort(netWorth)}</div></div>
+      </div>
+      <div class="mono text-muted" style="font-size:10px;">Kreditrahmen (${LEAGUE_SHORT[uc.lg]} + Stadion): <strong class="text-gold">${fmtShort(creditLim)}</strong> • frei: <strong class="text-green">${fmtShort(Math.max(0, creditLim - totalDebt))}</strong></div>
+    </div>
+
+    <div class="desktop-2col">
+      <!-- LINKE SPALTE: BANKKREDITE & FAN-ANLEIHE -->
+      <div>
+        <div class="panel">
+          <div class="retro-title text-blue" style="font-size:11.5px; margin-bottom:6px;">💳 Bankkredite &amp; Tilgung</div>
+          ${fin.loans.length ? fin.loans.map(l => `
+            <div class="stat-box" style="margin-bottom:6px; border-color:var(--orange);">
+              <div class="flex-between">
+                <strong style="font-size:11.5px;">${l.name}</strong>
+                <span class="mono text-red" style="font-weight:900;">-${fmtShort(l.amount)}</span>
+              </div>
+              <div class="mono text-muted" style="font-size:9.5px; margin:3px 0 5px 0;">
+                Restlaufzeit: ${l.weeksLeft} SpT • Zins: ${(l.rate*100).toFixed(2)}%/SpT • Rate: ${fmtShort(l.weeklyPay)}/SpT
+              </div>
+              <div class="grid-2">
+                <button class="btn btn-xs btn-blue" onclick="repayBankLoan('${l.id}', 0.25)">25% tilgen</button>
+                <button class="btn btn-xs btn-green" onclick="repayBankLoan('${l.id}', 1)">Komplett ablösen</button>
+              </div>
+            </div>
+          `).join('') : '<div class="text-muted mono" style="font-size:10.5px; margin-bottom:7px;">✅ Schuldenfrei bei den Banken!</div>'}
+
+          <div class="stat-label" style="margin-bottom:4px;">Neue Kredite aufnehmen:</div>
+          <div class="flex-col" style="margin-bottom:8px;">
+            ${offers.map(o => `
+              <div class="flex-between" style="background:rgba(0,0,0,0.28); padding:6px 7px; border-radius:4px; border:1px solid rgba(255,255,255,0.08);">
+                <div style="min-width:0;">
+                  <div style="font-weight:700; font-size:11.5px;">${o.name} <span class="mono text-gold">${fmtShort(o.amount)}</span></div>
+                  <div class="mono text-muted" style="font-size:9.5px;">${o.weeks} SpT • ${(o.rate*100).toFixed(2)}%/SpT Zins • ${o.desc}</div>
+                </div>
+                <button class="btn btn-xs btn-blue" ${totalDebt+o.amount>creditLim?'disabled':''} onclick="takeBankLoan('${o.id}')">Aufnehmen</button>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="stat-box" style="border-color:var(--purple);">
+            <div class="flex-between">
+              <div>
+                <div style="font-weight:800; font-size:11.5px;">📣 Fan-Anleihe (0,15%/SpT)</div>
+                <div class="mono text-muted" style="font-size:9.5px;">${fin.fanBond ? `Aktiv: ${fmtShort(fin.fanBond.amount)} • Fällig in ${fin.fanBond.weeksLeft} SpT` : `Einmalig ${fmtShort(fanBondAmt)} für 34 SpT (halber Bankzins!)`}</div>
+              </div>
+              ${fin.fanBond
+                ? `<button class="btn btn-xs btn-green" onclick="repayFanBond()">Rückzahlen</button>`
+                : `<button class="btn btn-xs btn-gold" onclick="issueFanBond()">Auflegen</button>`}
+            </div>
+          </div>
+        </div>
+
+        <!-- SAISON-BILANZ (GuV) -->
+        <div class="panel">
+          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">📊 Saison-Bilanz ${state.year}/${(state.year+1)%100} (GuV)</div>
+          <div class="mono">
+            <div class="fin-line"><span>🎟️ Ticketing &amp; Umfeld</span><span class="text-green">+${fmtShort(s.tickets)}</span></div>
+            <div class="fin-line"><span>📺 TV-Gelder</span><span class="text-green">+${fmtShort(s.tv)}</span></div>
+            <div class="fin-line"><span>💼 Sponsoren</span><span class="text-green">+${fmtShort(s.spon)}</span></div>
+            <div class="fin-line"><span>🏆 Pokal- &amp; UEFA-Prämien</span><span class="text-blue">+${fmtShort(s.prizes)}</span></div>
+            <div class="fin-line"><span>📈 Zinsen &amp; Kapitalerträge</span><span class="text-green">+${fmtShort(s.interestInc)}</span></div>
+            <div class="fin-line"><span>👕 Spielergehälter</span><span class="text-red">-${fmtShort(s.wages)}</span></div>
+            <div class="fin-line"><span>🎓 Trainerstab</span><span class="text-red">-${fmtShort(s.staff)}</span></div>
+            <div class="fin-line"><span>🏟️ Stadionunterhalt</span><span class="text-red">-${fmtShort(s.maint)}</span></div>
+            <div class="fin-line"><span>💳 Kreditzinsen / Kursverlust</span><span class="text-red">-${fmtShort(s.interestExp)}</span></div>
+            <div class="fin-line"><span>🤝 Transfer-Saldo</span><span class="${s.transfersNet>=0?'text-green':'text-red'}">${s.transfersNet>=0?'+':''}${fmtShort(s.transfersNet)}</span></div>
+            <div class="fin-line fin-total"><span>Saison-Gesamtsaldo</span><span class="${(s.inc-s.exp+s.transfersNet)>=0?'text-green':'text-red'}">${(s.inc-s.exp+s.transfersNet)>=0?'+':''}${fmtShort(s.inc - s.exp + s.transfersNet)}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECHTE SPALTE: GELDANLAGEN & KASSENBUCH -->
+      <div>
+        <div class="panel">
+          <div class="retro-title text-green" style="font-size:11.5px; margin-bottom:7px;">📈 Geldanlagen &amp; Vermögensaufbau</div>
+
+          <!-- 1. TAGESGELD -->
+          <div class="stat-box" style="margin-bottom:7px; border-color:var(--green);">
+            <div class="flex-between" style="margin-bottom:4px;">
+              <div><strong>💳 Tagesgeld</strong> <span class="pill lp-3">+0,12%/SpT</span></div>
+              <strong class="mono text-green">${fmtShort(fin.tagesgeld)}</strong>
+            </div>
+            <div class="mono text-muted" style="font-size:9.5px; margin-bottom:5px;">Jederzeit verfügbar • Zinsgutschrift jeden Spieltag (~4,1% p.a.)</div>
+            <div class="grid-4">
+              <button class="btn btn-xs btn-green" onclick="moveTagesgeld(${stepUnit})">+${fmtShort(stepUnit)}</button>
+              <button class="btn btn-xs btn-green" onclick="moveTagesgeld(${stepUnit*4})">+${fmtShort(stepUnit*4)}</button>
+              <button class="btn btn-xs btn-red" ${fin.tagesgeld<=0?'disabled':''} onclick="moveTagesgeld(${-stepUnit})">-${fmtShort(stepUnit)}</button>
+              <button class="btn btn-xs" ${fin.tagesgeld<=0?'disabled':''} onclick="moveTagesgeld(${-fin.tagesgeld})">Alles raus</button>
+            </div>
+          </div>
+
+          <!-- 2. FESTGELD -->
+          <div class="stat-box" style="margin-bottom:7px; border-color:var(--gold);">
+            <div class="flex-between" style="margin-bottom:4px;">
+              <div><strong>🔒 Festgeld-Sparbriefe</strong> <span class="pill lp-5">bis 0,50%/SpT</span></div>
+              <strong class="mono text-gold">${fmtShort(fin.festgeld.reduce((a,f)=>a+f.amount,0))}</strong>
+            </div>
+            ${fin.festgeld.length ? fin.festgeld.map(fg => `
+              <div class="flex-between mono" style="font-size:10px; padding:2.5px 0; border-bottom:1px dashed rgba(255,255,255,0.08);">
+                <span>🔒 ${fmtShort(fg.amount)} (${(fg.rate*100).toFixed(2)}%/SpT)</span>
+                <span class="text-green">+${fmtShort(fg.accrued||0)} • noch ${fg.weeksLeft} SpT</span>
+              </div>
+            `).join('') : '<div class="mono text-muted" style="font-size:9.5px; margin-bottom:4px;">Kein aktives Festgeld. Automatische Auszahlung bei Fälligkeit.</div>'}
+            <div class="grid-2" style="margin-top:5px;">
+              <button class="btn btn-xs btn-gold" onclick="openFestgeld(${fgAmt1}, 10, 0.0035)">${fmtShort(fgAmt1)} • 10 SpT (0,35%)</button>
+              <button class="btn btn-xs btn-gold" onclick="openFestgeld(${fgAmt2}, 20, 0.0050)">${fmtShort(fgAmt2)} • 20 SpT (0,50%)</button>
+            </div>
+          </div>
+
+          <!-- 3. AKTIENFONDS -->
+          <div class="stat-box" style="border-color:var(--blue);">
+            <div class="flex-between" style="margin-bottom:4px;">
+              <div><strong>📊 Sport- &amp; Tech-Aktienfonds</strong></div>
+              <strong class="mono text-blue">${fmtShort(fin.stocks)}</strong>
+            </div>
+            <div class="mono text-muted" style="font-size:9.5px; margin-bottom:5px;">
+              Chance &amp; Risiko (-2,0% bis +2,8%/SpT) • Letzter SpT:
+              <strong class="${fin.lastStockPct>=0?'text-green':'text-red'}">${fin.lastStockPct>=0?'+':''}${fin.lastStockPct}%</strong>
+            </div>
+            <div class="grid-4">
+              <button class="btn btn-xs btn-blue" onclick="moveStocks(${stepUnit})">+${fmtShort(stepUnit)}</button>
+              <button class="btn btn-xs btn-blue" onclick="moveStocks(${stepUnit*4})">+${fmtShort(stepUnit*4)}</button>
+              <button class="btn btn-xs btn-red" ${fin.stocks<=0?'disabled':''} onclick="moveStocks(${-stepUnit})">-${fmtShort(stepUnit)}</button>
+              <button class="btn btn-xs" ${fin.stocks<=0?'disabled':''} onclick="moveStocks(${-fin.stocks})">Verkaufen</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KASSENBUCH -->
+        <div class="panel">
+          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🧾 Kassenbuch (letzte Buchungen)</div>
+          <div style="max-height:240px; overflow-y:auto;">
+            ${fin.ledger.length ? fin.ledger.slice(0, 15).map(e => `
+              <div class="fin-line mono">
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65%;">${e.label}</span>
+                <span class="${e.amount>=0?'text-green':'text-red'}" style="font-weight:800;">${e.amount>=0?'+':''}${fmtShort(e.amount)}</span>
+              </div>
+            `).join('') : '<div class="text-muted mono" style="font-size:10.5px;">Noch keine Buchungen erfasst.</div>'}
+          </div>
+        </div>
+      </div>
+    </div>
   `;
 }
 
@@ -2251,29 +2890,85 @@ function renderOfficeOverview() {
     nextHtml = `<div class="panel" style="border-color:var(--gold);"><div class="retro-title text-gold" style="margin-bottom:5px;">🏁 SAISON BEENDET!</div><button class="btn btn-gold btn-block retro-title" onclick="openSeasonEnd()">🏆 SAISONABSCHLUSS &amp; NEUAUSLOSUNG ▶</button></div>`;
   }
 
-  const totalSal = uc.squad.reduce((s, p) => s + p.sal, 0) + getStaffWeeklySalary();
+  const wk = calcWeeklyFinanceBreakdown();
+  const strBd = getTeamStrBreakdown(uc.id);
+  const totalInv = getTotalInvestments();
+  const totalDebt = syncClubLoanTotal();
+  const trophies = ensureTrophies();
   const formStr = uc.form.slice(-5).map(r => `<span style="display:inline-block; width:18px; text-align:center; font-weight:800; border-radius:3px; margin-right:2px; background:${r==='S'?'#15803d':r==='U'?'#ca8a04':'#b91c1c'}; color:#fff;">${r}</span>`).join('') || '—';
+
+  const fmtSign = v => (v >= 0 ? '+' : '') + v.toFixed(1).replace('.', ',');
+  const strExplain = `Ø Startelf ${strBd.rawAvg.toFixed(1).replace('.',',')} ${strBd.fitPosMod<-0.1?`• Fit/Pos ${fmtSign(strBd.fitPosMod)}`:''} • Moral ${fmtSign(strBd.moraleMod)} • Stab ${fmtSign(strBd.staffMod)} = ⚡${strBd.total}`;
 
   return `
     <div class="desktop-2col">
       <div>
         ${nextHtml}
         ${state.lastTrainReport ? `<div class="panel" style="border-color:var(--green); padding:8px;"><div class="stat-label text-green">🎓 Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
+
+        <!-- WÖCHENTLICHE EINNAHMEN & AUSGABEN -->
+        <div class="panel">
+          <div class="flex-between" style="margin-bottom:6px;">
+            <span class="retro-title text-gold" style="font-size:11.5px;">💶 Wöchentliche Einnahmen &amp; Ausgaben</span>
+            <button class="btn btn-xs btn-blue" onclick="officeSub='finances'; renderCurrentTab();">🏦 Bank &amp; Anlagen →</button>
+          </div>
+          <div class="grid-2" style="margin-bottom:6px;">
+            <div class="stat-box">
+              <div class="stat-label text-green">Einnahmen / Woche</div>
+              <div class="mono">
+                <div class="fin-line"><span>📺 TV-Geld</span><span class="text-green">+${fmtShort(wk.tv)}</span></div>
+                <div class="fin-line"><span>💼 Sponsor (H/A)</span><span class="text-green">${fmtShort(wk.sponHome)}/${fmtShort(wk.sponAway)}</span></div>
+                <div class="fin-line"><span>🎟️ Tickets (Heim Ø)</span><span class="text-green">+${fmtShort(wk.ticketsHome)}</span></div>
+                <div class="fin-line"><span>📈 Anlagen-Zins</span><span class="text-green">+${fmtShort(wk.interestInc)}</span></div>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label text-red">Ausgaben / Woche</div>
+              <div class="mono">
+                <div class="fin-line"><span>👕 Spielergehälter</span><span class="text-red">-${fmtShort(wk.wages)}</span></div>
+                <div class="fin-line"><span>🎓 Trainerstab</span><span class="text-red">-${fmtShort(wk.staff)}</span></div>
+                <div class="fin-line"><span>💳 Kredit &amp; Zins</span><span class="text-red">-${fmtShort(wk.loanInterest + wk.loanRepay)}</span></div>
+                <div class="fin-line"><span>🏟️ Stadion (Heim)</span><span class="text-red">-${fmtShort(wk.maintHome)}</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid-2 mono" style="font-size:11px;">
+            <div class="stat-box flex-between"><span>🏠 Heim-Saldo:</span><strong class="${wk.netHome>=0?'text-green':'text-red'}">${wk.netHome>=0?'+':''}${fmtShort(wk.netHome)}</strong></div>
+            <div class="stat-box flex-between"><span>🚌 Ausw.-Saldo:</span><strong class="${wk.netAway>=0?'text-green':'text-red'}">${wk.netAway>=0?'+':''}${fmtShort(wk.netAway)}</strong></div>
+          </div>
+          ${state.lastReport ? `<div class="mono text-muted" style="font-size:10px; margin-top:5px;">Letzter Spieltag: <span class="text-green">+${fmtShort(state.lastReport.inc)}</span> / <span class="text-red">-${fmtShort(state.lastReport.sal)}</span> = <strong class="${state.lastReport.net>=0?'text-green':'text-red'}">${state.lastReport.net>=0?'+':''}${fmtShort(state.lastReport.net)}</strong></div>` : ''}
+        </div>
       </div>
+
       <div>
         <div class="panel">
           <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:7px;">💼 Vereins-Übersicht (${state.managerName})</div>
           <div class="grid-2">
             <div class="stat-box"><div class="stat-label">Kontostand</div><div class="stat-val mono ${uc.budget<0?'text-red':'text-gold'}">${fmtEuro(uc.budget)}</div></div>
-            <div class="stat-box"><div class="stat-label">Stärke &amp; Moral</div><div class="stat-val mono">⚡${getTeamStr(uc.id)} • <span style="color:${moraleColor(uc.morale)}">${moraleEmoji(uc.morale)}${uc.morale}%</span></div></div>
-            <div class="stat-box"><div class="stat-label">Wochengehälter</div><div class="stat-val mono text-red">-${fmtShort(totalSal)}</div></div>
-            <div class="stat-box"><div class="stat-label">UEFA-Prämien</div><div class="stat-val mono text-blue">${fmtShort(state.uefaEarnings)}</div></div>
+            <div class="stat-box"><div class="stat-label">Stärke &amp; Moral</div><div class="stat-val mono">⚡${strBd.total} • <span style="color:${moraleColor(uc.morale)}">${moraleEmoji(uc.morale)}${uc.morale}%</span></div></div>
+            <div class="stat-box"><div class="stat-label">Geldanlagen</div><div class="stat-val mono text-green">${fmtShort(totalInv)}</div></div>
+            <div class="stat-box"><div class="stat-label">UEFA / Pokal</div><div class="stat-val mono text-blue">${fmtShort(state.uefaEarnings + (ensurePokal().earnings||0))}</div></div>
           </div>
-          <div class="stat-box flex-between" style="margin-top:7px;">
+          <div class="stat-box mono text-muted" style="margin-top:6px; font-size:10px; border-color:rgba(34,197,94,0.3);">
+            ⚡ <strong class="text-green">Stärke-Formel:</strong> ${strExplain}
+          </div>
+          <div class="stat-box flex-between" style="margin-top:6px;">
             <div><div class="stat-label">Form (letzte 5)</div><div class="mono" style="margin-top:2px;">${formStr}</div></div>
-            <div style="text-align:right;"><div class="stat-label">Kredit: ${fmtShort(uc.loan)}</div><div style="margin-top:2px;"><button class="btn btn-xs btn-blue" onclick="takeLoan()">+5M</button> <button class="btn btn-xs btn-green" ${uc.loan<=0?'disabled':''} onclick="repayLoan()">Tilgen</button></div></div>
+            <div style="text-align:right;"><div class="stat-label">Schulden: ${fmtShort(totalDebt)}</div><div style="margin-top:2px;"><button class="btn btn-xs btn-blue" onclick="officeSub='finances'; renderCurrentTab();">🏦 Bank verwalten</button></div></div>
           </div>
         </div>
+
+        <!-- TROPHÄEN-VITRINE -->
+        <div class="panel" style="border-color:${trophies.length?'var(--gold)':'var(--bl)'};">
+          <div class="flex-between" style="margin-bottom:6px;">
+            <span class="retro-title text-gold" style="font-size:11.5px;">🏆 Trophäen-Vitrine (${trophies.length})</span>
+            <span class="mono text-muted" style="font-size:9.5px;">Klick für Titelbild</span>
+          </div>
+          ${trophies.length ? `<div style="display:flex; flex-wrap:wrap; gap:5px;">
+            ${trophies.map(t => `<button class="trophy-chip" onclick="openTrophyById('${t.id}')">🏆 ${t.title} <span class="mono text-gold">${t.season}</span></button>`).join('')}
+          </div>` : `<div class="text-muted mono" style="font-size:10.5px;">Noch keine Trophäen gewonnen. Hol dir die Meisterschaft, den DFB-Pokal oder einen UEFA-Titel für dein Sieger-Titelbild!</div>`}
+        </div>
+
         ${state.lastReport ? `<button class="btn btn-sm btn-block" onclick="openMatchReport()">📋 Letzten Spielbericht &amp; Tabelle ansehen</button>` : ''}
       </div>
     </div>
@@ -2360,7 +3055,7 @@ function renderLineupView() {
             <div class="pitch-box-bot"></div>
             ${pitchNodes}
           </div>
-          ${(eff.tacticStrBonus > 0 || eff.coStrBonus > 0) ? `<div class="mono text-green" style="font-size:10px; text-align:center;">👔 Trainerstab aktiv: +${(eff.tacticStrBonus+eff.coStrBonus).toFixed(1)} Stärke • Positions-Malus -${Math.round(eff.posMalusReduction*100)}%</div>` : ''}
+          ${(() => { const bd = getTeamStrBreakdown(uc.id); const fs = v => (v>=0?'+':'')+v.toFixed(1).replace('.',','); return `<div class="mono text-muted" style="font-size:10px; text-align:center; margin-top:2px;">⚡ <strong class="text-gold">${bd.total}</strong> = Ø Startelf ${bd.rawAvg.toFixed(1).replace('.',',')} • Fit/Pos ${fs(bd.fitPosMod)} • Moral ${fs(bd.moraleMod)} • Stab ${fs(bd.staffMod)}</div>`; })()}
         </div>
       </div>
 
@@ -2541,7 +3236,7 @@ function runYouthScout() {
 function hireStaff(rk, cid) {
   const uc = getUC(), c = STAFF_CANDS[rk].find(x => x.id === cid);
   if (!c || uc.budget < c.fee) { showToast('Zu wenig Geld!'); return; }
-  uc.budget -= c.fee; state.staff[rk] = { ...c }; if (rk === 'chef') state.autoTraining = true;
+  uc.budget -= c.fee; state.staff[rk] = { ...c }; ensureFinances().season.exp += c.fee; addLedgerEntry(`🎓 Handgeld ${c.name}`, -c.fee); if (rk === 'chef') state.autoTraining = true;
   saveGame(); showToast(`${c.name} eingestellt!`); renderCurrentTab();
 }
 function doManualTrain(t) { if (state.trainedThisWeek) return; state.trainedThisWeek = true; applyTrain(t); saveGame(); renderCurrentTab(); }
@@ -2955,6 +3650,7 @@ function execBuy(intl, cid, pid, total) {
     }
   }
   uc.budget -= total;
+  if (total > 0) { ensureFinances().season.transfersNet -= total; addLedgerEntry(`🤝 Kauf ${p.name}`, -total); }
   const newPlayer = {
     id:`${uc.id}_b_${Date.now()}_${Math.floor(Math.random()*999)}`,
     name:p.name, pos:p.pos, str:p.str, age:p.age, fit:96, morale:80,
@@ -3027,7 +3723,7 @@ function negOffer(i) { const o = state.offers[i]; o.neg = true; const step = o.p
 function acceptOffer(i) {
   const uc = getUC(), o = state.offers[i]; if (uc.squad.length <= 14) { showToast('Min. 14 Spieler nötig!'); return; }
   const idx = uc.squad.findIndex(p => p.id === o.pid);
-  if (idx >= 0) { uc.squad.splice(idx, 1); uc.budget += o.price; state.offers = state.offers.filter(x => x.pid !== o.pid); saveGame(); showToast(`${o.pName} verkauft!`); }
+  if (idx >= 0) { uc.squad.splice(idx, 1); uc.budget += o.price; ensureFinances().season.transfersNet += o.price; addLedgerEntry(`💰 Verkauf ${o.pName}`, o.price); state.offers = state.offers.filter(x => x.pid !== o.pid); saveGame(); showToast(`${o.pName} verkauft!`); }
   renderCurrentTab();
 }
 
@@ -3336,11 +4032,11 @@ function expandStad(k, seats, cost) {
   const actualSeats = Math.min(seats, rem);
   const actualCost = Math.round(cost * (actualSeats / seats));
   if (uc.budget < actualCost) { showToast('Zu wenig Geld!'); return; }
-  uc.budget -= actualCost; uc[k] += actualSeats;
+  uc.budget -= actualCost; uc[k] += actualSeats; ensureFinances().season.exp += actualCost; addLedgerEntry(`🏟️ Stadionausbau (+${actualSeats})`, -actualCost);
   saveGame(); showToast(`+${actualSeats.toLocaleString('de-DE')} Plätze ausgebaut (${(cap+actualSeats).toLocaleString('de-DE')} gesamt)!`);
   renderCurrentTab();
 }
-function upgradeInfra(k, cost) { const uc = getUC(); if (uc.infra[k]>=5 || uc.budget<cost) { showToast('Zu wenig Geld!'); return; } uc.budget -= cost; uc.infra[k]++; saveGame(); showToast('Umfeld ausgebaut!'); renderCurrentTab(); }
+function upgradeInfra(k, cost) { const uc = getUC(); if (uc.infra[k]>=5 || uc.budget<cost) { showToast('Zu wenig Geld!'); return; } uc.budget -= cost; uc.infra[k]++; ensureFinances().season.exp += cost; addLedgerEntry(`🏗️ Umfeld (${k})`, -cost); saveGame(); showToast('Umfeld ausgebaut!'); renderCurrentTab(); }
 
 /* ==========================================================================
    SIMULATION & TORSCHÜTZEN-GUTSCHRIFT (100% ZUVERLÄSSIG!)
@@ -3897,6 +4593,9 @@ function concludeMatch() {
   // Einsätze zählen
   uc.squad.slice(0,11).forEach(p => p.apps++);
 
+  const fin = ensureFinances();
+  let wonTrophyObj = null;
+
   if (matchCtx.mode === 'pokal') {
     const pk = ensurePokal(), pm = matchCtx.um;
     pm.hg = matchCtx.hg; pm.ag = matchCtx.ag;
@@ -3907,6 +4606,11 @@ function concludeMatch() {
     inc = prize + ticketShare;
     pk.earnings = (pk.earnings || 0) + prize;
     uc.budget += inc;
+    fin.season.prizes += prize; fin.season.tickets += ticketShare; fin.season.inc += inc;
+    addLedgerEntry(`🏆 DFB-Pokal (${POKAL_ROUND_NAMES[pk.round]})`, inc);
+    if (pm.isFinal && won) {
+      wonTrophyObj = awardUserTrophy('dfb_pokal', 'DFB-POKALSIEGER!', 'Olympiastadion Berlin');
+    }
     advancePokalRound(true);
   } else if (matchCtx.mode === 'euro') {
     const ck = matchCtx.ck, uefa = UEFA_CFG[ck], comp = state.europa[ck], um = matchCtx.um;
@@ -3925,10 +4629,16 @@ function concludeMatch() {
       }
     } else if (um.isFinal) {
       comp.ko.final.hg = matchCtx.hg; comp.ko.final.ag = matchCtx.ag; comp.ko.final.pen = matchCtx.pen;
-      if (won) bonus = uefa.title;
+      if (won) {
+        bonus = uefa.title;
+        const tTitles = { ucl:'CHAMPIONS LEAGUE SIEGER!', uel:'EUROPA LEAGUE SIEGER!', uecl:'CONFERENCE LEAGUE SIEGER!' };
+        wonTrophyObj = awardUserTrophy(ck, tTitles[ck] || 'EUROPAPOKALSIEGER!', uefa.name);
+      }
     }
-    if (isHome) inc += Math.round(matchCtx.att * 44);
-    inc += bonus; state.uefaEarnings += bonus; uc.budget += inc;
+    const euTick = isHome ? Math.round(matchCtx.att * 44) : 0;
+    inc = euTick + bonus; state.uefaEarnings += bonus; uc.budget += inc;
+    fin.season.prizes += bonus; fin.season.tickets += euTick; fin.season.inc += inc;
+    addLedgerEntry(`🌍 ${uefa.short} Einnahmen`, inc);
     ['ucl','uel','uecl'].forEach(k => advanceUefaStage(k, k === ck));
     state.euroStep++;
   } else {
@@ -3947,9 +4657,9 @@ function concludeMatch() {
     const userGoals = isHome ? matchCtx.hg : matchCtx.ag;
     const capNow = uc.st + uc.si + uc.vp;
     const infraLvl = uc.infra.imbiss + uc.infra.fanshop + uc.infra.parkhaus + uc.infra.jugend;
-    let sponInc = 0, stadMaint = 0;
+    let tickRaw = 0, sponInc = 0, stadMaint = 0;
     if (isHome) {
-      inc += Math.round(matchCtx.att * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(matchCtx.att * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0));
+      tickRaw = Math.round(matchCtx.att * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(matchCtx.att * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0));
       if (spMap.main) sponInc += spMap.main.base;
       if (spMap.boards) { sponInc += spMap.boards.base; if (matchCtx.att >= capNow * 0.75) sponInc += spMap.boards.bonus; }
       if (spMap.stadium) { sponInc += spMap.stadium.base; if (won && getUserRank() <= 6) sponInc += spMap.stadium.bonus; }
@@ -3957,10 +4667,28 @@ function concludeMatch() {
     }
     if (spMap.kit) sponInc += spMap.kit.base + userGoals * spMap.kit.bonus;
     if (won && spMap.main) sponInc += spMap.main.bonus;
-    const tv = {1:680000,2:215000,3:65000,4:20000,5:7500}[uc.lg];
-    inc = Math.round((inc + tv + sponInc) * diff.finMult);
-    sal = uc.squad.reduce((s,p)=>s+p.sal, 0) + getStaffWeeklySalary() + Math.round(uc.loan*0.0025) + stadMaint;
-    uc.budget += (inc - sal);
+    const tvRaw = {1:680000,2:215000,3:65000,4:20000,5:7500}[uc.lg];
+
+    const tickFinal = Math.round(tickRaw * diff.finMult);
+    const tvFinal = Math.round(tvRaw * diff.finMult);
+    const sponFinal = Math.round(sponInc * diff.finMult);
+    const wagesCost = uc.squad.reduce((s,p)=>s+p.sal, 0);
+    const staffCost = getStaffWeeklySalary();
+    const bankRes = processWeeklyBankTick();
+
+    inc = tickFinal + tvFinal + sponFinal + bankRes.bankInc;
+    sal = wagesCost + staffCost + bankRes.bankExp + stadMaint;
+    uc.budget += (inc - sal - bankRes.bankInc); // Tagesgeld-Zins bereits auf Tagesgeld addiert, rest aufs Girokonto
+
+    fin.season.tickets += tickFinal;
+    fin.season.tv += tvFinal;
+    fin.season.spon += sponFinal;
+    fin.season.wages += wagesCost;
+    fin.season.staff += staffCost;
+    fin.season.maint += stadMaint;
+    fin.season.inc += inc;
+    fin.season.exp += sal;
+    addLedgerEntry(`⚽ SpT ${ulg.md} (${isHome?'Heim':'Ausw.'})`, inc - sal - bankRes.bankInc);
 
     // Alle 8 Spieltage: KI-Kader entwickeln sich leicht mit
     if (ulg.md % 8 === 0) {
@@ -4027,7 +4755,7 @@ function concludeMatch() {
     hg: matchCtx.hg, ag: matchCtx.ag, htH: matchCtx.htH, htA: matchCtx.htA, et: matchCtx.inExtraTime, pen: matchCtx.pen, penScore: matchCtx.penScore,
     att: matchCtx.att, inc, sal, net: inc - sal,
     moraleDelta: uc.morale - moraleBefore, moraleNow: uc.morale,
-    stats: matchCtx.stats, events: matchCtx.events, grades, motm
+    stats: matchCtx.stats, events: matchCtx.events, grades, motm, wonTrophy: wonTrophyObj
   };
 
   saveGame();
@@ -4335,6 +5063,7 @@ function openMatchReport() {
   const gCls = (g) => g <= 2.3 ? 'g-top' : g <= 3.5 ? 'g-mid' : 'g-low';
 
   document.getElementById('report-content').innerHTML = `
+    ${r.wonTrophy ? renderTrophyPosterSvg(r.wonTrophy) : ''}
     <div class="report-hero">
       <div class="mono text-blue" style="font-size:10.5px; margin-bottom:6px;">${r.label} • ENDERGEBNIS</div>
       <div class="flex-between">
@@ -4386,6 +5115,11 @@ function openMatchReport() {
     </div>
   `;
   document.getElementById('modal-report').classList.add('open');
+  if (r.wonTrophy && !r._trophyShown) {
+    r._trophyShown = true;
+    saveGame();
+    openTrophyModal(r.wonTrophy);
+  }
 }
 function closeMatchReport() { closeModal('modal-report'); renderCurrentTab(); }
 
@@ -4463,13 +5197,36 @@ function openSeasonEnd() {
     uecl:[t1[6].id]
   };
 
+  const ucSe = getUC(), uLidSe = getClubLid(ucSe), uStandSe = getStandings(uLidSe);
+  const seasonTrophies = [];
+  if (uStandSe[0] && uStandSe[0].id === ucSe.id) {
+    if (ucSe.lg === 1) {
+      seasonTrophies.push(awardUserTrophy('meisterschale', 'DEUTSCHER MEISTER!', '1. Bundesliga • Meisterschale'));
+    } else {
+      seasonTrophies.push(awardUserTrophy('liga_cup', 'MEISTER & AUFSTEIGER!', getLeagueName(uLidSe)));
+    }
+  }
+  if (ensurePokal().winner === ucSe.id) {
+    seasonTrophies.push(awardUserTrophy('dfb_pokal', 'DFB-POKALSIEGER!', 'Olympiastadion Berlin'));
+  }
+  ['ucl','uel','uecl'].forEach(k => {
+    if (state.europa[k].ko.winner === ucSe.id) {
+      const tTitles = { ucl:'CHAMPIONS LEAGUE SIEGER!', uel:'EUROPA LEAGUE SIEGER!', uecl:'CONFERENCE LEAGUE SIEGER!' };
+      seasonTrophies.push(awardUserTrophy(k, tTitles[k], UEFA_CFG[k].name));
+    }
+  });
+
   document.getElementById('season-end-content').innerHTML = `
+    ${seasonTrophies.length ? seasonTrophies.map(tr => renderTrophyPosterSvg(tr)).join('') : ''}
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--gold);"><div class="stat-label">Deutscher Meister ${state.year}/${(state.year+1)%100}</div><div class="stat-val text-gold">🏆 ${t1[0].name}</div></div>
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--purple);"><div class="stat-label">DFB-Pokalsieger</div><div class="stat-val text-purple">🏆 ${ensurePokal().winner ? getClubInfo(ensurePokal().winner).name : '—'}</div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">UEFA-Sieger</div><div style="font-size:11.5px;">⭐ CL: <strong>${getClubInfo(state.europa.ucl.ko.winner).name}</strong><br>🟠 EL: <strong>${getClubInfo(state.europa.uel.ko.winner).name}</strong><br>🟢 ECL: <strong>${getClubInfo(state.europa.uecl.ko.winner).name}</strong></div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">Aufsteiger in 1., 2. &amp; 3. Liga</div><div style="font-size:11px;">2.BL Meister: <strong>${t2[0].name}</strong> • 3.L Meister: <strong>${t3[0].name}</strong><br>4× RL-Meister → 3. Liga: ${rlChamps.map(c=>c.short).join(', ')}</div></div>
   `;
   document.getElementById('modal-season-end').classList.add('open');
+  if (seasonTrophies.length) {
+    openTrophyModal(seasonTrophies[0]);
+  }
 }
 
 function startNextSeason() {
@@ -4482,6 +5239,7 @@ function startNextSeason() {
     c.lid = newLid;
   });
   state.year++; state.euroStep = 0; state.uefaEarnings = 0; state.lastReport = null; state.staffMeta = { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 };
+  ensureFinances().season = { inc:0, exp:0, tickets:0, tv:0, spon:0, prizes:0, interestInc:0, wages:0, staff:0, interestExp:0, maint:0, transfersNet:0 };
   const spMap = ensureSponsors();
   SPONSOR_SLOTS.forEach(sl => {
     if (spMap[sl.key]) {
@@ -4706,6 +5464,8 @@ function migrateStateIfNeeded() {
   if (!state || !state.clubs) return;
   let dirty = false;
   if (!state.pokal) { state.pokal = buildPokalSeason(state.clubs, state.userClubId, state.year || 2026); dirty = true; }
+  if (!state.fin) { ensureFinances(); dirty = true; }
+  if (!Array.isArray(state.trophies)) { state.trophies = []; dirty = true; }
   if (!state.marketVer || state.marketVer < 2 || !Array.isArray(state.intlMarket) || state.intlMarket.length < 150) {
     state.intlMarket = buildExtendedTransferMarket(state.year || 2026);
     Object.values(state.clubs).forEach(c => {
