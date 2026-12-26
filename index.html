@@ -378,57 +378,146 @@
 
 
   /* ==========================================================================
-     RESPONSIVE LAYOUT: IPAD (>= 768px) & MAC / DESKTOP (>= 1080px)
+     RETRO 90s BUNDESLIGA-MANAGER FLAIR (CRT, 3D-BEVELS, LED-ANZEIGETAFEL)
+     ========================================================================== */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.13) 0px,
+      rgba(0, 0, 0, 0.13) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    opacity: 0.35;
+  }
+
+  .panel {
+    border-radius: 3px;
+    border-top: 2px solid #4d7c63;
+    border-left: 2px solid #4d7c63;
+    border-right: 2px solid #030805;
+    border-bottom: 2px solid #030805;
+    box-shadow: inset 1px 1px 0 rgba(255,255,255,0.06), 0 2px 0 rgba(0,0,0,0.45);
+  }
+  .panel-navy {
+    border-radius: 3px;
+    border-top: 2px solid #475569;
+    border-left: 2px solid #475569;
+    border-right: 2px solid #020617;
+    border-bottom: 2px solid #020617;
+  }
+  .panel-uefa {
+    border-radius: 3px;
+    box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.18);
+  }
+  .btn {
+    border-radius: 3px;
+    font-family: "Courier New", Courier, ui-monospace, monospace;
+    letter-spacing: 0.2px;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.55);
+  }
+  .stat-box {
+    border-radius: 3px;
+    border-top: 1px solid rgba(0,0,0,0.6);
+    border-left: 1px solid rgba(0,0,0,0.6);
+    border-right: 1px solid rgba(255,255,255,0.12);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+  .sub-tab {
+    border-radius: 3px;
+    font-family: "Courier New", Courier, monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .modal-box {
+    border-radius: 4px;
+    box-shadow: 0 0 0 2px #000, 0 14px 36px rgba(0,0,0,0.95);
+  }
+  .led-score {
+    background: #020617;
+    border: 2px inset #334155;
+    border-radius: 3px;
+    padding: 2px 10px;
+    color: #facc15;
+    text-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
+    letter-spacing: 1.5px;
+  }
+  .report-hero {
+    border-radius: 4px;
+    border: 2px solid var(--gold-d);
+  }
+
+  /* Standard (Mobile): 1 Spalte */
+  .desktop-2col,
+  .desktop-lineup-grid,
+  .desktop-report-grid,
+  .desktop-match-grid,
+  .desktop-staff-grid,
+  .desktop-spon-grid {
+    display: block;
+  }
+  .report-table-scroll {
+    max-height: 360px;
+    overflow-y: auto;
+  }
+
+  /* ==========================================================================
+     RESPONSIVE LAYOUT: IPAD (>= 768px) & MACBOOK / DESKTOP (>= 960px)
      ========================================================================== */
   @media (min-width: 768px) {
     body {
-      font-size: 14.5px;
-      background: radial-gradient(circle at 50% 0%, #0d2418 0%, #030906 75%);
+      font-size: 14px;
+      background: #040c08;
     }
     #app {
-      max-width: 960px;
+      max-width: 100%;
+      width: 100%;
       min-height: 100vh;
-      border-left: 1px solid rgba(250, 204, 21, 0.18);
-      border-right: 1px solid rgba(250, 204, 21, 0.18);
+      box-shadow: none;
     }
 
     /* Startbildschirm auf iPad & Mac */
     .start-screen {
-      max-width: 860px;
+      max-width: 1040px;
       margin: 0 auto;
-      padding: 24px 20px 36px 20px;
+      padding: 22px 24px 36px 24px;
     }
-    .logo-box { padding: 18px; margin-bottom: 14px; }
+    .logo-box { padding: 16px; margin-bottom: 14px; }
     .logo-box h1 { font-size: 24px; }
     .club-select-grid {
       grid-template-columns: repeat(3, 1fr);
       gap: 9px;
-      max-height: 52vh;
+      max-height: 54vh;
     }
 
-    /* Hauptspiel: Feste linke Sidebar statt schmaler Bottom-Bar */
+    /* Hauptspiel: Feste linke Sidebar am linken Fensterrand -> voller Platz genutzt */
     #screen-game {
-      padding-left: 185px;
+      padding-left: 195px;
     }
     .top-bar {
-      padding: 12px 18px 10px 18px;
+      padding: 10px 18px 8px 18px;
     }
     .main-content {
-      padding: 16px 18px 28px 18px;
+      padding: 12px 18px 20px 18px;
     }
     .bottom-nav {
       position: fixed;
       top: 0;
       bottom: 0;
-      left: max(0px, calc(50% - 480px));
+      left: 0;
       transform: none;
-      width: 185px;
-      max-width: 185px;
+      width: 195px;
+      max-width: 195px;
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
       gap: 6px;
-      padding: 18px 10px;
+      padding: 16px 10px;
       border-top: none;
       border-right: 2px solid var(--gold-d);
       background: linear-gradient(180deg, #0f172a 0%, #07140d 100%);
@@ -443,19 +532,22 @@
       text-align: center;
       padding: 6px 4px 12px 4px;
       margin-bottom: 6px;
-      border-bottom: 1px solid rgba(250, 204, 21, 0.25);
-      letter-spacing: 0.5px;
+      border-bottom: 2px solid rgba(250, 204, 21, 0.35);
+      letter-spacing: 0.8px;
+      text-shadow: 2px 2px 0 #000;
     }
     .nav-item {
       flex-direction: row;
       justify-content: flex-start;
       gap: 10px;
-      padding: 11px 12px;
-      border-radius: 7px;
+      padding: 10px 12px;
+      border-radius: 3px;
       font-size: 13px;
+      font-family: "Courier New", Courier, monospace;
+      text-transform: uppercase;
       text-align: left;
     }
-    .nav-item .nav-icon { font-size: 19px; }
+    .nav-item .nav-icon { font-size: 18px; }
     .nav-item.active {
       border-top: none;
       margin-top: 0;
@@ -467,44 +559,91 @@
       margin-left: auto;
     }
 
-    /* Größere, übersichtlichere Elemente */
     .panel, .panel-navy, .panel-uefa {
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-    .tactic-pitch {
-      max-width: 440px;
-      margin: 0 auto 10px auto;
+      padding: 11px 13px;
+      margin-bottom: 10px;
     }
     .stadium-svg-box svg {
-      max-height: 210px;
+      max-height: 205px;
       margin: 0 auto;
     }
-    table.league-table { font-size: 13px; }
-    table.league-table th { font-size: 11px; padding: 7px 6px; }
-    table.league-table td { padding: 6.5px 6px; }
+    table.league-table { font-size: 12.5px; }
+    table.league-table th { font-size: 10.5px; padding: 6px 5px; }
+    table.league-table td { padding: 5px 5px; }
 
-    /* Breitere Modals & großes 2D-Match-Spielfeld */
-    .modal-overlay { padding: 20px; }
-    .modal-box { max-width: 660px; padding: 16px; }
-    #match-modal-box { max-width: 820px; }
-    .ticker-box { height: 145px; font-size: 12px; }
-    .logo-grid { grid-template-columns: repeat(5, 1fr); gap: 8px; max-height: 46vh; }
+    .modal-overlay { padding: 14px 18px; }
+    .modal-box { max-width: 720px; padding: 14px; }
+    .logo-grid { grid-template-columns: repeat(5, 1fr); gap: 8px; max-height: 50vh; }
   }
 
-  @media (min-width: 1140px) {
-    #app { max-width: 1140px; }
-    #screen-game { padding-left: 215px; }
-    .bottom-nav {
-      left: max(0px, calc(50% - 570px));
-      width: 215px;
-      max-width: 215px;
+  /* MACBOOK & WIDESCREEN DESKTOP (>= 960px): 2-SPALTEN-LAYOUTS OHNE UNNÖTIGES SCROLLEN */
+  @media (min-width: 960px) {
+    #screen-game { padding-left: 205px; }
+    .bottom-nav { width: 205px; max-width: 205px; }
+    .main-content { padding: 12px 20px 18px 20px; }
+
+    .desktop-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: start;
     }
+    .desktop-lineup-grid {
+      display: grid;
+      grid-template-columns: minmax(390px, 1.05fr) minmax(360px, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .desktop-report-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .desktop-match-grid {
+      display: grid;
+      grid-template-columns: 1.38fr 0.62fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .desktop-staff-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+    .desktop-spon-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    /* Taktikfeld kompakt genug, damit Taktik + Feld + Bank komplett auf den MacBook-Screen passen */
+    .tactic-pitch {
+      aspect-ratio: 4 / 4.15;
+      max-width: 470px;
+      max-height: calc(100vh - 280px);
+      margin: 0 auto 6px auto;
+    }
+    .desktop-bench-scroll {
+      max-height: calc(100vh - 220px);
+      overflow-y: auto;
+      padding-right: 3px;
+    }
+
+    /* Breitere Modals für Live-Spiel & Spielbericht + Tabelle nebeneinander */
+    #match-modal-box { max-width: 1120px; }
+    #report-modal-box { max-width: 1180px; }
+    .ticker-box { height: 340px; font-size: 11.5px; }
+    .report-table-scroll { max-height: 540px; }
+  }
+
+  @media (min-width: 1280px) {
     .club-select-grid { grid-template-columns: repeat(4, 1fr); }
     .logo-grid { grid-template-columns: repeat(6, 1fr); }
-    .main-content { padding: 18px 24px 32px 24px; }
+    .main-content { padding: 14px 26px 20px 26px; }
   }
-
 </style>
 </head>
 <body>
@@ -669,90 +808,96 @@
 <!-- MODAL: LIVE-SPIELTAG -->
 <div id="modal-match" class="modal-overlay">
   <div class="modal-box" id="match-modal-box">
-    <div class="flex-between" style="margin-bottom:5px;">
-      <span id="match-day-label" class="mono text-gold" style="font-weight:800; font-size:11px;">SPIELTAG 1</span>
-      <span id="match-minute-label" class="mono" style="background:#ef4444; color:#fff; padding:2px 8px; border-radius:4px; font-weight:800; font-size:12px;">0'</span>
+    <div class="flex-between" style="margin-bottom:6px;">
+      <span id="match-day-label" class="mono text-gold" style="font-weight:800; font-size:11.5px;">SPIELTAG 1</span>
+      <span id="match-minute-label" class="mono" style="background:#ef4444; color:#fff; padding:2px 9px; border-radius:3px; font-weight:800; font-size:12px;">0'</span>
     </div>
 
-    <div class="panel-navy" style="padding:8px; margin-bottom:7px;">
+    <div class="panel-navy" style="padding:8px 10px; margin-bottom:8px;">
       <div class="flex-between">
-        <div class="flex-center" style="flex:1; justify-content:flex-start; min-width:0; gap:6px;">
-          <div id="match-home-logo" class="club-logo-wrap" style="width:26px; height:26px;"></div>
+        <div class="flex-center" style="flex:1; justify-content:flex-start; min-width:0; gap:7px;">
+          <div id="match-home-logo" class="club-logo-wrap" style="width:28px; height:28px;"></div>
           <div style="min-width:0;">
-            <div style="font-weight:800; font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="match-home-name">Heim</div>
+            <div style="font-weight:800; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="match-home-name">Heim</div>
             <div class="mono text-muted" style="font-size:9.5px;" id="match-home-meta">⚡85 🔥78%</div>
           </div>
         </div>
-        <div class="mono text-gold" style="font-size:21px; font-weight:900; padding:0 5px; flex-shrink:0;" id="match-score">0 : 0</div>
-        <div class="flex-center" style="flex:1; justify-content:flex-end; min-width:0; gap:6px;">
+        <div class="mono led-score" style="font-size:22px; font-weight:900; flex-shrink:0;" id="match-score">0 : 0</div>
+        <div class="flex-center" style="flex:1; justify-content:flex-end; min-width:0; gap:7px;">
           <div style="min-width:0; text-align:right;">
-            <div style="font-weight:800; font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="match-away-name">Gast</div>
+            <div style="font-weight:800; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="match-away-name">Gast</div>
             <div class="mono text-muted" style="font-size:9.5px;" id="match-away-meta">⚡82 🔥75%</div>
           </div>
-          <div id="match-away-logo" class="club-logo-wrap" style="width:26px; height:26px;"></div>
+          <div id="match-away-logo" class="club-logo-wrap" style="width:28px; height:28px;"></div>
         </div>
       </div>
-      <div class="mono text-muted" style="text-align:center; font-size:10px; margin-top:3px;" id="match-attendance">Zuschauer: 0</div>
+      <div class="mono text-muted" style="text-align:center; font-size:10px; margin-top:4px;" id="match-attendance">Zuschauer: 0</div>
     </div>
 
-    <div class="canvas-wrap">
-      <canvas id="matchCanvas"></canvas>
-      <div id="goal-banner" class="goal-banner hidden">
-        <div class="goal-banner-title">⚽ TOOOOR!</div>
-        <div id="goal-banner-sub" class="goal-banner-sub"></div>
+    <div class="desktop-match-grid">
+      <div>
+        <div class="canvas-wrap">
+          <canvas id="matchCanvas"></canvas>
+          <div id="goal-banner" class="goal-banner hidden">
+            <div class="goal-banner-title">⚽ TOOOOR!</div>
+            <div id="goal-banner-sub" class="goal-banner-sub"></div>
+          </div>
+        </div>
+
+        <!-- Geschwindigkeit: Standard 1x -->
+        <div class="grid-6" style="margin-bottom:6px;">
+          <button class="btn btn-xs" id="spd-0" onclick="toggleMatchPause()">⏸</button>
+          <button class="btn btn-xs" id="spd-0.5" onclick="setMatchSpeed(0.5)">0.5×</button>
+          <button class="btn btn-xs btn-gold" id="spd-1" onclick="setMatchSpeed(1)">1×</button>
+          <button class="btn btn-xs" id="spd-2" onclick="setMatchSpeed(2)">2×</button>
+          <button class="btn btn-xs" id="spd-4" onclick="setMatchSpeed(4)">4×</button>
+          <button class="btn btn-xs" id="spd-8" onclick="setMatchSpeed(8)">8×</button>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:6px;">
+          <select id="live-tactic-sel" onchange="changeLiveTactic(this.value)" style="padding:5px; font-size:11px;">
+            <option value="def">🛡️ Defensiv</option>
+            <option value="bal">⚖️ Ausgew.</option>
+            <option value="off">⚔️ Offensiv</option>
+            <option value="allout">🔥 Brechst.</option>
+          </select>
+          <button class="btn btn-xs btn-green" onclick="toggleLiveSubBox()">🔄 Wechsel <span id="sub-count-lbl">0/5 (0/3)</span></button>
+          <button class="btn btn-xs btn-blue" onclick="finishMatchInstant()">⏭ Abpfiff</button>
+        </div>
+      </div>
+
+      <div>
+        <div id="assist-hint-box" class="assist-blink hidden"></div>
+
+        <div id="live-sub-box" class="panel hidden" style="border-color:var(--green); padding:8px; margin-bottom:6px;">
+          <div class="stat-label text-green" style="margin-bottom:4px;">Sofort-Wechsel (jederzeit ab 1. Min • max. 5 in 3 Fenstern, +1 VL):</div>
+          <div class="grid-2" style="margin-bottom:5px;">
+            <select id="sub-out-sel" style="padding:4px; font-size:11px;"></select>
+            <select id="sub-in-sel" style="padding:4px; font-size:11px;"></select>
+          </div>
+          <button class="btn btn-xs btn-green btn-block" onclick="performManualSub()">Wechsel durchführen ✓</button>
+        </div>
+
+        <div id="halftime-box" class="panel hidden" style="border-color:var(--gold); margin-bottom:6px;">
+          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:5px;">⏸ HALBZEIT-ANSPRACHE</div>
+          <div class="grid-2" style="margin-bottom:6px;">
+            <button class="btn btn-xs btn-green" onclick="htSpeech('praise')">👏 Loben (+Moral)</button>
+            <button class="btn btn-xs btn-red" onclick="htSpeech('fire')">🔥 Wachrütteln (+Kraft)</button>
+          </div>
+          <button class="btn btn-gold btn-block btn-sm" onclick="resumeSecondHalf()">2. HALBZEIT STARTEN ▶</button>
+        </div>
+
+        <div id="match-ticker" class="ticker-box mono"></div>
+
+        <button id="btn-to-report" class="btn btn-gold btn-block hidden" onclick="openMatchReport()">📋 ZUM SPIELBERICHT &amp; TABELLE ▶</button>
       </div>
     </div>
-
-    <!-- Geschwindigkeit: Standard 1x -->
-    <div class="grid-6" style="margin-bottom:6px;">
-      <button class="btn btn-xs" id="spd-0" onclick="toggleMatchPause()">⏸</button>
-      <button class="btn btn-xs" id="spd-0.5" onclick="setMatchSpeed(0.5)">0.5×</button>
-      <button class="btn btn-xs btn-gold" id="spd-1" onclick="setMatchSpeed(1)">1×</button>
-      <button class="btn btn-xs" id="spd-2" onclick="setMatchSpeed(2)">2×</button>
-      <button class="btn btn-xs" id="spd-4" onclick="setMatchSpeed(4)">4×</button>
-      <button class="btn btn-xs" id="spd-8" onclick="setMatchSpeed(8)">8×</button>
-    </div>
-
-    <div id="assist-hint-box" class="assist-blink hidden"></div>
-
-    <div class="grid-3" style="margin-bottom:6px;">
-      <select id="live-tactic-sel" onchange="changeLiveTactic(this.value)" style="padding:5px; font-size:11px;">
-        <option value="def">🛡️ Defensiv</option>
-        <option value="bal">⚖️ Ausgew.</option>
-        <option value="off">⚔️ Offensiv</option>
-        <option value="allout">🔥 Brechst.</option>
-      </select>
-      <button class="btn btn-xs btn-green" onclick="toggleLiveSubBox()">🔄 <span id="sub-count-lbl">0/5 (0/3)</span></button>
-      <button class="btn btn-xs btn-blue" onclick="finishMatchInstant()">⏭ Abpfiff</button>
-    </div>
-
-    <div id="live-sub-box" class="panel hidden" style="border-color:var(--green); padding:7px; margin-bottom:6px;">
-      <div class="stat-label text-green" style="margin-bottom:4px;">Wechsel (max. 5 in 3 Fenstern, +1 VL):</div>
-      <div class="grid-2" style="margin-bottom:5px;">
-        <select id="sub-out-sel" style="padding:4px; font-size:11px;"></select>
-        <select id="sub-in-sel" style="padding:4px; font-size:11px;"></select>
-      </div>
-      <button class="btn btn-xs btn-green btn-block" onclick="performManualSub()">Wechsel durchführen ✓</button>
-    </div>
-
-    <div id="halftime-box" class="panel hidden" style="border-color:var(--gold); margin-bottom:6px;">
-      <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:5px;">⏸ HALBZEIT-ANSPRACHE</div>
-      <div class="grid-2" style="margin-bottom:6px;">
-        <button class="btn btn-xs btn-green" onclick="htSpeech('praise')">👏 Loben (+Moral)</button>
-        <button class="btn btn-xs btn-red" onclick="htSpeech('fire')">🔥 Wachrütteln (+Kraft)</button>
-      </div>
-      <button class="btn btn-gold btn-block btn-sm" onclick="resumeSecondHalf()">2. HALBZEIT STARTEN ▶</button>
-    </div>
-
-    <div id="match-ticker" class="ticker-box mono"></div>
-
-    <button id="btn-to-report" class="btn btn-gold btn-block hidden" onclick="openMatchReport()">📋 ZUM SPIELBERICHT ▶</button>
   </div>
 </div>
 
-<!-- MODAL: MODERNER SPIELBERICHT -->
+<!-- MODAL: MODERNER SPIELBERICHT + TABELLE -->
 <div id="modal-report" class="modal-overlay">
-  <div class="modal-box" style="border-color:var(--blue);">
+  <div class="modal-box" id="report-modal-box" style="border-color:var(--gold);">
     <div id="report-content"></div>
     <button class="btn btn-green btn-block retro-title" style="margin-top:10px; padding:11px;" onclick="closeMatchReport()">WEITER INS BÜRO ▶</button>
   </div>
@@ -1545,6 +1690,7 @@ function renderSponsorsView() {
         <div class="stat-box"><div class="stat-label">Fix pro Auswärtsspiel</div><div class="stat-val mono text-blue">${fmtShort(estMdFix)}</div></div>
       </div>
     </div>
+    <div class="desktop-spon-grid">
     ${SPONSOR_SLOTS.map(slot => {
       const cur = spMap[slot.key];
       const offers = getSponsorOffersForSlot(slot.key, uc.lg);
@@ -1581,6 +1727,7 @@ function renderSponsorsView() {
           `}
         </div>`;
     }).join('')}
+    </div>
   `;
 }
 
@@ -1757,22 +1904,28 @@ function renderOfficeOverview() {
   const formStr = uc.form.slice(-5).map(r => `<span style="display:inline-block; width:18px; text-align:center; font-weight:800; border-radius:3px; margin-right:2px; background:${r==='S'?'#15803d':r==='U'?'#ca8a04':'#b91c1c'}; color:#fff;">${r}</span>`).join('') || '—';
 
   return `
-    ${nextHtml}
-    ${state.lastTrainReport ? `<div class="panel" style="border-color:var(--green); padding:8px;"><div class="stat-label text-green">🎓 Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
-    <div class="panel">
-      <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:7px;">💼 Vereins-Übersicht (${state.managerName})</div>
-      <div class="grid-2">
-        <div class="stat-box"><div class="stat-label">Kontostand</div><div class="stat-val mono ${uc.budget<0?'text-red':'text-gold'}">${fmtEuro(uc.budget)}</div></div>
-        <div class="stat-box"><div class="stat-label">Stärke &amp; Moral</div><div class="stat-val mono">⚡${getTeamStr(uc.id)} • <span style="color:${moraleColor(uc.morale)}">${moraleEmoji(uc.morale)}${uc.morale}%</span></div></div>
-        <div class="stat-box"><div class="stat-label">Wochengehälter</div><div class="stat-val mono text-red">-${fmtShort(totalSal)}</div></div>
-        <div class="stat-box"><div class="stat-label">UEFA-Prämien</div><div class="stat-val mono text-blue">${fmtShort(state.uefaEarnings)}</div></div>
+    <div class="desktop-2col">
+      <div>
+        ${nextHtml}
+        ${state.lastTrainReport ? `<div class="panel" style="border-color:var(--green); padding:8px;"><div class="stat-label text-green">🎓 Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
       </div>
-      <div class="stat-box flex-between" style="margin-top:7px;">
-        <div><div class="stat-label">Form (letzte 5)</div><div class="mono" style="margin-top:2px;">${formStr}</div></div>
-        <div style="text-align:right;"><div class="stat-label">Kredit: ${fmtShort(uc.loan)}</div><div style="margin-top:2px;"><button class="btn btn-xs btn-blue" onclick="takeLoan()">+5M</button> <button class="btn btn-xs btn-green" ${uc.loan<=0?'disabled':''} onclick="repayLoan()">Tilgen</button></div></div>
+      <div>
+        <div class="panel">
+          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:7px;">💼 Vereins-Übersicht (${state.managerName})</div>
+          <div class="grid-2">
+            <div class="stat-box"><div class="stat-label">Kontostand</div><div class="stat-val mono ${uc.budget<0?'text-red':'text-gold'}">${fmtEuro(uc.budget)}</div></div>
+            <div class="stat-box"><div class="stat-label">Stärke &amp; Moral</div><div class="stat-val mono">⚡${getTeamStr(uc.id)} • <span style="color:${moraleColor(uc.morale)}">${moraleEmoji(uc.morale)}${uc.morale}%</span></div></div>
+            <div class="stat-box"><div class="stat-label">Wochengehälter</div><div class="stat-val mono text-red">-${fmtShort(totalSal)}</div></div>
+            <div class="stat-box"><div class="stat-label">UEFA-Prämien</div><div class="stat-val mono text-blue">${fmtShort(state.uefaEarnings)}</div></div>
+          </div>
+          <div class="stat-box flex-between" style="margin-top:7px;">
+            <div><div class="stat-label">Form (letzte 5)</div><div class="mono" style="margin-top:2px;">${formStr}</div></div>
+            <div style="text-align:right;"><div class="stat-label">Kredit: ${fmtShort(uc.loan)}</div><div style="margin-top:2px;"><button class="btn btn-xs btn-blue" onclick="takeLoan()">+5M</button> <button class="btn btn-xs btn-green" ${uc.loan<=0?'disabled':''} onclick="repayLoan()">Tilgen</button></div></div>
+          </div>
+        </div>
+        ${state.lastReport ? `<button class="btn btn-sm btn-block" onclick="openMatchReport()">📋 Letzten Spielbericht &amp; Tabelle ansehen</button>` : ''}
       </div>
     </div>
-    ${state.lastReport ? `<button class="btn btn-sm btn-block" onclick="openMatchReport()">📋 Letzten Spielbericht ansehen</button>` : ''}
   `;
 }
 
@@ -1839,42 +1992,48 @@ function renderLineupView() {
   };
 
   return `
-    <div class="panel">
-      <div class="grid-3" style="margin-bottom:7px;">
-        <div><div class="stat-label">Formation</div><select onchange="getUC().formation=this.value; saveGame(); renderCurrentTab();">${Object.keys(FORMATIONS).map(f=>`<option value="${f}" ${uc.formation===f?'selected':''}>${f}</option>`).join('')}</select></div>
-        <div><div class="stat-label">Taktik</div><select onchange="getUC().tactic=this.value; saveGame(); renderCurrentTab();"><option value="def" ${uc.tactic==='def'?'selected':''}>🛡️ Defensiv</option><option value="bal" ${uc.tactic==='bal'?'selected':''}>⚖️ Ausgew.</option><option value="off" ${uc.tactic==='off'?'selected':''}>⚔️ Offensiv</option><option value="allout" ${uc.tactic==='allout'?'selected':''}>🔥 Brechst.</option></select></div>
-        <div><div class="stat-label">Einsatz</div><select onchange="getUC().effort=this.value; saveGame(); renderCurrentTab();"><option value="low" ${uc.effort==='low'?'selected':''}>😌 Locker</option><option value="norm" ${uc.effort==='norm'?'selected':''}>⚡ Normal</option><option value="high" ${uc.effort==='high'?'selected':''}>💪 Vollgas</option></select></div>
+    <div class="desktop-lineup-grid">
+      <div>
+        <div class="panel">
+          <div class="flex-between" style="margin-bottom:6px;">
+            <span class="retro-title text-green" style="font-size:11.5px;">🏟️ Taktik-Aufstellung (${uc.formation})</span>
+            <button class="btn btn-xs btn-blue" onclick="autoPickLineup()">⚡ Beste 11</button>
+          </div>
+          ${selSwapIdx !== null ? `<div class="stat-box" style="border-color:var(--gold); margin-bottom:6px; font-size:11px;">🔄 <strong>${uc.squad[selSwapIdx].name}</strong> gewählt — tippe einen anderen Spieler auf dem Feld oder der Bank zum Tauschen!</div>` : '<div class="text-muted" style="font-size:10px; margin-bottom:5px;">Tippe zwei Spieler (Feld oder Bank) an, um sie direkt zu tauschen. ⚠️ = Fremdposition.</div>'}
+          <div class="tactic-pitch">
+            <div class="pitch-line-mid"></div>
+            <div class="pitch-circle"></div>
+            <div class="pitch-box-top"></div>
+            <div class="pitch-box-bot"></div>
+            ${pitchNodes}
+          </div>
+          ${(eff.tacticStrBonus > 0 || eff.coStrBonus > 0) ? `<div class="mono text-green" style="font-size:10px; text-align:center;">👔 Trainerstab aktiv: +${(eff.tacticStrBonus+eff.coStrBonus).toFixed(1)} Stärke • Positions-Malus -${Math.round(eff.posMalusReduction*100)}%</div>` : ''}
+        </div>
       </div>
-      <div class="grid-3">
-        <div class="stat-box" style="text-align:center; padding:5px;"><div class="stat-label">🛡️ Abwehr</div><div class="stat-val mono text-blue">${sec.def}</div></div>
-        <div class="stat-box" style="text-align:center; padding:5px;"><div class="stat-label">⚙️ Mittelfeld</div><div class="stat-val mono text-green">${sec.mid}</div></div>
-        <div class="stat-box" style="text-align:center; padding:5px;"><div class="stat-label">⚔️ Angriff</div><div class="stat-val mono text-red">${sec.att}</div></div>
-      </div>
-    </div>
 
-    <div class="panel">
-      <div class="flex-between" style="margin-bottom:6px;">
-        <span class="retro-title text-green" style="font-size:11px;">🏟️ Taktik-Aufstellung (${uc.formation})</span>
-        <button class="btn btn-xs btn-blue" onclick="autoPickLineup()">⚡ Beste 11</button>
-      </div>
-      ${selSwapIdx !== null ? `<div class="stat-box" style="border-color:var(--gold); margin-bottom:6px; font-size:11px;">🔄 <strong>${uc.squad[selSwapIdx].name}</strong> gewählt — tippe einen anderen Spieler auf dem Feld oder der Bank zum Tauschen!</div>` : '<div class="text-muted" style="font-size:10px; margin-bottom:5px;">Tippe zwei Spieler (Feld oder Bank) an, um sie direkt zu tauschen. ⚠️ = Fremdposition.</div>'}
-      <div class="tactic-pitch">
-        <div class="pitch-line-mid"></div>
-        <div class="pitch-circle"></div>
-        <div class="pitch-box-top"></div>
-        <div class="pitch-box-bot"></div>
-        ${pitchNodes}
-      </div>
-      ${(eff.tacticStrBonus > 0 || eff.coStrBonus > 0) ? `<div class="mono text-green" style="font-size:10px; text-align:center;">👔 Trainerstab aktiv: +${(eff.tacticStrBonus+eff.coStrBonus).toFixed(1)} Stärke • Positions-Malus -${Math.round(eff.posMalusReduction*100)}%</div>` : ''}
-    </div>
+      <div>
+        <div class="panel">
+          <div class="grid-3" style="margin-bottom:7px;">
+            <div><div class="stat-label">Formation</div><select onchange="getUC().formation=this.value; saveGame(); renderCurrentTab();">${Object.keys(FORMATIONS).map(f=>`<option value="${f}" ${uc.formation===f?'selected':''}>${f}</option>`).join('')}</select></div>
+            <div><div class="stat-label">Taktik</div><select onchange="getUC().tactic=this.value; saveGame(); renderCurrentTab();"><option value="def" ${uc.tactic==='def'?'selected':''}>🛡️ Defensiv</option><option value="bal" ${uc.tactic==='bal'?'selected':''}>⚖️ Ausgew.</option><option value="off" ${uc.tactic==='off'?'selected':''}>⚔️ Offensiv</option><option value="allout" ${uc.tactic==='allout'?'selected':''}>🔥 Brechst.</option></select></div>
+            <div><div class="stat-label">Einsatz</div><select onchange="getUC().effort=this.value; saveGame(); renderCurrentTab();"><option value="low" ${uc.effort==='low'?'selected':''}>😌 Locker</option><option value="norm" ${uc.effort==='norm'?'selected':''}>⚡ Normal</option><option value="high" ${uc.effort==='high'?'selected':''}>💪 Vollgas</option></select></div>
+          </div>
+          <div class="grid-3">
+            <div class="stat-box" style="text-align:center; padding:5px;"><div class="stat-label">🛡️ Abwehr</div><div class="stat-val mono text-blue">${sec.def}</div></div>
+            <div class="stat-box" style="text-align:center; padding:5px;"><div class="stat-label">⚙️ Mittelfeld</div><div class="stat-val mono text-green">${sec.mid}</div></div>
+            <div class="stat-box" style="text-align:center; padding:5px;"><div class="stat-label">⚔️ Angriff</div><div class="stat-val mono text-red">${sec.att}</div></div>
+          </div>
+        </div>
 
-    <div class="panel">
-      <div class="retro-title text-gold" style="font-size:11px; margin-bottom:5px;">🪑 Ersatzbank (${uc.squad.length-11}) — Tippen zum Einwechseln</div>
-      ${uc.squad.slice(11).map((p,i)=>row(p,i+11,false)).join('')}
-      <details style="margin-top:6px;">
-        <summary class="mono text-blue" style="cursor:pointer; font-size:10.5px; font-weight:700;">📋 Startelf als Detail-Liste anzeigen (11)</summary>
-        <div style="margin-top:6px;">${uc.squad.slice(0,11).map((p,i)=>row(p,i,true)).join('')}</div>
-      </details>
+        <div class="panel desktop-bench-scroll">
+          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🪑 Ersatzbank (${uc.squad.length-11}) — Tippen zum Einwechseln</div>
+          ${uc.squad.slice(11).map((p,i)=>row(p,i+11,false)).join('')}
+          <details style="margin-top:8px;">
+            <summary class="mono text-blue" style="cursor:pointer; font-size:10.5px; font-weight:700;">📋 Startelf als Detail-Liste anzeigen (11)</summary>
+            <div style="margin-top:6px;">${uc.squad.slice(0,11).map((p,i)=>row(p,i,true)).join('')}</div>
+          </details>
+        </div>
+      </div>
     </div>`;
 }
 function tapSquad(idx) {
@@ -1901,7 +2060,7 @@ function renderSubCfgView() {
         <button class="btn btn-sm ${c.mode==='auto'?'btn-gold':''}" onclick="state.subCfg.mode='auto'; saveGame(); renderCurrentTab();">🤖 Auto-Co</button>
       </div>
       <div class="grid-2" style="margin-bottom:7px;">
-        <div><div class="stat-label">Ab Minute</div><select onchange="state.subCfg.startMin=Number(this.value); saveGame();">${[50,55,60,65,70,75].map(m=>`<option value="${m}" ${c.startMin===m?'selected':''}>ab ${m}. Min</option>`).join('')}</select></div>
+        <div><div class="stat-label">Assistent/Auto ab Minute</div><select onchange="state.subCfg.startMin=Number(this.value); saveGame();">${[1,15,30,45,50,55,60,65,70,75].map(m=>`<option value="${m}" ${c.startMin===m?'selected':''}>ab ${m}. Min</option>`).join('')}</select></div>
         <div><div class="stat-label">Kondition unter</div><select onchange="state.subCfg.fitThresh=Number(this.value); saveGame();">${[60,65,70,75].map(f=>`<option value="${f}" ${c.fitThresh===f?'selected':''}>unter ${f}%</option>`).join('')}</select></div>
       </div>
       <div class="stat-box flex-between" style="margin-bottom:5px;"><span>🟨 Gelb-Schutz</span><button class="switch-btn ${c.subYellow?'switch-on':'switch-off'}" onclick="state.subCfg.subYellow=!state.subCfg.subYellow; saveGame(); renderCurrentTab();">${c.subYellow?'AN':'AUS'}</button></div>
@@ -1918,6 +2077,7 @@ function renderStaffView() {
   const canYouth = eff.jugStars > 0 && youthCd === 0;
 
   return `
+    <div class="desktop-2col">
     <div class="panel" style="border-color:var(--green);">
       <div class="flex-between" style="margin-bottom:7px;">
         <div><div class="retro-title text-green" style="font-size:12.5px;">🎓 Trainerstab-Effekte (+${getStaffBoostPct()}%)</div><div class="mono text-muted" style="font-size:10.5px;">Gehalt: ${fmtShort(getStaffWeeklySalary())}/W</div></div>
@@ -1950,6 +2110,7 @@ function renderStaffView() {
       </div>
     </div>
 
+    <div class="desktop-staff-grid">
     ${STAFF_ROLES.map(r => {
       const cur = state.staff[r.key];
       return `<div class="panel">
@@ -1967,7 +2128,9 @@ function renderStaffView() {
           </div>
         </details>
       </div>`;
-    }).join('')}`;
+    }).join('')}
+    </div>
+    </div>`;
 }
 
 function runChefTalk() {
@@ -2369,6 +2532,7 @@ function renderStadiumTab() {
     {k:'jugend',n:'🌱 Jugendzentrum',d:'+Talent-Bonus',c:1000000*uc.infra.jugend}
   ];
   return `
+    <div class="desktop-2col">
     <div class="panel">
       <div class="flex-between" style="margin-bottom:5px;">
         <span class="retro-title text-gold" style="font-size:12px;">🏟️ ${ensureSponsors().stadium ? ensureSponsors().stadium.name : 'Stadion'}: ${cap.toLocaleString('de-DE')} / 150.000</span>
@@ -2394,6 +2558,7 @@ function renderStadiumTab() {
         <button class="btn btn-xs btn-gold" ${rem<=0?'disabled':''} onclick="expandStad('vp',1500,7000000)">+1.500 VIP<br><span class="mono">7,0 Mio €</span></button>
       </div>
     </div>
+    <div>
     <div class="panel">
       <div class="retro-title text-gold" style="font-size:12px; margin-bottom:6px;">🎟️ Eintrittspreise (€)</div>
       <div class="flex-between"><span class="stat-label">Stehplatz</span><span class="mono text-gold">${uc.pSt} €</span></div>
@@ -2406,6 +2571,8 @@ function renderStadiumTab() {
     <div class="panel">
       <div class="retro-title text-gold" style="font-size:12px; margin-bottom:6px;">🏗️ Stadionumfeld</div>
       ${inf.map(it => `<div class="player-row" style="cursor:default;"><div><div style="font-weight:700; font-size:12px;">${it.n} <span class="mono text-gold">St.${uc.infra[it.k]}/5</span></div><div class="text-muted" style="font-size:10px;">${it.d}</div></div><button class="btn btn-xs btn-green" ${uc.infra[it.k]>=5?'disabled':''} onclick="upgradeInfra('${it.k}',${it.c})">${uc.infra[it.k]>=5?'MAX':fmtShort(it.c)}</button></div>`).join('')}
+    </div>
+    </div>
     </div>`;
 }
 function expandStad(k, seats, cost) {
@@ -2831,6 +2998,7 @@ function concludeMatch() {
   const motm = [...grades].sort((a,b)=>a.grade-b.grade)[0];
 
   state.lastReport = {
+    mode: matchCtx.mode, ck: matchCtx.ck || null,
     label: matchCtx.label,
     hId: matchCtx.hc.id, aId: matchCtx.ac.id,
     hName: matchCtx.hc.name, aName: matchCtx.ac.name,
@@ -3081,6 +3249,66 @@ function drawPitch() {
 /* ==========================================================================
    MODERNER SPIELBERICHT NACH DEM SPIEL
    ========================================================================== */
+function buildReportTableHtml(r) {
+  const uc = getUC(), uid = uc.id;
+  const oppId = r.hId === uid ? r.aId : r.hId;
+  if (r.mode === 'euro' && r.ck && state.europa[r.ck]) {
+    const rows = getUefaStandings(r.ck);
+    const uefa = UEFA_CFG[r.ck];
+    return `
+      <div class="panel-navy" style="padding:9px; margin-bottom:0;">
+        <div class="flex-between" style="margin-bottom:6px;">
+          <span class="retro-title" style="color:${uefa.color}; font-size:11.5px;">🌍 ${uefa.short} 36er-Tabelle</span>
+          <span class="mono text-muted" style="font-size:9.5px;">🟢1-8 • 🔵9-24 • 🔴25-36</span>
+        </div>
+        <div class="report-table-scroll">
+          <table class="league-table mono">
+            <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+            <tbody>${rows.map((row, i) => {
+              const info = getClubInfo(row.id), z = i<8?'zone-cl':i<24?'zone-po':'zone-down', d = row.gf - row.ga;
+              const isOpp = row.id === oppId;
+              return `<tr class="${row.id===uid?'user-row':''}" style="${isOpp?'background:rgba(56,189,248,0.14);':''}">
+                <td class="${z}" style="padding-left:4px;">${i+1}</td>
+                <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(row.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;">${info.country||'🇩🇪'} ${info.name}</span></div></td>
+                <td>${row.p}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${row.pts}</td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>
+        </div>
+      </div>`;
+  } else {
+    const lg = uc.lg;
+    const st = getStandings(lg);
+    return `
+      <div class="panel-navy" style="padding:9px; margin-bottom:0;">
+        <div class="flex-between" style="margin-bottom:6px;">
+          <span class="retro-title text-gold" style="font-size:11.5px;">🏆 Tabelle • ${LEAGUE_NAMES[lg]}</span>
+          <span class="mono text-muted" style="font-size:10px;">Platz ${getUserRank()}</span>
+        </div>
+        <div class="report-table-scroll">
+          <table class="league-table mono">
+            <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+            <tbody>${st.map((c, i) => {
+              const rank = i + 1;
+              let z = '';
+              if (lg === 1) z = rank<=4?'zone-cl':rank<=6?'zone-po':rank===7?'zone-uecl':rank===16?'zone-rel':rank>=17?'zone-down':'';
+              else if (lg === 2) z = rank<=2?'zone-cl':(rank===3||rank===16)?'zone-rel':rank>=17?'zone-down':'';
+              else if (lg === 3) z = rank<=2?'zone-cl':rank===3?'zone-rel':rank>=17?'zone-down':'';
+              else z = rank<=2?'zone-cl':rank===3?'zone-rel':rank>=16?'zone-down':'';
+              const d = c.stats.gf - c.stats.ga;
+              const isOpp = c.id === oppId;
+              return `<tr class="${c.id===uid?'user-row':''}" style="${isOpp?'background:rgba(56,189,248,0.14);':''}">
+                <td class="${z}" style="padding-left:4px;">${rank}</td>
+                <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:145px;">${c.name}${c.u23?' *':''}</span></div></td>
+                <td>${c.stats.p}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${c.stats.pts}</td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+}
+
 function openMatchReport() {
   closeModal('modal-match');
   const r = state.lastReport; if (!r) return;
@@ -3095,43 +3323,51 @@ function openMatchReport() {
     <div class="report-hero">
       <div class="mono text-blue" style="font-size:10.5px; margin-bottom:6px;">${r.label} • ENDERGEBNIS</div>
       <div class="flex-between">
-        <div style="flex:1; text-align:center;">${renderClubLogo(r.hId, 38)}<div style="font-weight:800; font-size:12px; margin-top:3px;">${r.hName}</div></div>
+        <div style="flex:1; text-align:center;">${renderClubLogo(r.hId, 38)}<div style="font-weight:800; font-size:12.5px; margin-top:3px;">${r.hName}</div></div>
         <div style="padding:0 8px;">
-          <div class="mono text-gold" style="font-size:28px; font-weight:900;">${r.hg} : ${r.ag}${r.pen?' n.E.':''}</div>
-          <div class="mono text-muted" style="font-size:10.5px;">Halbzeit (${r.htH}:${r.htA})</div>
+          <div class="mono led-score" style="font-size:28px; font-weight:900;">${r.hg} : ${r.ag}${r.pen?' n.E.':''}</div>
+          <div class="mono text-muted" style="font-size:10.5px; margin-top:3px;">Halbzeit (${r.htH}:${r.htA})</div>
         </div>
-        <div style="flex:1; text-align:center;">${renderClubLogo(r.aId, 38)}<div style="font-weight:800; font-size:12px; margin-top:3px;">${r.aName}</div></div>
+        <div style="flex:1; text-align:center;">${renderClubLogo(r.aId, 38)}<div style="font-weight:800; font-size:12.5px; margin-top:3px;">${r.aName}</div></div>
       </div>
     </div>
 
-    <div class="panel-navy" style="padding:9px;">
-      <div class="retro-title text-gold" style="font-size:11px; margin-bottom:6px;">📊 Spielstatistiken</div>
-      ${bar('Ballbesitz %', pH, pA)}
-      ${bar('Schüsse gesamt', r.stats.shotsH, r.stats.shotsA)}
-      ${bar('Schüsse aufs Tor', r.stats.onTargetH, r.stats.onTargetA)}
-      ${bar('Expected Goals (xG)', +r.stats.xgH.toFixed(2), +r.stats.xgA.toFixed(2))}
-      ${bar('Ecken', r.stats.cornersH, r.stats.cornersA)}
-      ${bar('Fouls', r.stats.foulsH, r.stats.foulsA)}
-    </div>
+    <div class="desktop-report-grid">
+      <div>
+        <div class="panel-navy" style="padding:9px;">
+          <div class="retro-title text-gold" style="font-size:11px; margin-bottom:6px;">📊 Spielstatistiken</div>
+          ${bar('Ballbesitz %', pH, pA)}
+          ${bar('Schüsse gesamt', r.stats.shotsH, r.stats.shotsA)}
+          ${bar('Schüsse aufs Tor', r.stats.onTargetH, r.stats.onTargetA)}
+          ${bar('Expected Goals (xG)', +r.stats.xgH.toFixed(2), +r.stats.xgA.toFixed(2))}
+          ${bar('Ecken', r.stats.cornersH, r.stats.cornersA)}
+          ${bar('Fouls', r.stats.foulsH, r.stats.foulsA)}
+        </div>
 
-    <div class="panel-navy" style="padding:9px;">
-      <div class="retro-title text-gold" style="font-size:11px; margin-bottom:5px;">⏱️ Spielverlauf &amp; Höhepunkte</div>
-      ${r.events.length ? r.events.map(e => `<div class="mono" style="font-size:11px; padding:2px 0;"><strong>${e.min}'</strong> ${e.text}</div>`).join('') : '<div class="text-muted" style="font-size:11px;">Keine besonderen Vorkommnisse.</div>'}
-    </div>
+        <div class="panel-navy" style="padding:9px;">
+          <div class="retro-title text-gold" style="font-size:11px; margin-bottom:5px;">⏱️ Spielverlauf &amp; Höhepunkte</div>
+          ${r.events.length ? r.events.map(e => `<div class="mono" style="font-size:11px; padding:2px 0;"><strong>${e.min}'</strong> ${e.text}</div>`).join('') : '<div class="text-muted" style="font-size:11px;">Keine besonderen Vorkommnisse.</div>'}
+        </div>
 
-    <div class="panel-navy" style="padding:9px;">
-      <div class="flex-between" style="margin-bottom:6px;">
-        <span class="retro-title text-gold" style="font-size:11px;">⭐ Spieler des Spiels</span>
-        <span class="grade-pill g-top">${r.motm.name} (${r.motm.grade.toFixed(1).replace('.',',')})</span>
+        <div class="panel-navy" style="padding:9px;">
+          <div class="flex-between" style="margin-bottom:6px;">
+            <span class="retro-title text-gold" style="font-size:11px;">⭐ Spieler des Spiels</span>
+            <span class="grade-pill g-top">${r.motm.name} (${r.motm.grade.toFixed(1).replace('.',',')})</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:4px;">
+            ${r.grades.map(g => `<span style="background:rgba(255,255,255,0.06); padding:2px 5px; border-radius:3px; font-size:10px;">${g.name.split(' ').pop()} <span class="grade-pill ${gCls(g.grade)}">${g.grade.toFixed(1).replace('.',',')}</span></span>`).join('')}
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div class="stat-box"><div class="stat-label">Zuschauer &amp; Kasse</div><div class="mono" style="font-size:11px; margin-top:2px;">👥 ${r.att.toLocaleString('de-DE')}<br>Saldo: <strong class="${r.net>=0?'text-green':'text-red'}">${r.net>=0?'+':''}${fmtShort(r.net)}</strong></div></div>
+          <div class="stat-box"><div class="stat-label">Team-Moral</div><div class="mono" style="font-size:12px; margin-top:2px;">${moraleEmoji(r.moraleNow)} <strong style="color:${moraleColor(r.moraleNow)}">${r.moraleNow}%</strong> (${r.moraleDelta>=0?'+':''}${r.moraleDelta}%)</div></div>
+        </div>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:4px;">
-        ${r.grades.map(g => `<span style="background:rgba(255,255,255,0.06); padding:2px 5px; border-radius:4px; font-size:10px;">${g.name.split(' ').pop()} <span class="grade-pill ${gCls(g.grade)}">${g.grade.toFixed(1).replace('.',',')}</span></span>`).join('')}
-      </div>
-    </div>
 
-    <div class="grid-2">
-      <div class="stat-box"><div class="stat-label">Zuschauer &amp; Kasse</div><div class="mono" style="font-size:11px; margin-top:2px;">👥 ${r.att.toLocaleString('de-DE')}<br>Saldo: <strong class="${r.net>=0?'text-green':'text-red'}">${r.net>=0?'+':''}${fmtShort(r.net)}</strong></div></div>
-      <div class="stat-box"><div class="stat-label">Team-Moral</div><div class="mono" style="font-size:12px; margin-top:2px;">${moraleEmoji(r.moraleNow)} <strong style="color:${moraleColor(r.moraleNow)}">${r.moraleNow}%</strong> (${r.moraleDelta>=0?'+':''}${r.moraleDelta}%)</div></div>
+      <div>
+        ${buildReportTableHtml(r)}
+      </div>
     </div>
   `;
   document.getElementById('modal-report').classList.add('open');
