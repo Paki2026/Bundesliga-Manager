@@ -2078,39 +2078,172 @@ function shuffleArr(arr) {
 }
 
 function genSchedule(ids) {
-  // Echter Zufalls-Spielplan: Teams mischen, Heim/Auswärts-Parität zufällig, Spieltags-Reihenfolge der Hinrunde mischen!
-  const arr = shuffleArr(ids), n = arr.length, half = n / 2, h1 = [];
+  // Offizielle Berger-Tabelle (DFL-Standard):
+  // - Jeder gegen jeden 1× Heim (Hinrunde) & 1× Auswärts (Rückrunde, 1:1 gespiegelt)
+  // - Perfekte Heim/Auswärts-Balance in der Hinrunde (8H/9A bzw. 9H/8A bei 18 Teams)
+  // - Maximal 2 Heim- oder Auswärtsspiele in Folge über die gesamte Saison!
+  const arr = shuffleArr(ids), n = arr.length, m = n - 1, half = n / 2;
   const flip = Math.random() < 0.5 ? 1 : 0;
-  for (let r = 0; r < n - 1; r++) {
+  const baseH1 = [];
+  for (let k = 0; k < m; k++) {
     const ms = [];
-    for (let i = 0; i < half; i++) {
-      const a = arr[i], b = arr[n - 1 - i];
-      const swap = (i === 0) ? ((r + flip) % 2 === 1) : ((r + i + flip) % 2 === 1);
-      ms.push(swap ? { h:b, a:a, hg:null, ag:null } : { h:a, a:b, hg:null, ag:null });
+    const fixedHome = ((k + flip) % 2 === 0);
+    ms.push(fixedHome ? { h:arr[m], a:arr[k], hg:null, ag:null } : { h:arr[k], a:arr[m], hg:null, ag:null });
+    for (let i = 1; i < half; i++) {
+      const u = arr[(k + i) % m];
+      const v = arr[(k - i + m) % m];
+      const uHome = ((i + flip) % 2 === 1);
+      ms.push(uHome ? { h:u, a:v, hg:null, ag:null } : { h:v, a:u, hg:null, ag:null });
     }
-    h1.push(shuffleArr(ms));
-    arr.splice(1, 0, arr.pop());
+    baseH1.push(shuffleArr(ms));
   }
-  const h1Shuffled = shuffleArr(h1);
-  return [...h1Shuffled, ...h1Shuffled.map(r => shuffleArr(r.map(m => ({ h:m.a, a:m.h, hg:null, ag:null }))))];
+  // Ungerade Rotation (3, 5, ..., m-2) verhindert 3er-Serien am Hin-/Rückrunden-Übergang!
+  const oddRots = [];
+  for (let rot = 3; rot <= m - 2; rot += 2) oddRots.push(rot);
+  const rot = oddRots.length ? oddRots[Math.floor(Math.random() * oddRots.length)] : 0;
+  const h1 = [...baseH1.slice(rot), ...baseH1.slice(0, rot)];
+  const h2 = h1.map(r => shuffleArr(r.map(mt => ({ h:mt.a, a:mt.h, hg:null, ag:null }))));
+  return [...h1, ...h2];
 }
 
 function generateSwissLeagueRounds(teams36) {
-  // Echte Zufalls-Auslosung für die 36er UEFA-Ligaphase: 8 verschiedene Gegner, exakt 4 Heim & 4 Auswärts, zufällige Spieltagsreihenfolge!
+  // 36er UEFA-Ligaphase: Garantiert für ALLE 36 Klubs 8 verschiedene Gegner,
+  // EXAKT 4 Heim- & 4 Auswärtsspiele und strikten H/A-Wechsel (H-A-H-A-H-A-H-A)!
   const arr = shuffleArr(teams36), n = arr.length, half = Math.floor(n / 2);
+  const L = arr.slice(0, half), R = arr.slice(half);
+  const offsets = shuffleArr(Array.from({ length: half }, (_, i) => i)).slice(0, 8);
   const flip = Math.random() < 0.5 ? 1 : 0;
   const leagueRounds = [];
   for (let r = 0; r < 8; r++) {
+    const off = offsets[r];
+    const lHome = ((r + flip) % 2 === 0);
     const ms = [];
     for (let i = 0; i < half; i++) {
-      const a = arr[i], b = arr[n - 1 - i];
-      const swap = ((r + i + flip) % 2 === 1);
-      ms.push(swap ? { h:b, a:a, hg:null, ag:null } : { h:a, a:b, hg:null, ag:null });
+      const u = L[i], v = R[(i + off) % half];
+      ms.push(lHome ? { h:u, a:v, hg:null, ag:null } : { h:v, a:u, hg:null, ag:null });
     }
     leagueRounds.push(shuffleArr(ms));
-    arr.splice(1, 0, arr.pop());
   }
-  return shuffleArr(leagueRounds);
+  return leagueRounds;
+}
+
+function repairExistingSchedulesIfNeeded() {
+  if (!state || state._schedFixedV1) return false;
+  const pk = (u, v) => u < v ? `${u}|${v}` : `${v}|${u}`;
+
+  // 1. Alle 23 deutschen Ligen: ungespielte Spieltage ausbalancieren (ohne gespielte Ergebnisse anzutasten!)
+  if (state.leagues) {
+    Object.values(state.leagues).forEach(lo => {
+      if (!lo || !Array.isArray(lo.sched) || !lo.sched.length) return;
+      const md = lo.md || 0, maxMd = lo.max || lo.sched.length, half = Math.floor(maxMd / 2);
+      if (md >= maxMd) return;
+
+      if (md < half) {
+        const unplayedR2 = {};
+        for (let r2 = half; r2 < maxMd; r2++) {
+          (lo.sched[r2] || []).forEach((m, idx2) => {
+            if (m && m.hg === null) unplayedR2[pk(m.h, m.a)] = { r2, idx2 };
+          });
+        }
+        const hCnt = {}, aCnt = {}, lastV = {};
+        for (let r = 0; r < md; r++) {
+          (lo.sched[r] || []).forEach(m => {
+            hCnt[m.h] = (hCnt[m.h] || 0) + 1;
+            aCnt[m.a] = (aCnt[m.a] || 0) + 1;
+            lastV[m.h] = 'H';
+            lastV[m.a] = 'A';
+          });
+        }
+        for (let r = md; r < half; r++) {
+          (lo.sched[r] || []).forEach(m => {
+            if (!m || m.hg !== null) return;
+            const ref = unplayedR2[pk(m.h, m.a)];
+            if (!ref) return;
+            const m2 = lo.sched[ref.r2][ref.idx2];
+            const u = m.h, v = m.a;
+            const score = (ht, at) => {
+              let sc = 0;
+              if (lastV[ht] === 'H') sc += 4;
+              if (lastV[at] === 'A') sc += 4;
+              sc += Math.abs(((hCnt[ht] || 0) + 1) - (aCnt[ht] || 0)) * 2;
+              sc += Math.abs((hCnt[at] || 0) - ((aCnt[at] || 0) + 1)) * 2;
+              return sc;
+            };
+            if (score(v, u) < score(u, v)) {
+              m.h = v; m.a = u;
+              m2.h = u; m2.a = v;
+            }
+            hCnt[m.h] = (hCnt[m.h] || 0) + 1;
+            aCnt[m.a] = (aCnt[m.a] || 0) + 1;
+            lastV[m.h] = 'H';
+            lastV[m.a] = 'A';
+          });
+        }
+      } else if (md < maxMd - 1 && state.userClubId) {
+        // Bereits in der Rückrunde: verbleibende Rückrunden-Spieltage so sortieren, dass der Spieler-Verein sauber wechselt
+        const uid = state.userClubId;
+        const userHere = (lo.sched[md] || []).some(m => m.h === uid || m.a === uid);
+        if (userHere) {
+          let lastIsH = false;
+          if (md > 0) {
+            const pm = (lo.sched[md - 1] || []).find(m => m.h === uid || m.a === uid);
+            if (pm) lastIsH = pm.h === uid;
+          }
+          const rem = lo.sched.slice(md, maxMd);
+          const ordered = [];
+          while (rem.length) {
+            let idx = rem.findIndex(rnd => {
+              const um = rnd.find(m => m.h === uid || m.a === uid);
+              return um && (um.h === uid) !== lastIsH;
+            });
+            if (idx < 0) idx = 0;
+            const pick = rem.splice(idx, 1)[0];
+            ordered.push(pick);
+            const um = pick.find(m => m.h === uid || m.a === uid);
+            if (um) lastIsH = um.h === uid;
+          }
+          for (let i = 0; i < ordered.length; i++) lo.sched[md + i] = ordered[i];
+        }
+      }
+    });
+  }
+
+  // 2. UEFA-Ligaphase (3×36): ungespielte Runden (stage..7) Richtung 4H/4A ausgleichen
+  if (state.europa) {
+    ['ucl','uel','uecl'].forEach(k => {
+      const c = state.europa[k];
+      if (!c || !Array.isArray(c.leagueRounds) || c.stage >= 8) return;
+      const hCnt = {}, aCnt = {}, lastV = {};
+      for (let r = 0; r < c.stage; r++) {
+        (c.leagueRounds[r] || []).forEach(m => {
+          hCnt[m.h] = (hCnt[m.h] || 0) + 1;
+          aCnt[m.a] = (aCnt[m.a] || 0) + 1;
+          lastV[m.h] = 'H'; lastV[m.a] = 'A';
+        });
+      }
+      for (let r = c.stage; r < 8; r++) {
+        (c.leagueRounds[r] || []).forEach(m => {
+          if (!m || m.hg !== null) return;
+          const u = m.h, v = m.a;
+          const score = (ht, at) => {
+            let sc = 0;
+            if (lastV[ht] === 'H') sc += 4;
+            if (lastV[at] === 'A') sc += 4;
+            sc += Math.abs(((hCnt[ht] || 0) + 1) - (aCnt[ht] || 0)) * 3;
+            sc += Math.abs((hCnt[at] || 0) - ((aCnt[at] || 0) + 1)) * 3;
+            return sc;
+          };
+          if (score(v, u) < score(u, v)) { m.h = v; m.a = u; }
+          hCnt[m.h] = (hCnt[m.h] || 0) + 1;
+          aCnt[m.a] = (aCnt[m.a] || 0) + 1;
+          lastV[m.h] = 'H'; lastV[m.a] = 'A';
+        });
+      }
+    });
+  }
+
+  state._schedFixedV1 = true;
+  return true;
 }
 
 // NEUE UEFA-REGEL: 36 Mannschaften in EINER Liga, 8 Vorrundenspiele (exakt 4 Heim, 4 Auswärts gegen 8 verschiedene Gegner!)
@@ -2336,7 +2469,7 @@ function createInitialState(mgrName, userClubId) {
 
   const pokal = buildPokalSeason(clubs, userClubId, 2026);
   return {
-    year: 2026, marketVer: 2, managerName: mgrName || 'Manager', userClubId,
+    year: 2026, marketVer: 2, _schedFixedV1: true, managerName: mgrName || 'Manager', userClubId,
     difficulty: 'profi', injuriesEnabled: true, pokal,
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
@@ -11791,6 +11924,7 @@ function migrateStateIfNeeded() {
     state.marketVer = 2;
     dirty = true;
   }
+  if (repairExistingSchedulesIfNeeded()) dirty = true;
   if (dirty) saveGame();
   if (state.leagues && state.leagues['bl1'] && Object.keys(state.clubs).length >= 300) return;
 
