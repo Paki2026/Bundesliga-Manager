@@ -378,6 +378,49 @@
   .cap-progress-bg { width: 100%; height: 10px; background: #0f172a; border-radius: 99px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12); margin: 5px 0 8px 0; }
   .cap-progress-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #facc15); border-radius: 99px; transition: width 0.25s ease; }
 
+  /* BMH Punkt 5: Warnlampen, News-Ticker, Hotseat, Editor & KI-Automatik */
+  .warn-lamp-bar {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+    background: linear-gradient(180deg, #0b1610 0%, #050b08 100%);
+    border: 1.5px solid var(--bl); border-radius: 4px; padding: 6px; margin-bottom: 9px;
+  }
+  @media (max-width: 440px) { .warn-lamp-bar { grid-template-columns: repeat(3, 1fr); } }
+  .warn-lamp {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 4px; padding: 5px 3px; cursor: pointer; color: var(--text);
+    font-family: "Courier New", monospace; font-size: 9.5px; font-weight: 800; text-align: center;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .warn-lamp:hover { border-color: var(--gold); background: rgba(250,204,21,0.08); }
+  .warn-lamp.lvl-red { border-color: rgba(239,68,68,0.65); background: rgba(239,68,68,0.12); }
+  .warn-lamp.lvl-yellow { border-color: rgba(250,204,21,0.5); background: rgba(250,204,21,0.08); }
+  .led-dot {
+    width: 11px; height: 11px; border-radius: 50%; display: inline-block;
+    border: 1.5px solid rgba(0,0,0,0.6);
+  }
+  .led-green  { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+  .led-yellow { background: #facc15; box-shadow: 0 0 7px #facc15; }
+  .led-red    { background: #ef4444; box-shadow: 0 0 9px #ef4444; animation: pulseLed 1.1s infinite; }
+  @keyframes pulseLed { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.88); } }
+
+  .news-ticker-box {
+    background: #060f0a; border: 1.5px solid var(--gold-d); border-radius: 4px;
+    padding: 7px 9px; margin-bottom: 9px;
+  }
+  .news-item-card {
+    background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid var(--blue); border-radius: 4px; padding: 7px 8px; margin-bottom: 6px;
+  }
+  .news-item-card.unread { border-left-color: var(--gold); background: rgba(250,204,21,0.08); }
+  .hotseat-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(56,189,248,0.16); border: 1px solid var(--blue);
+    color: var(--blue); padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 800;
+    cursor: pointer;
+  }
+  .ed-color-inp { width: 42px; height: 32px; padding: 2px; border: 1.5px solid var(--bl); background: #0a1610; border-radius: 4px; cursor: pointer; }
+
   /* BMH Punkt 4: Training, Camps, Verträge & Hallenturnier */
   .camp-card { background: rgba(0,0,0,0.3); border: 1.5px solid var(--bl); border-radius: 5px; padding: 7px; margin-bottom: 6px; }
   .camp-card:hover { border-color: var(--gold); }
@@ -744,10 +787,20 @@
     </div>
 
     <div class="panel">
+      <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:5px;">
+        <span class="stat-label">👥 Spielmodus (Solo / Hotseat)</span>
+        <div class="flex-center" style="gap:4px;">
+          <button type="button" class="btn btn-xs btn-gold" id="hs-cnt-1" onclick="setStartHotseatCount(1)">1 Solo</button>
+          <button type="button" class="btn btn-xs" id="hs-cnt-2" onclick="setStartHotseatCount(2)">2 Sp.</button>
+          <button type="button" class="btn btn-xs" id="hs-cnt-3" onclick="setStartHotseatCount(3)">3 Sp.</button>
+          <button type="button" class="btn btn-xs" id="hs-cnt-4" onclick="setStartHotseatCount(4)">4 Sp.</button>
+        </div>
+      </div>
+      <div id="start-hotseat-roster" class="hidden" style="margin-bottom:8px;"></div>
       <div class="grid-2" style="margin-bottom:7px;">
         <div>
-          <label class="stat-label" for="manager-name-input">Dein Managername</label>
-          <input type="text" id="manager-name-input" value="Otto Rehhagel" maxlength="22" style="margin-top:4px;">
+          <label class="stat-label" for="manager-name-input" id="manager-name-lbl">Dein Managername</label>
+          <input type="text" id="manager-name-input" value="Otto Rehhagel" maxlength="22" oninput="onStartManagerNameInput(this.value)" style="margin-top:4px;">
         </div>
         <div>
           <label class="stat-label" for="start-diff-sel">Schwierigkeitsgrad</label>
@@ -825,7 +878,7 @@
     <main id="main-content" class="main-content"></main>
 
     <nav class="bottom-nav">
-      <button class="nav-item active" data-tab="office" onclick="switchTab('office')"><span class="nav-icon">🏠</span><span>Büro</span></button>
+      <button class="nav-item active" data-tab="office" onclick="switchTab('office')"><span class="nav-icon">🏠</span><span>Büro</span><span id="nav-office-badge" class="nav-badge hidden">0</span></button>
       <button class="nav-item" data-tab="squad" onclick="switchTab('squad')"><span class="nav-icon">👕</span><span>Kader</span></button>
       <button class="nav-item" data-tab="transfers" onclick="switchTab('transfers')"><span class="nav-icon">🤝</span><span>Transfer</span><span id="nav-offer-badge" class="nav-badge hidden">0</span></button>
       <button class="nav-item" data-tab="stats" onclick="switchTab('stats')"><span class="nav-icon">📊</span><span>Tabellen</span></button>
@@ -855,7 +908,12 @@
         <button id="set-inj-btn" class="switch-btn switch-on" onclick="toggleInjuriesSetting()">AN</button>
       </div>
     </div>
-    <div class="flex-col" style="gap:8px;">
+    <div class="flex-col" style="gap:7px;">
+      <div class="grid-2">
+        <button class="btn btn-green" onclick="closeModal('modal-settings'); openAutoModal();">🤖 KI-Automatik</button>
+        <button class="btn btn-blue" onclick="closeModal('modal-settings'); openHotseatModal();">👥 Hotseat-Manager</button>
+      </div>
+      <button class="btn btn-gold btn-block" onclick="closeModal('modal-settings'); openEditorModal();">🛠️ In-Game-Editor (Vereine &amp; Spieler)</button>
       <button class="btn btn-blue btn-block" onclick="closeModal('modal-settings'); openLogoManager();">🛡️ Wappen-Manager (Mehrfach-Upload)</button>
       <button class="btn btn-green btn-block" onclick="closeModal('modal-settings'); openKaderManager();">📋 Original-Kader laden (.json)</button>
       <button class="btn btn-gold btn-block" onclick="closeModal('modal-settings'); openStadiumManager();">🏟️ Original-Stadien (Bilder/ZIP/JSON)</button>
@@ -1171,6 +1229,68 @@
   </div>
 </div>
 
+<!-- MODAL: BMH NACHRICHTEN-POSTFACH -->
+<div id="modal-news" class="modal-overlay" style="z-index:150;">
+  <div class="modal-box" style="border-color:var(--gold); max-width:600px;">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">📰 Presse &amp; Vereins-Postfach</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-news'); renderCurrentTab();">✕</button>
+    </div>
+    <div class="sub-tabs" style="margin-bottom:7px;">
+      <button class="sub-tab active" id="nf-all" onclick="setNewsFilter('all')">Alle</button>
+      <button class="sub-tab" id="nf-match" onclick="setNewsFilter('match')">⚽ Spiel</button>
+      <button class="sub-tab" id="nf-finance" onclick="setNewsFilter('finance')">💰 Finanzen</button>
+      <button class="sub-tab" id="nf-squad" onclick="setNewsFilter('squad')">👕 Kader</button>
+      <button class="sub-tab" id="nf-club" onclick="setNewsFilter('club')">🏟️ Verein</button>
+    </div>
+    <div id="news-modal-list" style="max-height:56vh; overflow-y:auto; margin-bottom:8px;"></div>
+    <div class="grid-2">
+      <button class="btn btn-sm btn-blue" onclick="markAllNewsRead()">✓ Alle gelesen</button>
+      <button class="btn btn-sm btn-gold" onclick="closeModal('modal-news'); renderCurrentTab();">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: MODULARE KI-AUTOMATIK (BMH-ASSISTENTEN) -->
+<div id="modal-auto" class="modal-overlay" style="z-index:150;">
+  <div class="modal-box" style="border-color:var(--green); max-width:560px;">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-green" style="margin:0; font-size:15px;">🤖 Modulare KI-Automatik (Assistenten)</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-auto'); renderCurrentTab();">✕</button>
+    </div>
+    <div id="auto-modal-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: HOTSEAT-MEHRSPIELER VERWALTUNG -->
+<div id="modal-hotseat" class="modal-overlay" style="z-index:150;">
+  <div class="modal-box" style="border-color:var(--blue); max-width:580px;">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-blue" style="margin:0; font-size:15px;">👥 Hotseat-Mehrspieler (1–4 Manager)</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-hotseat'); renderCurrentTab();">✕</button>
+    </div>
+    <div id="hotseat-modal-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: HOTSEAT SPIELERWECHSEL / ÜBERGABE -->
+<div id="modal-hotseat-turn" class="modal-overlay" style="z-index:170;">
+  <div class="modal-box" style="border-color:var(--blue); max-width:520px; background:linear-gradient(180deg,#0c1c2e 0%,#07140d 100%); text-align:center;">
+    <div id="hotseat-turn-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: IN-GAME-EDITOR (VEREINE & SPIELER) -->
+<div id="modal-editor" class="modal-overlay" style="z-index:155;">
+  <div class="modal-box" style="border-color:var(--gold); max-width:680px;">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">🛠️ BMH In-Game-Editor (384 Klubs &amp; Kader)</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-editor'); renderCurrentTab();">✕</button>
+    </div>
+    <div id="editor-modal-body"></div>
+  </div>
+</div>
+
 <!-- MODAL: BESTÄTIGUNG -->
 <div id="modal-confirm" class="modal-overlay">
   <div class="modal-box">
@@ -1434,7 +1554,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 // UI-Zustand
 let state = null, customLogos = {}, customSquads = {}, customStadiums = {};
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true;
-let officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', pendingStadCid = null, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
+let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', pendingStadCid = null, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table';
 let selSwapIdx = null, buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
@@ -1824,7 +1944,7 @@ function createInitialState(mgrName, userClubId) {
   };
 }
 
-function saveGame() { if (state) try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+function saveGame() { if (state) { if (Array.isArray(state.managers) && state.managers.length) state.managers[state.activeMgrIdx || 0] = extractCurrentManagerSnapshot(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} } }
 function getUC() { return state.clubs[state.userClubId]; }
 
 function ensureStaffMeta() {
@@ -1952,6 +2072,838 @@ function getStaffBoostPct() { let p = 0; STAFF_ROLES.forEach(r => { if (state.st
 function getStaffWeeklySalary() { let s = 0; STAFF_ROLES.forEach(r => { if (state.staff[r.key]) s += state.staff[r.key].sal; }); return s; }
 
 /* ==========================================================================
+   BMH PUNKT 5: WARNLAMPEN, NACHRICHTEN, HOTSEAT, EDITOR & KI-AUTOMATIK
+   ========================================================================== */
+const MANAGER_STATE_FIELDS = [
+  'userClubId','managerName','sponsor','sponsors','staff','staffMeta',
+  'autoTraining','trainedThisWeek','lastTrainReport','subCfg',
+  'uefaEarnings','offers','lastReport','fin','mkt','training',
+  'friendlies','trophies','autoCfg','news'
+];
+
+const AUTO_MODULES_DEF = [
+  { k:'lineup',    icon:'👕', title:'Auto-Aufstellung',        desc:'Stellt vor jedem Spieltag die besten fitten & ungesperrten 11 auf' },
+  { k:'training',  icon:'🏋️', title:'Auto-Training',           desc:'Führt jede Woche automatisch deinen Wochen-Trainingsplan aus' },
+  { k:'sponsors',  icon:'💼', title:'Auto-Sponsoring',         desc:'Schließt freie Sponsoren-Slots (Trikot, Banden, Ausrüster, Stadion) ab' },
+  { k:'contracts', icon:'📝', title:'Auto-Verträge',           desc:'Verlängert auslaufende 1J-Verträge ab SpT 24 automatisch (+2J)' },
+  { k:'merch',     icon:'🧣', title:'Auto-Fanshop-Einkauf',    desc:'Bestellt ausverkaufte Fanartikel automatisch fürs Lager nach' },
+  { k:'stadium',   icon:'🔧', title:'Auto-Stadion & Rasen',    desc:'Saniert Stadion (<75%) & Rasen (<72%) automatisch bei Bedarf' },
+  { k:'tickets',   icon:'🎟️', title:'Auto-Ticketpreise',       desc:'Hält Steh-/Sitz-/VIP-Preise optimal auf dem fairen Liga-Niveau' },
+  { k:'transfers', icon:'🆓', title:'Auto-Kader-Auffüllung',   desc:'Verpflichtet bei Kader <16 oder TW-Mangel ablösefreie Verstärkung' }
+];
+
+/* ---------- 1. MODULARE KI-AUTOMATIK ---------- */
+function ensureAutoCfg() {
+  if (!state) return null;
+  if (!state.autoCfg || typeof state.autoCfg !== 'object') {
+    state.autoCfg = {
+      lineup: false,
+      training: !!state.autoTraining,
+      sponsors: false,
+      contracts: false,
+      merch: !!(state.mkt && state.mkt.autoRestock),
+      stadium: !!(getUC() && getUC().stad && getUC().stad.autoMaintain),
+      tickets: false,
+      transfers: false
+    };
+  }
+  state.autoCfg.training = !!state.autoTraining;
+  if (state.mkt) state.autoCfg.merch = !!state.mkt.autoRestock;
+  const uc = getUC();
+  if (uc && uc.stad) state.autoCfg.stadium = !!uc.stad.autoMaintain;
+  return state.autoCfg;
+}
+
+function toggleAutoModule(key) {
+  const cfg = ensureAutoCfg();
+  cfg[key] = !cfg[key];
+  if (key === 'training') state.autoTraining = cfg.training;
+  if (key === 'merch') ensureMarketing().autoRestock = cfg.merch;
+  if (key === 'stadium') ensureStadiumData(getUC()).autoMaintain = cfg.stadium;
+  saveGame();
+  renderAutoModal();
+  if (activeTab === 'office' || activeTab === 'squad' || activeTab === 'stadium') renderCurrentTab();
+}
+
+function applyAutoPreset(mode) {
+  const cfg = ensureAutoCfg();
+  const sets = {
+    manual:  { lineup:false, training:false, sponsors:false, contracts:false, merch:false, stadium:false, tickets:false, transfers:false },
+    comfort: { lineup:false, training:true,  sponsors:false, contracts:false, merch:true,  stadium:true,  tickets:false, transfers:false },
+    full:    { lineup:true,  training:true,  sponsors:true,  contracts:true,  merch:true,  stadium:true,  tickets:true,  transfers:true  }
+  }[mode];
+  if (!sets) return;
+  Object.assign(cfg, sets);
+  state.autoTraining = cfg.training;
+  ensureMarketing().autoRestock = cfg.merch;
+  ensureStadiumData(getUC()).autoMaintain = cfg.stadium;
+  saveGame();
+  renderAutoModal();
+  showToast(mode==='manual'?'👔 Alle Bereiche auf Manuell gestellt.':mode==='comfort'?'⚡ Komfort-Assistent aktiviert!':'🤖 Voll-Automatik aktiviert!');
+}
+
+function openAutoModal() {
+  ensureAutoCfg();
+  renderAutoModal();
+  document.getElementById('modal-auto').classList.add('open');
+}
+
+function renderAutoModal() {
+  const cfg = ensureAutoCfg();
+  const activeCnt = AUTO_MODULES_DEF.filter(m => cfg[m.k]).length;
+  document.getElementById('auto-modal-body').innerHTML = `
+    <div class="stat-box" style="margin-bottom:8px; border-color:var(--green); font-size:11px;">
+      Delegiere einzelne Abteilungen an deinen Co-Trainer &amp; Geschäftsführer (<strong>${activeCnt}/${AUTO_MODULES_DEF.length} aktiv</strong>).
+    </div>
+    <div class="grid-3" style="margin-bottom:8px;">
+      <button class="btn btn-xs" onclick="applyAutoPreset('manual')">👔 Alles Manuell</button>
+      <button class="btn btn-xs btn-blue" onclick="applyAutoPreset('comfort')">⚡ Komfort-Mix</button>
+      <button class="btn btn-xs btn-green" onclick="applyAutoPreset('full')">🤖 Voll-Auto</button>
+    </div>
+    <div class="flex-col" style="max-height:52vh; overflow-y:auto; margin-bottom:8px;">
+      ${AUTO_MODULES_DEF.map(m => `
+        <div class="stat-box flex-between" style="border-color:${cfg[m.k]?'var(--green)':'rgba(255,255,255,0.08)'};">
+          <div style="min-width:0; padding-right:8px;">
+            <div style="font-weight:800; font-size:12px;">${m.icon} ${m.title}</div>
+            <div class="text-muted" style="font-size:10px;">${m.desc}</div>
+          </div>
+          <button class="switch-btn ${cfg[m.k]?'switch-on':'switch-off'}" style="flex-shrink:0;" onclick="toggleAutoModule('${m.k}')">${cfg[m.k]?'AN':'AUS'}</button>
+        </div>
+      `).join('')}
+    </div>
+    <button class="btn btn-gold btn-block btn-sm" onclick="closeModal('modal-auto'); renderCurrentTab();">Fertig ✓</button>
+  `;
+}
+
+function runModularAutoAssistants(phase) {
+  if (!state) return;
+  const uc = getUC(), cfg = ensureAutoCfg();
+  const uLid = getClubLid(uc), lg = state.leagues[uLid];
+  const curMd = lg ? lg.md : 0;
+
+  if (phase === 'pre') {
+    if (cfg.lineup) {
+      const req = FORMATIONS[uc.formation] || FORMATIONS['4-4-2'];
+      const avail = uc.squad.filter(p => !isPlayerUnavailable(p)).sort((a,b) => (b.str*b.fit) - (a.str*a.fit));
+      const unavail = uc.squad.filter(p => isPlayerUnavailable(p));
+      const pool = [...avail], picked = [];
+      for (const pos of ['TW','ABW','MF','ST']) {
+        let n = req[pos];
+        for (let i = 0; i < pool.length && n > 0; i++) {
+          if (pool[i].pos === pos) { picked.push(pool.splice(i,1)[0]); i--; n--; }
+        }
+      }
+      while (picked.length < 11 && pool.length) picked.push(pool.shift());
+      while (picked.length < 11 && unavail.length) picked.push(unavail.shift());
+      uc.squad = [...picked, ...pool, ...unavail];
+    }
+    return;
+  }
+
+  if (cfg.sponsors) {
+    const spMap = ensureSponsors();
+    SPONSOR_SLOTS.forEach(sl => {
+      if (!spMap[sl.key]) {
+        const offers = getSponsorOffersForSlot(sl.key, uc.lg);
+        if (offers.length) {
+          const best = offers[0];
+          spMap[sl.key] = { ...best, yearsLeft: best.years };
+          if (sl.key === 'main') state.sponsor = { name: best.name, base: best.base, win: best.bonus };
+          addNews('finance', '🤖', `Auto-Sponsor: ${best.name}`, `Assistent hat freien ${sl.title}-Slot abgeschlossen (${fmtShort(best.base)} Fix, ${best.years}J).`);
+        }
+      }
+    });
+  }
+
+  if (cfg.tickets) {
+    const stdSt = {1:19,2:15,3:12,4:9,5:7}[uc.lg] || 12;
+    const stdSi = {1:48,2:34,3:24,4:17,5:12}[uc.lg] || 24;
+    const stdVp = {1:160,2:105,3:70,4:45,5:30}[uc.lg] || 70;
+    const rank = getUserRank();
+    const mult = rank <= 3 ? 1.08 : rank >= 15 ? 0.92 : 1.0;
+    uc.pSt = Math.max(5, Math.min(35, Math.round(stdSt * mult)));
+    uc.pSi = Math.max(10, Math.min(85, Math.round(stdSi * mult)));
+    uc.pVp = Math.max(25, Math.min(280, Math.round((stdVp * mult) / 5) * 5));
+  }
+
+  if (cfg.contracts && curMd >= 23 && uc.budget > 0) {
+    ensureSquadContracts();
+  if (!state.autoCfg) { ensureAutoCfg(); dirty = true; }
+  if (!Array.isArray(state.news)) { ensureNews(); dirty = true; }
+  if (!Array.isArray(state.managers) || !state.managers.length) { ensureManagers(); dirty = true; }
+    const exp = uc.squad.filter(p => (p.contract || 1) <= 1).sort((a,b) => b.str - a.str);
+    exp.slice(0, 2).forEach(p => {
+      const des = getPlayerDesiredSalary(p, uc.lg);
+      p.contract = Math.min(5, (p.contract || 1) + 2);
+      p.sal = des;
+      p.morale = Math.min(100, p.morale + 4);
+      addNews('squad', '📝', `Auto-Verlängerung: ${p.name}`, `Assistent verlängert Vertrag um +2 Jahre (${fmtShort(des)}/W).`);
+    });
+  }
+
+  if (cfg.transfers) {
+    const needGk = uc.squad.filter(p => p.pos === 'TW').length < 2;
+    if ((uc.squad.length < 16 || needGk) && uc.squad.length < 24 && Array.isArray(state.intlMarket)) {
+      const targetStr = getTeamStr(uc.id);
+      const frees = state.intlMarket.filter(p => (p.cat === 'free' || p.c === 'FREE') && (!needGk || p.pos === 'TW') && p.str <= targetStr + 4);
+      frees.sort((a,b) => b.str - a.str);
+      if (frees.length) {
+        const pick = frees[0];
+        const idx = state.intlMarket.findIndex(x => x.id === pick.id);
+        if (idx >= 0) state.intlMarket.splice(idx, 1);
+        uc.squad.push({
+          id:`${uc.id}_au_${Date.now()}`, name:pick.name, pos:pick.pos, str:pick.str, age:pick.age,
+          fit:96, morale:80, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+          contract:2, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
+          val:calcValue(pick.str, pick.age), sal:calcSalary(pick.str, uc.lg)
+        });
+        addNews('squad', '🆓', `Auto-Transfer: ${pick.name}`, `Assistent verpflichtet ${pick.name} (${pick.pos}, ⚡${pick.str}) ablösefrei zur Kader-Absicherung.`);
+      }
+    }
+  }
+}
+
+/* ---------- 2. BMH-WARNLAMPEN-SYSTEM (6 LEDs IM BÜRO) ---------- */
+function computeOfficeWarningLamps() {
+  const uc = getUC(), m = ensureMarketing(), sd = ensureStadiumData(uc), spMap = ensureSponsors();
+  const uLid = getClubLid(uc), lg = state.leagues[uLid], md = lg ? lg.md : 0, maxMd = lg ? lg.max : 34;
+  ensureSquadContracts();
+
+  const tax = calcTaxPreview();
+  const wages = uc.squad.reduce((s, p) => s + p.sal, 0);
+  let kLvl = 'green', kDetail = 'Solide';
+  if (uc.budget < 0) { kLvl = 'red'; kDetail = 'Dispo!'; }
+  else if (tax.taxDue > 0 && md >= maxMd - 6) { kLvl = 'red'; kDetail = 'Steuer!'; }
+  else if (uc.budget < wages * 2) { kLvl = 'yellow'; kDetail = 'Knapp'; }
+
+  const unavailStarters = uc.squad.slice(0, 11).filter(isPlayerUnavailable).length;
+  const anyInj = uc.squad.filter(p => (p.inj || 0) > 0).length;
+  let qLvl = 'green', qDetail = 'Fit';
+  if (unavailStarters > 0) { qLvl = 'red'; qDetail = `${unavailStarters} fehlt!`; }
+  else if (anyInj > 0 || uc.morale < 52) { qLvl = 'yellow'; qDetail = anyInj ? `${anyInj} Verl.` : 'Moral!'; }
+
+  const expCnt = uc.squad.filter(p => (p.contract || 1) <= 1).length;
+  let cLvl = 'green', cDetail = 'OK';
+  if (expCnt > 0 && md >= 22) { cLvl = 'red'; cDetail = `${expCnt} läuft ab!`; }
+  else if (expCnt > 0) { cLvl = 'yellow'; cDetail = `${expCnt}× 1J`; }
+
+  const isWinter = md >= 13 && md <= 21;
+  const buildingCnt = STAND_KEYS.filter(k => sd.stands[k] && sd.stands[k].build).length;
+  let sLvl = 'green', sDetail = 'Top';
+  if (sd.condition < 65 || sd.pitch < 60 || (isWinter && !sd.heating)) {
+    sLvl = 'red';
+    sDetail = sd.pitch < 60 ? 'Rasen!' : sd.condition < 65 ? 'Sanieren!' : 'Frost!';
+  } else if (sd.condition < 75 || sd.pitch < 72 || buildingCnt > 0) {
+    sLvl = 'yellow';
+    sDetail = buildingCnt > 0 ? `🚧 ${buildingCnt} Bau` : 'Pflege';
+  }
+
+  const outStock = BMH_MERCH_DEF.filter(d => (m.items[d.id]?.stock || 0) === 0).length;
+  const dkOpen = !m.seasonTickets.sold && md <= 5;
+  let mLvl = 'green', mDetail = 'Läuft';
+  if (outStock > 0 || dkOpen) { mLvl = 'red'; mDetail = dkOpen ? 'DK offen!' : `${outStock} leer!`; }
+  else if (m.popularity < 50) { mLvl = 'yellow'; mDetail = `Pop ${m.popularity}%`; }
+
+  const freeSpons = SPONSOR_SLOTS.filter(sl => !spMap[sl.key]).length;
+  const offersCnt = (state.offers || []).length;
+  let pLvl = 'green', pDetail = '4/4';
+  if (!spMap.main) { pLvl = 'red'; pDetail = 'Trikot frei!'; }
+  else if (offersCnt > 0) { pLvl = 'yellow'; pDetail = `${offersCnt} Angeb.`; }
+  else if (freeSpons > 0) { pLvl = 'yellow'; pDetail = `${4-freeSpons}/4 frei`; }
+
+  return [
+    { id:'fin',  label:'Kasse',    detail:kDetail, lvl:kLvl, action:"officeSub='finances'; renderCurrentTab();" },
+    { id:'sqd',  label:'Kader',    detail:qDetail, lvl:qLvl, action:"switchTab('squad'); squadSub='lineup'; renderCurrentTab();" },
+    { id:'ctr',  label:'Verträge', detail:cDetail, lvl:cLvl, action:"switchTab('squad'); squadSub='contracts'; renderCurrentTab();" },
+    { id:'std',  label:'Stadion',  detail:sDetail, lvl:sLvl, action:"switchTab('stadium'); stadSub='tech'; renderCurrentTab();" },
+    { id:'mkt',  label:'Fanshop',  detail:mDetail, lvl:mLvl, action:`officeSub='marketing'; mktSub='${dkOpen?'season':'merch'}'; renderCurrentTab();` },
+    { id:'spn',  label:'Deals',    detail:pDetail, lvl:pLvl, action:offersCnt>0?"switchTab('transfers'); transSub='offers'; renderCurrentTab();":"officeSub='sponsors'; renderCurrentTab();" }
+  ];
+}
+
+function renderWarningLampsBar() {
+  const lamps = computeOfficeWarningLamps();
+  return `
+    <div class="warn-lamp-bar" title="BMH-Kontrolltafel: Klicke eine Lampe für den Direktsprung">
+      ${lamps.map(l => `
+        <button type="button" class="warn-lamp lvl-${l.lvl}" onclick="${l.action}">
+          <span class="led-dot led-${l.lvl}"></span>
+          <span>${l.label}</span>
+          <span class="text-muted" style="font-size:8.5px; font-weight:700;">${l.detail}</span>
+        </button>
+      `).join('')}
+    </div>`;
+}
+
+/* ---------- 3. NACHRICHTEN-ZENTRALE / BMH NEWS-TICKER ---------- */
+function ensureNews() {
+  if (!state) return [];
+  if (!Array.isArray(state.news)) {
+    const uc = getUC();
+    state.news = [{
+      id: 'n_init_' + Date.now(), md: 0, year: state.year || 2026, cat: 'club', icon: '🗞️',
+      title: `Amtsantritt bei ${uc ? uc.name : 'deinem Verein'}`,
+      text: `Willkommen ${state.managerName}! Vorstand und Fans hoffen auf eine starke Saison ${state.year}/${(state.year+1)%100}.`,
+      unread: true
+    }];
+  }
+  return state.news;
+}
+
+function addNews(cat, icon, title, text) {
+  if (!state) return;
+  const arr = ensureNews(), uc = getUC();
+  const lo = uc && state.leagues ? state.leagues[getClubLid(uc)] : null;
+  arr.unshift({
+    id: 'n_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+    md: lo ? lo.md : 0, year: state.year || 2026,
+    cat, icon, title, text, unread: true
+  });
+  if (arr.length > 45) arr.length = 45;
+}
+
+function openNewsModal() {
+  newsFilter = 'all';
+  ['all','match','finance','squad','club'].forEach(k => {
+    const el = document.getElementById('nf-' + k);
+    if (el) el.classList.toggle('active', k === 'all');
+  });
+  renderNewsModalList();
+  document.getElementById('modal-news').classList.add('open');
+}
+
+function setNewsFilter(f) {
+  newsFilter = f;
+  ['all','match','finance','squad','club'].forEach(k => {
+    const el = document.getElementById('nf-' + k);
+    if (el) el.classList.toggle('active', k === f);
+  });
+  renderNewsModalList();
+}
+
+function markAllNewsRead() {
+  ensureNews().forEach(n => { n.unread = false; });
+  saveGame(); renderNewsModalList(); updateTopBar();
+}
+
+function renderNewsModalList() {
+  const arr = ensureNews();
+  const list = newsFilter === 'all' ? arr : arr.filter(n => n.cat === newsFilter);
+  const el = document.getElementById('news-modal-list');
+  if (!el) return;
+  el.innerHTML = list.length ? list.map(n => `
+    <div class="news-item-card ${n.unread?'unread':''}" onclick="const it=ensureNews().find(x=>x.id==='${n.id}'); if(it){it.unread=false; saveGame(); renderNewsModalList();}">
+      <div class="flex-between" style="margin-bottom:2px;">
+        <strong style="font-size:12px;">${n.icon} ${n.title}</strong>
+        <span class="mono text-muted" style="font-size:9.5px;">${n.md>0?`SpT ${n.md}`:'Start'} • ${n.year}/${(n.year+1)%100}</span>
+      </div>
+      <div style="font-size:11px; color:#cbd5e1;">${n.text}</div>
+    </div>
+  `).join('') : '<div class="text-muted mono" style="padding:18px; text-align:center;">Keine Nachrichten in dieser Kategorie.</div>';
+}
+
+function generatePostMatchNews(mode, isHome, won, draw, hg, ag, oppName, rank, md, maxMd, extraNotes = []) {
+  const uc = getUC(), myG = isHome ? hg : ag, opG = isHome ? ag : hg, diff = myG - opG;
+  if (mode === 'league') {
+    if (diff >= 3) {
+      addNews('match', '🔥', `Gala-Auftritt: ${uc.short} überrollt ${oppName} (${hg}:${ag})`, `Die Presse schwärmt von Offensivfußball! Nach SpT ${md} steht ${uc.name} auf Platz ${rank}.`);
+    } else if (diff <= -3) {
+      addNews('match', '⚡', `Klatsche gegen ${oppName} (${hg}:${ag})`, `Unruhe im Umfeld nach dem deutlichen Rückschlag. Aktuell Platz ${rank} in der Tabelle.`);
+    } else if (won && rank === 1 && md >= 5) {
+      addNews('match', '👑', `Spitzenreiter! ${uc.name} grüßt von ganz oben`, `Mit dem ${hg}:${ag} gegen ${oppName} verteidigt ${uc.short} die Tabellenführung.`);
+    } else if (!won && !draw && rank >= 16 && md >= 8) {
+      addNews('match', '🚨', `Abstiegsangst wächst bei ${uc.short}`, `Nach der Niederlage gegen ${oppName} (${hg}:${ag}) steckt das Team auf Platz ${rank} im Tabellenkeller.`);
+    } else if (won) {
+      addNews('match', '⚽', `Dreier gegen ${oppName} (${hg}:${ag})`, `Wichtiger Sieg am ${md}. Spieltag — ${uc.short} belegt nun Rang ${rank}.`);
+    }
+    if (md === 24) {
+      const exp = uc.squad.filter(p => (p.contract || 1) <= 1).length;
+      if (exp > 0) addNews('squad', '📝', `Vertrags-Endspurt: ${exp} Verträge laufen aus!`, `Noch ${maxMd - md} Spieltage bis Saisonende — jetzt mit Schlüsselspielern verlängern.`);
+    }
+    if (md === maxMd - 4) {
+      const tx = calcTaxPreview();
+      if (tx.taxDue > 0) addNews('finance', '🏛️', `Steuerberater warnt: ${fmtShort(tx.taxDue)} Steuer droht`, `Investiere vor Saisonende in Stadion, Immobilien oder Spieler (60% absetzbar)!`);
+    }
+  } else if (mode === 'pokal') {
+    addNews('match', '🏆', won ? `Pokal-Sensation! ${uc.short} weiter (${hg}:${ag})` : `Pokal-Aus gegen ${oppName} (${hg}:${ag})`, won ? `Jubel im Stadion nach dem Weiterkommen gegen ${oppName}!` : `Endstation DFB-Pokal gegen ${oppName}.`);
+  } else if (mode === 'euro') {
+    addNews('match', '🌍', `Europapokal-Abend vs ${oppName} (${hg}:${ag})`, won ? `Starker Auftritt auf internationaler Bühne!` : draw ? `Punkteteilung gegen ${oppName}.` : `Bittere Europapokal-Niederlage gegen ${oppName}.`);
+  }
+  extraNotes.forEach(nt => addNews(nt.cat, nt.icon, nt.title, nt.text));
+}
+
+/* ---------- 4. HOTSEAT-MEHRSPIELER (1–4 MANAGER) ---------- */
+function setStartHotseatCount(n) {
+  startHotseatCount = n;
+  if (startHotseatIdx >= n) startHotseatIdx = 0;
+  [1,2,3,4].forEach(i => {
+    const b = document.getElementById('hs-cnt-' + i);
+    if (b) b.classList.toggle('btn-gold', i === n);
+  });
+  selStartId = startHotseatSlots[startHotseatIdx].clubId;
+  const inp = document.getElementById('manager-name-input');
+  if (inp) inp.value = startHotseatSlots[startHotseatIdx].name;
+  renderStartHotseatRoster();
+  renderStartGrid();
+}
+
+function selectStartHotseatSlot(idx) {
+  startHotseatIdx = idx;
+  selStartId = startHotseatSlots[idx].clubId;
+  const inp = document.getElementById('manager-name-input');
+  if (inp) inp.value = startHotseatSlots[idx].name;
+  const lbl = document.getElementById('manager-name-lbl');
+  if (lbl) lbl.textContent = startHotseatCount > 1 ? `Manager ${idx + 1} Name` : 'Dein Managername';
+  renderStartHotseatRoster();
+  renderStartGrid();
+}
+
+function onStartManagerNameInput(val) {
+  if (startHotseatSlots[startHotseatIdx]) startHotseatSlots[startHotseatIdx].name = val;
+  if (startHotseatCount > 1) renderStartHotseatRoster();
+}
+
+function renderStartHotseatRoster() {
+  const box = document.getElementById('start-hotseat-roster');
+  const lbl = document.getElementById('manager-name-lbl');
+  if (!box) return;
+  if (startHotseatCount <= 1) {
+    box.classList.add('hidden');
+    if (lbl) lbl.textContent = 'Dein Managername';
+    return;
+  }
+  box.classList.remove('hidden');
+  if (lbl) lbl.textContent = `Manager ${startHotseatIdx + 1} Name`;
+  box.innerHTML = `<div class="grid-2" style="gap:5px;">${startHotseatSlots.slice(0, startHotseatCount).map((sl, i) => {
+    const ci = getClubInfo(sl.clubId);
+    return `<div class="stat-box" style="cursor:pointer; padding:5px 7px; border-color:${i===startHotseatIdx?'var(--gold)':'rgba(255,255,255,0.1)'}; background:${i===startHotseatIdx?'rgba(250,204,21,0.15)':'rgba(0,0,0,0.3)'};" onclick="selectStartHotseatSlot(${i})">
+      <div class="flex-center" style="justify-content:flex-start; gap:5px;">
+        ${renderClubLogo(sl.clubId, 20)}
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:800; font-size:10.5px; color:${i===startHotseatIdx?'var(--gold)':'#fff'};">M${i+1}: ${sl.name||'Manager '+(i+1)}</div>
+          <div class="mono text-muted" style="font-size:9px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ci.name}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function extractCurrentManagerSnapshot() {
+  const snap = {};
+  MANAGER_STATE_FIELDS.forEach(k => { snap[k] = state[k]; });
+  return snap;
+}
+
+function applyManagerSnapshotToState(snap) {
+  MANAGER_STATE_FIELDS.forEach(k => { state[k] = snap[k]; });
+  ensureSponsors(); ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureAutoCfg(); ensureNews();
+  if (getUC()) ensureStadiumData(getUC());
+}
+
+function ensureManagers() {
+  if (!state) return [];
+  if (!Array.isArray(state.managers) || !state.managers.length) {
+    state.activeMgrIdx = 0;
+    state.managers = [extractCurrentManagerSnapshot()];
+  }
+  if (typeof state.activeMgrIdx !== 'number' || state.activeMgrIdx < 0 || state.activeMgrIdx >= state.managers.length) {
+    state.activeMgrIdx = 0;
+  }
+  return state.managers;
+}
+
+function syncActiveManagerToSlot() {
+  if (!state) return;
+  ensureManagers();
+  state.managers[state.activeMgrIdx] = extractCurrentManagerSnapshot();
+}
+
+function switchActiveManager(idx, showHandover = false, summaryHtml = '') {
+  if (!state) return;
+  const mgrs = ensureManagers();
+  if (idx < 0 || idx >= mgrs.length) return;
+  syncActiveManagerToSlot();
+  state.activeMgrIdx = idx;
+  applyManagerSnapshotToState(mgrs[idx]);
+  buyPresetInit = false;
+  statsFilter = getClubLid(getUC());
+  euroComp = getUserUefaComp() || 'ucl';
+  saveGame();
+
+  if (showHandover && mgrs.length > 1) {
+    const uc = getUC();
+    document.getElementById('hotseat-turn-body').innerHTML = `
+      <div class="mono text-blue" style="font-size:10.5px; margin-bottom:4px;">HOTSEAT-MEHRSPIELER • MANAGER ${idx + 1}/${mgrs.length}</div>
+      <div style="margin:6px 0;">${renderClubLogo(uc.id, 52)}</div>
+      <h2 class="retro-title text-gold" style="margin:4px 0;">🔄 ${state.managerName} IST AM ZUG!</h2>
+      <div class="mono" style="font-size:12px; margin-bottom:8px;"><strong>${uc.name}</strong> (${getLeagueShort(getClubLid(uc))} • Platz ${getUserRank()} • ${fmtShort(uc.budget)})</div>
+      ${summaryHtml ? `<div class="stat-box" style="text-align:left; margin-bottom:9px; font-size:10.5px;">${summaryHtml}</div>` : ''}
+      <button class="btn btn-gold btn-block retro-title" style="padding:11px;" onclick="closeModal('modal-hotseat-turn'); switchTab('office'); if(!ensureSponsors().main) openSponsorModal();">✅ BEREIT — INS BÜRO ▶</button>
+    `;
+    document.getElementById('modal-hotseat-turn').classList.add('open');
+  } else {
+    renderCurrentTab();
+  }
+}
+
+function buildFreshManagerProfile(name, clubId) {
+  const c = state.clubs[clubId];
+  const spOffers = getSponsorOffersForSlot('main', c.lg);
+  const spMain = { ...spOffers[0], yearsLeft: spOffers[0].years };
+  if (c.squad.length < 16) {
+    const raw = DE_CLUBS_RAW.find(r => r[0] === clubId);
+    c.squad = buildSquad(clubId, c.lg, raw ? raw[10] : 60, true);
+  }
+  const prevSnap = extractCurrentManagerSnapshot();
+  const prevIdx = state.activeMgrIdx;
+  state.userClubId = clubId;
+  state.managerName = name;
+  state.sponsor = { name: spMain.name, base: spMain.base, win: spMain.bonus };
+  state.sponsors = { main: spMain, kit: null, boards: null, stadium: null };
+  state.staff = { chef:null, co:null, tw:null, ath:null, off:null, jug:null };
+  state.staffMeta = { chefTalkMd:-1, coScoutMd:-1, coScoutOpp:null, youthScoutMd:-5 };
+  state.autoTraining = false; state.trainedThisWeek = false; state.lastTrainReport = null;
+  state.subCfg = { mode:'assist', startMin:60, fitThresh:65, subYellow:true, reactScore:true, maxSubs:5 };
+  state.uefaEarnings = 0; state.offers = []; state.lastReport = null;
+  state.fin = null; state.mkt = null; state.training = null; state.friendlies = null;
+  state.trophies = []; state.autoCfg = null; state.news = null;
+  ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureAutoCfg(); ensureNews(); ensureStadiumData(c);
+  const newSnap = extractCurrentManagerSnapshot();
+  applyManagerSnapshotToState(prevSnap);
+  state.activeMgrIdx = prevIdx;
+  return newSnap;
+}
+
+function openHotseatModal() {
+  syncActiveManagerToSlot();
+  renderHotseatModal();
+  document.getElementById('modal-hotseat').classList.add('open');
+}
+
+function renderHotseatModal() {
+  const mgrs = ensureManagers();
+  const takenIds = new Set(mgrs.map(m => m.userClubId));
+  const freeClubs = Object.values(state.clubs).filter(c => !takenIds.has(c.id)).sort((a,b) => (a.lg - b.lg) || a.name.localeCompare(b.name));
+
+  document.getElementById('hotseat-modal-body').innerHTML = `
+    <div class="stat-box" style="margin-bottom:8px; font-size:10.5px;">
+      Im Hotseat-Modus spielen bis zu <strong>4 Manager abwechselnd am selben Gerät</strong>. Jeder führt seinen eigenen Verein inkl. eigener Kasse, Aufstellung, Verträgen &amp; Stadion!
+    </div>
+    <div class="flex-col" style="margin-bottom:10px;">
+      ${mgrs.map((m, i) => {
+        const c = state.clubs[m.userClubId];
+        const isAct = i === state.activeMgrIdx;
+        return `<div class="stat-box flex-between" style="border-color:${isAct?'var(--gold)':'rgba(255,255,255,0.1)'};">
+          <div class="flex-center" style="justify-content:flex-start; gap:7px; min-width:0;">
+            ${renderClubLogo(c.id, 26)}
+            <div style="min-width:0;">
+              <div style="font-weight:800; font-size:12px;">M${i+1}: ${m.managerName} ${isAct?'<span class="pill lp-3">AKTIV</span>':''}</div>
+              <div class="mono text-muted" style="font-size:10px;">${c.name} (${getLeagueShort(getClubLid(c))}) • ${fmtShort(c.budget)}</div>
+            </div>
+          </div>
+          <div class="flex-center" style="gap:4px;">
+            ${!isAct ? `<button class="btn btn-xs btn-blue" onclick="closeModal('modal-hotseat'); switchActiveManager(${i}, true);">Wechseln</button>` : ''}
+            ${mgrs.length > 1 && !isAct ? `<button class="btn btn-xs btn-red" onclick="removeHotseatManager(${i})">✕</button>` : ''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    ${mgrs.length < 4 ? `
+      <div class="panel-navy" style="margin-bottom:8px;">
+        <div class="retro-title text-gold" style="font-size:11px; margin-bottom:6px;">➕ Weiteren Manager hinzufügen (${mgrs.length}/4)</div>
+        <div class="grid-2" style="margin-bottom:6px;">
+          <input type="text" id="hs-add-name" placeholder="Managername..." value="Manager ${mgrs.length + 1}" maxlength="22">
+          <select id="hs-add-club" style="font-size:11px;">
+            ${freeClubs.slice(0, 120).map(c => `<option value="${c.id}">[${getLeagueShort(getClubLid(c))}] ${c.name}</option>`).join('')}
+          </select>
+        </div>
+        <button class="btn btn-green btn-sm btn-block" onclick="addHotseatManagerInGame()">➕ Manager zur Karriere hinzufügen</button>
+      </div>
+    ` : '<div class="mono text-muted" style="font-size:10.5px; text-align:center; margin-bottom:8px;">Maximale Anzahl (4 Manager) erreicht.</div>'}
+    <button class="btn btn-gold btn-block btn-sm" onclick="closeModal('modal-hotseat'); renderCurrentTab();">Schließen</button>
+  `;
+}
+
+function addHotseatManagerInGame() {
+  const mgrs = ensureManagers();
+  if (mgrs.length >= 4) return;
+  const name = (document.getElementById('hs-add-name')?.value || '').trim() || ('Manager ' + (mgrs.length + 1));
+  const cid = document.getElementById('hs-add-club')?.value;
+  if (!cid || !state.clubs[cid]) return;
+  syncActiveManagerToSlot();
+  const prof = buildFreshManagerProfile(name, cid);
+  mgrs.push(prof);
+  saveGame();
+  showToast(`👥 ${name} übernimmt ${state.clubs[cid].name}!`);
+  renderHotseatModal();
+}
+
+function removeHotseatManager(idx) {
+  const mgrs = ensureManagers();
+  if (mgrs.length <= 1 || idx === state.activeMgrIdx) return;
+  const removed = mgrs.splice(idx, 1)[0];
+  if (idx < state.activeMgrIdx) state.activeMgrIdx--;
+  saveGame();
+  showToast(`${removed.managerName} aus Hotseat entfernt (wird ab jetzt von KI geführt).`);
+  renderHotseatModal();
+}
+
+function settleOtherHotseatManagersAfterLeagueMatchday() {
+  const mgrs = ensureManagers();
+  if (mgrs.length <= 1) return [];
+  const origIdx = state.activeMgrIdx;
+  syncActiveManagerToSlot();
+  const summaries = [];
+
+  for (let i = 0; i < mgrs.length; i++) {
+    if (i === origIdx) continue;
+    state.activeMgrIdx = i;
+    applyManagerSnapshotToState(mgrs[i]);
+    const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
+    const mdIdx = Math.max(0, (lg ? lg.md : 1) - 1);
+    const round = lg && lg.sched ? lg.sched[mdIdx] : null;
+    const m = round ? round.find(x => x.h === uc.id || x.a === uc.id) : null;
+    if (m && m.hg !== null) {
+      const isHome = m.h === uc.id;
+      const myG = isHome ? m.hg : m.ag, opG = isHome ? m.ag : m.hg;
+      const won = myG > opG, draw = myG === opG;
+      const opp = getClubInfo(isHome ? m.a : m.h);
+      const spMap = ensureSponsors(), diff = getDiffCfg(), fin = ensureFinances(), mktObj = ensureMarketing();
+      ensureStadiumData(uc);
+      const att = isHome ? calcExpectedHomeAttendance(uc.id, 'league') : 0;
+      const capNow = uc.st + uc.si + uc.vp;
+      const infraLvl = getTotalInfraLevels(uc);
+      let tickRaw = 0, sponInc = 0, stadMaint = 0;
+      if (isHome) {
+        const dkAtt = (mktObj.seasonTickets && mktObj.seasonTickets.sold) ? Math.min(att, mktObj.seasonTickets.totalSold) : 0;
+        const dayFans = Math.max(0, att - dkAtt);
+        tickRaw = Math.round(dayFans * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(att * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0 + (uc.infra.restaurant||0)*3.5));
+        if (spMap.main) sponInc += spMap.main.base;
+        if (spMap.boards) { sponInc += spMap.boards.base; if (att >= getActiveStadiumCap(uc).activeTotal * 0.75) sponInc += spMap.boards.bonus; }
+        if (spMap.stadium) { sponInc += spMap.stadium.base; if (won && getUserRank() <= 6) sponInc += spMap.stadium.bonus; }
+        stadMaint = Math.round(capNow * 3.5 + infraLvl * 14000 + getStadiumTechMaint(uc));
+      }
+      if (spMap.kit) sponInc += spMap.kit.base + myG * spMap.kit.bonus;
+      if (won && spMap.main) sponInc += spMap.main.bonus;
+      const tvRaw = {1:680000,2:215000,3:65000,4:20000,5:7500}[uc.lg] || 20000;
+      const tickFinal = Math.round(tickRaw * diff.finMult), tvFinal = Math.round(tvRaw * diff.finMult), sponFinal = Math.round(sponInc * diff.finMult);
+      const wagesCost = uc.squad.reduce((s,p)=>s+p.sal, 0), staffCost = getStaffWeeklySalary();
+      const bankRes = processWeeklyBankTick(), mktRes = processWeeklyMarketingTick(isHome, won, draw), stadRes = processWeeklyStadiumTick(isHome, lg.md);
+      const inc = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + bankRes.tgInterest + mktRes.merchRev + stadRes.hotelInc;
+      const sal = wagesCost + staffCost + bankRes.bankExp + stadMaint + mktRes.mktBudgetCost + mktRes.restockCost;
+      const giroNet = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + mktRes.merchRev + stadRes.hotelInc - sal;
+      uc.budget += giroNet;
+      fin.season.tickets += tickFinal; fin.season.tv += tvFinal; fin.season.spon += sponFinal;
+      fin.season.rentInc += stadRes.hotelInc; fin.season.wages += wagesCost; fin.season.staff += staffCost;
+      fin.season.maint += stadMaint + stadRes.autoCost; fin.season.inc += inc; fin.season.exp += sal + stadRes.autoCost;
+      addLedgerEntry(`⚽ SpT ${lg.md} (${isHome?'Heim':'Ausw.'})`, giroNet);
+      settleTotoForMatchday(uLid, mdIdx);
+
+      uc.squad.slice(0,11).forEach(p => { p.apps++; p.fit = Math.max(48, p.fit - 9); });
+      uc.squad.slice(11).forEach(p => { p.fit = Math.min(100, p.fit + 14 + getStaffEffects().regenBonus); });
+      uc.squad.forEach(p => { if ((p.inj||0)>0) { p.inj--; if (p.inj<=0) { p.injName=''; p.injIcon=''; } } if ((p.ban||0)>0) p.ban--; });
+      uc.morale = Math.max(20, Math.min(100, uc.morale + (won?5:draw?1:-5)));
+      state.trainedThisWeek = false;
+      if (state.autoTraining) applyDetailedTrainingPlan();
+      generatePostMatchNews('league', isHome, won, draw, m.hg, m.ag, opp.name, getUserRank(), lg.md, lg.max);
+      runModularAutoAssistants('post');
+      summaries.push(`• <strong>${state.managerName}</strong> (${uc.short}): ${getClubInfo(m.h).short} <strong>${m.hg}:${m.ag}</strong> ${getClubInfo(m.a).short} (Platz ${getUserRank()}, ${giroNet>=0?'+':''}${fmtShort(giroNet)})`);
+    }
+    syncActiveManagerToSlot();
+  }
+
+  state.activeMgrIdx = origIdx;
+  applyManagerSnapshotToState(mgrs[origIdx]);
+  return summaries;
+}
+
+/* ---------- 5. IN-GAME-EDITOR (VEREINE & SPIELER) ---------- */
+function openEditorModal() {
+  edClubId = state.userClubId;
+  edSearch = '';
+  edTab = 'club';
+  const c = state.clubs[edClubId];
+  edPlayerId = c && c.squad[0] ? c.squad[0].id : '';
+  renderEditorModal();
+  document.getElementById('modal-editor').classList.add('open');
+}
+
+function renderEditorModal() {
+  const q = (edSearch || '').trim().toLowerCase();
+  const matches = Object.values(state.clubs)
+    .filter(c => !q || c.name.toLowerCase().includes(q) || c.short.toLowerCase().includes(q) || getLeagueName(getClubLid(c)).toLowerCase().includes(q))
+    .sort((a,b) => (a.lg - b.lg) || a.name.localeCompare(b.name))
+    .slice(0, 80);
+  if (!state.clubs[edClubId]) edClubId = state.userClubId;
+  const c = state.clubs[edClubId];
+  if (!c.squad.some(p => p.id === edPlayerId)) edPlayerId = c.squad[0] ? c.squad[0].id : '';
+
+  let body = '';
+  if (edTab === 'club') {
+    const stadName = (customStadiums[c.id] && customStadiums[c.id].name) || FAMOUS_STADIUM_NAMES[c.id] || `${c.name} Stadion`;
+    body = `
+      <div class="grid-2" style="margin-bottom:7px;">
+        <div><label class="stat-label">Vereinsname</label><input type="text" id="ed-c-name" value="${c.name.replace(/"/g,'&quot;')}"></div>
+        <div><label class="stat-label">Kürzel (3–4 Zeichen)</label><input type="text" id="ed-c-short" value="${c.short.replace(/"/g,'&quot;')}" maxlength="5"></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:7px;">
+        <div><label class="stat-label">Kontostand (€)</label><input type="text" id="ed-c-bud" value="${Math.round(c.budget)}"></div>
+        <div><label class="stat-label">Team-Moral (20–100)</label><input type="text" id="ed-c-mor" value="${Math.round(c.morale)}"></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:7px;">
+        <div><label class="stat-label">Stadionname</label><input type="text" id="ed-c-stad" value="${stadName.replace(/"/g,'&quot;')}"></div>
+        <div>
+          <label class="stat-label">Vereinsfarben</label>
+          <div class="flex-center" style="justify-content:flex-start; gap:8px; margin-top:3px;">
+            <input type="color" id="ed-c-c1" class="ed-color-inp" value="${/^#[0-9a-f]{6}$/i.test(c.c1)?c.c1:'#dc052d'}">
+            <input type="color" id="ed-c-c2" class="ed-color-inp" value="${/^#[0-9a-f]{6}$/i.test(c.c2)?c.c2:'#ffffff'}">
+            ${renderClubLogo(c.id, 30)}
+          </div>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:9px;">
+        <div><label class="stat-label">Stehplätze</label><input type="text" id="ed-c-st" value="${c.st}"></div>
+        <div><label class="stat-label">Sitzplätze</label><input type="text" id="ed-c-si" value="${c.si}"></div>
+        <div><label class="stat-label">VIP-Plätze</label><input type="text" id="ed-c-vp" value="${c.vp}"></div>
+      </div>
+      <button class="btn btn-green btn-block retro-title" onclick="saveEditorClub()">💾 VEREINSDATEN SPEICHERN ✓</button>
+    `;
+  } else {
+    const p = c.squad.find(x => x.id === edPlayerId) || c.squad[0];
+    body = `
+      <div class="flex-between" style="margin-bottom:7px; gap:6px;">
+        <select onchange="edPlayerId=this.value; renderEditorModal();" style="font-size:11px; flex:1;">
+          ${c.squad.map(x => `<option value="${x.id}" ${x.id===p.id?'selected':''}>[${x.pos}] ${x.name} (⚡${x.str}, ${x.age}J)</option>`).join('')}
+        </select>
+        <button class="btn btn-xs btn-green" ${c.squad.length>=24?'disabled':''} onclick="editorAddNewPlayer()">➕ Neu</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:7px;">
+        <div><label class="stat-label">Spielername</label><input type="text" id="ed-p-name" value="${p.name.replace(/"/g,'&quot;')}"></div>
+        <div><label class="stat-label">Position</label>
+          <select id="ed-p-pos">${['TW','ABW','MF','ST'].map(pos=>`<option value="${pos}" ${p.pos===pos?'selected':''}>${pos}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="grid-4" style="margin-bottom:7px;">
+        <div><label class="stat-label">Stärke</label><input type="text" id="ed-p-str" value="${p.str}"></div>
+        <div><label class="stat-label">Alter</label><input type="text" id="ed-p-age" value="${p.age}"></div>
+        <div><label class="stat-label">Fitness</label><input type="text" id="ed-p-fit" value="${p.fit}"></div>
+        <div><label class="stat-label">Moral</label><input type="text" id="ed-p-mor" value="${p.morale}"></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:9px;">
+        <div><label class="stat-label">Vertrag (1–5 Jahre)</label><input type="text" id="ed-p-ct" value="${p.contract||2}"></div>
+        <div><label class="stat-label">Gehalt / Woche (€)</label><input type="text" id="ed-p-sal" value="${p.sal}"></div>
+      </div>
+      <div class="grid-3">
+        <button class="btn btn-sm btn-green" onclick="saveEditorPlayer()">💾 Speichern</button>
+        <button class="btn btn-sm btn-blue" onclick="editorHealPlayer()">🩺 Fit/Heilen</button>
+        <button class="btn btn-sm btn-red" ${c.squad.length<=14?'disabled':''} onclick="editorDeletePlayer()">🗑️ Löschen</button>
+      </div>
+    `;
+  }
+
+  document.getElementById('editor-modal-body').innerHTML = `
+    <div class="grid-2" style="margin-bottom:7px;">
+      <input type="text" placeholder="🔍 Verein suchen (384)..." value="${edSearch.replace(/"/g,'&quot;')}" oninput="edSearch=this.value; renderEditorModal();" style="font-size:11px;">
+      <select onchange="edClubId=this.value; edPlayerId=''; renderEditorModal();" style="font-size:11px;">
+        ${matches.map(m => `<option value="${m.id}" ${m.id===c.id?'selected':''}>[${getLeagueShort(getClubLid(m))}] ${m.name}</option>`).join('')}
+      </select>
+    </div>
+    <div class="sub-tabs" style="margin-bottom:8px;">
+      <button class="sub-tab ${edTab==='club'?'active':''}" onclick="edTab='club'; renderEditorModal();">🏟️ Verein (${c.short})</button>
+      <button class="sub-tab ${edTab==='player'?'active':''}" onclick="edTab='player'; renderEditorModal();">👕 Spieler (${c.squad.length})</button>
+    </div>
+    ${body}
+  `;
+}
+
+function saveEditorClub() {
+  const c = state.clubs[edClubId];
+  if (!c) return;
+  const nm = document.getElementById('ed-c-name').value.trim();
+  const sh = document.getElementById('ed-c-short').value.trim().toUpperCase();
+  const bud = parseInt(document.getElementById('ed-c-bud').value, 10);
+  const mor = parseInt(document.getElementById('ed-c-mor').value, 10);
+  const st = parseInt(document.getElementById('ed-c-st').value, 10);
+  const si = parseInt(document.getElementById('ed-c-si').value, 10);
+  const vp = parseInt(document.getElementById('ed-c-vp').value, 10);
+  const stadNm = document.getElementById('ed-c-stad').value.trim();
+
+  if (nm) c.name = nm;
+  if (sh) c.short = sh;
+  if (!isNaN(bud)) c.budget = bud;
+  if (!isNaN(mor)) c.morale = Math.max(20, Math.min(100, mor));
+  c.c1 = document.getElementById('ed-c-c1').value || c.c1;
+  c.c2 = document.getElementById('ed-c-c2').value || c.c2;
+  if (!isNaN(st) && !isNaN(si) && !isNaN(vp) && (st + si + vp) >= 1000 && (st + si + vp) <= MAX_STADIUM_CAP) {
+    c.st = Math.max(0, st); c.si = Math.max(0, si); c.vp = Math.max(0, vp);
+    c.stad = null;
+    if (c.id === state.userClubId) ensureStadiumData(c);
+  }
+  if (stadNm) {
+    if (!customStadiums[c.id]) customStadiums[c.id] = {};
+    customStadiums[c.id].name = stadNm;
+    saveCustomStadiums();
+  }
+  saveGame(); showToast(`✅ ${c.name} gespeichert!`); renderEditorModal(); renderCurrentTab();
+}
+
+function saveEditorPlayer() {
+  const c = state.clubs[edClubId];
+  const p = c && c.squad.find(x => x.id === edPlayerId);
+  if (!p) return;
+  const nm = document.getElementById('ed-p-name').value.trim();
+  const pos = document.getElementById('ed-p-pos').value;
+  const str = parseInt(document.getElementById('ed-p-str').value, 10);
+  const age = parseInt(document.getElementById('ed-p-age').value, 10);
+  const fit = parseInt(document.getElementById('ed-p-fit').value, 10);
+  const mor = parseInt(document.getElementById('ed-p-mor').value, 10);
+  const ct = parseInt(document.getElementById('ed-p-ct').value, 10);
+  const sal = parseInt(document.getElementById('ed-p-sal').value, 10);
+  if (nm) p.name = nm;
+  if (['TW','ABW','MF','ST'].includes(pos)) p.pos = pos;
+  if (!isNaN(str)) p.str = Math.max(40, Math.min(99, str));
+  if (!isNaN(age)) p.age = Math.max(16, Math.min(44, age));
+  if (!isNaN(fit)) p.fit = Math.max(10, Math.min(100, fit));
+  if (!isNaN(mor)) p.morale = Math.max(10, Math.min(100, mor));
+  if (!isNaN(ct)) p.contract = Math.max(1, Math.min(5, ct));
+  if (!isNaN(sal)) p.sal = Math.max(500, sal);
+  p.val = calcValue(p.str, p.age);
+  saveGame(); showToast(`✅ ${p.name} (⚡${p.str}) gespeichert!`); renderEditorModal(); renderCurrentTab();
+}
+
+function editorHealPlayer() {
+  const c = state.clubs[edClubId], p = c && c.squad.find(x => x.id === edPlayerId);
+  if (!p) return;
+  p.inj = 0; p.injName = ''; p.injIcon = ''; p.ban = 0; p.fit = 100; p.morale = 95;
+  saveGame(); showToast(`🩺 ${p.name} ist topfit (100%)!`); renderEditorModal(); renderCurrentTab();
+}
+
+function editorAddNewPlayer() {
+  const c = state.clubs[edClubId];
+  if (!c || c.squad.length >= 24) return;
+  const str = Math.max(50, Math.min(90, getTeamStr(c.id)));
+  const np = {
+    id: `${c.id}_ed_${Date.now()}`, name: 'Neuer Spieler', pos: 'MF', str, age: 21,
+    fit: 100, morale: 85, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+    contract: 3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
+    val: calcValue(str, 21), sal: calcSalary(str, c.lg)
+  };
+  c.squad.push(np);
+  edPlayerId = np.id;
+  saveGame(); showToast('➕ Neuer Spieler angelegt!'); renderEditorModal();
+}
+
+function editorDeletePlayer() {
+  const c = state.clubs[edClubId];
+  if (!c || c.squad.length <= 14) return;
+  const idx = c.squad.findIndex(x => x.id === edPlayerId);
+  if (idx < 0) return;
+  const rem = c.squad.splice(idx, 1)[0];
+  edPlayerId = c.squad[0] ? c.squad[0].id : '';
+  saveGame(); showToast(`🗑️ ${rem.name} entfernt.`); renderEditorModal(); renderCurrentTab();
+}
+
+/* ==========================================================================
    STARTBILDSCHIRM
    ========================================================================== */
 function showStartScreen() {
@@ -2006,7 +2958,7 @@ function renderStartGrid() {
   document.getElementById('club-select-grid').innerHTML = list.map(r => {
     const [id, lg, name, short, c1, c2, bud, st, si, vp, str, u23, lid] = r;
     const tag = ['fcb','lev','bvb','vfb'].includes(id)?'<span class="pill lp-ucl">UCL</span>':['rbl','sge'].includes(id)?'<span class="pill lp-uel">UEL</span>':id==='scf'?'<span class="pill lp-uecl">UECL</span>':(q?`<span class="pill lp-${lg}">${getLeagueShort(lid)}</span>`:'');
-    return `<div class="club-card ${id===selStartId?'selected':''}" onclick="selStartId='${id}'; renderStartGrid();">
+    return `<div class="club-card ${id===selStartId?'selected':''}" onclick="selectStartClubForHotseat('${id}')">
       <div class="flex-center" style="justify-content:flex-start; gap:6px;">
         ${renderClubLogo(id, 26)}
         <div style="min-width:0; flex:1;">
@@ -2018,13 +2970,41 @@ function renderStartGrid() {
   }).join('') || '<div class="text-muted" style="padding:12px; grid-column:1/-1; text-align:center;">Kein Verein gefunden.</div>';
   document.getElementById('selected-club-label').textContent = getClubInfo(selStartId).name;
 }
+function selectStartClubForHotseat(cid) {
+  if (startHotseatCount > 1) {
+    const takenBy = startHotseatSlots.slice(0, startHotseatCount).findIndex((s, i) => i !== startHotseatIdx && s.clubId === cid);
+    if (takenBy >= 0) { showToast(`Bereits von Manager ${takenBy + 1} gewählt!`); return; }
+    startHotseatSlots[startHotseatIdx].clubId = cid;
+  }
+  selStartId = cid;
+  renderStartHotseatRoster();
+  renderStartGrid();
+}
+
 function startNewGame() {
   buyPresetInit = false;
-  const mgr = document.getElementById('manager-name-input').value.trim() || 'Manager';
   const diffSel = document.getElementById('start-diff-sel');
-  state = createInitialState(mgr, selStartId);
+  const firstMgr = startHotseatCount > 1
+    ? (startHotseatSlots[0].name.trim() || 'Manager 1')
+    : (document.getElementById('manager-name-input').value.trim() || 'Manager');
+  const firstClub = startHotseatCount > 1 ? startHotseatSlots[0].clubId : selStartId;
+
+  state = createInitialState(firstMgr, firstClub);
   state.difficulty = diffSel ? diffSel.value : 'profi';
   state.injuriesEnabled = startInjuries;
+  ensureSponsors(); ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureAutoCfg(); ensureNews(); ensureStadiumData(getUC());
+
+  if (startHotseatCount > 1) {
+    state.activeMgrIdx = 0;
+    state.managers = [extractCurrentManagerSnapshot()];
+    for (let i = 1; i < startHotseatCount; i++) {
+      const sl = startHotseatSlots[i];
+      state.managers.push(buildFreshManagerProfile(sl.name.trim() || ('Manager ' + (i + 1)), sl.clubId));
+    }
+  } else {
+    ensureManagers();
+  }
+
   statsFilter = getClubLid(getUC());
   euroComp = getUserUefaComp() || 'ucl';
   saveGame(); enterGame(); openSponsorModal();
@@ -2055,10 +3035,17 @@ function updateTopBar() {
   const ck = getUserUefaComp();
   const dCfg = getDiffCfg();
   const dBadge = `<span class="pill" style="background:#334155; color:var(--gold); border:1px solid var(--gold-d); margin-right:3px;">${dCfg.short}</span>`;
-  document.getElementById('top-euro-pill').innerHTML = dBadge + (ck ? `<span class="pill ${UEFA_CFG[ck].badge}">${UEFA_CFG[ck].short}</span>` : `<span class="pill lp-${uc.lg}">${getLeagueShort(uLid)}</span>`);
+  const mgrs = ensureManagers();
+  const hsBadge = mgrs.length > 1 ? `<button type="button" class="hotseat-pill" style="margin-right:3px;" onclick="openHotseatModal()">👤 M${state.activeMgrIdx+1}/${mgrs.length}</button>` : '';
+  document.getElementById('top-euro-pill').innerHTML = hsBadge + dBadge + (ck ? `<span class="pill ${UEFA_CFG[ck].badge}">${UEFA_CFG[ck].short}</span>` : `<span class="pill lp-${uc.lg}">${getLeagueShort(uLid)}</span>`);
 
   const b = document.getElementById('nav-offer-badge');
   if (state.offers.length) { b.textContent = state.offers.length; b.classList.remove('hidden'); } else b.classList.add('hidden');
+  const ob = document.getElementById('nav-office-badge');
+  if (ob) {
+    const redCnt = computeOfficeWarningLamps().filter(l => l.lvl === 'red').length;
+    if (redCnt > 0) { ob.textContent = redCnt; ob.classList.remove('hidden'); } else ob.classList.add('hidden');
+  }
 }
 
 function switchTab(tab) {
@@ -4310,9 +5297,37 @@ function renderOfficeOverview() {
   const fmtSign = v => (v >= 0 ? '+' : '') + v.toFixed(1).replace('.', ',');
   const strExplain = `Ø Startelf ${strBd.rawAvg.toFixed(1).replace('.',',')} ${strBd.fitPosMod<-0.1?`• Fit/Pos ${fmtSign(strBd.fitPosMod)}`:''} • Moral ${fmtSign(strBd.moraleMod)} • Stab ${fmtSign(strBd.staffMod)}${strBd.bonusMod>0?` • Prämie ${fmtSign(strBd.bonusMod)}`:''} = ⚡${strBd.total}`;
 
-  return `
+  const mgrsOv = ensureManagers();
+  const isHotseatWaiting = mgrsOv.length > 1 && state.activeMgrIdx < mgrsOv.length - 1;
+  const nextHotseatMgr = isHotseatWaiting ? mgrsOv[state.activeMgrIdx + 1] : null;
+  const hotseatBarHtml = isHotseatWaiting ? `
+    <div class="panel" style="border-color:var(--blue); background:linear-gradient(135deg,#0c1c2e 0%,#10261b 100%);">
+      <div class="flex-between" style="margin-bottom:5px;">
+        <span class="retro-title text-blue" style="font-size:11.5px;">👥 HOTSEAT-ZUG (MANAGER ${state.activeMgrIdx+1}/${mgrsOv.length})</span>
+        <span class="pill lp-2">Vorbereitung</span>
+      </div>
+      <div class="text-muted" style="font-size:10.5px; margin-bottom:7px;">Wenn deine Aufstellung, Transfers &amp; Finanzen stehen, übergib das Gerät an <strong>${nextHotseatMgr.managerName}</strong> (${getClubInfo(nextHotseatMgr.userClubId).name}).</div>
+      <button class="btn btn-blue btn-block retro-title" style="padding:10px;" onclick="switchActiveManager(${state.activeMgrIdx+1}, true)">✅ ZUG BEENDEN → WEITER AN ${nextHotseatMgr.managerName.toUpperCase()} ▶</button>
+    </div>` : '';
+
+  const newsArr = ensureNews();
+  const unreadNews = newsArr.filter(n => n.unread).length;
+  const latestNewsHtml = `
+    <div class="news-ticker-box">
+      <div class="flex-between" style="margin-bottom:4px;">
+        <span class="retro-title text-gold" style="font-size:10.5px;">📰 BMH NEWS-TICKER ${unreadNews?`<span class="pill lp-1" style="margin-left:4px;">${unreadNews} NEU</span>`:''}</span>
+        <div class="flex-center" style="gap:4px;">
+          <button class="btn btn-xs btn-green" onclick="openAutoModal()">🤖 KI-Auto (${AUTO_MODULES_DEF.filter(m=>ensureAutoCfg()[m.k]).length}/8)</button>
+          <button class="btn btn-xs btn-blue" onclick="openNewsModal()">📰 Postfach</button>
+        </div>
+      </div>
+      ${newsArr.slice(0, 2).map(n => `<div class="mono" style="font-size:10.5px; padding:2px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer;" onclick="openNewsModal()">${n.icon} <strong>${n.title}</strong> <span class="text-muted">— ${n.text}</span></div>`).join('')}
+    </div>`;
+
+  return renderWarningLampsBar() + latestNewsHtml + `
     <div class="desktop-2col">
       <div>
+        ${hotseatBarHtml}
         ${nextHtml}
         ${state.lastTrainReport ? `<div class="panel" style="border-color:var(--green); padding:8px;"><div class="stat-label text-green">🎓 Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
 
@@ -7115,6 +8130,7 @@ function simPokalRoundQuick() {
 function startPokalNight() {
   const pk = ensurePokal(), pm = findUserPokalMatch();
   if (!pm) { simPokalRoundQuick(); return; }
+  runModularAutoAssistants('pre');
   if (!checkLineupAvailable()) return;
   launchLiveMatch({
     mode: 'pokal', ck: null, um: pm, others: [],
@@ -7138,6 +8154,7 @@ function checkLineupAvailable() {
   return true;
 }
 function startLeagueMatchday() {
+  runModularAutoAssistants('pre');
   if (!checkLineupAvailable()) return;
   const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid], round = lg.sched[lg.md];
   const um = round.find(m => m.h === uc.id || m.a === uc.id);
@@ -7146,6 +8163,7 @@ function startLeagueMatchday() {
 function startEuroNight() {
   const ck = getUserUefaComp(), um = ck ? findUserUefaMatch(ck) : null;
   if (!um) { simEuroNightQuick(); return; }
+  runModularAutoAssistants('pre');
   if (!checkLineupAvailable()) return;
   launchLiveMatch({ mode:'euro', ck, um, others:[], label:`${UEFA_CFG[ck].short} • ${getUefaStageLabel(ck)}`, isKoDecider:!!(um.isFinal || um.leg===2) });
 }
@@ -7723,6 +8741,19 @@ function concludeMatch() {
   });
   const motm = [...grades].sort((a,b)=>a.grade-b.grade)[0];
 
+  const oppDisp = isHome ? matchCtx.ac.name : matchCtx.hc.name;
+  const uLgPost = state.leagues[getClubLid(uc)];
+  if (matchCtx.mode !== 'friendly') {
+    generatePostMatchNews(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, oppDisp, getUserRank(), uLgPost ? uLgPost.md : 0, uLgPost ? uLgPost.max : 34);
+    runModularAutoAssistants('post');
+  }
+
+  let hotseatSummaries = [];
+  if (matchCtx.mode === 'league' && ensureManagers().length > 1) {
+    hotseatSummaries = settleOtherHotseatManagersAfterLeagueMatchday();
+  }
+  state._pendingHotseatSummary = hotseatSummaries;
+
   state.lastReport = {
     mode: matchCtx.mode, ck: matchCtx.ck || null,
     label: matchCtx.label,
@@ -7734,6 +8765,7 @@ function concludeMatch() {
     stats: matchCtx.stats, events: matchCtx.events, grades, motm, wonTrophy: wonTrophyObj
   };
 
+  syncActiveManagerToSlot();
   saveGame();
   document.getElementById('btn-to-report').classList.remove('hidden');
 }
@@ -8097,7 +9129,19 @@ function openMatchReport() {
     openTrophyModal(r.wonTrophy);
   }
 }
-function closeMatchReport() { closeModal('modal-report'); renderCurrentTab(); }
+function closeMatchReport() {
+  closeModal('modal-report');
+  const mgrs = ensureManagers();
+  if (mgrs.length > 1 && state.lastReport && state.lastReport.mode !== 'friendly') {
+    const r = state.lastReport;
+    const ownLine = `• <strong>${state.managerName}</strong> (${getUC().short}): ${getClubInfo(r.hId).short} <strong>${r.hg}:${r.ag}</strong> ${getClubInfo(r.aId).short}`;
+    const allLines = [ownLine, ...(state._pendingHotseatSummary || [])];
+    state._pendingHotseatSummary = [];
+    switchActiveManager(0, true, `<strong>📋 Ergebnisse der Hotseat-Manager:</strong><br>${allLines.join('<br>')}`);
+    return;
+  }
+  renderCurrentTab();
+}
 
 /* ==========================================================================
    SAISONABSCHLUSS: 5 LIGEN AUF-/ABSTIEG + KOMPLETTE UEFA-NEUAUSLOSUNG!
@@ -8271,7 +9315,8 @@ function startNextSeason() {
   let userLeftNames = [];
   Object.values(state.clubs).forEach(c => {
     c.stats = {p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}; c.form = []; c.morale = 76;
-    const isAi = c.id !== state.userClubId;
+    const humanClubIds = new Set(ensureManagers().map(m => m.userClubId));
+    const isAi = !humanClubIds.has(c.id);
     c.squad.forEach(p => {
       p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96; p.inj=0; p.injName=''; p.injIcon=''; p.injRehabDone=false; p.ban=0; p.negLockMd=-10;
       p.contract = Math.max(0, (p.contract || 2) - 1);
@@ -8332,6 +9377,30 @@ function startNextSeason() {
     uecl: buildSwissUefaComp('uecl', n.uecl, state.euroClubs, seed + 3)
   };
   delete state._next;
+  // Auch alle weiteren Hotseat-Manager sauber auf die neue Saison zurücksetzen
+  const mgrsReset = ensureManagers();
+  if (mgrsReset.length > 1) {
+    syncActiveManagerToSlot();
+    const curI = state.activeMgrIdx;
+    for (let i = 0; i < mgrsReset.length; i++) {
+      if (i === curI) continue;
+      state.activeMgrIdx = i;
+      applyManagerSnapshotToState(mgrsReset[i]);
+      state.uefaEarnings = 0; state.lastReport = null; state.staffMeta = { chefTalkMd:-1, coScoutMd:-1, coScoutOpp:null, youthScoutMd:-5 };
+      const fx = ensureFinances(); fx.toto.active = null; fx.bonuses.nextWinTier = 0; fx.season = defaultSeasonFinObj();
+      const mx = ensureMarketing(); mx.seasonTickets = { sold:false, discPct:mx.seasonTickets.discPct||18, stSold:0, siSold:0, vpSold:0, totalSold:0, revenue:0 };
+      Object.values(mx.items).forEach(it => { it.seasonSold=0; it.seasonRev=0; it.lastSold=0; });
+      const sx = ensureSponsors(); SPONSOR_SLOTS.forEach(sl => { if (sx[sl.key]) { sx[sl.key].yearsLeft = (sx[sl.key].yearsLeft||1) - 1; if (sx[sl.key].yearsLeft <= 0) sx[sl.key] = null; } });
+      state.sponsor = sx.main ? { name:sx.main.name, base:sx.main.base, win:sx.main.bonus } : null;
+      const tx = ensureTrainingData(); tx.campsUsed = 0; tx.lastCampMd = -10; tx.indivDoneMd = -1;
+      const frx = ensureFriendliesData(); frx.countSeason = 0; frx.lastMd = -1; frx.indoorPlayed = false;
+      addNews('club', '🆕', `Neue Saison ${state.year}/${(state.year+1)%100}!`, 'Neuer Spielplan, neue Auslosung – auf gehts!');
+      syncActiveManagerToSlot();
+    }
+    state.activeMgrIdx = curI;
+    applyManagerSnapshotToState(mgrsReset[curI]);
+  }
+  addNews('club', '🆕', `Neue Saison ${state.year}/${(state.year+1)%100}!`, 'Neuer Spielplan, neue UEFA-Auslosung & frische Ziele!');
   closeModal('modal-season-end');
   statsFilter = getClubLid(getUC());
   saveGame(); showToast(`Saison ${state.year}/${(state.year+1)%100} gestartet!${userLeftNames.length?` (${userLeftNames.length} Verträge ausgelaufen)`:''}`);
