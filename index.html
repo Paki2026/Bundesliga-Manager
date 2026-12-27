@@ -61,6 +61,13 @@
   .panel-uefa { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); border: 2px solid var(--blue); border-radius: 7px; padding: 10px; margin-bottom: 9px; }
   .panel-pokal { background: linear-gradient(135deg, #1b0f2a 0%, #2e1065 100%); border: 2px solid var(--purple); border-radius: 3px; padding: 10px; margin-bottom: 9px; box-shadow: inset 0 0 14px rgba(192,132,252,0.18); }
   .panel-rel { background: linear-gradient(135deg, #271305 0%, #431407 100%); border: 2px solid var(--orange); border-radius: 3px; padding: 10px; margin-bottom: 9px; box-shadow: inset 0 0 16px rgba(251,146,60,0.22); }
+  .panel-deadline {
+    background: linear-gradient(135deg, #3b0808 0%, #1f1104 100%);
+    border: 2px solid var(--red); border-radius: 3px; padding: 9px 10px; margin-bottom: 9px;
+    box-shadow: inset 0 0 16px rgba(239,68,68,0.28), 0 0 10px rgba(239,68,68,0.25);
+  }
+  .cal-day.ev-transfer { border-color: rgba(239,68,68,0.85); background: rgba(220,38,38,0.18); }
+  .cal-row.cal-transfer { border-left-color: var(--red); }
   .pen-dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   .pen-dot { width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900; border: 1.5px solid rgba(255,255,255,0.35); background: #0f172a; }
   .pen-dot.hit { background: #16a34a; border-color: #86efac; color: #fff; }
@@ -1080,6 +1087,13 @@
         </div>
         <button id="start-inj-btn" type="button" class="switch-btn switch-on" onclick="startInjuries=!startInjuries; this.className='switch-btn '+(startInjuries?'switch-on':'switch-off'); this.textContent=startInjuries?'AN':'AUS';">AN</button>
       </div>
+      <div class="stat-box flex-between" style="margin-top:6px;">
+        <div>
+          <div style="font-weight:700; font-size:11.5px;">⏰ Echte Transferfenster &amp; Deadline Day</div>
+          <div class="text-muted" style="font-size:10px;">Sommer (bis 01.09.) &amp; Winter (01.01.–02.02.) • 🆓 Vereinslose immer frei</div>
+        </div>
+        <button id="start-tw-btn" type="button" class="switch-btn switch-on" onclick="startTransferWindows=!startTransferWindows; this.className='switch-btn '+(startTransferWindows?'switch-on':'switch-off'); this.textContent=startTransferWindows?'AN':'AUS';">AN</button>
+      </div>
     </div>
 
     <div class="panel">
@@ -1170,9 +1184,16 @@
         <button class="btn btn-xs" id="set-diff-legende" onclick="setDifficulty('legende')">💀 Legende</button>
       </div>
       <div id="set-diff-desc" class="mono text-muted" style="font-size:10px; margin-bottom:8px;"></div>
-      <div class="stat-box flex-between">
+      <div class="stat-box flex-between" style="margin-bottom:6px;">
         <span style="font-size:11.5px; font-weight:700;">🏥 Verletzungen &amp; 🟨 Gelbsperren</span>
         <button id="set-inj-btn" class="switch-btn switch-on" onclick="toggleInjuriesSetting()">AN</button>
+      </div>
+      <div class="stat-box flex-between">
+        <div>
+          <span style="font-size:11.5px; font-weight:700;">⏰ Transferfenster &amp; Deadline Day</span>
+          <div class="mono text-muted" style="font-size:9.5px;">AN: Sommer/Winter-Fristen • AUS: Markt immer offen</div>
+        </div>
+        <button id="set-tw-btn" class="switch-btn switch-on" onclick="toggleTransferWindowsSetting()">AN</button>
       </div>
     </div>
     <div class="flex-col" style="gap:7px;">
@@ -2023,6 +2044,191 @@ function getRelegationDates(seasonYear) {
     rel23: REAL_DATES_2627.relegation.rel23.map(s => shiftSeasonIso(s, y))
   };
 }
+
+function diffDaysIso(isoA, isoB) {
+  if (!isoA || !isoB) return 0;
+  return Math.round((parseIsoUtc(isoB) - parseIsoUtc(isoA)) / 86400000);
+}
+
+function getTransferWindowDates(seasonYear) {
+  const y = seasonYear || (state ? state.year : 2026);
+  return {
+    summerStart: shiftSeasonIso('2026-07-01', y),
+    summerDdStart: shiftSeasonIso('2026-08-28', y),
+    summerEnd: shiftSeasonIso('2026-09-01', y),
+    winterStart: shiftSeasonIso('2027-01-01', y),
+    winterDdStart: shiftSeasonIso('2027-01-26', y),
+    winterEnd: shiftSeasonIso('2027-02-02', y),
+    nextSummerStart: shiftSeasonIso('2027-07-01', y)
+  };
+}
+
+function isTransferWindowsEnabled() {
+  return !state || state.transferWindowsEnabled !== false;
+}
+
+function getTransferWindowStatus() {
+  const y = state ? (state.year || 2026) : 2026;
+  const d = getTransferWindowDates(y);
+  const cur = getCurrentGameDateIso();
+  const enabled = isTransferWindowsEnabled();
+
+  if (!enabled) {
+    return {
+      enabled: false, open: true, phase: 'always', isDeadlineDay: false, windowKey: null,
+      label: 'Transfermarkt immer offen', curIso: cur, endIso: null, nextOpenIso: null,
+      daysLeft: 99, daysUntilOpen: 0, dates: d
+    };
+  }
+
+  if (cur >= d.summerStart && cur <= d.summerEnd) {
+    const isDd = cur >= d.summerDdStart;
+    return {
+      enabled: true, open: true, phase: 'summer', isDeadlineDay: isDd,
+      windowKey: `summer_${y}`,
+      label: isDd ? '⏰ SOMMER DEADLINE DAY!' : '🟢 Sommer-Transferfenster',
+      curIso: cur, endIso: d.summerEnd, nextOpenIso: null,
+      daysLeft: Math.max(0, diffDaysIso(cur, d.summerEnd)), daysUntilOpen: 0, dates: d
+    };
+  }
+  if (cur >= d.winterStart && cur <= d.winterEnd) {
+    const isDd = cur >= d.winterDdStart;
+    return {
+      enabled: true, open: true, phase: 'winter', isDeadlineDay: isDd,
+      windowKey: `winter_${y}`,
+      label: isDd ? '⏰ WINTER DEADLINE DAY!' : '❄️ Winter-Transferfenster',
+      curIso: cur, endIso: d.winterEnd, nextOpenIso: null,
+      daysLeft: Math.max(0, diffDaysIso(cur, d.winterEnd)), daysUntilOpen: 0, dates: d
+    };
+  }
+
+  const nextOpenIso = cur < d.winterStart ? d.winterStart : d.nextSummerStart;
+  const nextLabel = cur < d.winterStart ? 'Winterfenster' : 'Sommerfenster (neue Saison)';
+  return {
+    enabled: true, open: false, phase: 'closed', isDeadlineDay: false, windowKey: null,
+    label: '🔒 Transferfenster geschlossen', curIso: cur, endIso: null,
+    nextOpenIso, nextLabel,
+    daysLeft: 0, daysUntilOpen: Math.max(1, diffDaysIso(cur, nextOpenIso)), dates: d
+  };
+}
+
+function generateDeadlineDayDeals(windowKey) {
+  if (!state || !Array.isArray(state.intlMarket)) return [];
+  state.intlMarket = state.intlMarket.filter(p => p.cat !== 'deadline');
+  const uc = getUC();
+  const [lo, hi] = getRecommendedStrRange(uc);
+  const tStr = getTeamStr(uc.id);
+  const positions = ['ST', 'MF', 'ABW', 'MF', 'ST', 'TW'];
+  const used = new Set(state.intlMarket.map(p => p.name));
+  uc.squad.forEach(p => used.add(p.name));
+
+  const created = [];
+  const pools = MARKET_POOLS;
+  positions.forEach((pos, idx) => {
+    const mp = pools[(hashStr(windowKey + '_' + idx) + Math.floor(Math.random() * pools.length)) % pools.length];
+    let nm = '';
+    for (let t = 0; t < 12; t++) {
+      nm = `${mp.fn[Math.floor(Math.random() * mp.fn.length)]} ${mp.ln[Math.floor(Math.random() * mp.ln.length)]}`;
+      if (!used.has(nm)) break;
+    }
+    used.add(nm);
+    const minS = Math.max(48, Math.min(lo, tStr - 2));
+    const maxS = Math.min(91, Math.max(hi, tStr + 5));
+    const str = Math.max(48, Math.min(91, minS + Math.floor(Math.random() * (maxS - minS + 1))));
+    const age = idx < 2 ? (19 + Math.floor(Math.random() * 4)) : (22 + Math.floor(Math.random() * 8));
+    const cl = mp.clubs[Math.floor(Math.random() * mp.clubs.length)];
+    const entry = {
+      id: `dd_${windowKey}_${idx}_${Date.now()}`,
+      name: nm, pos, str, age,
+      c: mp.c, fl: '⏰', cl: `${mp.fl} ${cl}`, lg: 'Deadline Day -30%', cat: 'deadline',
+      fit: 97, morale: 82, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0, listed: null,
+      val: calcValue(str, age), sal: calcSalary(str, uc.lg)
+    };
+    state.intlMarket.unshift(entry);
+    created.push(entry);
+  });
+  return created;
+}
+
+function generateDeadlinePanicOffers(windowKey) {
+  const uc = getUC();
+  if (!uc || uc.squad.length <= 14) return 0;
+  const cands = uc.squad.filter(p => !p.retiring);
+  if (!cands.length) return 0;
+  const listed = cands.filter(p => p.listed);
+  const others = cands.filter(p => !p.listed).sort((a, b) => b.val - a.val).slice(0, 6);
+  const pool = [...listed, ...shuffleArr(others)];
+  const picks = pool.slice(0, Math.min(3, Math.max(1, uc.squad.length - 14)));
+
+  let added = 0;
+  const euBuyers = Object.values(state.euroClubs || {});
+  picks.forEach(p => {
+    if (state.offers.some(o => o.pid === p.id && o.deadline)) return;
+    const step = p.val < 150000 ? 5000 : 25000;
+    const mult = 1.10 + Math.random() * 0.12;
+    const price = Math.max(15000, Math.round((p.val * mult) / step) * step);
+    const targetLg = p.str >= 73 ? 1 : p.str >= 66 ? 2 : p.str >= 59 ? 3 : p.str >= 53 ? 4 : 5;
+    const deBuyers = Object.values(state.clubs).filter(c => c.id !== uc.id && Math.abs(c.lg - targetLg) <= 1);
+    let buyerLbl = '';
+    if (p.str >= 74 && euBuyers.length && Math.random() < 0.65) {
+      const b = euBuyers[Math.floor(Math.random() * euBuyers.length)];
+      buyerLbl = `⏰ ${b.country} ${b.name} (Last-Minute)`;
+    } else if (deBuyers.length) {
+      const b = deBuyers[Math.floor(Math.random() * deBuyers.length)];
+      buyerLbl = `⏰ 🇩🇪 ${b.name} (${getLeagueShort(getClubLid(b))})`;
+    } else {
+      buyerLbl = '⏰ Internationaler Interessent';
+    }
+    state.offers.unshift({ pid: p.id, pName: p.name, pStr: p.str, buyer: buyerLbl, price, neg: false, deadline: true });
+    added++;
+  });
+  return added;
+}
+
+function syncTransferWindowEvents() {
+  if (!state || !state.clubs) return;
+  if (!state.transferMeta || typeof state.transferMeta !== 'object') state.transferMeta = {};
+  const meta = state.transferMeta;
+  const st = getTransferWindowStatus();
+  const y = state.year || 2026;
+
+  if (!st.enabled) {
+    if (Array.isArray(state.intlMarket)) state.intlMarket = state.intlMarket.filter(p => p.cat !== 'deadline');
+    return;
+  }
+
+  // 1. Winterfenster-Öffnung begrüßen
+  if (st.phase === 'winter' && !meta[`winterOpen_${y}`]) {
+    meta[`winterOpen_${y}`] = true;
+    addNews('club', '❄️', `Winter-Transferfenster geöffnet (bis ${fmtDateShortDe(st.endIso)})`, 'Der Wintermarkt ist offen! Nutze die Rückrunden-Vorbereitung für gezielte Verstärkungen oder Verkäufe.');
+  }
+
+  // 2. Deadline Day Event auslösen (Sommer oder Winter)
+  if (st.isDeadlineDay && st.windowKey && !meta[`dd_${st.windowKey}`]) {
+    meta[`dd_${st.windowKey}`] = true;
+    const deals = generateDeadlineDayDeals(st.windowKey);
+    const panicOffers = generateDeadlinePanicOffers(st.windowKey);
+    const winTitle = st.phase === 'summer' ? 'Sommer-Deadline Day' : 'Winter-Deadline Day';
+    addNews(
+      'club', '⏰',
+      `EILMELDUNG: ${winTitle} bis ${fmtDateShortDe(st.endIso)}!`,
+      `${deals.length} exklusive Last-Minute-Schnäppchen (-30% Rabatt) sind auf dem Markt${panicOffers ? ` und ${panicOffers} Panik-Kaufangebote (+10–22%) sind für deine Spieler eingetroffen` : ''}!`
+    );
+  }
+
+  // 3. Wenn Fenster geschlossen: abgelaufene Deadline-Deals & Angebote aufräumen
+  if (!st.open) {
+    const hadDd = Array.isArray(state.intlMarket) && state.intlMarket.some(p => p.cat === 'deadline');
+    if (hadDd) state.intlMarket = state.intlMarket.filter(p => p.cat !== 'deadline');
+    const hadOffers = Array.isArray(state.offers) && state.offers.length > 0;
+    if (hadOffers) state.offers = [];
+    const closeKey = st.curIso < st.dates.winterStart ? `closedSummer_${y}` : `closedWinter_${y}`;
+    if ((hadDd || hadOffers) && !meta[closeKey]) {
+      meta[closeKey] = true;
+      addNews('club', '🔒', `Transferfenster geschlossen!`, `Die Wechselfrist ist abgelaufen. Nächstes Fenster: ${st.nextLabel} ab ${fmtDateShortDe(st.nextOpenIso)}. Vereinslose Spieler bleiben weiterhin verpflichtbar.`);
+    }
+  }
+}
 function getUefaDates(seasonYear, ck = 'ucl') {
   const y = seasonYear || (state ? state.year : 2026);
   // UEL & UECL spielen unter der Woche donnerstags (+1 Tag), Finals Mi 26.05. (UECL) / Mi 02.06. (UEL) / Sa 05.06. (UCL)
@@ -2134,7 +2340,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 
 // UI-Zustand
 let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, pendingTrophyType = null, lastManualSaveTs = '';
-let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true;
+let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true;
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', resultsMd = -1;
 let selSwapIdx = null, buySource = 'ALL', buyPos = 'ALL', buySearch = '';
@@ -2998,7 +3204,7 @@ function createInitialState(mgrName, userClubId) {
   });
   return {
     year: 2026, marketVer: 2, _schedFixedV1: true, _uefaNatFixedV1: true, _retirePlanYear: 2026, managerName: mgrName || 'Manager', userClubId,
-    difficulty: 'profi', injuriesEnabled: true, pokal,
+    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, transferMeta: {}, pokal,
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
     autoTraining: false, trainedThisWeek: false, lastTrainReport: null,
@@ -3569,8 +3775,10 @@ function computeOfficeWarningLamps() {
 
   const freeSpons = SPONSOR_SLOTS.filter(sl => !spMap[sl.key]).length;
   const offersCnt = (state.offers || []).length;
+  const twLamp = getTransferWindowStatus();
   let pLvl = 'green', pDetail = '4/4';
-  if (!spMap.main) { pLvl = 'red'; pDetail = 'Trikot frei!'; }
+  if (twLamp.isDeadlineDay) { pLvl = 'red'; pDetail = '⏰ Deadline!'; }
+  else if (!spMap.main) { pLvl = 'red'; pDetail = 'Trikot frei!'; }
   else if (offersCnt > 0) { pLvl = 'yellow'; pDetail = `${offersCnt} Angeb.`; }
   else if (freeSpons > 0) { pLvl = 'yellow'; pDetail = `${4-freeSpons}/4 frei`; }
 
@@ -3580,7 +3788,7 @@ function computeOfficeWarningLamps() {
     { id:'ctr',  label:'Verträge', detail:cDetail, lvl:cLvl, action:"switchTab('squad'); squadSub='contracts'; renderCurrentTab();" },
     { id:'std',  label:'Stadion',  detail:sDetail, lvl:sLvl, action:"switchTab('stadium'); stadSub='tech'; renderCurrentTab();" },
     { id:'mkt',  label:'Fanshop',  detail:mDetail, lvl:mLvl, action:`officeSub='marketing'; mktSub='${dkOpen?'season':'merch'}'; renderCurrentTab();` },
-    { id:'spn',  label:'Deals',    detail:pDetail, lvl:pLvl, action:offersCnt>0?"switchTab('transfers'); transSub='offers'; renderCurrentTab();":"officeSub='sponsors'; renderCurrentTab();" }
+    { id:'spn',  label:'Deals',    detail:pDetail, lvl:pLvl, action:twLamp.isDeadlineDay?"switchTab('transfers'); transSub='buy'; applyMarketPreset('deadline');":offersCnt>0?"switchTab('transfers'); transSub='offers'; renderCurrentTab();":"officeSub='sponsors'; renderCurrentTab();" }
   ];
 }
 
@@ -4305,6 +4513,7 @@ function startNewGame() {
   state = createInitialState(firstMgr, firstClub);
   state.difficulty = diffSel ? diffSel.value : 'profi';
   state.injuriesEnabled = startInjuries;
+  state.transferWindowsEnabled = startTransferWindows;
   ensureSponsors(); ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureAutoCfg(); ensureNews(); ensureStadiumData(getUC());
   {
     const initRet = getUC().squad.filter(p => p.retiring);
@@ -4400,6 +4609,12 @@ function refreshSettingsModal() {
     injBtn.className = 'switch-btn ' + (on ? 'switch-on' : 'switch-off');
     injBtn.textContent = on ? 'AN' : 'AUS';
   }
+  const twBtn = document.getElementById('set-tw-btn');
+  if (twBtn) {
+    const twOn = isTransferWindowsEnabled();
+    twBtn.className = 'switch-btn ' + (twOn ? 'switch-on' : 'switch-off');
+    twBtn.textContent = twOn ? 'AN' : 'AUS';
+  }
 }
 function openSettingsModal() { refreshSettingsModal(); document.getElementById('modal-settings').classList.add('open'); }
 function setDifficulty(d) {
@@ -4413,6 +4628,13 @@ function toggleInjuriesSetting() {
   state.injuriesEnabled = !isInjuriesEnabled();
   saveGame(); refreshSettingsModal(); renderCurrentTab();
   showToast('Verletzungen & Sperren: ' + (state.injuriesEnabled ? 'AN' : 'AUS'));
+}
+function toggleTransferWindowsSetting() {
+  if (!state) return;
+  state.transferWindowsEnabled = !isTransferWindowsEnabled();
+  if (state.transferWindowsEnabled) syncTransferWindowEvents();
+  saveGame(); refreshSettingsModal(); renderCurrentTab();
+  showToast('Transferfenster: ' + (state.transferWindowsEnabled ? 'AN (Sommer & Winter)' : 'AUS (Immer offen)'));
 }
 function confirmNewGame() { closeModal('modal-settings'); openConfirm('Neues Spiel?', 'Aktueller Spielstand wird gelöscht.', () => { localStorage.removeItem(SAVE_KEY); state = null; showStartScreen(); }); }
 function openSavesDb() {
@@ -6928,6 +7150,23 @@ function buildSeasonCalendar() {
     });
   });
 
+  // 4b. Transferfenster-Termine & Deadline Days im Tageskalender
+  if (isTransferWindowsEnabled()) {
+    const twD = getTransferWindowDates(y);
+    const twEvents = [
+      { iso: twD.summerEnd,   shortTag:'⏰ Deadl.', title:'⏰ Sommer-Transfer Deadline Day (18:00 Uhr)', sub:'Letzter Tag des Sommer-Transferfensters! Danach bis 01.01. geschlossen.' },
+      { iso: twD.winterStart, shortTag:'🟢 Markt',  title:'🟢 Öffnung Winter-Transferfenster',          sub:'Der Winter-Transfermarkt öffnet bis zum 02.02.!' },
+      { iso: twD.winterEnd,   shortTag:'⏰ Deadl.', title:'⏰ Winter-Transfer Deadline Day (18:00 Uhr)', sub:'Letzter Tag des Winter-Transferfensters! Last-Minute-Schnäppchen (-30%).' }
+    ];
+    twEvents.forEach(te => {
+      items.push({
+        iso: te.iso, type: 'transfer', date: fmtDateShortDe(te.iso), kickoff: '18:00 Uhr',
+        shortTag: te.shortTag, title: te.title, sub: te.sub,
+        oppId: null, done: te.iso < schedInfo.currentDate, isNext: false, res: null, statAction: ''
+      });
+    });
+  }
+
   // 5. Hallenturnier-Vorschlagstag in der Winterpause (03.01.)
   const hallIso = shiftSeasonIso('2027-01-03', y);
   const fr = ensureFriendliesData();
@@ -6940,7 +7179,7 @@ function buildSeasonCalendar() {
     oppId:null, done:!!fr.indoorPlayed, isNext:false, res:null
   });
 
-  const prio = { rel:0, pokal:1, uefa:2, liga:3, free:4 };
+  const prio = { rel:0, pokal:1, uefa:2, liga:3, transfer:4, free:5 };
   items.sort((a, b) => a.iso.localeCompare(b.iso) || ((prio[a.type]||9) - (prio[b.type]||9)));
   return items;
 }
@@ -7064,7 +7303,7 @@ function renderCalendarView() {
       const iso = `${my}-${String(mm).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
       const dow = (startOffset + d - 1) % 7; // 5=Sa, 6=So
       const dayEvs = evByDay[iso] || [];
-      const matchEv = dayEvs.find(e => e.type === 'rel' || e.type === 'pokal' || e.type === 'uefa' || e.type === 'liga') || dayEvs[0] || null;
+      const matchEv = dayEvs.find(e => e.type === 'rel' || e.type === 'pokal' || e.type === 'uefa' || e.type === 'liga' || e.type === 'transfer') || dayEvs[0] || null;
       const brk = getBreakForDay(iso);
 
       let cls = 'cal-day' + (dow >= 5 ? ' wknd' : '');
@@ -7075,7 +7314,7 @@ function renderCalendarView() {
 
       let tagHtml = '';
       if (matchEv && matchEv.type !== 'free') {
-        const col = matchEv.type === 'rel' ? 'var(--orange)' : matchEv.type === 'liga' ? 'var(--green)' : matchEv.type === 'pokal' ? 'var(--purple)' : 'var(--blue)';
+        const col = matchEv.type === 'transfer' ? 'var(--red)' : matchEv.type === 'rel' ? 'var(--orange)' : matchEv.type === 'liga' ? 'var(--green)' : matchEv.type === 'pokal' ? 'var(--purple)' : 'var(--blue)';
         tagHtml = `<div class="cal-day-tag" style="color:${col};">${matchEv.shortTag}</div>` +
           (matchEv.res ? `<span class="cal-day-res ${matchEv.res.cls}">${matchEv.res.txt}</span>` : (matchEv.isNext ? `<span class="cal-day-res d">▶</span>` : ''));
       } else if (matchEv && matchEv.shortTag === '🏟️ Halle') {
@@ -7101,10 +7340,10 @@ function renderCalendarView() {
           ${calSelectedDate === curIso ? '<span class="pill lp-5">AKTUELLER TERMIN</span>' : ''}
         </div>
         ${selEvs.length ? selEvs.map(ev => `
-          <div class="stat-box" style="margin-bottom:6px; border-color:${ev.type==='rel'?'var(--orange)':ev.type==='liga'?'var(--green)':ev.type==='pokal'?'var(--purple)':ev.type==='uefa'?'var(--blue)':'var(--bl)'};">
+          <div class="stat-box" style="margin-bottom:6px; border-color:${ev.type==='transfer'?'var(--red)':ev.type==='rel'?'var(--orange)':ev.type==='liga'?'var(--green)':ev.type==='pokal'?'var(--purple)':ev.type==='uefa'?'var(--blue)':'var(--bl)'};">
             <div class="flex-between" style="gap:6px;">
               <div class="flex-center" style="justify-content:flex-start; gap:7px; min-width:0;">
-                ${ev.oppId ? renderClubLogo(ev.oppId, 28) : `<span style="font-size:20px;">${ev.type==='rel'?'🔥':ev.type==='pokal'?'🏆':ev.type==='uefa'?'🌍':'☕'}</span>`}
+                ${ev.oppId ? renderClubLogo(ev.oppId, 28) : `<span style="font-size:20px;">${ev.type==='transfer'?'⏰':ev.type==='rel'?'🔥':ev.type==='pokal'?'🏆':ev.type==='uefa'?'🌍':'☕'}</span>`}
                 <div style="min-width:0;">
                   <div style="font-weight:800; font-size:12px;">${ev.title}</div>
                   <div class="mono text-muted" style="font-size:10px;">${ev.sub}</div>
@@ -7154,6 +7393,7 @@ function renderCalendarView() {
             <span><span class="cal-leg-dot" style="background:var(--purple);"></span>DFB-Pokal</span>
             <span><span class="cal-leg-dot" style="background:var(--blue);"></span>UEFA</span>
             <span><span class="cal-leg-dot" style="background:var(--orange);"></span>Relegation</span>
+            <span><span class="cal-leg-dot" style="background:var(--red);"></span>Deadline</span>
             <span><span class="cal-leg-dot" style="background:#eab308;"></span>FIFA-Pause</span>
             <span><span class="cal-leg-dot" style="background:#38bdf8; opacity:0.45;"></span>Winterpause</span>
             <span><span class="cal-leg-dot" style="background:var(--gold);"></span>Aktuell</span>
@@ -7171,7 +7411,7 @@ function renderCalendarView() {
       if (calFilter === 'pokal') return it.type === 'pokal';
       return it.type === 'free';
     });
-    const badge = { rel:'🔥 RELEGATION', liga:'⚽ LIGA', uefa:'🌍 UEFA', pokal:'🏆 POKAL', free:'☕ PAUSE' };
+    const badge = { rel:'🔥 RELEGATION', liga:'⚽ LIGA', uefa:'🌍 UEFA', pokal:'🏆 POKAL', transfer:'⏰ TRANSFER', free:'☕ PAUSE' };
     bodyHtml = `
       <div class="sub-tabs" style="margin-bottom:7px;">
         <button class="sub-tab ${calFilter==='all'?'active':''}" onclick="calFilter='all'; renderCurrentTab();">Alle</button>
@@ -7213,6 +7453,7 @@ function renderCalendarView() {
 }
 
 function renderOfficeOverview() {
+  syncTransferWindowEvents();
   const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
   const schedInfo = getNextMatchScheduleInfo();
   const curDateLbl = fmtDateShortDe(schedInfo.currentDate);
@@ -7365,6 +7606,24 @@ function renderOfficeOverview() {
   const strExplain = `Ø Startelf ${strBd.rawAvg.toFixed(1).replace('.',',')} ${strBd.fitPosMod<-0.1?`• Fit/Pos ${fmtSign(strBd.fitPosMod)}`:''} • Moral ${fmtSign(strBd.moraleMod)} • Stab ${fmtSign(strBd.staffMod)}${strBd.bonusMod>0?` • Prämie ${fmtSign(strBd.bonusMod)}`:''} = ⚡${strBd.total}`;
 
   const mgrsOv = ensureManagers();
+  const twOv = getTransferWindowStatus();
+  if (twOv.isDeadlineDay) {
+    const ddCntOv = (state.intlMarket || []).filter(p => p.cat === 'deadline').length;
+    nextHtml = `
+      <div class="panel-deadline">
+        <div class="flex-between" style="margin-bottom:4px; flex-wrap:wrap; gap:4px;">
+          <span class="retro-title text-gold" style="font-size:11.5px;">🔥 ${twOv.label} (bis ${fmtDateShortDe(twOv.endIso)})</span>
+          <span class="pill lp-1">${twOv.daysLeft===0?'HEUTE!':`${twOv.daysLeft}T`}</span>
+        </div>
+        <div class="mono" style="font-size:10px; color:#fecaca; margin-bottom:6px;">
+          ${ddCntOv} Last-Minute-Deals (-30%) &amp; ${state.offers.length} Kaufangebot(e) warten vor Fensterschluss!
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-xs btn-gold" onclick="switchTab('transfers'); transSub='buy'; applyMarketPreset('deadline');">⏰ Zu den Deals</button>
+          <button class="btn btn-xs btn-red" onclick="switchTab('transfers'); transSub='offers'; renderCurrentTab();">📩 Angebote (${state.offers.length})</button>
+        </div>
+      </div>` + nextHtml;
+  }
   const isOnlineMode = !!(typeof onlineCtx !== 'undefined' && onlineCtx.active);
   const isHotseatWaiting = !isOnlineMode && mgrsOv.length > 1 && state.activeMgrIdx < mgrsOv.length - 1;
   if (isOnlineMode) {
@@ -8532,6 +8791,11 @@ function applyTrain(focus) {
    ========================================================================== */
 function getBuyTotalPrice(p, isIntl) {
   if (p.cat === 'free' || p.c === 'FREE') return 0;
+  if (p.cat === 'deadline') {
+    const raw = p.val * 0.70;
+    const step = raw < 150000 ? 5000 : 25000;
+    return Math.max(10000, Math.round(raw / step) * step);
+  }
   if (p.cat === 'bargain') {
     const raw = p.val * 0.80;
     const step = raw < 150000 ? 5000 : 25000;
@@ -8567,6 +8831,12 @@ function applyMarketPreset(preset) {
     buyMinStr = 45;
     buyMaxStr = 95;
     buySort = 'str_desc';
+  } else if (preset === 'deadline') {
+    buySource = 'DEADLINE';
+    buyMinStr = 45;
+    buyMaxStr = 95;
+    buySort = 'str_desc';
+    buyAffordable = false;
   } else if (preset === 'bargain') {
     buySource = 'BARGAIN';
     buyMinStr = 45;
@@ -8614,12 +8884,13 @@ function collectTransferCandidates() {
   }
   (state.intlMarket || []).forEach(p => {
     const pCat = p.cat || (p.c === 'FREE' ? 'free' : 'intl');
+    if (buySource === 'DEADLINE' && pCat !== 'deadline') return;
     if (buySource === 'FREE' && pCat !== 'free') return;
-    if (buySource === 'BARGAIN' && pCat !== 'bargain') return;
+    if (buySource === 'BARGAIN' && pCat !== 'bargain' && pCat !== 'deadline') return;
     if (buySource === 'INTL' && pCat !== 'intl') return;
     if (['DE1','DE2','DE3','DE4','DE5'].includes(buySource)) return;
     if (buySource === 'DE' && pCat !== 'bargain') return;
-    if (!['ALL','FREE','BARGAIN','INTL','DE'].includes(buySource) && p.c !== buySource) return;
+    if (!['ALL','DEADLINE','FREE','BARGAIN','INTL','DE'].includes(buySource) && p.c !== buySource) return;
     const fee = getBuyTotalPrice(p, pCat === 'intl');
     list.push({ p, intl:true, cid:'', cl:p.cl, short:p.cl, lg:p.lg, fl:p.fl, fee, cat:pCat });
   });
@@ -8668,15 +8939,19 @@ function renderTransferResultsInner() {
       <button class="btn btn-xs" ${buyPage>=totalPages?'disabled':''} onclick="buyPage++; updateTransferResults();">Weiter ▶</button>
     </div>` : '';
 
+  const twSt = getTransferWindowStatus();
   const rowsHtml = pageItems.map(x => {
     const salHere = calcSalary(x.p.str, uc.lg);
-    const canAfford = x.fee === 0 || uc.budget >= x.fee;
-    const isFree = x.fee === 0;
-    const tag = x.cat === 'free'
-      ? '<span class="pill lp-3">FREI</span>'
-      : (x.cat === 'bargain' ? '<span class="pill lp-5">-20%</span>' : '');
-    const btnCls = isFree ? 'btn-green' : (canAfford ? 'btn-gold' : '');
-    const btnTxt = isFree ? '0 € (Frei)' : fmtShort(x.fee);
+    const isFree = x.fee === 0 || x.cat === 'free';
+    const winBlocked = !twSt.open && !isFree;
+    const canAfford = isFree || uc.budget >= x.fee;
+    const tag = x.cat === 'deadline'
+      ? '<span class="pill lp-1">⏰ -30%</span>'
+      : x.cat === 'free'
+        ? '<span class="pill lp-3">FREI</span>'
+        : (x.cat === 'bargain' ? '<span class="pill lp-5">-20%</span>' : '');
+    const btnCls = winBlocked ? '' : (isFree ? 'btn-green' : (x.cat === 'deadline' ? 'btn-red' : canAfford ? 'btn-gold' : ''));
+    const btnTxt = winBlocked ? '🔒 Zu' : (isFree ? '0 € (Frei)' : fmtShort(x.fee));
     return `<div class="player-row" style="cursor:default;">
       <div class="flex-center" style="gap:6px; min-width:0; flex:1;">
         <span class="pos-badge pos-${x.p.pos}">${x.p.pos}</span>
@@ -8706,7 +8981,57 @@ function updateTransferResults() {
   else renderCurrentTab();
 }
 
+function renderTransferWindowBanner() {
+  const tw = getTransferWindowStatus();
+  if (!tw.enabled) {
+    return `<div class="stat-box flex-between" style="margin-bottom:8px; border-color:var(--bl); font-size:10.5px;">
+      <span>🌍 <strong>Transfermarkt dauerhaft offen</strong> (Transferfenster in ⚙️ deaktiviert)</span>
+      <button class="btn btn-xs" onclick="openSettingsModal()">⚙️</button>
+    </div>`;
+  }
+  if (tw.isDeadlineDay) {
+    const ddCnt = (state.intlMarket || []).filter(p => p.cat === 'deadline').length;
+    return `<div class="panel-deadline">
+      <div class="flex-between" style="margin-bottom:4px; flex-wrap:wrap; gap:4px;">
+        <span class="retro-title text-gold" style="font-size:12px;">🔥 ${tw.label}</span>
+        <span class="pill lp-1">${tw.daysLeft === 0 ? 'LETZTER TAG!' : `NOCH ${tw.daysLeft} TAG${tw.daysLeft>1?'E':''}`}</span>
+      </div>
+      <div class="mono" style="font-size:10.5px; margin-bottom:6px; color:#fecaca;">
+        Frist endet am <strong>${fmtDateShortDe(tw.endIso)}</strong> • <strong>${ddCnt} Last-Minute-Deals (-30%)</strong> &amp; erhöhte Panik-Angebote aktiv!
+      </div>
+      <div class="grid-2">
+        <button class="btn btn-xs btn-gold" onclick="transSub='buy'; applyMarketPreset('deadline');">⏰ Deadline-Deals (${ddCnt})</button>
+        <button class="btn btn-xs btn-red" onclick="transSub='offers'; renderCurrentTab();">📩 Panik-Angebote (${state.offers.length})</button>
+      </div>
+    </div>`;
+  }
+  if (tw.open) {
+    return `<div class="stat-box flex-between" style="margin-bottom:8px; border-color:var(--green); font-size:10.5px;">
+      <div>
+        <strong class="text-green">${tw.label} geöffnet</strong>
+        <div class="mono text-muted" style="font-size:9.5px;">Frist bis <strong>${fmtDateShortDe(tw.endIso)}</strong> (noch ${tw.daysLeft} Tage)</div>
+      </div>
+      <span class="pill lp-3">OFFEN</span>
+    </div>`;
+  }
+  return `<div class="stat-box" style="margin-bottom:8px; border-color:var(--red); font-size:10.5px;">
+    <div class="flex-between" style="margin-bottom:3px; flex-wrap:wrap; gap:4px;">
+      <strong class="text-red">🔒 Transferfenster geschlossen</strong>
+      <span class="pill lp-1">noch ${tw.daysUntilOpen} Tage</span>
+    </div>
+    <div class="mono text-muted" style="font-size:9.5px; margin-bottom:5px;">
+      Nächstes Fenster: <strong class="text-gold">${tw.nextLabel}</strong> ab <strong>${fmtDateShortDe(tw.nextOpenIso)}</strong>.<br>
+      🆓 <strong>Vereinslose Spieler (0 €)</strong> kannst du weiterhin jederzeit verpflichten!
+    </div>
+    <div class="flex-between" style="gap:5px;">
+      <button class="btn btn-xs btn-green" onclick="transSub='buy'; applyMarketPreset('free');">🆓 Vereinslose anzeigen</button>
+      <button class="btn btn-xs" onclick="openSettingsModal()">⚙️ Fenster-Regel</button>
+    </div>
+  </div>`;
+}
+
 function renderTransfersTab() {
+  syncTransferWindowEvents();
   if (!buyPresetInit && state) {
     buyPresetInit = true;
     const [lo, hi] = getRecommendedStrRange(getUC());
@@ -8714,6 +9039,7 @@ function renderTransfersTab() {
     buyMinStr = lo; buyMaxStr = hi; buySort = 'str_desc'; buyAffordable = getUC().budget > 0; buyPage = 1;
   }
   return `
+    ${renderTransferWindowBanner()}
     <div class="sub-tabs">
       <button class="sub-tab ${transSub==='buy'?'active':''}" onclick="transSub='buy'; renderCurrentTab();">🌍 Transfermarkt</button>
       <button class="sub-tab ${transSub==='sell'?'active':''}" onclick="transSub='sell'; renderCurrentTab();">💰 Verkaufen</button>
@@ -8735,6 +9061,7 @@ function renderBuyView() {
   return `
     <div class="panel">
       <div class="flex-center" style="justify-content:flex-start; flex-wrap:wrap; gap:4px; margin-bottom:7px;">
+        ${(state.intlMarket||[]).some(p=>p.cat==='deadline') ? `<button class="btn btn-xs btn-red" onclick="applyMarketPreset('deadline')">⏰ Deadline -30%</button>` : ''}
         <button class="btn btn-xs btn-gold" onclick="applyMarketPreset('fit')">🎯 Passend (${recLo}–${recHi})</button>
         <button class="btn btn-xs btn-green" onclick="applyMarketPreset('free')">🆓 Ablösefrei (0 €)</button>
         <button class="btn btn-xs btn-blue" onclick="applyMarketPreset('bargain')">🏷️ Schnäppchen -20%</button>
@@ -8748,6 +9075,7 @@ function renderBuyView() {
       <div class="grid-2" style="margin-bottom:6px;">
         <select onchange="buySource=this.value; buyPage=1; updateTransferResults();" style="font-size:11px;">
           <option value="ALL" ${buySource==='ALL'?'selected':''}>🌍 Alle Ligen &amp; Märkte</option>
+          <option value="DEADLINE" ${buySource==='DEADLINE'?'selected':''}>⏰ Nur Deadline-Day-Deals (-30%)</option>
           <option value="FREE" ${buySource==='FREE'?'selected':''}>🆓 Nur Ablösefreie (Vereinslos)</option>
           <option value="BARGAIN" ${buySource==='BARGAIN'?'selected':''}>🏷️ Nur Transferliste (-20%)</option>
           <optgroup label="🇩🇪 Deutschland (384 Klubs)">
@@ -8822,12 +9150,19 @@ function openBuyDialog(intl, cid, pid, negPrice = null, negTried = false) {
   const uc = getUC(), p = intl ? state.intlMarket.find(x=>x.id===pid) : (state.clubs[cid] ? state.clubs[cid].squad.find(x=>x.id===pid) : null);
   if (!p) return;
   const pCat = intl ? (p.cat || (p.c === 'FREE' ? 'free' : 'intl')) : 'club';
+  const tw = getTransferWindowStatus();
+  if (!tw.open && pCat !== 'free') {
+    showToast(`🔒 Transferfenster geschlossen! Öffnet am ${fmtDateShortDe(tw.nextOpenIso)} (Vereinslose frei).`);
+    return;
+  }
   const baseTotal = getBuyTotalPrice(p, intl && pCat === 'intl');
   const total = negPrice !== null ? negPrice : baseTotal;
   const salHere = calcSalary(p.str, uc.lg);
   const fromLbl = intl ? `${p.fl} ${p.cl} (${p.lg})` : `🇩🇪 ${state.clubs[cid].name} (${getLeagueShort(getClubLid(state.clubs[cid]))})`;
   const feeNote = pCat === 'free'
     ? '<span class="text-green">Ablösefrei (0 €)</span>'
+    : pCat === 'deadline'
+      ? `${fmtEuro(total)} <span class="text-red">(⏰ Deadline Day -30%!)</span>`
     : pCat === 'bargain'
       ? `${fmtEuro(total)} <span class="text-green">(Transferliste -20%)</span>`
       : (intl ? `${fmtEuro(total)} <span class="text-muted">(inkl. 5% Gebühr)</span>` : fmtEuro(total));
@@ -8871,6 +9206,12 @@ function negotiateBuyPrice() {
 
 function execBuy(intl, cid, pid, total) {
   const uc = getUC();
+  const twCheck = getTransferWindowStatus();
+  if (!twCheck.open) {
+    const chkP = intl ? state.intlMarket.find(x => x.id === pid) : null;
+    const isFreeBuy = !!(chkP && (chkP.cat === 'free' || chkP.c === 'FREE'));
+    if (!isFreeBuy) { showToast(`🔒 Transferfenster geschlossen (öffnet am ${fmtDateShortDe(twCheck.nextOpenIso)})!`); closeModal('modal-trade'); return; }
+  }
   if (uc.squad.length >= 30) { showToast('Kader voll (max. 30 Spieler)!'); return; }
   if (total > 0 && uc.budget < total) { showToast('Zu wenig Budget!'); return; }
   if (!intl && typeof onlineCtx !== 'undefined' && onlineCtx.active) {
@@ -8933,7 +9274,7 @@ function renderSellView() {
   return `<div class="panel"><div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">💰 Eigener Kader (${uc.squad.length} • min. 14)</div>
     ${uc.squad.map(p => `<div class="player-row" style="cursor:default; flex-direction:column; align-items:stretch; gap:5px;">
       <div class="flex-between"><div class="flex-center" style="gap:6px;"><span class="pos-badge pos-${p.pos}">${p.pos}</span><div><div style="font-weight:700; font-size:12px;">${p.name} (⚡${p.str}) ${p.retiring?`<span class="pill lp-4">🏁 Karriereende</span>`:p.listed?`<span class="pill lp-2">${p.listed}</span>`:''}</div><div class="mono text-muted" style="font-size:9.5px;">${p.age}J • MW: ${fmtShort(p.val)} • ${fmtShort(p.sal)}/W</div></div></div></div>
-      <div class="grid-2"><button class="btn btn-xs btn-blue" ${p.retiring||uc.squad.length<=14?'disabled':''} onclick="openListDialog('${p.id}')">📋 Transferliste</button><button class="btn btn-xs btn-gold" ${p.retiring||uc.squad.length<=14?'disabled':''} onclick="genOffers('${p.id}')">⚡ Sofort Angebote</button></div>
+      <div class="grid-2"><button class="btn btn-xs btn-blue" ${p.retiring||uc.squad.length<=14?'disabled':''} onclick="openListDialog('${p.id}')">📋 Transferliste</button><button class="btn btn-xs btn-gold" ${!getTransferWindowStatus().open||p.retiring||uc.squad.length<=14?'disabled':''} onclick="genOffers('${p.id}')">${getTransferWindowStatus().open?'⚡ Sofort Angebote':'🔒 Fenster zu'}</button></div>
     </div>`).join('')}</div>`;
 }
 function openListDialog(pid) {
@@ -8949,6 +9290,8 @@ function openListDialog(pid) {
 }
 function setListed(pid, t) { const p = getUC().squad.find(x=>x.id===pid); if (p) p.listed = t; closeModal('modal-trade'); saveGame(); renderCurrentTab(); }
 function genOffers(pid) {
+  const tw = getTransferWindowStatus();
+  if (!tw.open) { showToast(`🔒 Verkäufe erst wieder ab ${fmtDateShortDe(tw.nextOpenIso)} möglich! (Transferliste vorbereiten erlaubt)`); return; }
   const uc = getUC(), p = uc.squad.find(x=>x.id===pid); if (!p || uc.squad.length <= 14) return;
   if (p.retiring) { showToast(`🏁 ${p.name} beendet seine Karriere — keine Kaufangebote mehr.`); return; }
   const n = 1 + Math.floor(Math.random() * 2);
@@ -8987,6 +9330,8 @@ function renderOffersView() {
 }
 function negOffer(i) { const o = state.offers[i]; o.neg = true; const step = o.price < 150000 ? 5000 : 25000; if (Math.random() < 0.6) { o.price = Math.round((o.price*1.14)/step)*step; showToast('Erhöht auf ' + fmtShort(o.price)); } else { state.offers.splice(i,1); showToast('Angebot zurückgezogen!'); } saveGame(); renderCurrentTab(); }
 function acceptOffer(i) {
+  const tw = getTransferWindowStatus();
+  if (!tw.open) { showToast(`🔒 Transferfenster geschlossen! Öffnet am ${fmtDateShortDe(tw.nextOpenIso)}.`); return; }
   const uc = getUC(), o = state.offers[i]; if (uc.squad.length <= 14) { showToast('Min. 14 Spieler nötig!'); return; }
   const idx = uc.squad.findIndex(p => p.id === o.pid);
   if (idx >= 0) { uc.squad.splice(idx, 1); uc.budget += o.price; ensureFinances().season.transfersNet += o.price; addLedgerEntry(`💰 Verkauf ${o.pName}`, o.price); state.offers = state.offers.filter(x => x.pid !== o.pid); saveGame(); showToast(`${o.pName} verkauft!`); }
@@ -10982,6 +11327,7 @@ function simEuroNightQuick() {
     advanceUefaStage(k, false);
   });
   state.euroStep++;
+  syncTransferWindowEvents();
   if (typeof onlineHostAfterCupQuickSim === 'function') onlineHostAfterCupQuickSim('euro');
   saveGame(); showToast('UEFA-Abend simuliert!'); renderCurrentTab();
 }
@@ -11039,6 +11385,7 @@ function simPokalRoundQuick() {
   if (!pk.drawnRounds) pk.drawnRounds = {};
   pk.drawnRounds[pk.round] = true;
   advancePokalRound(false);
+  syncTransferWindowEvents();
   if (typeof onlineHostAfterCupQuickSim === 'function') onlineHostAfterCupQuickSim('pokal');
   saveGame();
   showToast('🏆 DFB-Pokalrunde simuliert!');
@@ -11830,6 +12177,7 @@ function concludeMatch() {
     state.lastNewspaper = buildNewspaperEdition(state.lastReport);
   }
 
+  syncTransferWindowEvents();
   syncActiveManagerToSlot();
   if (matchCtx.mode !== 'league' && matchCtx.mode !== 'friendly' && ensureManagers().length > 1 && typeof settleOtherManagersAfterCupNight === 'function') {
     settleOtherManagersAfterCupNight(matchCtx.mode, matchCtx.ck || null);
@@ -12695,7 +13043,7 @@ function startNextSeason() {
     c.lg = newLg;
     c.lid = newLid;
   });
-  state.year++; state.euroStep = 0; state.uefaEarnings = 0; state.relegation = null; state.lastReport = null; state.lastNewspaper = null; state.staffMeta = { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 };
+  state.year++; state.euroStep = 0; state.uefaEarnings = 0; state.relegation = null; state.transferMeta = {}; state.offers = []; state.lastReport = null; state.lastNewspaper = null; state.staffMeta = { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 };
   const finNx = ensureFinances(), ucNx = getUC();
   if (n.taxDue > 0) {
     ucNx.budget -= n.taxDue;
@@ -13032,6 +13380,8 @@ function migrateStateIfNeeded() {
   if (getUC() && (!getUC().stad || !getUC().stad.stands)) { ensureStadiumData(getUC()); dirty = true; }
   if (!state.training || !state.training.plan) { ensureTrainingData(); dirty = true; }
   if (!state.friendlies) { ensureFriendliesData(); dirty = true; }
+  if (typeof state.transferWindowsEnabled !== 'boolean') { state.transferWindowsEnabled = true; dirty = true; }
+  if (!state.transferMeta) { state.transferMeta = {}; dirty = true; }
   ensureSquadContracts();
   if (!Array.isArray(state.trophies)) { state.trophies = []; dirty = true; }
   if (!state.marketVer || state.marketVer < 2 || !Array.isArray(state.intlMarket) || state.intlMarket.length < 150) {
