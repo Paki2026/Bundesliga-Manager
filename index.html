@@ -666,6 +666,43 @@
     border-radius: 5px; padding: 7px 8px; margin-bottom: 6px;
   }
   .save-slot-card.filled { border-color: var(--gold-d); background: rgba(250,204,21,0.06); }
+  /* Live-Online Multiplayer (2 Spieler Peer-to-Peer WebRTC) */
+  .online-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(16, 185, 129, 0.18); border: 1px solid var(--green);
+    color: #86efac; padding: 2px 7px; border-radius: 3px; font-size: 10px; font-weight: 800;
+    cursor: pointer; font-family: monospace;
+  }
+  .online-pill.warn { background: rgba(250, 204, 21, 0.18); border-color: var(--gold); color: var(--gold); }
+  .online-dot {
+    width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+  }
+  .online-dot.on { background: #22c55e; box-shadow: 0 0 6px #22c55e; animation: pulseLed 1.6s infinite; }
+  .online-dot.wait { background: #facc15; box-shadow: 0 0 6px #facc15; }
+  .online-dot.off { background: #ef4444; }
+  .online-bar {
+    background: linear-gradient(135deg, #062118 0%, #0b1930 100%);
+    border: 1.5px solid var(--green); border-radius: 5px; padding: 8px 9px; margin-bottom: 9px;
+  }
+  .online-code-box {
+    background: #020617; border: 2px dashed var(--gold); border-radius: 6px;
+    padding: 8px 12px; text-align: center; font-family: monospace;
+    font-size: 22px; font-weight: 900; letter-spacing: 3px; color: var(--gold);
+    user-select: all;
+  }
+  .online-chat-log {
+    max-height: 150px; overflow-y: auto; background: rgba(2,6,23,0.75);
+    border: 1px solid var(--bl); border-radius: 4px; padding: 5px 7px;
+    font-size: 11px; margin-bottom: 5px;
+  }
+  .online-chat-msg { padding: 2px 0; border-bottom: 1px dashed rgba(255,255,255,0.06); }
+  .online-chat-msg:last-child { border-bottom: none; }
+  .online-h2h-banner {
+    background: linear-gradient(90deg, rgba(239,68,68,0.28), rgba(250,204,21,0.28), rgba(56,189,248,0.28));
+    border: 1.5px solid var(--gold); border-radius: 4px; padding: 4px 8px;
+    text-align: center; font-weight: 900; font-size: 11px; color: var(--gold);
+    margin-bottom: 6px; font-family: monospace; letter-spacing: 0.5px;
+  }
 
   /* Sponsoring-Karten */
   .spon-card {
@@ -966,6 +1003,7 @@
           <button type="button" class="btn btn-xs" id="hs-cnt-2" onclick="setStartHotseatCount(2)">2 Sp.</button>
           <button type="button" class="btn btn-xs" id="hs-cnt-3" onclick="setStartHotseatCount(3)">3 Sp.</button>
           <button type="button" class="btn btn-xs" id="hs-cnt-4" onclick="setStartHotseatCount(4)">4 Sp.</button>
+          <button type="button" class="btn btn-xs btn-green" onclick="openOnlineLobbyModal('create')">🌐 Live-Online</button>
         </div>
       </div>
       <div id="start-hotseat-roster" class="hidden" style="margin-bottom:8px;"></div>
@@ -1090,6 +1128,7 @@
         <button class="btn btn-green" onclick="closeModal('modal-settings'); openAutoModal();">🤖 KI-Automatik</button>
         <button class="btn btn-blue" onclick="closeModal('modal-settings'); openHotseatModal();">👥 Hotseat-Manager</button>
       </div>
+      <button class="btn btn-green btn-block" onclick="closeModal('modal-settings'); openOnlineLobbyModal();">🌐 Live-Online (2 Spieler • Raum-Code &amp; Chat)</button>
       <button class="btn btn-gold btn-block" onclick="closeModal('modal-settings'); openEditorModal();">🛠️ In-Game-Editor (Vereine &amp; Spieler)</button>
       <button class="btn btn-blue btn-block" onclick="closeModal('modal-settings'); openLogoManager();">🛡️ Wappen-Manager (Mehrfach-Upload)</button>
       <button class="btn btn-green btn-block" onclick="closeModal('modal-settings'); openKaderManager();">📋 Original-Kader laden (.json)</button>
@@ -1558,6 +1597,31 @@
       <button class="btn btn-sm" onclick="closeModal('modal-hotseat'); renderCurrentTab();">✕</button>
     </div>
     <div id="hotseat-modal-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: LIVE-ONLINE MULTIPLAYER (2 SPIELER • RAUM-CODE & LIVE-CHAT) -->
+<div id="modal-online" class="modal-overlay" style="z-index:172;">
+  <div class="modal-box" style="border-color:var(--green); max-width:600px; background:linear-gradient(180deg,#081d17 0%,#07140d 100%);">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-green" style="margin:0; font-size:15px;">🌐 LIVE-ONLINE MULTIPLAYER (2 SPIELER)</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-online')">✕</button>
+    </div>
+    <div id="online-modal-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: LIVE-KONFERENZ (GAST WARTET WÄHREND HOST-SPIELTAG) -->
+<div id="modal-online-wait" class="modal-overlay" style="z-index:171;">
+  <div class="modal-box" style="border-color:var(--blue); max-width:540px; background:linear-gradient(180deg,#0c1c2e 0%,#07140d 100%);">
+    <div class="flex-between" style="margin-bottom:7px;">
+      <h2 class="retro-title text-blue" style="margin:0; font-size:14.5px;">📡 LIVE-KONFERENZ (ONLINE-SPIELTAG)</h2>
+      <span id="ow-min-badge" class="mono" style="background:#ef4444; color:#fff; padding:2px 8px; border-radius:3px; font-weight:900; font-size:11.5px;">0'</span>
+    </div>
+    <div id="ow-host-match-box" class="panel-navy" style="margin-bottom:7px;"></div>
+    <div id="ow-guest-match-box" class="stat-box" style="margin-bottom:7px; border-color:var(--gold);"></div>
+    <div id="ow-ticker" class="ticker-box mono" style="height:125px; margin-bottom:7px;"></div>
+    <div id="ow-chat-area"></div>
   </div>
 </div>
 
@@ -3106,6 +3170,26 @@ function settleOtherHotseatManagersAfterLeagueMatchday() {
       uc.morale = Math.max(20, Math.min(100, uc.morale + (won?5:draw?1:-5)));
       state.trainedThisWeek = false;
       if (state.autoTraining) applyDetailedTrainingPlan();
+      const morBeforeOther = uc.morale - (won?5:draw?1:-5);
+      const det = m.details || { htH: Math.floor(m.hg/2), htA: Math.floor(m.ag/2), goals: [], att, stats: { possH:50, shotsH:8+m.hg*2, shotsA:7+m.ag*2, onTargetH:3+m.hg, onTargetA:3+m.ag, xgH:0.8+m.hg*0.55, xgA:0.7+m.ag*0.55, cornersH:4, cornersA:4, foulsH:9, foulsA:9 } };
+      const gradesOther = uc.squad.slice(0, 11).map(p => {
+        const base = won ? 2.3 : draw ? 3.0 : 3.8;
+        return { name: p.name, pos: p.pos, grade: Math.max(1.0, Math.min(5.5, +(base + (Math.random()*1.2 - 0.6)).toFixed(1))) };
+      });
+      const motmOther = [...gradesOther].sort((a,b) => a.grade - b.grade)[0];
+      state.lastReport = {
+        mode: 'league', ck: null, lid: uLid, roundIdx: mdIdx,
+        label: `${getLeagueShort(uLid)} • SPT ${lg.md}/${lg.max}`,
+        hId: m.h, aId: m.a, hName: getClubInfo(m.h).name, aName: getClubInfo(m.a).name,
+        hg: m.hg, ag: m.ag, htH: det.htH ?? Math.floor(m.hg/2), htA: det.htA ?? Math.floor(m.ag/2),
+        et: false, pen: false, penScore: null, att: det.att || att,
+        inc, sal, net: giroNet,
+        moraleDelta: uc.morale - morBeforeOther, moraleNow: uc.morale,
+        stats: det.stats || { possH:50, shotsH:9, shotsA:8, onTargetH:4, onTargetA:3, xgH:1.1, xgA:1.0, cornersH:4, cornersA:4, foulsH:9, foulsA:9 },
+        events: (det.goals || []).map(g => ({ min: g.min || 45, type:'goal', team: g.side || 'h', text:`⚽ ${g.scorer} (${g.short||''})` })),
+        grades: gradesOther, motm: motmOther, wonTrophy: null, _paperShown: false
+      };
+      state.lastNewspaper = buildNewspaperEdition(state.lastReport);
       generatePostMatchNews('league', isHome, won, draw, m.hg, m.ag, opp.name, getUserRank(), lg.md, lg.max);
       runModularAutoAssistants('post');
       summaries.push(`• <strong>${state.managerName}</strong> (${uc.short}): ${getClubInfo(m.h).short} <strong>${m.hg}:${m.ag}</strong> ${getClubInfo(m.a).short} (Platz ${getUserRank()}, ${giroNet>=0?'+':''}${fmtShort(giroNet)})`);
@@ -3438,7 +3522,9 @@ function updateTopBar() {
   const dCfg = getDiffCfg();
   const dBadge = `<span class="pill" style="background:#334155; color:var(--gold); border:1px solid var(--gold-d); margin-right:3px;">${dCfg.short}</span>`;
   const mgrs = ensureManagers();
-  const hsBadge = mgrs.length > 1 ? `<button type="button" class="hotseat-pill" style="margin-right:3px;" onclick="openHotseatModal()">👤 M${state.activeMgrIdx+1}/${mgrs.length}</button>` : '';
+  const hsBadge = (typeof onlineCtx !== 'undefined' && onlineCtx.active)
+    ? `<button type="button" class="online-pill ${onlineCtx.connected?'':'warn'}" style="margin-right:3px;" onclick="openOnlineLobbyModal()"><span class="online-dot ${onlineCtx.connected?'on':'wait'}"></span>${onlineCtx.roomCode||'LIVE'}${onlineCtx.unreadChat?` 💬${onlineCtx.unreadChat}`:''}</button>`
+    : (mgrs.length > 1 ? `<button type="button" class="hotseat-pill" style="margin-right:3px;" onclick="openHotseatModal()">👤 M${state.activeMgrIdx+1}/${mgrs.length}</button>` : '');
   document.getElementById('top-euro-pill').innerHTML = hsBadge + dBadge + (ck ? `<span class="pill ${UEFA_CFG[ck].badge}">${UEFA_CFG[ck].short}</span>` : `<span class="pill lp-${uc.lg}">${getLeagueShort(uLid)}</span>`);
 
   const b = document.getElementById('nav-offer-badge');
@@ -6113,7 +6199,11 @@ function renderOfficeOverview() {
   const strExplain = `Ø Startelf ${strBd.rawAvg.toFixed(1).replace('.',',')} ${strBd.fitPosMod<-0.1?`• Fit/Pos ${fmtSign(strBd.fitPosMod)}`:''} • Moral ${fmtSign(strBd.moraleMod)} • Stab ${fmtSign(strBd.staffMod)}${strBd.bonusMod>0?` • Prämie ${fmtSign(strBd.bonusMod)}`:''} = ⚡${strBd.total}`;
 
   const mgrsOv = ensureManagers();
-  const isHotseatWaiting = mgrsOv.length > 1 && state.activeMgrIdx < mgrsOv.length - 1;
+  const isOnlineMode = !!(typeof onlineCtx !== 'undefined' && onlineCtx.active);
+  const isHotseatWaiting = !isOnlineMode && mgrsOv.length > 1 && state.activeMgrIdx < mgrsOv.length - 1;
+  if (isOnlineMode) {
+    nextHtml = renderOnlineOfficeActionCard(nextHtml, { isFinished, pokalNext, euroNext });
+  }
   const nextHotseatMgr = isHotseatWaiting ? mgrsOv[state.activeMgrIdx + 1] : null;
   const hotseatBarHtml = isHotseatWaiting ? `
     <div class="panel" style="border-color:var(--blue); background:linear-gradient(135deg,#0c1c2e 0%,#10261b 100%);">
@@ -6141,7 +6231,8 @@ function renderOfficeOverview() {
       ${newsArr.length ? newsArr.slice(0, 2).map(n => `<div class="mono" style="font-size:10.5px; padding:2px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer;" onclick="openNewsModal()">${n.icon} <strong>${n.title}</strong> <span class="text-muted">— ${n.text}</span></div>`).join('') : '<div class="mono text-muted" style="font-size:10.5px; padding:2px 0;">📭 Postfach leer — keine aktuellen Meldungen.</div>'}
     </div>`;
 
-  return renderWarningLampsBar() + latestNewsHtml + `
+  const onlineTopHtml = isOnlineMode ? renderOnlineStatusBar() : '';
+  return onlineTopHtml + renderWarningLampsBar() + latestNewsHtml + `
     <div class="desktop-2col">
       <div>
         ${hotseatBarHtml}
@@ -7605,6 +7696,13 @@ function execBuy(intl, cid, pid, total) {
   const uc = getUC();
   if (uc.squad.length >= 30) { showToast('Kader voll (max. 30 Spieler)!'); return; }
   if (total > 0 && uc.budget < total) { showToast('Zu wenig Budget!'); return; }
+  if (!intl && typeof onlineCtx !== 'undefined' && onlineCtx.active) {
+    const partnerCid = onlineGetPartnerClubId();
+    if (partnerCid && cid === partnerCid) {
+      showToast('⚠️ Dieser Spieler gehört deinem Online-Mitspieler!');
+      return;
+    }
+  }
   let p = null;
   if (intl) {
     const idx = state.intlMarket.findIndex(x => x.id === pid);
@@ -7644,6 +7742,10 @@ function execBuy(intl, cid, pid, total) {
     val:calcValue(p.str, p.age), sal:calcSalary(p.str, uc.lg)
   };
   uc.squad.push(newPlayer);
+  if (typeof onlineCtx !== 'undefined' && onlineCtx.active && onlineCtx.role === 'guest') {
+    onlineCtx.guestOps.push(intl ? { op:'buy_intl', pid } : { op:'buy_club', cid, pid, total });
+    if (onlineCtx.guestReady) onlineSetGuestReady(false, true);
+  }
   closeModal('modal-trade'); saveGame();
   showToast(total === 0 ? `🆓 ${p.name} ablösefrei verpflichtet!` : `🤝 ${p.name} für ${fmtShort(total)} verpflichtet!`);
   renderCurrentTab();
@@ -9671,6 +9773,9 @@ function closeDrawModal() {
   stopAutoDraw();
   closeModal('modal-draw');
   drawCtx = null;
+  if (typeof onlineHostBroadcastState === 'function' && onlineCtx.active && onlineCtx.role === 'host') {
+    onlineHostBroadcastState(false, '🎱 Auslosung abgeschlossen & synchronisiert!');
+  }
   renderCurrentTab();
 }
 
@@ -9680,7 +9785,9 @@ function simEuroNightQuick() {
     if (sk) { if (!c.drawnStages) c.drawnStages = {}; c.drawnStages[sk] = true; }
     advanceUefaStage(k, false);
   });
-  state.euroStep++; saveGame(); showToast('UEFA-Abend simuliert!'); renderCurrentTab();
+  state.euroStep++;
+  if (typeof onlineHostAfterCupQuickSim === 'function') onlineHostAfterCupQuickSim('euro');
+  saveGame(); showToast('UEFA-Abend simuliert!'); renderCurrentTab();
 }
 
 function simKoMatchQuick(hId, aId, isEuro = false) {
@@ -9736,6 +9843,7 @@ function simPokalRoundQuick() {
   if (!pk.drawnRounds) pk.drawnRounds = {};
   pk.drawnRounds[pk.round] = true;
   advancePokalRound(false);
+  if (typeof onlineHostAfterCupQuickSim === 'function') onlineHostAfterCupQuickSim('pokal');
   saveGame();
   showToast('🏆 DFB-Pokalrunde simuliert!');
   renderCurrentTab();
@@ -9820,7 +9928,10 @@ function launchLiveMatch(cfg) {
   document.getElementById('halftime-box').classList.add('hidden');
   document.getElementById('btn-to-report').classList.add('hidden');
   updateSubLabel();
-  setMatchSpeed(1); // STANDARD: 1x!
+  if (!cfg.isOnlineMirror && typeof onlineHostOnMatchStart === 'function' && onlineCtx.active && onlineCtx.role === 'host') {
+    onlineHostOnMatchStart();
+  }
+  if (!cfg.isOnlineMirror) setMatchSpeed(1); // STANDARD: 1x!
 
   document.getElementById('modal-match').classList.add('open');
   resizeMatchCanvas();
@@ -9853,7 +9964,15 @@ function toggleMatchPause() {
   else setMatchSpeed(matchCtx.speed);
 }
 
-function changeLiveTactic(v) { getUC().tactic = v; addTicker(`${matchCtx.min}' Taktik umgestellt.`); }
+function changeLiveTactic(v) {
+  getUC().tactic = v;
+  if (matchCtx && matchCtx.isOnlineMirror) {
+    onlineSend({ type:'live_cmd', cmd:'tactic', val:v });
+    addTicker(`${matchCtx.min}' Deine Taktik live umgestellt (${v.toUpperCase()}).`, false);
+    return;
+  }
+  addTicker(`${matchCtx.min}' Taktik umgestellt.`);
+}
 function toggleLiveSubBox() {
   const b = document.getElementById('live-sub-box');
   if (!b.classList.contains('hidden')) { b.classList.add('hidden'); return; }
@@ -9877,7 +9996,22 @@ function executeSub(outIdx, inIdx, isAuto = false) {
   document.getElementById('assist-hint-box').classList.add('hidden');
   return true;
 }
-function performManualSub() { if (executeSub(Number(document.getElementById('sub-out-sel').value), Number(document.getElementById('sub-in-sel').value), false)) document.getElementById('live-sub-box').classList.add('hidden'); }
+function performManualSub() {
+  const outI = Number(document.getElementById('sub-out-sel').value);
+  const inI = Number(document.getElementById('sub-in-sel').value);
+  if (matchCtx && matchCtx.isOnlineMirror) {
+    const uc = getUC();
+    if (!uc.squad[outI] || !uc.squad[inI]) return;
+    onlineSend({ type:'live_cmd', cmd:'sub', outIdx: outI, inIdx: inI });
+    [uc.squad[outI], uc.squad[inI]] = [uc.squad[inI], uc.squad[outI]];
+    matchCtx.subsUsed++;
+    updateSubLabel();
+    document.getElementById('live-sub-box').classList.add('hidden');
+    showToast('🔄 Wechsel live an Spielleitung gesendet!');
+    return;
+  }
+  if (executeSub(outI, inI, false)) document.getElementById('live-sub-box').classList.add('hidden');
+}
 
 function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
   if (instant) return;
@@ -9969,6 +10103,9 @@ function tickMinute(instant = false) {
   }
 
   document.getElementById('match-score').textContent = `${matchCtx.hg} : ${matchCtx.ag}`;
+  if (!instant && !matchCtx.isOnlineMirror && typeof onlineHostBroadcastTick === 'function' && onlineCtx.active && onlineCtx.role === 'host') {
+    onlineHostBroadcastTick();
+  }
 
   if (matchCtx.min === 45 && !matchCtx.htDone) {
     matchCtx.htDone = true; matchCtx.htH = matchCtx.hg; matchCtx.htA = matchCtx.ag;
@@ -10418,7 +10555,14 @@ function concludeMatch() {
   }
 
   syncActiveManagerToSlot();
+  if (matchCtx.mode !== 'league' && matchCtx.mode !== 'friendly' && ensureManagers().length > 1 && typeof settleOtherManagersAfterCupNight === 'function') {
+    settleOtherManagersAfterCupNight(matchCtx.mode, matchCtx.ck || null);
+  }
   saveGame();
+  if (typeof onlineHostBroadcastState === 'function' && onlineCtx.active && onlineCtx.role === 'host' && matchCtx.mode !== 'friendly') {
+    onlineCtx.guestReady = false;
+    onlineHostBroadcastState(true, `⚽ ${matchCtx.label}: ${matchCtx.hc.short} ${matchCtx.hg}:${matchCtx.ag} ${matchCtx.ac.short}`);
+  }
   document.getElementById('btn-to-report').classList.remove('hidden');
 }
 
@@ -11076,6 +11220,10 @@ function openNewspaperModal(fromMatchFlow = false) {
 }
 
 function finishPostMatchTransition() {
+  if (typeof onlineCtx !== 'undefined' && onlineCtx.active) {
+    renderCurrentTab();
+    return;
+  }
   const mgrs = ensureManagers();
   if (mgrs.length > 1 && state.lastReport && state.lastReport.mode !== 'friendly') {
     const r = state.lastReport;
@@ -11366,7 +11514,11 @@ function startNextSeason() {
   addNews('club', '🆕', `Neue Saison ${state.year}/${(state.year+1)%100}!`, 'Neuer Spielplan, neue UEFA-Auslosung & frische Ziele!');
   closeModal('modal-season-end');
   statsFilter = getClubLid(getUC());
-  saveGame(); showToast(`Saison ${state.year}/${(state.year+1)%100} gestartet!${userLeftNames.length?` (${userLeftNames.length} Verträge ausgelaufen)`:''}`);
+  saveGame();
+  if (typeof onlineHostBroadcastState === 'function' && onlineCtx.active && onlineCtx.role === 'host') {
+    onlineCtx.guestReady = false;
+    onlineHostBroadcastState(false, `🆕 Neue Saison ${state.year}/${(state.year+1)%100} gestartet!`);
+  } showToast(`Saison ${state.year}/${(state.year+1)%100} gestartet!${userLeftNames.length?` (${userLeftNames.length} Verträge ausgelaufen)`:''}`);
   renderCurrentTab(); if (!ensureSponsors().main) openSponsorModal();
 }
 
@@ -11737,6 +11889,1126 @@ function resetCustomSquads() {
   });
 }
 
+
+/* ==========================================================================
+   LIVE-ONLINE MULTIPLAYER (2 SPIELER • PEER-TO-PEER WEBRTC ÜBER RAUM-CODE)
+   ========================================================================== */
+const ONLINE_PREFIX = 'blm2627_';
+const ONLINE_CHUNK_SIZE = 28000;
+
+const onlineCtx = {
+  active: false,
+  role: null,          // 'host' | 'guest'
+  roomCode: '',
+  peer: null,
+  conn: null,
+  connected: false,
+  statusText: 'Getrennt',
+  lobbyTab: 'create',  // 'create' | 'join'
+  hostInfo: null,      // { name, clubId }
+  guestInfo: null,     // { name, clubId }
+  guestReady: false,
+  pendingGuestSync: null,
+  guestOps: [],
+  chat: [],
+  unreadChat: 0,
+  chunks: {},
+  lastSentEventCount: 0,
+  isH2HMatch: false,
+  joinSearch: '',
+  joinClubId: 'bvb',
+  joinName: 'Mitspieler 2',
+  joinCode: ''
+};
+
+let peerJsLoadingPromise = null;
+function loadPeerJsLib() {
+  if (typeof window.Peer !== 'undefined') return Promise.resolve(true);
+  if (peerJsLoadingPromise) return peerJsLoadingPromise;
+  const urls = [
+    'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+    'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
+  ];
+  peerJsLoadingPromise = new Promise((resolve, reject) => {
+    let idx = 0;
+    const tryNext = () => {
+      if (idx >= urls.length) { peerJsLoadingPromise = null; reject(new Error('PeerJS CDN nicht erreichbar (Offline?)')); return; }
+      const s = document.createElement('script');
+      s.src = urls[idx++];
+      s.async = true;
+      s.onload = () => {
+        if (typeof window.Peer !== 'undefined') resolve(true);
+        else tryNext();
+      };
+      s.onerror = () => tryNext();
+      document.head.appendChild(s);
+    };
+    tryNext();
+  });
+  return peerJsLoadingPromise;
+}
+
+function genOnlineRoomCode() {
+  const digits = String(1000 + Math.floor(Math.random() * 9000));
+  return 'BL-' + digits;
+}
+
+function normalizeRoomCode(raw) {
+  let s = String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  if (/^\d{4}$/.test(s)) s = 'BL-' + s;
+  if (/^BL\d{4}$/.test(s)) s = 'BL-' + s.slice(2);
+  return s;
+}
+
+function onlineGetPartnerClubId() {
+  if (!onlineCtx.active || !state) return null;
+  const mgrs = ensureManagers();
+  if (mgrs.length < 2) return null;
+  return onlineCtx.role === 'host' ? mgrs[1].userClubId : mgrs[0].userClubId;
+}
+
+function onlineGetPartnerName() {
+  if (!onlineCtx.active || !state) return 'Mitspieler';
+  const mgrs = ensureManagers();
+  if (mgrs.length < 2) return onlineCtx.role === 'host' ? (onlineCtx.guestInfo?.name || 'Gast') : (onlineCtx.hostInfo?.name || 'Host');
+  return onlineCtx.role === 'host' ? mgrs[1].managerName : mgrs[0].managerName;
+}
+
+function onlineIsHeadToHeadMatch(hId, aId) {
+  if (!onlineCtx.active) return false;
+  const partnerCid = onlineGetPartnerClubId();
+  if (!partnerCid) return false;
+  return (hId === state.userClubId && aId === partnerCid) || (aId === state.userClubId && hId === partnerCid);
+}
+
+function onlineSend(obj) {
+  if (!onlineCtx.conn || !onlineCtx.conn.open) return false;
+  try {
+    const raw = JSON.stringify(obj);
+    if (raw.length <= ONLINE_CHUNK_SIZE) {
+      onlineCtx.conn.send(raw);
+      return true;
+    }
+    const id = 'm_' + Date.now() + '_' + Math.floor(Math.random() * 99999);
+    const n = Math.ceil(raw.length / ONLINE_CHUNK_SIZE);
+    for (let i = 0; i < n; i++) {
+      onlineCtx.conn.send(JSON.stringify({
+        __c: 1, id, i, n,
+        d: raw.slice(i * ONLINE_CHUNK_SIZE, (i + 1) * ONLINE_CHUNK_SIZE)
+      }));
+    }
+    return true;
+  } catch (e) {
+    console.warn('Online send error:', e);
+    return false;
+  }
+}
+
+function onlineHandleRawIncoming(data) {
+  try {
+    const parsed = typeof data === 'string' ? JSON.parse(data) : data;
+    if (parsed && parsed.__c === 1) {
+      const b = onlineCtx.chunks[parsed.id] || (onlineCtx.chunks[parsed.id] = { n: parsed.n, parts: new Array(parsed.n), got: 0 });
+      if (b.parts[parsed.i] === undefined) {
+        b.parts[parsed.i] = parsed.d;
+        b.got++;
+      }
+      if (b.got >= b.n) {
+        const full = b.parts.join('');
+        delete onlineCtx.chunks[parsed.id];
+        onlineHandleMessage(JSON.parse(full));
+      }
+      return;
+    }
+    onlineHandleMessage(parsed);
+  } catch (e) {
+    console.warn('Online parse error:', e);
+  }
+}
+
+function onlineAddChat(sender, text, isSys = false) {
+  if (!text) return;
+  const d = new Date();
+  const ts = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  onlineCtx.chat.push({ sender, text, ts, isSys });
+  if (onlineCtx.chat.length > 40) onlineCtx.chat.shift();
+  if (!isSys && sender !== (state ? state.managerName : (onlineCtx.role==='host' ? onlineCtx.hostInfo?.name : onlineCtx.joinName))) {
+    const mOpen = document.getElementById('modal-online').classList.contains('open');
+    if (!mOpen) onlineCtx.unreadChat++;
+  }
+  updateOnlineChatViews();
+  if (state) updateTopBar();
+}
+
+function sendOnlineChat(inputId) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  const sender = state ? state.managerName : (onlineCtx.role === 'host' ? (onlineCtx.hostInfo?.name || 'Host') : (onlineCtx.joinName || 'Gast'));
+  onlineAddChat(sender, txt, false);
+  onlineSend({ type: 'chat', sender, text: txt });
+}
+
+function updateOnlineChatViews() {
+  const logHtml = onlineCtx.chat.length
+    ? onlineCtx.chat.slice(-20).map(c => `<div class="online-chat-msg">${c.isSys ? `<span class="text-muted mono">[${c.ts}] ${c.text}</span>` : `<span class="text-muted mono">[${c.ts}]</span> <strong class="text-gold">${String(c.sender).replace(/</g,'&lt;')}:</strong> ${String(c.text).replace(/</g,'&lt;')}`}</div>`).join('')
+    : '<div class="text-muted mono" style="font-size:10px;">Noch keine Nachrichten. Sag Hallo!</div>';
+  ['online-modal-chat-log', 'ow-chat-log', 'office-online-chat-log'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.innerHTML = logHtml; el.scrollTop = el.scrollHeight; }
+  });
+}
+
+function onlineCopyRoomCode() {
+  if (!onlineCtx.roomCode) return;
+  const ta = document.createElement('textarea');
+  ta.value = onlineCtx.roomCode;
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast(`📋 Raum-Code ${onlineCtx.roomCode} kopiert!`); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+function onlineCopyInviteLink() {
+  if (!onlineCtx.roomCode) return;
+  const base = location.href.split('?')[0].split('#')[0];
+  const link = `${base}?room=${encodeURIComponent(onlineCtx.roomCode)}`;
+  const ta = document.createElement('textarea');
+  ta.value = link;
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast('🔗 Einladungs-Link kopiert — einfach per WhatsApp senden!'); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+function onlineDisconnect(silent = false) {
+  try { if (onlineCtx.conn) onlineCtx.conn.close(); } catch (e) {}
+  try { if (onlineCtx.peer) onlineCtx.peer.destroy(); } catch (e) {}
+  onlineCtx.active = false;
+  onlineCtx.role = null;
+  onlineCtx.roomCode = '';
+  onlineCtx.peer = null;
+  onlineCtx.conn = null;
+  onlineCtx.connected = false;
+  onlineCtx.guestReady = false;
+  onlineCtx.pendingGuestSync = null;
+  onlineCtx.guestOps = [];
+  onlineCtx.statusText = 'Getrennt';
+  closeModal('modal-online-wait');
+  if (!silent) showToast('🔌 Online-Verbindung beendet.');
+  if (document.getElementById('modal-online').classList.contains('open')) renderOnlineLobbyModal();
+  if (state) renderCurrentTab();
+}
+
+function openOnlineLobbyModal(defaultTab = null) {
+  if (defaultTab) onlineCtx.lobbyTab = defaultTab;
+  onlineCtx.unreadChat = 0;
+  if (!onlineCtx.hostInfo) {
+    const nm = state ? state.managerName : (document.getElementById('manager-name-input')?.value.trim() || 'Otto Rehhagel');
+    const cid = state ? state.userClubId : selStartId;
+    onlineCtx.hostInfo = { name: nm, clubId: cid };
+  }
+  renderOnlineLobbyModal();
+  document.getElementById('modal-online').classList.add('open');
+  if (state) updateTopBar();
+}
+
+function renderOnlineLobbyModal() {
+  const box = document.getElementById('online-modal-body');
+  if (!box) return;
+
+  // Fall 1: Aktive Online-Karriere oder verbundene Lobby
+  if (onlineCtx.active || onlineCtx.peer) {
+    const isHost = onlineCtx.role === 'host';
+    const hasRunningGame = !!(state && state.clubs);
+    const mgrs = hasRunningGame ? ensureManagers() : [];
+    const hClubId = hasRunningGame && mgrs[0] ? mgrs[0].userClubId : (onlineCtx.hostInfo?.clubId || selStartId);
+    const hName = hasRunningGame && mgrs[0] ? mgrs[0].managerName : (onlineCtx.hostInfo?.name || 'Host');
+    const gClubId = hasRunningGame && mgrs[1] ? mgrs[1].userClubId : (onlineCtx.guestInfo?.clubId || null);
+    const gName = hasRunningGame && mgrs[1] ? mgrs[1].managerName : (onlineCtx.guestInfo?.name || null);
+
+    box.innerHTML = `
+      <div class="stat-box" style="margin-bottom:8px; border-color:${onlineCtx.connected?'var(--green)':'var(--gold)'};">
+        <div class="flex-between" style="margin-bottom:6px;">
+          <span class="mono" style="font-size:11px;"><span class="online-dot ${onlineCtx.connected?'on':'wait'}"></span> <strong>${onlineCtx.statusText}</strong> (${isHost?'Host / Spielleiter':'Gast'})</span>
+          <span class="pill ${onlineCtx.connected?'lp-3':'lp-5'}">${onlineCtx.connected?'VERBUNDEN':'WARTE...'}</span>
+        </div>
+        <div class="online-code-box" style="margin-bottom:6px;">${onlineCtx.roomCode || '---'}</div>
+        <div class="grid-2">
+          <button class="btn btn-xs btn-gold" onclick="onlineCopyRoomCode()">📋 Code kopieren</button>
+          <button class="btn btn-xs btn-blue" onclick="onlineCopyInviteLink()">🔗 WhatsApp-Link</button>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div class="stat-box" style="border-color:var(--gold);">
+          <div class="stat-label text-gold">👑 Host (Manager 1)</div>
+          <div class="flex-center" style="justify-content:flex-start; gap:6px; margin-top:4px;">
+            ${renderClubLogo(hClubId, 24)}
+            <div style="min-width:0;">
+              <div style="font-weight:800; font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${hName}</div>
+              <div class="mono text-muted" style="font-size:9.5px;">${getClubInfo(hClubId).name}</div>
+            </div>
+          </div>
+        </div>
+        <div class="stat-box" style="border-color:${gClubId?'var(--green)':'rgba(255,255,255,0.1)'};">
+          <div class="stat-label text-blue">🎮 Gast (Manager 2)</div>
+          ${gClubId ? `
+            <div class="flex-center" style="justify-content:flex-start; gap:6px; margin-top:4px;">
+              ${renderClubLogo(gClubId, 24)}
+              <div style="min-width:0;">
+                <div style="font-weight:800; font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${gName}</div>
+                <div class="mono text-muted" style="font-size:9.5px;">${getClubInfo(gClubId).name} ${onlineCtx.guestReady?'• <span class="text-green">✅ Bereit</span>':''}</div>
+              </div>
+            </div>
+          ` : `<div class="mono text-muted" style="font-size:10.5px; margin-top:6px;">⏳ Warte auf Mitspieler mit Code <strong>${onlineCtx.roomCode}</strong>...</div>`}
+        </div>
+      </div>
+
+      ${isHost && onlineCtx.connected && !onlineCtx.active ? `
+        <button class="btn btn-green btn-block retro-title" style="padding:11px; margin-bottom:8px;" onclick="onlineHostStartMatchCareer()">
+          ${hasRunningGame ? '🚀 LAUFENDE KARRIERE ONLINE SYNCHRONISIEREN ▶' : '🚀 ONLINE-KARRIERE ZU ZWEIT STARTEN ▶'}
+        </button>
+      ` : ''}
+
+      ${!isHost && onlineCtx.connected && !onlineCtx.active ? `
+        <div class="stat-box mono text-gold" style="text-align:center; margin-bottom:8px; border-color:var(--gold);">
+          ✅ Verbunden! Warte bis <strong>${hName}</strong> die Karriere startet...
+        </div>
+      ` : ''}
+
+      <div class="panel-navy" style="margin-bottom:8px;">
+        <div class="stat-label" style="margin-bottom:4px;">💬 Live-Chat</div>
+        <div id="online-modal-chat-log" class="online-chat-log"></div>
+        <div class="flex-between" style="gap:5px;">
+          <input type="text" id="online-modal-chat-inp" placeholder="Nachricht schreiben..." onkeydown="if(event.key==='Enter') sendOnlineChat('online-modal-chat-inp');" style="flex:1; font-size:11.5px; padding:6px 8px;">
+          <button class="btn btn-xs btn-green" onclick="sendOnlineChat('online-modal-chat-inp')">Senden ▶</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        ${isHost && onlineCtx.active && onlineCtx.connected ? `<button class="btn btn-sm btn-blue" onclick="onlineHostBroadcastState(false, '🔄 Spielstand neu synchronisiert!'); showToast('🔄 Sync an Gast gesendet!');">🔄 Neu synchronisieren</button>` : `<button class="btn btn-sm btn-gold" onclick="closeModal('modal-online')">Schließen</button>`}
+        <button class="btn btn-sm btn-red" onclick="onlineDisconnect()">🔌 Verbindung trennen</button>
+      </div>
+    `;
+    updateOnlineChatViews();
+    return;
+  }
+
+  // Fall 2: Noch nicht verbunden -> Raum erstellen ODER Raum beitreten
+  const hasRunning = !!(state && state.clubs);
+  const hostClub = hasRunning ? getUC() : getClubInfo(selStartId);
+  const hostNm = hasRunning ? state.managerName : (document.getElementById('manager-name-input')?.value.trim() || 'Otto Rehhagel');
+
+  const q = (onlineCtx.joinSearch || '').trim().toLowerCase();
+  const joinClubOpts = DE_CLUBS_RAW
+    .filter(r => !q || r[2].toLowerCase().includes(q) || r[3].toLowerCase().includes(q) || getLeagueName(r[12]).toLowerCase().includes(q))
+    .slice(0, 80);
+
+  box.innerHTML = `
+    <div class="sub-tabs" style="margin-bottom:9px;">
+      <button class="sub-tab ${onlineCtx.lobbyTab==='create'?'active':''}" onclick="onlineCtx.lobbyTab='create'; renderOnlineLobbyModal();">🏠 Raum erstellen (Host)</button>
+      <button class="sub-tab ${onlineCtx.lobbyTab==='join'?'active':''}" onclick="onlineCtx.lobbyTab='join'; renderOnlineLobbyModal();">🔑 Raum beitreten (Gast)</button>
+    </div>
+
+    ${onlineCtx.lobbyTab === 'create' ? `
+      <div class="stat-box" style="margin-bottom:9px; border-color:var(--green);">
+        <div class="retro-title text-green" style="font-size:11.5px; margin-bottom:5px;">👑 Als Host (Spielleiter) starten</div>
+        <div class="text-muted" style="font-size:11px; margin-bottom:7px;">
+          Du erhältst einen kurzen <strong>Raum-Code</strong> (z. B. <code>BL-4829</code>), den dein Mitspieler auf seinem Handy oder Mac eingibt. Beide spielen gleichzeitig auf ihren eigenen Geräten — inkl. <strong>Live-Duell gegeneinander</strong>!
+        </div>
+        <div class="flex-center" style="justify-content:flex-start; gap:8px; background:rgba(0,0,0,0.35); padding:7px; border-radius:4px;">
+          ${renderClubLogo(hostClub.id, 30)}
+          <div>
+            <div style="font-weight:800; font-size:12px;">${hostNm} • ${hostClub.name}</div>
+            <div class="mono text-muted" style="font-size:10px;">${hasRunning ? `Laufende Karriere (${state.year}/${(state.year+1)%100}) wird freigegeben` : 'Neue Online-Karriere mit deinem gewählten Verein'}</div>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-green btn-block retro-title" style="padding:11px;" onclick="onlineCreateRoom()">🌐 ONLINE-RAUM ERSTELLEN ▶</button>
+    ` : `
+      <div class="stat-box" style="margin-bottom:9px; border-color:var(--blue);">
+        <div class="retro-title text-blue" style="font-size:11.5px; margin-bottom:6px;">🔑 Online-Raum beitreten</div>
+        <div class="grid-2" style="margin-bottom:7px;">
+          <div>
+            <label class="stat-label">Raum-Code (vom Host)</label>
+            <input type="text" id="online-join-code" placeholder="z.B. BL-4829" value="${onlineCtx.joinCode}" oninput="onlineCtx.joinCode=this.value" style="margin-top:3px; text-transform:uppercase; font-family:monospace; letter-spacing:1.5px;">
+          </div>
+          <div>
+            <label class="stat-label">Dein Managername</label>
+            <input type="text" id="online-join-name" value="${onlineCtx.joinName.replace(/"/g,'&quot;')}" maxlength="22" oninput="onlineCtx.joinName=this.value" style="margin-top:3px;">
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:6px;">
+          <input type="text" placeholder="🔍 Verein suchen (384)..." value="${onlineCtx.joinSearch.replace(/"/g,'&quot;')}" oninput="onlineCtx.joinSearch=this.value; renderOnlineLobbyModal();" style="font-size:11px;">
+          <select id="online-join-club" onchange="onlineCtx.joinClubId=this.value" style="font-size:11px;">
+            ${joinClubOpts.map(r => `<option value="${r[0]}" ${r[0]===onlineCtx.joinClubId?'selected':''}>[${getLeagueShort(r[12])}] ${r[2]}</option>`).join('')}
+          </select>
+        </div>
+        <div class="mono text-muted" style="font-size:9.5px;">Kein Account nötig • Direkte verschlüsselte Peer-to-Peer-Verbindung (WebRTC).</div>
+      </div>
+      <button class="btn btn-blue btn-block retro-title" style="padding:11px;" onclick="onlineJoinRoom()">🔗 MIT RAUM VERBINDEN ▶</button>
+    `}
+  `;
+}
+
+async function onlineCreateRoom() {
+  onlineCtx.statusText = 'Lade WebRTC-Modul...';
+  onlineCtx.role = 'host';
+  const hasRunning = !!(state && state.clubs);
+  onlineCtx.hostInfo = {
+    name: hasRunning ? state.managerName : (document.getElementById('manager-name-input')?.value.trim() || 'Otto Rehhagel'),
+    clubId: hasRunning ? state.userClubId : selStartId
+  };
+  onlineCtx.guestInfo = null;
+  onlineCtx.guestReady = false;
+  onlineCtx.roomCode = genOnlineRoomCode();
+  onlineCtx.chat = [];
+  renderOnlineLobbyModal();
+
+  try {
+    await loadPeerJsLib();
+  } catch (e) {
+    onlineCtx.role = null; onlineCtx.roomCode = '';
+    showToast('❌ Keine Internetverbindung für Online-Modus!');
+    renderOnlineLobbyModal();
+    return;
+  }
+
+  const peerId = ONLINE_PREFIX + onlineCtx.roomCode.replace(/-/g, '');
+  const peer = new window.Peer(peerId, {
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    }
+  });
+  onlineCtx.peer = peer;
+  onlineCtx.statusText = 'Erstelle Raum...';
+  renderOnlineLobbyModal();
+
+  peer.on('open', () => {
+    onlineCtx.statusText = 'Raum offen — warte auf Mitspieler';
+    onlineAddChat('System', `Raum ${onlineCtx.roomCode} erstellt. Teile den Code mit deinem Mitspieler!`, true);
+    renderOnlineLobbyModal();
+  });
+
+  peer.on('connection', conn => {
+    if (onlineCtx.conn && onlineCtx.conn.open) {
+      try { onlineCtx.conn.close(); } catch (e) {}
+    }
+    onlineCtx.conn = conn;
+    onlineSetupConnectionListeners(conn);
+  });
+
+  peer.on('error', err => {
+    showToast('❌ Online-Fehler: ' + (err.type || err.message || 'Verbindung fehlgeschlagen'));
+    if (err.type === 'unavailable-id') {
+      onlineDisconnect(true);
+      onlineCreateRoom();
+      return;
+    }
+    onlineCtx.statusText = 'Fehler: ' + (err.type || 'Verbindung');
+    renderOnlineLobbyModal();
+  });
+}
+
+async function onlineJoinRoom() {
+  const code = normalizeRoomCode(onlineCtx.joinCode || document.getElementById('online-join-code')?.value);
+  if (!code || code.length < 5) { showToast('Bitte gültigen Raum-Code eingeben (z.B. BL-4829)!'); return; }
+  onlineCtx.joinCode = code;
+  onlineCtx.roomCode = code;
+  onlineCtx.role = 'guest';
+  onlineCtx.guestInfo = { name: (onlineCtx.joinName || 'Mitspieler 2').trim() || 'Mitspieler 2', clubId: onlineCtx.joinClubId || 'bvb' };
+  onlineCtx.statusText = `Verbinde mit ${code}...`;
+  onlineCtx.chat = [];
+  renderOnlineLobbyModal();
+
+  try {
+    await loadPeerJsLib();
+  } catch (e) {
+    onlineCtx.role = null; onlineCtx.roomCode = '';
+    showToast('❌ Keine Internetverbindung für Online-Modus!');
+    renderOnlineLobbyModal();
+    return;
+  }
+
+  const peer = new window.Peer(undefined, {
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    }
+  });
+  onlineCtx.peer = peer;
+
+  peer.on('open', () => {
+    const targetId = ONLINE_PREFIX + code.replace(/-/g, '');
+    const conn = peer.connect(targetId, { reliable: true });
+    onlineCtx.conn = conn;
+    onlineSetupConnectionListeners(conn);
+  });
+
+  peer.on('error', err => {
+    showToast('❌ Raum nicht gefunden oder Verbindung fehlgeschlagen (' + (err.type || '') + ').');
+    onlineDisconnect(true);
+    renderOnlineLobbyModal();
+  });
+}
+
+function onlineSetupConnectionListeners(conn) {
+  conn.on('open', () => {
+    onlineCtx.connected = true;
+    onlineCtx.statusText = 'Live verbunden!';
+    if (onlineCtx.role === 'guest') {
+      onlineSend({ type: 'guest_hello', info: onlineCtx.guestInfo });
+    } else {
+      onlineSend({ type: 'host_hello', info: onlineCtx.hostInfo, active: onlineCtx.active });
+    }
+    onlineAddChat('System', '🟢 Verbindung hergestellt!', true);
+    renderOnlineLobbyModal();
+    if (state) renderCurrentTab();
+  });
+
+  conn.on('data', data => onlineHandleRawIncoming(data));
+
+  conn.on('close', () => {
+    onlineCtx.connected = false;
+    onlineCtx.statusText = 'Verbindung unterbrochen';
+    onlineAddChat('System', '🔴 Mitspieler hat die Verbindung getrennt.', true);
+    showToast('⚠️ Online-Mitspieler getrennt.');
+    if (document.getElementById('modal-online').classList.contains('open')) renderOnlineLobbyModal();
+    if (state) renderCurrentTab();
+  });
+}
+
+function onlineHostStartMatchCareer() {
+  if (onlineCtx.role !== 'host' || !onlineCtx.connected || !onlineCtx.guestInfo) return;
+  let gClubId = onlineCtx.guestInfo.clubId;
+  const gName = onlineCtx.guestInfo.name || 'Mitspieler 2';
+
+  if (!state || !state.clubs) {
+    const hName = onlineCtx.hostInfo.name || 'Manager 1';
+    const hClubId = onlineCtx.hostInfo.clubId || selStartId;
+    if (gClubId === hClubId) {
+      const alt = DE_CLUBS_RAW.find(r => r[0] !== hClubId && r[1] === getClubInfo(hClubId).lg) || DE_CLUBS_RAW.find(r => r[0] !== hClubId);
+      gClubId = alt[0];
+      onlineCtx.guestInfo.clubId = gClubId;
+    }
+    const diffSel = document.getElementById('start-diff-sel');
+    state = createInitialState(hName, hClubId);
+    state.difficulty = diffSel ? diffSel.value : 'profi';
+    state.injuriesEnabled = startInjuries;
+    ensureSponsors(); ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureAutoCfg(); ensureNews(); ensureStadiumData(getUC());
+    state.activeMgrIdx = 0;
+    state.managers = [extractCurrentManagerSnapshot(), buildFreshManagerProfile(gName, gClubId)];
+    statsFilter = getClubLid(getUC());
+    euroComp = getUserUefaComp() || 'ucl';
+  } else {
+    // Laufende Karriere: Gast als Manager 2 eintragen (oder bestehenden Slot 1 wiederverwenden)
+    const mgrs = ensureManagers();
+    syncActiveManagerToSlot();
+    if (mgrs.length < 2) {
+      if (gClubId === state.userClubId) {
+        const alt = Object.values(state.clubs).find(c => c.id !== state.userClubId && c.lg === getUC().lg) || Object.values(state.clubs).find(c => c.id !== state.userClubId);
+        gClubId = alt.id;
+      }
+      mgrs.push(buildFreshManagerProfile(gName, gClubId));
+    } else {
+      onlineCtx.guestInfo.clubId = mgrs[1].userClubId;
+      onlineCtx.guestInfo.name = mgrs[1].managerName;
+    }
+  }
+
+  onlineCtx.active = true;
+  onlineCtx.guestReady = false;
+  saveGame();
+  closeModal('modal-online');
+  enterGame();
+  if (!ensureSponsors().main) openSponsorModal();
+  onlineHostBroadcastState(false, '🚀 Online-Karriere gestartet! Stelle dein Team auf & klicke Bereit.');
+  showToast('🌐 Online-Karriere gestartet!');
+}
+
+function onlineHostBroadcastState(openReportOnGuest = false, toastMsg = '') {
+  if (!onlineCtx.active || onlineCtx.role !== 'host' || !onlineCtx.connected || !state) return;
+  syncActiveManagerToSlot();
+  onlineSend({
+    type: 'state_sync',
+    stateJson: JSON.stringify(state),
+    openReport: !!openReportOnGuest,
+    toastMsg
+  });
+}
+
+function onlineApplyPendingGuestSync() {
+  const pkg = onlineCtx.pendingGuestSync;
+  if (!pkg || !state) return;
+  const mgrs = ensureManagers();
+  if (mgrs.length < 2) return;
+  const gCid = mgrs[1].userClubId;
+
+  // 1. Gast-Transfers auf Master-State anwenden (ohne Duplikate!)
+  (pkg.ops || []).forEach(op => {
+    if (op.op === 'buy_intl' && Array.isArray(state.intlMarket)) {
+      const idx = state.intlMarket.findIndex(x => x.id === op.pid);
+      if (idx >= 0) state.intlMarket.splice(idx, 1);
+    } else if (op.op === 'buy_club' && state.clubs[op.cid] && op.cid !== state.userClubId) {
+      const fc = state.clubs[op.cid];
+      const idx = fc.squad.findIndex(x => x.id === op.pid);
+      if (idx >= 0) {
+        fc.squad.splice(idx, 1);
+        fc.budget += (op.total || 0);
+      }
+    }
+  });
+
+  // 2. Gast-Vereinsdaten & Manager-Snapshot übernehmen (Spieltags-Statistiken bleiben beim Host!)
+  if (pkg.guestClub && state.clubs[gCid]) {
+    const curStats = state.clubs[gCid].stats;
+    const curForm = state.clubs[gCid].form;
+    state.clubs[gCid] = { ...pkg.guestClub, stats: curStats, form: curForm };
+  }
+  if (pkg.guestSnap) {
+    mgrs[1] = { ...pkg.guestSnap, userClubId: gCid };
+  }
+  onlineCtx.pendingGuestSync = null;
+  saveGame();
+}
+
+function onlineSetGuestReady(val, silent = false) {
+  if (!onlineCtx.active || onlineCtx.role !== 'guest' || !state) return;
+  if (val) {
+    runModularAutoAssistants('pre');
+    if (!checkLineupAvailable()) return;
+  }
+  onlineCtx.guestReady = !!val;
+  const uc = getUC();
+  syncActiveManagerToSlot();
+  onlineSend({
+    type: 'guest_ready',
+    ready: onlineCtx.guestReady,
+    guestClub: onlineCtx.guestReady ? uc : null,
+    guestSnap: onlineCtx.guestReady ? extractCurrentManagerSnapshot() : null,
+    ops: onlineCtx.guestReady ? [...onlineCtx.guestOps] : []
+  });
+  if (onlineCtx.guestReady) onlineCtx.guestOps = [];
+  if (!silent) showToast(onlineCtx.guestReady ? '✅ Bereit gemeldet! Deine Aufstellung wurde an den Host gesendet.' : '⏳ Bereit-Status aufgehoben — du kannst weiter anpassen.');
+  renderCurrentTab();
+}
+
+function onlineHostTryStart(actionFn) {
+  if (!onlineCtx.active || onlineCtx.role !== 'host') { actionFn(); return; }
+  onlineApplyPendingGuestSync();
+  if (!onlineCtx.guestReady && onlineCtx.connected) {
+    openConfirm(
+      'Gast noch nicht bereit!',
+      `${onlineGetPartnerName()} hat noch nicht auf "Bereit" geklickt. Trotzdem sofort starten?`,
+      () => actionFn()
+    );
+    return;
+  }
+  actionFn();
+}
+
+/* ---------- LIVE-MATCH STREAMING (HOST -> GAST) & H2H MIRROR ---------- */
+function onlineHostOnMatchStart() {
+  if (!matchCtx || !onlineCtx.active || onlineCtx.role !== 'host' || !onlineCtx.connected) return;
+  onlineApplyPendingGuestSync();
+  const h2h = onlineIsHeadToHeadMatch(matchCtx.hc.id, matchCtx.ac.id);
+  onlineCtx.isH2HMatch = h2h;
+  onlineCtx.lastSentEventCount = 0;
+
+  const gCid = onlineGetPartnerClubId();
+  let guestMatch = null;
+  if (!h2h && gCid && matchCtx.mode === 'league') {
+    const gLid = getClubLid(state.clubs[gCid]);
+    const gLg = state.leagues[gLid];
+    const gm = gLg && gLg.sched[gLg.md] ? gLg.sched[gLg.md].find(m => m.h === gCid || m.a === gCid) : null;
+    if (gm) guestMatch = { hId: gm.h, aId: gm.a, lid: gLid };
+  }
+
+  onlineSend({
+    type: 'match_start',
+    h2h,
+    mode: matchCtx.mode,
+    label: matchCtx.label,
+    hId: matchCtx.hc.id,
+    aId: matchCtx.ac.id,
+    att: matchCtx.att,
+    isKoDecider: !!matchCtx.isKoDecider,
+    guestMatch
+  });
+}
+
+function onlineHostBroadcastTick() {
+  if (!matchCtx || !onlineCtx.active || onlineCtx.role !== 'host' || !onlineCtx.connected) return;
+  const newEvs = matchCtx.events.slice(onlineCtx.lastSentEventCount);
+  onlineCtx.lastSentEventCount = matchCtx.events.length;
+  onlineSend({
+    type: 'match_tick',
+    h2h: onlineCtx.isH2HMatch,
+    min: matchCtx.min,
+    hg: matchCtx.hg,
+    ag: matchCtx.ag,
+    htH: matchCtx.htH,
+    htA: matchCtx.htA,
+    bx: +matchCtx.bx.toFixed(3),
+    by: +matchCtx.by.toFixed(3),
+    tx: +matchCtx.tx.toFixed(3),
+    ty: +matchCtx.ty.toFixed(3),
+    possTeam: matchCtx.possTeam,
+    carrierIdx: matchCtx.carrierIdx,
+    stats: matchCtx.stats,
+    newEvents: newEvs,
+    paused: !!matchCtx.paused,
+    inExtraTime: !!matchCtx.inExtraTime
+  });
+}
+
+function onlineGuestOpenH2HMirror(msg) {
+  closeModal('modal-online-wait');
+  const hc = getClubInfo(msg.hId), ac = getClubInfo(msg.aId);
+  matchCtx = {
+    mode: msg.mode, ck: null, um: { h: msg.hId, a: msg.aId }, others: [],
+    label: '🔥 LIVE-ONLINE DUELL • ' + msg.label,
+    isKoDecider: !!msg.isKoDecider,
+    isOnlineMirror: true,
+    hc, ac, min: 0, hg: 0, ag: 0, htH: 0, htA: 0, speed: 1, paused: false, finished: false, htDone: false,
+    att: msg.att || 45000, subsUsed: 0, windowsUsed: 0, lastSubMin: -1, inExtraTime: false,
+    pen: false, penScore: null, penState: null, userYcIds: new Set(), events: [],
+    stats: { shotsH:0, shotsA:0, onTargetH:0, onTargetA:0, xgH:0, xgA:0, cornersH:0, cornersA:0, foulsH:0, foulsA:0, possH:50 },
+    bx: 0.5, by: 0.5, tx: 0.5, ty: 0.5, possTeam: 'h', carrierIdx: 6, pass: null, nextActionTick: 0,
+    agentsH: [], agentsA: [], awayKitColor: getContrastKitColor(hc.c1, ac.c1, ac.c2),
+    goalAnim: null, otherScores: []
+  };
+  initMatchAgents();
+
+  document.getElementById('match-modal-box').style.borderColor = '#22c55e';
+  document.getElementById('penalty-box').classList.add('hidden');
+  document.getElementById('match-day-label').textContent = matchCtx.label;
+  document.getElementById('match-minute-label').textContent = "0'";
+  document.getElementById('match-home-logo').innerHTML = renderClubLogo(hc.id, 26);
+  document.getElementById('match-away-logo').innerHTML = renderClubLogo(ac.id, 26);
+  document.getElementById('match-home-name').textContent = hc.name;
+  document.getElementById('match-away-name').textContent = ac.name;
+  document.getElementById('match-home-meta').textContent = `⚡${getTeamStr(hc.id)} ${moraleEmoji(hc.morale||75)}${hc.morale||75}%`;
+  document.getElementById('match-away-meta').textContent = `⚡${getTeamStr(ac.id)} ${moraleEmoji(ac.morale||75)}${ac.morale||75}%`;
+  document.getElementById('match-score').textContent = '0 : 0';
+  document.getElementById('match-attendance').textContent = `🔥 LIVE-DUELL • Zuschauer: ${(msg.att||45000).toLocaleString('de-DE')}`;
+  document.getElementById('live-tactic-sel').value = getUC().tactic || 'bal';
+  document.getElementById('match-ticker').innerHTML = `<div class="ticker-line ticker-goal">🌐 LIVE-DUELL GEGEN ${onlineGetPartnerName().toUpperCase()} GESTARTET! Du kannst Taktik &amp; Wechsel live steuern!</div>`;
+  document.getElementById('halftime-box').classList.add('hidden');
+  document.getElementById('live-sub-box').classList.add('hidden');
+  document.getElementById('assist-hint-box').classList.add('hidden');
+  document.getElementById('btn-to-report').classList.add('hidden');
+  updateSubLabel();
+
+  document.getElementById('modal-match').classList.add('open');
+  resizeMatchCanvas();
+  const loop = () => { drawPitch(); if (matchCtx && !matchCtx.finished) animFrameId = requestAnimationFrame(loop); };
+  animFrameId = requestAnimationFrame(loop);
+}
+
+function onlineGuestOpenWaitModal(msg) {
+  const hc = getClubInfo(msg.hId), ac = getClubInfo(msg.aId);
+  document.getElementById('ow-min-badge').textContent = "0'";
+  document.getElementById('ow-host-match-box').innerHTML = `
+    <div class="stat-label text-blue" style="margin-bottom:5px;">LIVE-SPIEL DES HOSTS (${msg.label})</div>
+    <div class="flex-between">
+      <div class="flex-center" style="gap:6px; flex:1; justify-content:flex-start;">${renderClubLogo(hc.id, 24)}<strong>${hc.short}</strong></div>
+      <div id="ow-host-score" class="mono led-score" style="font-size:18px; font-weight:900;">0 : 0</div>
+      <div class="flex-center" style="gap:6px; flex:1; justify-content:flex-end;"><strong>${ac.short}</strong>${renderClubLogo(ac.id, 24)}</div>
+    </div>`;
+  const gm = msg.guestMatch;
+  document.getElementById('ow-guest-match-box').innerHTML = gm
+    ? `<div class="flex-between mono" style="font-size:11px;"><span>Dein Spiel: <strong>${getClubInfo(gm.hId).name} vs ${getClubInfo(gm.aId).name}</strong></span><span class="text-gold">⏳ Läuft parallel</span></div>`
+    : `<div class="mono text-muted" style="font-size:11px;">Dein Verein wird zum Abpfiff automatisch ausgewertet &amp; synchronisiert...</div>`;
+  document.getElementById('ow-ticker').innerHTML = `<div class="ticker-line">📡 Live-Konferenz gestartet — ${hc.name} vs ${ac.name}</div>`;
+  document.getElementById('ow-chat-area').innerHTML = `
+    <div id="ow-chat-log" class="online-chat-log" style="max-height:95px;"></div>
+    <div class="flex-between" style="gap:5px;">
+      <input type="text" id="ow-chat-inp" placeholder="Live-Chat während dem Spiel..." onkeydown="if(event.key==='Enter') sendOnlineChat('ow-chat-inp');" style="flex:1; font-size:11px; padding:5px 7px;">
+      <button class="btn btn-xs btn-green" onclick="sendOnlineChat('ow-chat-inp')">Senden</button>
+    </div>`;
+  updateOnlineChatViews();
+  document.getElementById('modal-online-wait').classList.add('open');
+}
+
+function onlineApplyGuestLiveCmd(msg) {
+  if (!matchCtx || matchCtx.finished || onlineCtx.role !== 'host') return;
+  const gCid = onlineGetPartnerClubId();
+  const gc = gCid ? state.clubs[gCid] : null;
+  if (!gc) return;
+  if (msg.cmd === 'tactic' && ['def','bal','off','allout'].includes(msg.val)) {
+    gc.tactic = msg.val;
+    const txt = `🌐 ${gc.short} (${onlineGetPartnerName()}) stellt Taktik um (${msg.val.toUpperCase()})!`;
+    matchCtx.events.push({ min: matchCtx.min, type: 'sub', text: txt });
+    addTicker(`${matchCtx.min}' ${txt}`, false);
+  } else if (msg.cmd === 'sub') {
+    const o = msg.outIdx, i = msg.inIdx;
+    if (gc.squad[o] && gc.squad[i] && o < 11 && i >= 11) {
+      const pOut = gc.squad[o], pIn = gc.squad[i];
+      [gc.squad[o], gc.squad[i]] = [gc.squad[i], gc.squad[o]];
+      const txt = `🔄 ${gc.short}: ${pIn.name} für ${pOut.name}`;
+      matchCtx.events.push({ min: matchCtx.min, type: 'sub', text: txt });
+      addTicker(`${matchCtx.min}' ${txt}`, false);
+    }
+  }
+}
+
+/* ---------- CUP SETTLEMENT FOR GUEST (DFB-POKAL & UEFA) ---------- */
+function settleOtherManagersAfterCupNight(mode, ck) {
+  const mgrs = ensureManagers();
+  if (mgrs.length <= 1) return;
+  const origIdx = state.activeMgrIdx;
+  syncActiveManagerToSlot();
+
+  for (let i = 0; i < mgrs.length; i++) {
+    if (i === origIdx) continue;
+    state.activeMgrIdx = i;
+    applyManagerSnapshotToState(mgrs[i]);
+    const uc = getUC(), fin = ensureFinances();
+
+    if (mode === 'pokal') {
+      const pk = ensurePokal();
+      const rIdx = Math.max(0, pk.round - 1);
+      const rArr = pk.rounds[rIdx] || [];
+      const pm = rArr.find(x => x.h === uc.id || x.a === uc.id);
+      if (pm && pm.hg !== null) {
+        const isHome = pm.h === uc.id;
+        const won = pm.winner === uc.id;
+        const prize = (POKAL_PRIZES[rIdx] || 0) + (pm.isFinal && won ? POKAL_WIN_BONUS : 0);
+        const att = calcExpectedHomeAttendance(pm.h, 'pokal');
+        const tickShare = Math.round(att * 24 * getDiffCfg().finMult);
+        const inc = prize + tickShare;
+        uc.budget += inc;
+        fin.season.prizes += prize; fin.season.tickets += tickShare; fin.season.inc += inc;
+        addLedgerEntry(`🏆 DFB-Pokal (${POKAL_ROUND_NAMES[rIdx]})`, inc);
+        uc.morale = Math.max(20, Math.min(100, uc.morale + (won ? 7 : -4)));
+        if (pm.isFinal && won) awardUserTrophy('dfb_pokal', 'DFB-POKALSIEGER!', 'Olympiastadion Berlin');
+        state.lastReport = {
+          mode:'pokal', ck:null, lid:getClubLid(uc), roundIdx:rIdx,
+          label:`🏆 DFB-POKAL • ${POKAL_ROUND_NAMES[rIdx]}`,
+          hId:pm.h, aId:pm.a, hName:getClubInfo(pm.h).name, aName:getClubInfo(pm.a).name,
+          hg:pm.hg, ag:pm.ag, htH:Math.floor(pm.hg/2), htA:Math.floor(pm.ag/2), et:!!pm.et, pen:!!pm.pen, penScore:pm.penScore,
+          att, inc, sal:0, net:inc, moraleDelta:won?7:-4, moraleNow:uc.morale,
+          stats:{ possH:50, shotsH:10, shotsA:9, onTargetH:4, onTargetA:4, xgH:1.2, xgA:1.1, cornersH:5, cornersA:4, foulsH:9, foulsA:9 },
+          events:[], grades:[], motm:null, wonTrophy:null, _paperShown:false
+        };
+        state.lastNewspaper = buildNewspaperEdition(state.lastReport);
+      }
+    } else if (mode === 'euro') {
+      const gCk = getUserUefaComp();
+      if (gCk && state.europa[gCk]) {
+        const comp = state.europa[gCk], uefa = UEFA_CFG[gCk];
+        const st = Math.max(0, comp.stage - 1);
+        let em = null;
+        if (st < 8 && comp.leagueRounds[st]) em = comp.leagueRounds[st].find(x => x.h === uc.id || x.a === uc.id);
+        if (em && em.hg !== null) {
+          const isHome = em.h === uc.id;
+          const myG = isHome ? em.hg : em.ag, opG = isHome ? em.ag : em.hg;
+          const won = myG > opG, draw = myG === opG;
+          const bonus = won ? uefa.win : draw ? uefa.draw : 0;
+          const att = isHome ? calcExpectedHomeAttendance(uc.id, 'euro') : 0;
+          const euTick = isHome ? Math.round(att * 44) : 0;
+          const inc = euTick + bonus;
+          state.uefaEarnings = (state.uefaEarnings || 0) + bonus;
+          uc.budget += inc;
+          fin.season.prizes += bonus; fin.season.tickets += euTick; fin.season.inc += inc;
+          addLedgerEntry(`🌍 ${uefa.short} Einnahmen`, inc);
+          uc.morale = Math.max(20, Math.min(100, uc.morale + (won ? 5 : draw ? 1 : -4)));
+          state.lastReport = {
+            mode:'euro', ck:gCk, lid:getClubLid(uc), roundIdx:st,
+            label:`${uefa.short} • Ligaphase ${st+1}/8`,
+            hId:em.h, aId:em.a, hName:getClubInfo(em.h).name, aName:getClubInfo(em.a).name,
+            hg:em.hg, ag:em.ag, htH:Math.floor(em.hg/2), htA:Math.floor(em.ag/2), et:false, pen:false, penScore:null,
+            att, inc, sal:0, net:inc, moraleDelta:won?5:draw?1:-4, moraleNow:uc.morale,
+            stats:{ possH:50, shotsH:10, shotsA:9, onTargetH:4, onTargetA:4, xgH:1.2, xgA:1.1, cornersH:5, cornersA:4, foulsH:9, foulsA:9 },
+            events:[], grades:[], motm:null, wonTrophy:null, _paperShown:false
+          };
+          state.lastNewspaper = buildNewspaperEdition(state.lastReport);
+        }
+      }
+    }
+    syncActiveManagerToSlot();
+  }
+
+  state.activeMgrIdx = origIdx;
+  applyManagerSnapshotToState(mgrs[origIdx]);
+}
+
+function onlineHostAfterCupQuickSim(mode) {
+  if (!onlineCtx.active || onlineCtx.role !== 'host') return;
+  onlineApplyPendingGuestSync();
+  settleOtherManagersAfterCupNight(mode, null);
+  onlineCtx.guestReady = false;
+  onlineHostBroadcastState(true, mode === 'pokal' ? '🏆 DFB-Pokalrunde ausgewertet!' : '🌍 UEFA-Abend ausgewertet!');
+}
+
+/* ---------- INCOMING MESSAGE ROUTER ---------- */
+function onlineHandleMessage(msg) {
+  if (!msg || !msg.type) return;
+
+  if (msg.type === 'chat') {
+    onlineAddChat(msg.sender || 'Mitspieler', msg.text || '', false);
+    if (!document.getElementById('modal-online').classList.contains('open') && !document.getElementById('modal-online-wait').classList.contains('open')) {
+      showToast(`💬 ${msg.sender}: ${String(msg.text).slice(0, 55)}`);
+    }
+    return;
+  }
+
+  if (msg.type === 'guest_hello' && onlineCtx.role === 'host') {
+    onlineCtx.guestInfo = msg.info;
+    onlineAddChat('System', `🎮 ${msg.info.name} (${getClubInfo(msg.info.clubId).name}) ist beigetreten!`, true);
+    onlineSend({ type: 'host_hello', info: onlineCtx.hostInfo, active: onlineCtx.active });
+    if (onlineCtx.active && state) {
+      onlineHostBroadcastState(false, '🔄 Reconnect erfolgreich — Spielstand synchronisiert!');
+    }
+    renderOnlineLobbyModal();
+    return;
+  }
+
+  if (msg.type === 'host_hello' && onlineCtx.role === 'guest') {
+    onlineCtx.hostInfo = msg.info;
+    renderOnlineLobbyModal();
+    return;
+  }
+
+  if (msg.type === 'guest_ready' && onlineCtx.role === 'host') {
+    onlineCtx.guestReady = !!msg.ready;
+    if (msg.ready && msg.guestClub && msg.guestSnap) {
+      onlineCtx.pendingGuestSync = { guestClub: msg.guestClub, guestSnap: msg.guestSnap, ops: msg.ops || [] };
+      onlineApplyPendingGuestSync();
+      onlineAddChat('System', `✅ ${onlineGetPartnerName()} ist bereit für den Spieltag!`, true);
+      showToast(`🟢 ${onlineGetPartnerName()} ist BEREIT für den Spieltag!`);
+    } else {
+      onlineAddChat('System', `⏳ ${onlineGetPartnerName()} passt noch etwas an...`, true);
+    }
+    if (state) renderCurrentTab();
+    if (document.getElementById('modal-online').classList.contains('open')) renderOnlineLobbyModal();
+    return;
+  }
+
+  if (msg.type === 'live_cmd' && onlineCtx.role === 'host') {
+    onlineApplyGuestLiveCmd(msg);
+    return;
+  }
+
+  if (msg.type === 'match_start' && onlineCtx.role === 'guest') {
+    if (msg.h2h) onlineGuestOpenH2HMirror(msg);
+    else onlineGuestOpenWaitModal(msg);
+    return;
+  }
+
+  if (msg.type === 'match_tick' && onlineCtx.role === 'guest') {
+    if (msg.h2h && matchCtx && matchCtx.isOnlineMirror) {
+      matchCtx.min = msg.min;
+      matchCtx.hg = msg.hg;
+      matchCtx.ag = msg.ag;
+      matchCtx.htH = msg.htH;
+      matchCtx.htA = msg.htA;
+      matchCtx.bx = msg.bx; matchCtx.by = msg.by;
+      matchCtx.tx = msg.tx; matchCtx.ty = msg.ty;
+      matchCtx.possTeam = msg.possTeam;
+      matchCtx.carrierIdx = msg.carrierIdx;
+      matchCtx.stats = msg.stats;
+      matchCtx.inExtraTime = !!msg.inExtraTime;
+      document.getElementById('match-minute-label').textContent = `${msg.min}'`;
+      document.getElementById('match-score').textContent = `${msg.hg} : ${msg.ag}`;
+      (msg.newEvents || []).forEach(ev => {
+        matchCtx.events.push(ev);
+        addTicker(`${ev.min}' ${ev.text}`, ev.type === 'goal');
+        if (ev.type === 'goal') {
+          const b = document.getElementById('goal-banner');
+          document.getElementById('goal-banner-sub').textContent = `${ev.min}' ${ev.text}`;
+          b.classList.remove('hidden');
+          setTimeout(() => b.classList.add('hidden'), 1400);
+        }
+      });
+    } else if (document.getElementById('modal-online-wait').classList.contains('open')) {
+      const mb = document.getElementById('ow-min-badge');
+      const sb = document.getElementById('ow-host-score');
+      const tk = document.getElementById('ow-ticker');
+      if (mb) mb.textContent = `${msg.min}'`;
+      if (sb) sb.textContent = `${msg.hg} : ${msg.ag}`;
+      if (tk && (msg.newEvents || []).length) {
+        msg.newEvents.forEach(ev => {
+          const d = document.createElement('div');
+          d.className = 'ticker-line' + (ev.type === 'goal' ? ' ticker-goal' : '');
+          d.textContent = `${ev.min}' ${ev.text}`;
+          tk.prepend(d);
+        });
+      }
+    }
+    return;
+  }
+
+  if (msg.type === 'state_sync' && onlineCtx.role === 'guest') {
+    try {
+      const parsed = JSON.parse(msg.stateJson);
+      if (!parsed || !parsed.clubs) return;
+      state = parsed;
+      migrateStateIfNeeded();
+      const mgrs = ensureManagers();
+      if (mgrs.length >= 2) {
+        state.activeMgrIdx = 1;
+        applyManagerSnapshotToState(mgrs[1]);
+      }
+      onlineCtx.active = true;
+      onlineCtx.guestReady = false;
+      onlineCtx.guestOps = [];
+      if (matchCtx && matchCtx.isOnlineMirror) {
+        matchCtx.finished = true;
+        cancelAnimationFrame(animFrameId);
+        closeModal('modal-match');
+        matchCtx = null;
+      }
+      closeModal('modal-online-wait');
+      closeModal('modal-online');
+      statsFilter = getClubLid(getUC());
+      euroComp = getUserUefaComp() || 'ucl';
+      saveGame();
+      enterGame();
+      if (msg.toastMsg) showToast(msg.toastMsg);
+      if (msg.openReport && state.lastReport) {
+        openMatchReport();
+      }
+    } catch (e) {
+      showToast('❌ Sync-Fehler beim Empfangen des Spielstands.');
+    }
+  }
+}
+
+/* ---------- OFFICE UI HELPERS FOR LIVE-ONLINE ---------- */
+function renderOnlineStatusBar() {
+  const mgrs = ensureManagers();
+  const h = mgrs[0] || { managerName:'Host', userClubId: state.userClubId };
+  const g = mgrs[1] || { managerName:'Gast', userClubId: onlineCtx.guestInfo?.clubId || 'bvb' };
+  const lastMsgs = onlineCtx.chat.slice(-2);
+  return `
+    <div class="online-bar">
+      <div class="flex-between" style="margin-bottom:5px; flex-wrap:wrap; gap:5px;">
+        <div class="flex-center" style="gap:6px;">
+          <span class="online-dot ${onlineCtx.connected?'on':'wait'}"></span>
+          <span class="retro-title text-green" style="font-size:11px;">🌐 LIVE-ONLINE • ${onlineCtx.roomCode}</span>
+          <span class="pill ${onlineCtx.role==='host'?'lp-5':'lp-2'}">${onlineCtx.role==='host'?'HOST':'GAST'}</span>
+        </div>
+        <div class="flex-center" style="gap:4px;">
+          <button class="btn btn-xs btn-blue" onclick="openOnlineLobbyModal()">💬 Lobby &amp; Chat${onlineCtx.unreadChat?` (${onlineCtx.unreadChat})`:''}</button>
+          <button class="btn btn-xs" onclick="onlineCopyRoomCode()">📋 Code</button>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:5px;">
+        <div class="stat-box flex-between" style="padding:4px 6px;">
+          <span class="mono" style="font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">👑 ${h.managerName} (${getClubInfo(h.userClubId).short})</span>
+          <span class="pill lp-3">HOST</span>
+        </div>
+        <div class="stat-box flex-between" style="padding:4px 6px; border-color:${onlineCtx.guestReady?'var(--green)':'rgba(255,255,255,0.1)'};">
+          <span class="mono" style="font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🎮 ${g.managerName} (${getClubInfo(g.userClubId).short})</span>
+          <span class="pill ${onlineCtx.guestReady?'lp-3':'lp-5'}">${onlineCtx.guestReady?'✅ BEREIT':'⏳ PLANT'}</span>
+        </div>
+      </div>
+      <div class="flex-between" style="gap:5px;">
+        <input type="text" id="office-online-chat-inp" placeholder="${lastMsgs.length ? lastMsgs[lastMsgs.length-1].sender + ': ' + lastMsgs[lastMsgs.length-1].text : 'Schnell-Chat an Mitspieler...'}" onkeydown="if(event.key==='Enter') sendOnlineChat('office-online-chat-inp');" style="flex:1; font-size:10.5px; padding:4px 7px;">
+        <button class="btn btn-xs btn-green" onclick="sendOnlineChat('office-online-chat-inp')">💬</button>
+      </div>
+    </div>`;
+}
+
+function renderOnlineOfficeActionCard(origHtml, flags) {
+  const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
+  const partnerCid = onlineGetPartnerClubId();
+  const partnerName = onlineGetPartnerName();
+
+  // Check if next league match is H2H
+  let isH2H = false;
+  if (!flags.isFinished && !flags.pokalNext && !flags.euroNext && lg && lg.sched[lg.md]) {
+    const m = lg.sched[lg.md].find(x => x.h === uc.id || x.a === uc.id);
+    if (m && partnerCid && (m.h === partnerCid || m.a === partnerCid)) isH2H = true;
+  } else if (flags.pokalNext) {
+    const pm = findUserPokalMatch();
+    if (pm && partnerCid && (pm.h === partnerCid || pm.a === partnerCid)) isH2H = true;
+  }
+
+  if (onlineCtx.role === 'host') {
+    // Wrap host start buttons with onlineHostTryStart + show Guest Ready pill & H2H banner!
+    let out = origHtml
+      .replace('onclick="startLeagueMatchday()"', 'onclick="onlineHostTryStart(startLeagueMatchday)"')
+      .replace('onclick="startPokalNight()"', 'onclick="onlineHostTryStart(startPokalNight)"')
+      .replace('onclick="simPokalRoundQuick()"', 'onclick="onlineHostTryStart(simPokalRoundQuick)"')
+      .replace('onclick="startEuroNight()"', 'onclick="onlineHostTryStart(startEuroNight)"')
+      .replace('onclick="simEuroNightQuick()"', 'onclick="onlineHostTryStart(simEuroNightQuick)"');
+    const h2hBanner = isH2H ? `<div class="online-h2h-banner">🔥 DIREKTES LIVE-ONLINE DUELL GEGEN ${partnerName.toUpperCase()}! 🔥</div>` : '';
+    return h2hBanner + out;
+  }
+
+  // GAST-ANSICHT: Eigene Vorschau + BEREIT-Button statt lokalem Spielstart!
+  if (flags.isFinished) {
+    return `<div class="panel" style="border-color:var(--gold);"><div class="retro-title text-gold" style="margin-bottom:5px;">🏁 SAISON BEENDET!</div><div class="mono text-muted" style="font-size:11px;">⏳ Warte auf Saisonabschluss &amp; neue Saison durch <strong>${partnerName}</strong> (Host)...</div></div>`;
+  }
+
+  let title = '', sub = '', oppId = null, modeBadge = '';
+  if (flags.pokalNext) {
+    const pk = ensurePokal(), pm = findUserPokalMatch();
+    title = `🏆 DFB-POKAL • ${POKAL_ROUND_NAMES[pk.round] || ''}`;
+    if (isPokalRoundDrawPending()) {
+      sub = `⏳ Host (${partnerName}) führt die Live-Auslosung durch...`;
+      modeBadge = 'AUSLOSUNG';
+    } else if (pm) {
+      oppId = pm.h === uc.id ? pm.a : pm.h;
+      sub = `${pm.h===uc.id?'Heimspiel':'Auswärtsspiel'} gegen ${getClubInfo(oppId).name}`;
+      modeBadge = pm.h === uc.id ? 'HEIM' : 'AUSWÄRTS';
+    } else {
+      sub = 'Dein Verein ist ausgeschieden — Pokalrunde läuft beim Host.';
+      modeBadge = 'SPIELFREI';
+    }
+  } else if (flags.euroNext) {
+    const ck = getUserUefaComp(), um = ck ? findUserUefaMatch(ck) : null;
+    title = ck ? `🌍 ${UEFA_CFG[ck].short} • ${getUefaStageLabel(ck)}` : '🌍 UEFA-ABEND';
+    if (um) {
+      oppId = um.h === uc.id ? um.a : um.h;
+      sub = `${um.h===uc.id?'Heim':'Auswärts'} vs ${getClubInfo(oppId).name}`;
+      modeBadge = UEFA_CFG[ck].short;
+    } else {
+      sub = 'Spielfrei — UEFA-Abend wird vom Host simuliert.';
+      modeBadge = 'UEFA';
+    }
+  } else {
+    const m = lg.sched[lg.md].find(x => x.h === uc.id || x.a === uc.id);
+    oppId = m.h === uc.id ? m.a : m.h;
+    title = `${getLeagueName(uLid)} • SpT ${lg.md+1}/${lg.max}`;
+    sub = `${m.h===uc.id?'Heimspiel':'Auswärtsspiel'} gegen ${getClubInfo(oppId).name} (⚡${getTeamStr(oppId)})`;
+    modeBadge = m.h === uc.id ? 'HEIM' : 'AUSWÄRTS';
+  }
+
+  const opp = oppId ? getClubInfo(oppId) : null;
+  return `
+    ${isH2H ? `<div class="online-h2h-banner">🔥 DIREKTES LIVE-ONLINE DUELL GEGEN ${partnerName.toUpperCase()}! 🔥</div>` : ''}
+    <div class="panel" style="border-color:${onlineCtx.guestReady?'var(--green)':'var(--blue)'};">
+      <div class="flex-between" style="margin-bottom:7px;">
+        <span class="retro-title text-gold" style="font-size:11.5px;">${title}</span>
+        <span class="pill lp-2">${modeBadge}</span>
+      </div>
+      ${opp ? `
+        <div class="flex-between" style="background:rgba(0,0,0,0.34); padding:8px; border-radius:5px; margin-bottom:8px;">
+          <div class="flex-center" style="gap:7px;">
+            ${renderClubLogo(opp.id, 34)}
+            <div>
+              <div style="font-weight:800; font-size:13px;">${opp.country ? opp.country + ' ' : ''}${opp.name}</div>
+              <div class="mono text-muted" style="font-size:10px;">${sub}</div>
+            </div>
+          </div>
+        </div>
+      ` : `<div class="mono text-muted" style="font-size:11px; margin-bottom:8px;">${sub}</div>`}
+      <button class="btn ${onlineCtx.guestReady?'btn-green':'btn-gold'} btn-block retro-title" style="padding:11px;" onclick="onlineSetGuestReady(${!onlineCtx.guestReady})">
+        ${onlineCtx.guestReady ? '✅ BEREIT — WARTE AUF HOST (Klick = Abbrechen)' : '✅ BEREIT FÜR SPIELTAG (AN HOST SENDEN) ▶'}
+      </button>
+    </div>`;
+}
+
 // APP-START
 window.onload = function() {
   loadLogos();
@@ -11752,10 +13024,24 @@ window.onload = function() {
       euroComp = getUserUefaComp() || 'ucl';
       enterGame();
       if (!state.sponsor) openSponsorModal();
+      try {
+        const rCode = new URLSearchParams(location.search).get('room');
+        if (rCode) {
+          onlineCtx.joinCode = normalizeRoomCode(rCode);
+          openOnlineLobbyModal('join');
+        }
+      } catch (e) {}
       return;
     }
   } catch (e) {}
   showStartScreen();
+  try {
+    const rCode = new URLSearchParams(location.search).get('room');
+    if (rCode) {
+      onlineCtx.joinCode = normalizeRoomCode(rCode);
+      openOnlineLobbyModal('join');
+    }
+  } catch (e) {}
 };
 </script>
 </body>
