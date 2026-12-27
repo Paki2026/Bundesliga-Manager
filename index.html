@@ -1821,9 +1821,9 @@ const INTL_PLAYERS = [
 const MAX_STADIUM_CAP = 150000;
 
 const DIFF_CFG = {
-  normal:  { label:'Normal',  short:'NORM', aiStrBonus:0, trainMult:1.00, finMult:0.90, injMult:0.70, desc:'Normal: Faire KI (+0), reguläres Training, 90% Einnahmen.' },
-  profi:   { label:'Profi',   short:'PROFI', aiStrBonus:2, trainMult:0.72, finMult:0.78, injMult:1.00, desc:'Profi: Stärkere KI (+2), realistisches Training, straffere Finanzen.' },
-  legende: { label:'Legende', short:'LEG.', aiStrBonus:4, trainMult:0.52, finMult:0.65, injMult:1.30, desc:'Legende: Harte KI (+4), langsameres Wachstum, enge Kasse & mehr Härte.' }
+  normal:  { label:'Normal',  short:'NORM', aiStrBonus:0,   trainMult:1.00, finMult:0.90, injMult:0.70, desc:'Normal: Faire KI (+0), reguläres Training, 90% Einnahmen.' },
+  profi:   { label:'Profi',   short:'PROFI', aiStrBonus:1.0, trainMult:0.72, finMult:0.78, injMult:1.00, desc:'Profi: Leichter KI-Bonus (+1), realistisches Training, straffere Finanzen.' },
+  legende: { label:'Legende', short:'LEG.', aiStrBonus:2.5, trainMult:0.52, finMult:0.65, injMult:1.30, desc:'Legende: Harte KI (+2,5), langsameres Wachstum, enge Kasse & mehr Härte.' }
 };
 
 const STAFF_ROLES = [
@@ -2428,20 +2428,38 @@ function getTeamStrBreakdown(id) {
     const rawAvg = st.reduce((s, p) => s + p.str, 0) / st.length;
     const effAvg = st.reduce((s, p, i) => s + getSlotEffectiveStr(p, coords[i] ? coords[i].pos : p.pos, isUser), 0) / st.length;
     const fitPosMod = effAvg - rawAvg;
-    const moraleMod = (c.morale - 70) * 0.08;
+    const moraleMod = (c.morale - 70) * 0.05;
     const eff = isUser ? getStaffEffects() : null;
-    const aiLgStaff = {1:1.5, 2:0.9, 3:0.5, 4:0.2, 5:0}[c.lg] || 0;
+    const aiLgStaff = {1:0.8, 2:0.5, 3:0.3, 4:0.1, 5:0}[c.lg] || 0;
     const staffMod = isUser ? (eff.tacticStrBonus + eff.coStrBonus) : (aiLgStaff + diff.aiStrBonus);
     const bonusMod = isUser ? getBonusStrengthMod().total : 0;
-    const total = Math.round(effAvg + moraleMod + staffMod + bonusMod);
-    return { rawAvg, effAvg, fitPosMod, moraleMod, staffMod, bonusMod, total };
+    const exact = effAvg + moraleMod + staffMod + bonusMod;
+    const total = Math.round(exact);
+    return { rawAvg, effAvg, fitPosMod, moraleMod, staffMod, bonusMod, exact, total };
   }
-  const v = state && state.euroClubs[id] ? Math.round(state.euroClubs[id].str + 1.5 + diff.aiStrBonus) : 75;
-  return { rawAvg:v, effAvg:v, fitPosMod:0, moraleMod:0, staffMod:0, bonusMod:0, total:v };
+  const exact = state && state.euroClubs[id] ? (state.euroClubs[id].str + 0.8 + diff.aiStrBonus) : 75;
+  const v = Math.round(exact);
+  return { rawAvg:exact, effAvg:exact, fitPosMod:0, moraleMod:0, staffMod:0, bonusMod:0, exact, total:v };
+}
+
+function getTeamStrExact(id) {
+  return getTeamStrBreakdown(id).exact;
 }
 
 function getTeamStr(id) {
   return getTeamStrBreakdown(id).total;
+}
+
+function calcMatchExpectedGoals(hId, aId, isNeutral = false, hAdj = 0, aAdj = 0) {
+  const sH = getTeamStrExact(hId) + hAdj;
+  const sA = getTeamStrExact(aId) + aAdj;
+  const diff = sH - sA;
+  // Einfacher, realistischer Heimvorteil (+0,28 xG) + exponentielle Stärkedifferenz
+  const baseH = isNeutral ? 1.32 : 1.46;
+  const baseA = isNeutral ? 1.32 : 1.18;
+  const lamH = Math.max(0.20, Math.min(4.40, baseH * Math.exp(diff * 0.050)));
+  const lamA = Math.max(0.18, Math.min(4.00, baseA * Math.exp(-diff * 0.058)));
+  return { lamH, lamA, sH, sA, diff };
 }
 
 function getStandings(lid) {
@@ -9205,9 +9223,9 @@ function awardGoalToClub(clubId, isEuro) {
 }
 
 function simQuickMatch(hId, aId, allowDraw, isEuro, withDetails = false) {
-  const hs = getTeamStr(hId) + 3, as = getTeamStr(aId), d = (hs - as) / 10;
-  const pois = (lam) => { let L = Math.exp(-lam), k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L && k < 8); return k - 1; };
-  let hg = pois(Math.max(0.35, 1.42 + d * 0.45)), ag = pois(Math.max(0.25, 1.12 - d * 0.35)), pen = false;
+  const { lamH, lamA } = calcMatchExpectedGoals(hId, aId, !allowDraw);
+  const pois = (lam) => { let L = Math.exp(-lam), k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L && k < 10); return k - 1; };
+  let hg = pois(lamH), ag = pois(lamA), pen = false;
   if (!allowDraw && hg === ag) { pen = true; if (Math.random() < 0.5) hg++; else ag++; }
   const scorersH = [], scorersA = [];
   for (let i = 0; i < hg; i++) { const sc = awardGoalToClub(hId, isEuro); if (withDetails) scorersH.push(sc.name); }
@@ -9408,9 +9426,13 @@ function openMatchStatsModal(type, lidOrComp, roundIdx, matchIdx) {
 
 function applyLgRes(hc, ac, hg, ag) {
   hc.stats.p++; ac.stats.p++; hc.stats.gf += hg; hc.stats.ga += ag; ac.stats.gf += ag; ac.stats.ga += hg;
-  if (hg > ag) { hc.stats.w++; hc.stats.pts += 3; ac.stats.l++; hc.form.push('S'); ac.form.push('N'); hc.morale=Math.min(100,hc.morale+3); ac.morale=Math.max(25,ac.morale-3); }
-  else if (hg < ag) { ac.stats.w++; ac.stats.pts += 3; hc.stats.l++; hc.form.push('N'); ac.form.push('S'); ac.morale=Math.min(100,ac.morale+3); hc.morale=Math.max(25,hc.morale-3); }
-  else { hc.stats.d++; hc.stats.pts++; ac.stats.d++; ac.stats.pts++; hc.form.push('U'); ac.form.push('U'); }
+  if (hg > ag) { hc.stats.w++; hc.stats.pts += 3; ac.stats.l++; hc.form.push('S'); ac.form.push('N'); hc.morale=Math.min(96,hc.morale+2); ac.morale=Math.max(42,ac.morale-2); }
+  else if (hg < ag) { ac.stats.w++; ac.stats.pts += 3; hc.stats.l++; hc.form.push('N'); ac.form.push('S'); ac.morale=Math.min(96,ac.morale+2); hc.morale=Math.max(42,hc.morale-2); }
+  else {
+    hc.stats.d++; hc.stats.pts++; ac.stats.d++; ac.stats.pts++; hc.form.push('U'); ac.form.push('U');
+    hc.morale += hc.morale < 68 ? 1 : (hc.morale > 80 ? -1 : 0);
+    ac.morale += ac.morale < 68 ? 1 : (ac.morale > 80 ? -1 : 0);
+  }
 }
 
 function applyUefaTableRes(comp, h, a, hg, ag) {
@@ -9795,9 +9817,9 @@ function simKoMatchQuick(hId, aId, isEuro = false) {
   let hg = r.hg, ag = r.ag, et = false, pen = false, penScore = null;
   if (hg === ag) {
     et = true;
-    const hs = getTeamStr(hId) + 2, as = getTeamStr(aId), d = (hs - as) / 20;
-    if (Math.random() < Math.max(0.12, 0.28 + d)) { hg++; awardGoalToClub(hId, isEuro); }
-    if (Math.random() < Math.max(0.12, 0.24 - d)) { ag++; awardGoalToClub(aId, isEuro); }
+    const { lamH, lamA } = calcMatchExpectedGoals(hId, aId, false);
+    if (Math.random() < Math.min(0.65, lamH / 3.2)) { hg++; awardGoalToClub(hId, isEuro); }
+    if (Math.random() < Math.min(0.65, lamA / 3.2)) { ag++; awardGoalToClub(aId, isEuro); }
     if (hg === ag) {
       pen = true;
       let ph = 0, pa = 0;
@@ -9903,6 +9925,7 @@ function launchLiveMatch(cfg) {
     bx:0.5, by:0.5, tx:0.5, ty:0.5,
     possTeam:'h', carrierIdx:6, pass:null, nextActionTick:0,
     agentsH:[], agentsA:[], awayKitColor: getContrastKitColor(hc.c1, ac.c1, ac.c2),
+    oppFatiguePen: 0,
     goalAnim: null, // { side:'right'|'left', timer:0 } -> Ball tief im Tornetz!
     otherScores: cfg.others.map(() => ({ hg:0, ag:0 }))
   };
@@ -10039,15 +10062,26 @@ function tickMinute(instant = false) {
   matchCtx.tx = 0.14 + Math.random() * 0.72; matchCtx.ty = 0.16 + Math.random() * 0.68;
 
   const uc = getUC(), isHome = matchCtx.hc.id === uc.id;
-  if (matchCtx.min % 10 === 0) { const effMod = uc.effort==='high'?1:uc.effort==='low'?-1:0; const dr = Math.max(1, getStaffEffects().matchFitDrain + effMod); uc.squad.slice(0,11).forEach(p => p.fit = Math.max(35, p.fit - dr)); }
+  if (matchCtx.min % 10 === 0) {
+    const effMod = uc.effort==='high'?1:uc.effort==='low'?-1:0;
+    const dr = Math.max(1, getStaffEffects().matchFitDrain + effMod);
+    uc.squad.slice(0,11).forEach(p => p.fit = Math.max(35, p.fit - dr));
+    // Symmetrische Ermüdung für den KI-Gegner (kein einseitiger Fitness-Nachteil in HZ 2!)
+    matchCtx.oppFatiguePen = Math.min(3.4, (matchCtx.oppFatiguePen || 0) + 0.42);
+  }
 
-  // Zufällige Spielstatistiken
-  const hs = getTeamStr(matchCtx.hc.id) + 3, as = getTeamStr(matchCtx.ac.id);
-  matchCtx.stats.possH = Math.round(50 + (hs - as) * 0.9 + (Math.random()*6 - 3));
-  if (Math.random() < 0.13) { matchCtx.stats.shotsH++; matchCtx.stats.xgH += 0.09; if (Math.random()<0.45) matchCtx.stats.onTargetH++; }
-  if (Math.random() < 0.11) { matchCtx.stats.shotsA++; matchCtx.stats.xgA += 0.08; if (Math.random()<0.45) matchCtx.stats.onTargetA++; }
-  if (Math.random() < 0.06) matchCtx.stats.cornersH++;
-  if (Math.random() < 0.05) matchCtx.stats.cornersA++;
+  // Realistische Spielstatistiken & Tor-Erwartung (identische Engine wie simQuickMatch!)
+  const isNeutralVenue = !!(matchCtx.um && matchCtx.um.isFinal);
+  const oppPen = -(matchCtx.oppFatiguePen || 0);
+  const xgInfo = calcMatchExpectedGoals(matchCtx.hc.id, matchCtx.ac.id, isNeutralVenue, isHome ? 0 : oppPen, isHome ? oppPen : 0);
+  const hs = xgInfo.sH, as = xgInfo.sA;
+  matchCtx.stats.possH = Math.max(30, Math.min(72, Math.round(50 + (hs - as) * 1.15 + (isNeutralVenue ? 0 : 2) + (Math.random()*5 - 2.5))));
+  const shotRateH = Math.max(0.05, Math.min(0.24, 0.085 * xgInfo.lamH));
+  const shotRateA = Math.max(0.05, Math.min(0.24, 0.085 * xgInfo.lamA));
+  if (Math.random() < shotRateH) { matchCtx.stats.shotsH++; matchCtx.stats.xgH += 0.08; if (Math.random()<0.44) matchCtx.stats.onTargetH++; }
+  if (Math.random() < shotRateA) { matchCtx.stats.shotsA++; matchCtx.stats.xgA += 0.08; if (Math.random()<0.44) matchCtx.stats.onTargetA++; }
+  if (Math.random() < 0.04 + shotRateH * 0.18) matchCtx.stats.cornersH++;
+  if (Math.random() < 0.04 + shotRateA * 0.18) matchCtx.stats.cornersA++;
   if (Math.random() < 0.11) matchCtx.stats.foulsH++;
   if (Math.random() < 0.11) matchCtx.stats.foulsA++;
 
@@ -10079,14 +10113,14 @@ function tickMinute(instant = false) {
     }
   }
 
-  // Tor-Prüfung inkl. Offensivtrainer (+Tore) & Torwarttrainer (-Gegentore)!
+  // Tor-Prüfung (einheitliches exponentielles xG-Modell + Taktik, Einsatz & Trainerstab)
   const stEff = getStaffEffects();
-  const tac = uc.tactic==='allout'?1.3:uc.tactic==='off'?1.16:uc.tactic==='def'?0.85:1.0;
+  const tac = uc.tactic==='allout'?1.28:uc.tactic==='off'?1.14:uc.tactic==='def'?0.85:1.0;
   const effBoost = uc.effort==='high'?1.06:uc.effort==='low'?0.94:1.0;
   const userAtkMult = tac * effBoost * (1 + stEff.offGoalBoost);
   const oppAtkMult = (uc.tactic==='def'?0.86:uc.tactic==='allout'?1.18:1.0) * (1 - stEff.gkConcedeReduction);
-  const pH = 0.017 * (hs / as) * (isHome ? userAtkMult : oppAtkMult);
-  const pA = 0.014 * (as / hs) * (!isHome ? userAtkMult : oppAtkMult);
+  const pH = Math.min(0.085, (xgInfo.lamH / 90) * (isHome ? userAtkMult : oppAtkMult));
+  const pA = Math.min(0.085, (xgInfo.lamA / 90) * (!isHome ? userAtkMult : oppAtkMult));
   const r = Math.random();
   if (r < pH) {
     matchCtx.hg++; matchCtx.stats.shotsH++; matchCtx.stats.onTargetH++; matchCtx.stats.xgH += 0.35;
