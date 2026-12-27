@@ -378,6 +378,99 @@
   .cap-progress-bg { width: 100%; height: 10px; background: #0f172a; border-radius: 99px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12); margin: 5px 0 8px 0; }
   .cap-progress-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #facc15); border-radius: 99px; transition: width 0.25s ease; }
 
+  /* Endergebnisse (anklickbar), Heim/Auswärts-Toggle & Retro-Sportzeitung */
+  .match-res-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 5px;
+    padding: 5.5px 7px; border-bottom: 1px dashed rgba(255,255,255,0.09);
+    font-size: 11px; transition: background 0.12s ease; border-radius: 3px;
+  }
+  .match-res-row.clickable { cursor: pointer; }
+  .match-res-row.clickable:hover { background: rgba(56, 189, 248, 0.14); }
+  .match-res-row.user-match { background: rgba(250, 204, 21, 0.15); border-left: 3px solid var(--gold); }
+  .match-score-pill {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-width: 54px; padding: 2px 6px; border-radius: 3px;
+    background: #020617; border: 1px solid #334155; color: var(--gold);
+    font-family: monospace; font-weight: 900; font-size: 11.5px; flex-shrink: 0;
+  }
+  .mode-pill-bar {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px;
+  }
+  .mode-pill-btn {
+    padding: 5px 4px; font-size: 10px; font-weight: 800; font-family: monospace;
+    border-radius: 3px; border: 1px solid var(--bl);
+    background: rgba(0,0,0,0.35); color: var(--muted); cursor: pointer; text-transform: uppercase;
+  }
+  .mode-pill-btn.active { background: var(--blue); color: #04131f; border-color: var(--blue); }
+
+  /* Retro-Sportzeitung (BMH / 90er Kicker-Flair) */
+  .paper-sheet {
+    background: #f4efe1; color: #111827; border: 3px solid #1e293b;
+    border-radius: 3px; padding: 12px 13px;
+    box-shadow: inset 0 0 28px rgba(120, 95, 50, 0.16), 0 12px 32px rgba(0,0,0,0.92);
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  .paper-masthead {
+    border-top: 3px double #111827; border-bottom: 3px double #111827;
+    padding: 6px 0; text-align: center; margin-bottom: 8px;
+  }
+  .paper-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 24px; font-weight: 900; letter-spacing: 1.5px; color: #0f172a;
+    line-height: 1.05; text-transform: uppercase;
+  }
+  .paper-meta-bar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px;
+    font-family: "Courier New", monospace; font-size: 10px; font-weight: 800;
+    color: #374151; margin-top: 4px; padding-top: 3px; border-top: 1px solid #9ca3af;
+  }
+  .paper-red-banner {
+    background: #b91c1c; color: #ffffff; padding: 4px 8px;
+    font-family: "Courier New", monospace; font-weight: 900; font-size: 11px;
+    letter-spacing: 0.8px; text-transform: uppercase; text-align: center; margin-bottom: 8px;
+  }
+  .paper-headline {
+    font-size: 20px; font-weight: 900; line-height: 1.15; color: #0f172a;
+    margin: 0 0 6px 0; border-bottom: 2px solid #111827; padding-bottom: 5px;
+  }
+  .paper-lead {
+    font-size: 13px; line-height: 1.45; color: #1f2937; margin: 0 0 9px 0;
+  }
+  .paper-quote-box {
+    background: #e9e1cc; border-left: 4px solid #b91c1c; border-top: 1px solid #cbd5e1;
+    border-right: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1;
+    padding: 8px 10px; margin-bottom: 9px;
+  }
+  .paper-quote-txt { font-style: italic; font-size: 12.5px; color: #111827; line-height: 1.4; }
+  .paper-quote-author {
+    font-family: "Courier New", monospace; font-size: 10px; font-weight: 800;
+    color: #991b1b; margin-top: 4px; text-transform: uppercase;
+  }
+  .paper-section-hdr {
+    font-family: "Courier New", monospace; font-size: 11px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 0.5px; color: #ffffff;
+    background: #1e293b; padding: 3px 7px; margin-bottom: 6px;
+  }
+  .paper-box {
+    background: rgba(255,255,255,0.52); border: 1px solid #b8af96;
+    padding: 7px 8px; margin-bottom: 8px;
+  }
+  .paper-res-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 5px;
+    padding: 4px 5px; border-bottom: 1px dotted #9ca3af; font-family: "Courier New", monospace;
+    font-size: 10.5px; color: #111827; cursor: pointer;
+  }
+  .paper-res-item:hover { background: rgba(185, 28, 28, 0.1); }
+  .paper-res-item.is-user { background: rgba(250, 204, 21, 0.35); font-weight: 900; }
+  .paper-res-score {
+    background: #111827; color: #facc15; padding: 1px 6px; border-radius: 2px;
+    font-weight: 900; flex-shrink: 0;
+  }
+  .paper-grid { display: block; }
+  @media (min-width: 720px) {
+    .paper-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; align-items: start; }
+  }
+
   /* BMH Punkt 5: Warnlampen, News-Ticker, Hotseat, Editor & KI-Automatik */
   .warn-lamp-bar {
     display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
@@ -1181,7 +1274,32 @@
 <div id="modal-report" class="modal-overlay">
   <div class="modal-box" id="report-modal-box" style="border-color:var(--gold);">
     <div id="report-content"></div>
-    <button class="btn btn-green btn-block retro-title" style="margin-top:10px; padding:11px;" onclick="closeMatchReport()">WEITER INS BÜRO ▶</button>
+    <button id="btn-report-continue" class="btn btn-green btn-block retro-title" style="margin-top:10px; padding:11px;" onclick="closeMatchReport()">🗞️ ZUR SPORT-ZEITUNG ▶</button>
+  </div>
+</div>
+
+<!-- MODAL: RETRO-SPORTZEITUNG NACH DEM SPIEL -->
+<div id="modal-newspaper" class="modal-overlay" style="z-index:165;">
+  <div class="modal-box" style="max-width:780px; background:transparent; border:none; box-shadow:none; padding:4px;">
+    <div class="paper-sheet">
+      <div id="newspaper-content"></div>
+      <div class="grid-2" style="margin-top:10px;">
+        <button class="btn btn-blue btn-sm" onclick="closeModal('modal-newspaper'); openMatchReport();">📋 Spielbericht</button>
+        <button class="btn btn-green retro-title" style="padding:10px;" onclick="closeNewspaperModal()">WEITER INS BÜRO ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SPIELSTATISTIK EINER BELIEBIGEN PARTIE -->
+<div id="modal-match-stats" class="modal-overlay" style="z-index:185;">
+  <div class="modal-box" style="border-color:var(--blue); max-width:580px;">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 id="mstats-title" class="retro-title text-blue" style="margin:0; font-size:14px;">📊 Spielstatistik</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-match-stats')">✕</button>
+    </div>
+    <div id="mstats-body"></div>
+    <button class="btn btn-gold btn-block btn-sm" style="margin-top:8px;" onclick="closeModal('modal-match-stats')">Schließen</button>
   </div>
 </div>
 
@@ -1555,7 +1673,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 let state = null, customLogos = {}, customSquads = {}, customStadiums = {};
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true;
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', pendingStadCid = null, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
-let euroComp = 'ucl', euroSub = 'table';
+let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', resultsMd = -1;
 let selSwapIdx = null, buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
 let logoFilter = 1, logoLid = 'bl1', pendingLogoCid = null, confirmCb = null;
@@ -2046,6 +2164,38 @@ function getStandings(lid) {
     .sort((a, b) => (b.stats.pts - a.stats.pts) || ((b.stats.gf - b.stats.ga) - (a.stats.gf - a.stats.ga)) || (b.stats.gf - a.stats.gf));
 }
 
+function getStandingsByMode(lid, mode = 'all') {
+  const targetLid = LEAGUE_MAP[lid] ? lid : ({1:'bl1',2:'bl2',3:'bl3',4:'rl_sw',5:'ol_bw'}[Number(lid)] || 'bl1');
+  if (mode === 'all') {
+    return getStandings(targetLid).map(c => ({
+      club: c, p: c.stats.p, w: c.stats.w, d: c.stats.d, l: c.stats.l,
+      gf: c.stats.gf, ga: c.stats.ga, pts: c.stats.pts
+    }));
+  }
+  const map = {};
+  Object.values(state.clubs).filter(c => getClubLid(c) === targetLid).forEach(c => {
+    map[c.id] = { club: c, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+  });
+  const lo = state.leagues && state.leagues[targetLid];
+  if (lo && Array.isArray(lo.sched)) {
+    lo.sched.forEach(round => {
+      round.forEach(m => {
+        if (m.hg === null || m.ag === null) return;
+        if (mode === 'home' && map[m.h]) {
+          const r = map[m.h]; r.p++; r.gf += m.hg; r.ga += m.ag;
+          if (m.hg > m.ag) { r.w++; r.pts += 3; } else if (m.hg === m.ag) { r.d++; r.pts += 1; } else r.l++;
+        } else if (mode === 'away' && map[m.a]) {
+          const r = map[m.a]; r.p++; r.gf += m.ag; r.ga += m.hg;
+          if (m.ag > m.hg) { r.w++; r.pts += 3; } else if (m.ag === m.hg) { r.d++; r.pts += 1; } else r.l++;
+        }
+      });
+    });
+  }
+  return Object.values(map).sort((a, b) =>
+    (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf) || a.club.name.localeCompare(b.club.name)
+  );
+}
+
 function getUefaStandings(ck) {
   return Object.values(state.europa[ck].table)
     .sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf) || (b.awg - a.awg) || (b.w - a.w));
@@ -2078,7 +2228,7 @@ const MANAGER_STATE_FIELDS = [
   'userClubId','managerName','sponsor','sponsors','staff','staffMeta',
   'autoTraining','trainedThisWeek','lastTrainReport','subCfg',
   'uefaEarnings','offers','lastReport','fin','mkt','training',
-  'friendlies','trophies','autoCfg','news'
+  'friendlies','trophies','autoCfg','news','lastNewspaper'
 ];
 
 const AUTO_MODULES_DEF = [
@@ -5316,7 +5466,8 @@ function renderOfficeOverview() {
     <div class="news-ticker-box">
       <div class="flex-between" style="margin-bottom:4px;">
         <span class="retro-title text-gold" style="font-size:10.5px;">📰 BMH NEWS-TICKER ${unreadNews?`<span class="pill lp-1" style="margin-left:4px;">${unreadNews} NEU</span>`:''}</span>
-        <div class="flex-center" style="gap:4px;">
+        <div class="flex-center" style="gap:4px; flex-wrap:wrap;">
+          ${state.lastNewspaper ? `<button class="btn btn-xs btn-gold" onclick="openNewspaperModal(false)">🗞️ Zeitung</button>` : ''}
           <button class="btn btn-xs btn-green" onclick="openAutoModal()">🤖 KI-Auto (${AUTO_MODULES_DEF.filter(m=>ensureAutoCfg()[m.k]).length}/8)</button>
           <button class="btn btn-xs btn-blue" onclick="openNewsModal()">📰 Postfach</button>
         </div>
@@ -6919,47 +7070,91 @@ function getZoneLegend(lid) {
 function renderStatsTab() {
   const uc = getUC(), uLid = getClubLid(uc);
   let body = '';
-  if (statsSub === 'standings') {
-    const lid = LEAGUE_MAP[statsFilter] ? statsFilter : uLid;
+
+  const buildLeaguePicker = (lid) => {
     const tier = getLeagueTier(lid);
     const tierLigs = getLeaguesByTier(tier);
-    const st = getStandings(lid);
     const subSel = tierLigs.length > 1 ? (tier === 5
-      ? `<select onchange="statsFilter=this.value; renderCurrentTab();" style="margin-bottom:6px; font-size:11.5px;">${RL_IDS.map(rlid => `<optgroup label="↳ ${getLeagueName(rlid)}">${OL_BY_RL[rlid].map(olid => `<option value="${olid}" ${olid===lid?'selected':''}>${getLeagueName(olid)}</option>`).join('')}</optgroup>`).join('')}</select>`
-      : `<select onchange="statsFilter=this.value; renderCurrentTab();" style="margin-bottom:6px; font-size:11.5px;">${tierLigs.map(l => `<option value="${l.id}" ${l.id===lid?'selected':''}>${l.name}</option>`).join('')}</select>`
+      ? `<select onchange="statsFilter=this.value; resultsMd=-1; renderCurrentTab();" style="margin-bottom:6px; font-size:11.5px;">${RL_IDS.map(rlid => `<optgroup label="↳ ${getLeagueName(rlid)}">${OL_BY_RL[rlid].map(olid => `<option value="${olid}" ${olid===lid?'selected':''}>${getLeagueName(olid)}</option>`).join('')}</optgroup>`).join('')}</select>`
+      : `<select onchange="statsFilter=this.value; resultsMd=-1; renderCurrentTab();" style="margin-bottom:6px; font-size:11.5px;">${tierLigs.map(l => `<option value="${l.id}" ${l.id===lid?'selected':''}>${l.name}</option>`).join('')}</select>`
     ) : '';
-
-    body = `
+    return `
       <div class="sub-tabs" style="margin-bottom:6px;">
         ${[1,2,3,4,5].map(t => {
           const defId = t===4 ? (getLeagueTier(uLid)===4?uLid:'rl_sw') : t===5 ? (getLeagueTier(uLid)===5?uLid:'ol_bw') : getLeaguesByTier(t)[0].id;
-          return `<button class="sub-tab ${tier===t?'active':''}" onclick="statsFilter='${defId}'; renderCurrentTab();">${t===4?'4× Regio':t===5?'16× Oberl.':LEAGUE_SHORT[t]}</button>`;
+          return `<button class="sub-tab ${tier===t?'active':''}" onclick="statsFilter='${defId}'; resultsMd=-1; renderCurrentTab();">${t===4?'4× Regio':t===5?'16× Oberl.':LEAGUE_SHORT[t]}</button>`;
         }).join('')}
       </div>
-      ${subSel}
-      <div class="mono text-muted" style="font-size:10px; margin-bottom:5px;">${getZoneLegend(lid)}</div>
+      ${subSel}`;
+  };
+
+  if (statsSub === 'standings') {
+    const lid = LEAGUE_MAP[statsFilter] ? statsFilter : uLid;
+    const rows = getStandingsByMode(lid, standingsMode);
+    const modeLbl = standingsMode === 'home' ? '🏠 Heimtabelle' : standingsMode === 'away' ? '🚌 Auswärtstabelle' : '📊 Gesamttabelle';
+
+    body = `
+      ${buildLeaguePicker(lid)}
+      <div class="mode-pill-bar">
+        <button class="mode-pill-btn ${standingsMode==='all'?'active':''}" onclick="standingsMode='all'; renderCurrentTab();">📊 Gesamt</button>
+        <button class="mode-pill-btn ${standingsMode==='home'?'active':''}" onclick="standingsMode='home'; renderCurrentTab();">🏠 Heim</button>
+        <button class="mode-pill-btn ${standingsMode==='away'?'active':''}" onclick="standingsMode='away'; renderCurrentTab();">🚌 Auswärts</button>
+      </div>
+      <div class="flex-between mono text-muted" style="font-size:10px; margin-bottom:5px; flex-wrap:wrap; gap:4px;">
+        <span>${standingsMode==='all' ? getZoneLegend(lid) : `${modeLbl} • ${getLeagueName(lid)}`}</span>
+      </div>
       <table class="league-table mono">
-        <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
-        <tbody>${st.map((c, i) => {
-          const r = i + 1, z = getZoneClass(lid, r), d = c.stats.gf - c.stats.ga;
+        <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>S-U-N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
+        <tbody>${rows.map((row, i) => {
+          const c = row.club, r = i + 1, z = standingsMode === 'all' ? getZoneClass(lid, r) : '', d = row.gf - row.ga;
           return `<tr class="${c.id===uc.id?'user-row':''}">
             <td class="${z}" style="padding-left:4px;">${r}</td>
-            <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,16)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:175px;">${c.name}${c.u23?' *':''}</span></div></td>
-            <td>${c.stats.p}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${c.stats.pts}</td>
+            <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,16)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:145px;">${c.name}${c.u23?' *':''}</span></div></td>
+            <td>${row.p}</td>
+            <td class="text-muted" style="font-size:10px;">${row.w}-${row.d}-${row.l}</td>
+            <td style="font-size:10px;">${row.gf}:${row.ga}</td>
+            <td>${d>0?'+'+d:d}</td>
+            <td style="font-weight:900; color:var(--gold);">${row.pts}</td>
           </tr>`;
         }).join('')}</tbody>
       </table>`;
+  } else if (statsSub === 'results') {
+    const lid = LEAGUE_MAP[statsFilter] ? statsFilter : uLid;
+    const lo = state.leagues[lid];
+    const maxMd = lo ? lo.max : 34;
+    const latestPlayed = lo && lo.md > 0 ? Math.min(lo.md - 1, maxMd - 1) : 0;
+    if (resultsMd < 0 || resultsMd >= maxMd) resultsMd = latestPlayed;
+    const curRound = lo && lo.sched[resultsMd] ? lo.sched[resultsMd] : [];
+    const anyPlayed = curRound.some(m => m.hg !== null);
+
+    body = `
+      ${buildLeaguePicker(lid)}
+      <div class="flex-between" style="margin-bottom:7px; gap:5px;">
+        <button class="btn btn-xs" ${resultsMd<=0?'disabled':''} onclick="resultsMd=Math.max(0,resultsMd-1); renderCurrentTab();">◀</button>
+        <select onchange="resultsMd=Number(this.value); renderCurrentTab();" style="flex:1; font-size:11.5px; padding:5px 7px;">
+          ${Array.from({length:maxMd}, (_, i) => {
+            const played = lo && lo.sched[i] && lo.sched[i][0] && lo.sched[i][0].hg !== null;
+            return `<option value="${i}" ${i===resultsMd?'selected':''}>Spieltag ${i+1} / ${maxMd}${played?' ✓':' (offen)'}</option>`;
+          }).join('')}
+        </select>
+        <button class="btn btn-xs" ${resultsMd>=maxMd-1?'disabled':''} onclick="resultsMd=Math.min(${maxMd-1},resultsMd+1); renderCurrentTab();">▶</button>
+      </div>
+      <div class="mono text-muted" style="font-size:10px; margin-bottom:5px;">
+        ${anyPlayed ? '💡 Tippe auf ein Endergebnis, um die komplette Spielstatistik (Torschützen, Schüsse, Ballbesitz, xG) zu öffnen!' : 'Dieser Spieltag wurde noch nicht gespielt.'}
+      </div>
+      <div style="max-height:56vh; overflow-y:auto;">
+        ${renderRoundResultsListHtml('league', lid, resultsMd)}
+      </div>`;
   } else if (statsSub === 'pokal') {
     const pk = ensurePokal();
     const maxR = pk.rounds.length - 1;
     if (typeof window._pokalViewRound !== 'number' || window._pokalViewRound > maxR) window._pokalViewRound = maxR;
     const rIdx = window._pokalViewRound;
-    const ms = pk.rounds[rIdx] || [];
     body = `
       <div class="panel-pokal flex-between" style="margin-bottom:8px;">
         <div>
           <div class="retro-title text-purple" style="font-size:12px;">🏆 DFB-POKAL ${state.year}/${(state.year+1)%100}</div>
-          <div class="mono text-muted" style="font-size:10px;">Aktuelle Runde: ${pk.winner ? 'Abgeschlossen' : POKAL_ROUND_NAMES[pk.round]}</div>
+          <div class="mono text-muted" style="font-size:10px;">Aktuelle Runde: ${pk.winner ? 'Abgeschlossen' : POKAL_ROUND_NAMES[pk.round]} • Klick auf Ergebnis = Statistik</div>
         </div>
         ${pk.winner ? `<span class="pill lp-4">🏆 ${getClubInfo(pk.winner).short}</span>` : ''}
       </div>
@@ -6967,18 +7162,7 @@ function renderStatsTab() {
         ${pk.rounds.map((_, i) => `<button class="sub-tab ${rIdx===i?'active':''}" onclick="window._pokalViewRound=${i}; renderCurrentTab();">${i===5?'Finale':['R1','R2','AF','VF','HF'][i]}</button>`).join('')}
       </div>
       <div style="max-height:56vh; overflow-y:auto;">
-        ${ms.map(m => {
-          const h = getClubInfo(m.h), a = getClubInfo(m.a);
-          const isU = m.h === uc.id || m.a === uc.id;
-          const resTxt = m.hg !== null
-            ? (m.pen ? `${m.hg}:${m.ag} (${m.penScore[0]}:${m.penScore[1]} n.E.)` : m.et ? `${m.hg}:${m.ag} n.V.` : `${m.hg}:${m.ag}`)
-            : 'vs';
-          return `<div class="flex-between mono" style="padding:5px 6px; border-bottom:1px dashed rgba(255,255,255,0.09); font-size:11px; ${isU?'background:rgba(250,204,21,0.16); border-left:3px solid var(--gold);':''}">
-            <span style="flex:1; display:flex; align-items:center; gap:4px; min-width:0; ${m.winner===m.h?'font-weight:900; color:var(--green);':''}">${renderClubLogo(m.h,15)}<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${h.name}</span></span>
-            <span class="text-gold" style="padding:0 6px; font-weight:900; flex-shrink:0;">${resTxt}</span>
-            <span style="flex:1; display:flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0; ${m.winner===m.a?'font-weight:900; color:var(--green);':''}"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${a.name}</span>${renderClubLogo(m.a,15)}</span>
-          </div>`;
-        }).join('')}
+        ${renderRoundResultsListHtml('pokal', 'pokal', rIdx)}
       </div>`;
   } else {
     let scorers = [];
@@ -7031,7 +7215,8 @@ function renderStatsTab() {
     <div class="panel">
       <div class="sub-tabs">
         <button class="sub-tab ${statsSub==='standings'?'active':''}" onclick="statsSub='standings'; if(!LEAGUE_MAP[statsFilter]) statsFilter='${uLid}'; renderCurrentTab();">🏆 Tabellen</button>
-        <button class="sub-tab ${statsSub==='pokal'?'active':''}" onclick="statsSub='pokal'; renderCurrentTab();">🏆 DFB-Pokal</button>
+        <button class="sub-tab ${statsSub==='results'?'active':''}" onclick="statsSub='results'; if(!LEAGUE_MAP[statsFilter]) statsFilter='${uLid}'; resultsMd=-1; renderCurrentTab();">📋 Ergebnisse</button>
+        <button class="sub-tab ${statsSub==='pokal'?'active':''}" onclick="statsSub='pokal'; renderCurrentTab();">🏆 Pokal</button>
         <button class="sub-tab ${statsSub==='scorers'?'active':''}" onclick="statsSub='scorers'; renderCurrentTab();">⚽ Torjäger</button>
       </div>
       ${body}
@@ -7084,6 +7269,19 @@ function renderEuropaTab() {
           }).join('')}</tbody>
         </table>
       </div>`;
+  } else if (euroSub === 'results') {
+    const rIdx = Math.max(0, Math.min(7, euroResRound));
+    body = `
+      <div class="panel" style="padding:8px;">
+        <div class="flex-between" style="margin-bottom:6px; gap:5px;">
+          <button class="btn btn-xs" ${rIdx<=0?'disabled':''} onclick="euroResRound=Math.max(0,euroResRound-1); renderCurrentTab();">◀</button>
+          <span class="retro-title text-blue" style="font-size:11px;">Ligaphase Spieltag ${rIdx+1} / 8 (Klick = Statistik)</span>
+          <button class="btn btn-xs" ${rIdx>=7?'disabled':''} onclick="euroResRound=Math.min(7,euroResRound+1); renderCurrentTab();">▶</button>
+        </div>
+        <div style="max-height:54vh; overflow-y:auto;">
+          ${renderRoundResultsListHtml('euro', euroComp, rIdx)}
+        </div>
+      </div>`;
   } else {
     const rTie = (t) => {
       const a = getClubInfo(t.a), b = getClubInfo(t.b);
@@ -7111,6 +7309,7 @@ function renderEuropaTab() {
     </div>
     <div class="sub-tabs">
       <button class="sub-tab ${euroSub==='table'?'active':''}" onclick="euroSub='table'; renderCurrentTab();">36er-Tabelle</button>
+      <button class="sub-tab ${euroSub==='results'?'active':''}" onclick="euroSub='results'; euroResRound=Math.max(0,Math.min(7,state.europa[euroComp].stage-1)); renderCurrentTab();">📋 Ergebnisse</button>
       <button class="sub-tab ${euroSub==='ko'?'active':''}" onclick="euroSub='ko'; renderCurrentTab();">Playoffs &amp; K.o.</button>
     </div>
     ${body}`;
@@ -8000,16 +8199,206 @@ function awardGoalToClub(clubId, isEuro) {
   return { name: 'Stürmer' };
 }
 
-function simQuickMatch(hId, aId, allowDraw, isEuro) {
+function simQuickMatch(hId, aId, allowDraw, isEuro, withDetails = false) {
   const hs = getTeamStr(hId) + 3, as = getTeamStr(aId), d = (hs - as) / 10;
   const pois = (lam) => { let L = Math.exp(-lam), k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L && k < 8); return k - 1; };
   let hg = pois(Math.max(0.35, 1.42 + d * 0.45)), ag = pois(Math.max(0.25, 1.12 - d * 0.35)), pen = false;
   if (!allowDraw && hg === ag) { pen = true; if (Math.random() < 0.5) hg++; else ag++; }
-  for (let i = 0; i < hg; i++) awardGoalToClub(hId, isEuro);
-  for (let i = 0; i < ag; i++) awardGoalToClub(aId, isEuro);
+  const scorersH = [], scorersA = [];
+  for (let i = 0; i < hg; i++) { const sc = awardGoalToClub(hId, isEuro); if (withDetails) scorersH.push(sc.name); }
+  for (let i = 0; i < ag; i++) { const sc = awardGoalToClub(aId, isEuro); if (withDetails) scorersA.push(sc.name); }
   if (state.clubs[hId]) state.clubs[hId].squad.slice(0,11).forEach(p => p.apps++);
   if (state.clubs[aId]) state.clubs[aId].squad.slice(0,11).forEach(p => p.apps++);
-  return { hg, ag, pen };
+  const details = withDetails ? buildMatchStatsDetails(hId, aId, hg, ag, scorersH, scorersA, isEuro) : null;
+  return { hg, ag, pen, details };
+}
+
+function buildMatchStatsDetails(hId, aId, hg, ag, scorersH, scorersA, isEuro = false, seedExtra = 0) {
+  let seed = hashStr(`${hId}_${aId}_${hg}_${ag}_${state ? state.year : 2026}_${seedExtra}`);
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const pickScorerName = (cid) => {
+    if (state && state.clubs[cid]) {
+      const st = state.clubs[cid].squad.slice(0, 11).filter(p => p.pos !== 'TW');
+      const pool = st.filter(p => p.pos === 'ST' || p.pos === 'MF');
+      const arr = pool.length ? pool : st;
+      return arr.length ? arr[Math.floor(rnd() * arr.length)].name : 'Stürmer';
+    }
+    if (state && state.euroClubs[cid] && state.euroClubs[cid].scorers) {
+      const sc = state.euroClubs[cid].scorers;
+      return sc[Math.floor(rnd() * sc.length)].name;
+    }
+    return 'Torjäger';
+  };
+
+  const goals = [];
+  let htH = 0, htA = 0;
+  for (let i = 0; i < hg; i++) {
+    const min = 2 + Math.floor(rnd() * 88);
+    if (min <= 45) htH++;
+    goals.push({ min, team: 'h', name: (scorersH && scorersH[i]) ? scorersH[i] : pickScorerName(hId) });
+  }
+  for (let i = 0; i < ag; i++) {
+    const min = 2 + Math.floor(rnd() * 88);
+    if (min <= 45) htA++;
+    goals.push({ min, team: 'a', name: (scorersA && scorersA[i]) ? scorersA[i] : pickScorerName(aId) });
+  }
+  goals.sort((a, b) => a.min - b.min);
+
+  const hs = getTeamStr(hId) + 2, as = getTeamStr(aId), diff = hs - as;
+  const possH = Math.max(33, Math.min(68, Math.round(50 + diff * 0.9 + (rnd() * 12 - 6))));
+  const onTargetH = Math.max(hg, hg + 1 + Math.floor(rnd() * 5));
+  const onTargetA = Math.max(ag, ag + 1 + Math.floor(rnd() * 4));
+  const shotsH = Math.max(onTargetH + 2, onTargetH + 3 + Math.floor(rnd() * 8));
+  const shotsA = Math.max(onTargetA + 2, onTargetA + 2 + Math.floor(rnd() * 7));
+  const xgH = +(Math.max(0.18, hg * 0.58 + onTargetH * 0.14 + (rnd() * 0.45))).toFixed(2);
+  const xgA = +(Math.max(0.15, ag * 0.58 + onTargetA * 0.14 + (rnd() * 0.42))).toFixed(2);
+  const cornersH = Math.max(1, Math.round(shotsH * 0.42 + rnd() * 3));
+  const cornersA = Math.max(1, Math.round(shotsA * 0.40 + rnd() * 3));
+  const foulsH = 6 + Math.floor(rnd() * 10);
+  const foulsA = 6 + Math.floor(rnd() * 10);
+  const ycH = Math.floor(rnd() * 4);
+  const ycA = Math.floor(rnd() * 4);
+  const att = calcExpectedHomeAttendance(hId, isEuro ? 'euro' : 'league');
+
+  return {
+    htH, htA, goals, att, stadium: getClubStadiumName(hId),
+    stats: { possH, shotsH, shotsA, onTargetH, onTargetA, xgH, xgA, cornersH, cornersA, foulsH, foulsA, ycH, ycA }
+  };
+}
+
+function getOrBuildMatchDetails(m, isEuro = false, seedExtra = 0) {
+  if (!m) return null;
+  if (m.details && m.details.stats) return m.details;
+  return buildMatchStatsDetails(m.h, m.a, m.hg || 0, m.ag || 0, null, null, isEuro, seedExtra);
+}
+
+function extractLiveGoalScorerList(events, homeShort) {
+  const lp = String.fromCharCode(40), rp = String.fromCharCode(41);
+  return (events || []).filter(e => e.type === 'goal').map(e => {
+    const team = e.text.includes(lp + homeShort + rp) ? 'h' : 'a';
+    const idxP = e.text.indexOf(lp);
+    const base = idxP > 0 ? e.text.slice(0, idxP) : e.text;
+    const clean = base.replace(/^⚽\s*TOR!\s*/, '').trim();
+    return { min: e.min, team, name: clean || 'Torjäger' };
+  });
+}
+
+function renderRoundResultsListHtml(type, lidOrComp, roundIdx) {
+  const uc = getUC();
+  let matches = [];
+  if (type === 'league') {
+    const lo = state.leagues[lidOrComp];
+    matches = (lo && lo.sched && lo.sched[roundIdx]) ? lo.sched[roundIdx] : [];
+  } else if (type === 'pokal') {
+    const pk = ensurePokal();
+    matches = (pk.rounds && pk.rounds[roundIdx]) ? pk.rounds[roundIdx] : [];
+  } else if (type === 'euro') {
+    const comp = state.europa[lidOrComp];
+    matches = (comp && comp.leagueRounds && comp.leagueRounds[roundIdx]) ? comp.leagueRounds[roundIdx] : [];
+  }
+  if (!matches.length) return '<div class="text-muted mono" style="padding:10px; text-align:center;">Keine Begegnungen vorhanden.</div>';
+
+  return matches.map((m, idx) => {
+    const h = getClubInfo(m.h), a = getClubInfo(m.a);
+    const isU = m.h === uc.id || m.a === uc.id;
+    const played = m.hg !== null && m.ag !== null;
+    const resTxt = played
+      ? (m.pen && m.penScore ? `${m.hg}:${m.ag} (${m.penScore[0]}:${m.penScore[1]} n.E.)` : m.pen ? `${m.hg}:${m.ag} n.E.` : m.et ? `${m.hg}:${m.ag} n.V.` : `${m.hg} : ${m.ag}`)
+      : 'vs';
+    const clickAttr = played ? `onclick="openMatchStatsModal('${type}','${lidOrComp}',${roundIdx},${idx})"` : '';
+    const hWin = played && ((m.winner && m.winner === m.h) || (!m.winner && m.hg > m.ag));
+    const aWin = played && ((m.winner && m.winner === m.a) || (!m.winner && m.ag > m.hg));
+    return `
+      <div class="match-res-row mono ${played?'clickable':''} ${isU?'user-match':''}" ${clickAttr} title="${played?'Klicken für Spielstatistik':''}">
+        <span style="flex:1; display:flex; align-items:center; gap:4px; min-width:0; ${hWin?'font-weight:900; color:var(--green);':''}">
+          ${renderClubLogo(m.h, 16)}
+          <span style="font-family:sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${h.country?h.country+' ':''}${h.name}</span>
+        </span>
+        <span class="match-score-pill">${resTxt}${played?' <span style="font-size:9px; color:var(--blue);">📊</span>':''}</span>
+        <span style="flex:1; display:flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0; ${aWin?'font-weight:900; color:var(--green);':''}">
+          <span style="font-family:sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:right;">${a.country?a.country+' ':''}${a.name}</span>
+          ${renderClubLogo(m.a, 16)}
+        </span>
+      </div>`;
+  }).join('');
+}
+
+function openMatchStatsModal(type, lidOrComp, roundIdx, matchIdx) {
+  let m = null, label = '';
+  const isEuro = type === 'euro';
+  if (type === 'league') {
+    const lo = state.leagues[lidOrComp];
+    m = lo && lo.sched[roundIdx] ? lo.sched[roundIdx][matchIdx] : null;
+    label = `${getLeagueName(lidOrComp)} • Spieltag ${roundIdx + 1}`;
+  } else if (type === 'pokal') {
+    const pk = ensurePokal();
+    m = pk.rounds[roundIdx] ? pk.rounds[roundIdx][matchIdx] : null;
+    label = `🏆 DFB-Pokal • ${POKAL_ROUND_NAMES[roundIdx] || 'Runde'}`;
+  } else if (type === 'euro') {
+    const comp = state.europa[lidOrComp];
+    m = comp && comp.leagueRounds[roundIdx] ? comp.leagueRounds[roundIdx][matchIdx] : null;
+    label = `🌍 ${UEFA_CFG[lidOrComp].short} • Ligaphase SpT ${roundIdx + 1}/8`;
+  }
+  if (!m || m.hg === null) return;
+
+  const h = getClubInfo(m.h), a = getClubInfo(m.a);
+  const det = getOrBuildMatchDetails(m, isEuro, roundIdx * 31 + matchIdx);
+  const st = det.stats;
+  const pH = Math.max(28, Math.min(72, st.possH || 50)), pA = 100 - pH;
+  const bar = (lbl, vH, vA) => {
+    const sum = (vH + vA) || 1, wH = Math.round((vH / sum) * 100);
+    return `<div class="stat-compare-row"><div class="flex-between mono" style="font-size:11px;"><strong>${vH}</strong><span class="text-muted">${lbl}</span><strong>${vA}</strong></div><div class="stat-compare-bar"><div class="sc-home" style="width:${wH}%"></div><div class="sc-away" style="width:${100-wH}%"></div></div></div>`;
+  };
+  const hGoals = (det.goals || []).filter(g => g.team === 'h');
+  const aGoals = (det.goals || []).filter(g => g.team === 'a');
+  const scoreExtra = m.pen && m.penScore ? ` (${m.penScore[0]}:${m.penScore[1]} n.E.)` : m.pen ? ' n.E.' : m.et ? ' n.V.' : '';
+  const photo = getClubStadiumPhoto(m.h);
+
+  document.getElementById('mstats-title').textContent = `📊 ${h.short} vs ${a.short} • Statistik`;
+  document.getElementById('mstats-body').innerHTML = `
+    <div class="report-hero ${photo?'stad-hero-bg':''}" style="${photo?`background-image:url('${photo}')`:''}; margin-bottom:8px;">
+      <div class="mono text-blue" style="font-size:10px; margin-bottom:5px;">${label} • 🏟️ ${det.stadium || getClubStadiumName(m.h)}</div>
+      <div class="flex-between">
+        <div style="flex:1; text-align:center;">
+          ${renderClubLogo(m.h, 36)}
+          <div style="font-weight:800; font-size:12px; margin-top:3px;">${h.country?h.country+' ':''}${h.name}</div>
+          <div class="mono text-muted" style="font-size:9.5px;">⚡${getTeamStr(m.h)}</div>
+        </div>
+        <div style="padding:0 6px;">
+          <div class="mono led-score" style="font-size:24px; font-weight:900;">${m.hg} : ${m.ag}${scoreExtra}</div>
+          <div class="mono text-muted" style="font-size:10px; margin-top:3px;">Halbzeit (${det.htH}:${det.htA})</div>
+        </div>
+        <div style="flex:1; text-align:center;">
+          ${renderClubLogo(m.a, 36)}
+          <div style="font-weight:800; font-size:12px; margin-top:3px;">${a.country?a.country+' ':''}${a.name}</div>
+          <div class="mono text-muted" style="font-size:9.5px;">⚡${getTeamStr(m.a)}</div>
+        </div>
+      </div>
+      <div class="mono text-muted" style="font-size:10px; margin-top:5px;">👥 ${(det.att || 0).toLocaleString('de-DE')} Zuschauer</div>
+    </div>
+
+    <div class="panel-navy" style="padding:8px; margin-bottom:8px;">
+      <div class="retro-title text-gold" style="font-size:10.5px; margin-bottom:5px;">⚽ Torschützen</div>
+      ${(hGoals.length || aGoals.length) ? `
+        <div class="grid-2 mono" style="font-size:10.5px;">
+          <div>${hGoals.map(g => `<div>⚽ <strong>${g.min}'</strong> ${g.name}</div>`).join('') || '<span class="text-muted">—</span>'}</div>
+          <div style="text-align:right;">${aGoals.map(g => `<div>${g.name} <strong>${g.min}'</strong> ⚽</div>`).join('') || '<span class="text-muted">—</span>'}</div>
+        </div>
+      ` : '<div class="mono text-muted" style="font-size:10.5px; text-align:center;">Torloses 0:0 – keine Treffer.</div>'}
+    </div>
+
+    <div class="panel-navy" style="padding:9px; margin-bottom:0;">
+      <div class="retro-title text-gold" style="font-size:10.5px; margin-bottom:6px;">📊 Spielstatistiken</div>
+      ${bar('Ballbesitz %', pH, pA)}
+      ${bar('Schüsse gesamt', st.shotsH, st.shotsA)}
+      ${bar('Schüsse aufs Tor', st.onTargetH, st.onTargetA)}
+      ${bar('Expected Goals (xG)', +Number(st.xgH).toFixed(2), +Number(st.xgA).toFixed(2))}
+      ${bar('Ecken', st.cornersH, st.cornersA)}
+      ${bar('Fouls', st.foulsH, st.foulsA)}
+      ${typeof st.ycH === 'number' ? bar('Gelbe Karten 🟨', st.ycH, st.ycA) : ''}
+    </div>
+  `;
+  document.getElementById('modal-match-stats').classList.add('open');
 }
 
 function applyLgRes(hc, ac, hg, ag) {
@@ -8550,6 +8939,13 @@ function concludeMatch() {
     pm.hg = matchCtx.hg; pm.ag = matchCtx.ag;
     pm.et = matchCtx.inExtraTime; pm.pen = matchCtx.pen; pm.penScore = matchCtx.penScore;
     pm.winner = won ? uc.id : (isHome ? matchCtx.ac.id : matchCtx.hc.id);
+    pm.details = {
+      htH: matchCtx.htH, htA: matchCtx.htA,
+      goals: extractLiveGoalScorerList(matchCtx.events, matchCtx.hc.short),
+      att: matchCtx.att, stadium: pm.isFinal ? 'Olympiastadion Berlin' : getClubStadiumName(matchCtx.hc.id),
+      stats: { ...matchCtx.stats }
+    };
+    matchCtx._playedPokalRound = pk.round;
     const prize = (POKAL_PRIZES[pk.round] || 0) + (pm.isFinal && won ? POKAL_WIN_BONUS : 0);
     const ticketShare = Math.round(matchCtx.att * (pm.isFinal ? 36 : 16));
     inc = prize + ticketShare;
@@ -8564,8 +8960,15 @@ function concludeMatch() {
   } else if (matchCtx.mode === 'euro') {
     const ck = matchCtx.ck, uefa = UEFA_CFG[ck], comp = state.europa[ck], um = matchCtx.um;
     let bonus = 0;
+    matchCtx._playedEuroStage = comp.stage;
     if (comp.stage < 8) {
       um.hg = matchCtx.hg; um.ag = matchCtx.ag;
+      um.details = {
+        htH: matchCtx.htH, htA: matchCtx.htA,
+        goals: extractLiveGoalScorerList(matchCtx.events, matchCtx.hc.short),
+        att: matchCtx.att, stadium: getClubStadiumName(matchCtx.hc.id),
+        stats: { ...matchCtx.stats }
+      };
       applyUefaTableRes(comp, um.h, um.a, um.hg, um.ag);
       bonus = won ? uefa.win : draw ? uefa.draw : 0;
     } else if (um.tie) {
@@ -8593,8 +8996,18 @@ function concludeMatch() {
   } else {
     const uLid = getClubLid(uc), ulg = state.leagues[uLid];
     matchCtx.um.hg = matchCtx.hg; matchCtx.um.ag = matchCtx.ag;
+    matchCtx.um.details = {
+      htH: matchCtx.htH, htA: matchCtx.htA,
+      goals: extractLiveGoalScorerList(matchCtx.events, matchCtx.hc.short),
+      att: matchCtx.att, stadium: getClubStadiumName(matchCtx.hc.id),
+      stats: { ...matchCtx.stats, ycH: matchCtx.events.filter(e=>e.type==='yc' && e.text.includes(matchCtx.hc.short)).length, ycA: matchCtx.events.filter(e=>e.type==='yc' && e.text.includes(matchCtx.ac.short)).length }
+    };
     applyLgRes(state.clubs[matchCtx.hc.id], state.clubs[matchCtx.ac.id], matchCtx.hg, matchCtx.ag);
-    matchCtx.others.forEach(om => { const r = simQuickMatch(om.h, om.a, true, false); om.hg = r.hg; om.ag = r.ag; applyLgRes(state.clubs[om.h], state.clubs[om.a], om.hg, om.ag); });
+    matchCtx.others.forEach(om => {
+      const r = simQuickMatch(om.h, om.a, true, false, true);
+      om.hg = r.hg; om.ag = r.ag; om.details = r.details;
+      applyLgRes(state.clubs[om.h], state.clubs[om.a], om.hg, om.ag);
+    });
     ulg.md++;
     // Alle anderen 22 deutschen Ligen parallel simulieren (inkl. Torschützen!)
     LEAGUE_DEFS.forEach(ld => {
@@ -8754,16 +9167,30 @@ function concludeMatch() {
   }
   state._pendingHotseatSummary = hotseatSummaries;
 
+  const uLidRep = getClubLid(uc);
+  const playedRoundIdx = matchCtx.mode === 'league'
+    ? Math.max(0, (state.leagues[uLidRep] ? state.leagues[uLidRep].md : 1) - 1)
+    : matchCtx.mode === 'pokal'
+      ? (typeof matchCtx._playedPokalRound === 'number' ? matchCtx._playedPokalRound : Math.max(0, ensurePokal().round - 1))
+      : matchCtx.mode === 'euro'
+        ? (typeof matchCtx._playedEuroStage === 'number' ? matchCtx._playedEuroStage : Math.max(0, state.europa[matchCtx.ck].stage - 1))
+        : 0;
+
   state.lastReport = {
     mode: matchCtx.mode, ck: matchCtx.ck || null,
+    lid: uLidRep, roundIdx: playedRoundIdx,
     label: matchCtx.label,
     hId: matchCtx.hc.id, aId: matchCtx.ac.id,
     hName: matchCtx.hc.name, aName: matchCtx.ac.name,
     hg: matchCtx.hg, ag: matchCtx.ag, htH: matchCtx.htH, htA: matchCtx.htA, et: matchCtx.inExtraTime, pen: matchCtx.pen, penScore: matchCtx.penScore,
     att: matchCtx.att, inc, sal, net: inc - sal,
     moraleDelta: uc.morale - moraleBefore, moraleNow: uc.morale,
-    stats: matchCtx.stats, events: matchCtx.events, grades, motm, wonTrophy: wonTrophyObj
+    stats: matchCtx.stats, events: matchCtx.events, grades, motm, wonTrophy: wonTrophyObj,
+    _paperShown: false
   };
+  if (matchCtx.mode !== 'friendly') {
+    state.lastNewspaper = buildNewspaperEdition(state.lastReport);
+  }
 
   syncActiveManagerToSlot();
   saveGame();
@@ -9035,29 +9462,85 @@ function buildReportTableHtml(r) {
         </div>
       </div>`;
   } else {
-    const uLid = getClubLid(uc);
-    const st = getStandings(uLid);
+    const uLid = r.lid || getClubLid(uc);
+    const rows = getStandingsByMode(uLid, reportTableMode);
+    const uPos = rows.findIndex(x => x.club.id === uid) + 1;
     return `
       <div class="panel-navy" style="padding:9px; margin-bottom:0;">
-        <div class="flex-between" style="margin-bottom:6px;">
-          <span class="retro-title text-gold" style="font-size:11.5px;">🏆 Tabelle • ${getLeagueName(uLid)}</span>
-          <span class="mono text-muted" style="font-size:10px;">Platz ${getUserRank()}</span>
+        <div class="flex-between" style="margin-bottom:5px;">
+          <span class="retro-title text-gold" style="font-size:11.5px;">🏆 ${reportTableMode==='home'?'Heim':reportTableMode==='away'?'Auswärts':'Tabelle'} • ${getLeagueShort(uLid)}</span>
+          <span class="mono text-muted" style="font-size:10px;">Platz ${uPos}</span>
+        </div>
+        <div class="mode-pill-bar">
+          <button class="mode-pill-btn ${reportTableMode==='all'?'active':''}" onclick="setReportTableMode('all')">Gesamt</button>
+          <button class="mode-pill-btn ${reportTableMode==='home'?'active':''}" onclick="setReportTableMode('home')">🏠 Heim</button>
+          <button class="mode-pill-btn ${reportTableMode==='away'?'active':''}" onclick="setReportTableMode('away')">🚌 Ausw.</button>
         </div>
         <div class="report-table-scroll">
           <table class="league-table mono">
             <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
-            <tbody>${st.map((c, i) => {
-              const rank = i + 1, z = getZoneClass(uLid, rank), d = c.stats.gf - c.stats.ga, isOpp = c.id === oppId;
+            <tbody>${rows.map((row, i) => {
+              const c = row.club, rank = i + 1, z = reportTableMode === 'all' ? getZoneClass(uLid, rank) : '', d = row.gf - row.ga, isOpp = c.id === oppId;
               return `<tr class="${c.id===uid?'user-row':''}" style="${isOpp?'background:rgba(56,189,248,0.14);':''}">
                 <td class="${z}" style="padding-left:4px;">${rank}</td>
                 <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:145px;">${c.name}${c.u23?' *':''}</span></div></td>
-                <td>${c.stats.p}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${c.stats.pts}</td>
+                <td>${row.p}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${row.pts}</td>
               </tr>`;
             }).join('')}</tbody>
           </table>
         </div>
       </div>`;
   }
+}
+
+function setReportTableMode(mode) {
+  reportTableMode = mode;
+  const wrap = document.getElementById('report-table-wrap');
+  if (wrap && state && state.lastReport) wrap.innerHTML = buildReportTableHtml(state.lastReport);
+}
+
+function buildReportOtherResultsHtml(r) {
+  if (!r || r.mode === 'friendly') return '';
+  if (r.mode === 'league') {
+    const lid = r.lid || getClubLid(getUC());
+    const mdIdx = typeof r.roundIdx === 'number' ? r.roundIdx : Math.max(0, (state.leagues[lid]?.md || 1) - 1);
+    return `
+      <div class="panel-navy" style="padding:9px; margin-bottom:9px;">
+        <div class="flex-between" style="margin-bottom:5px;">
+          <span class="retro-title text-blue" style="font-size:11px;">📋 Alle Ergebnisse • ${getLeagueShort(lid)} SpT ${mdIdx + 1}</span>
+          <span class="mono text-muted" style="font-size:9.5px;">Klick = Statistik 📊</span>
+        </div>
+        <div style="max-height:240px; overflow-y:auto;">
+          ${renderRoundResultsListHtml('league', lid, mdIdx)}
+        </div>
+      </div>`;
+  }
+  if (r.mode === 'pokal') {
+    const rIdx = typeof r.roundIdx === 'number' ? r.roundIdx : Math.max(0, ensurePokal().round - 1);
+    return `
+      <div class="panel-navy" style="padding:9px; margin-bottom:9px;">
+        <div class="flex-between" style="margin-bottom:5px;">
+          <span class="retro-title text-purple" style="font-size:11px;">🏆 Alle Pokal-Ergebnisse (${POKAL_ROUND_NAMES[rIdx] || 'Runde'})</span>
+          <span class="mono text-muted" style="font-size:9.5px;">Klick = Statistik 📊</span>
+        </div>
+        <div style="max-height:240px; overflow-y:auto;">
+          ${renderRoundResultsListHtml('pokal', 'pokal', rIdx)}
+        </div>
+      </div>`;
+  }
+  if (r.mode === 'euro' && r.ck && typeof r.roundIdx === 'number' && r.roundIdx < 8) {
+    return `
+      <div class="panel-navy" style="padding:9px; margin-bottom:9px;">
+        <div class="flex-between" style="margin-bottom:5px;">
+          <span class="retro-title text-blue" style="font-size:11px;">🌍 ${UEFA_CFG[r.ck].short} Ergebnisse (SpT ${r.roundIdx + 1}/8)</span>
+          <span class="mono text-muted" style="font-size:9.5px;">Klick = Statistik 📊</span>
+        </div>
+        <div style="max-height:240px; overflow-y:auto;">
+          ${renderRoundResultsListHtml('euro', r.ck, r.roundIdx)}
+        </div>
+      </div>`;
+  }
+  return '';
 }
 
 function openMatchReport() {
@@ -9118,10 +9601,19 @@ function openMatchReport() {
       </div>
 
       <div>
-        ${buildReportTableHtml(r)}
+        ${buildReportOtherResultsHtml(r)}
+        <div id="report-table-wrap">${buildReportTableHtml(r)}</div>
       </div>
     </div>
   `;
+
+  const contBtn = document.getElementById('btn-report-continue');
+  if (contBtn) {
+    contBtn.textContent = (r.mode !== 'friendly' && !r._paperShown && state.lastNewspaper)
+      ? '🗞️ ZUR SPORT-ZEITUNG (EXTRA-AUSGABE) ▶'
+      : 'WEITER INS BÜRO ▶';
+  }
+
   document.getElementById('modal-report').classList.add('open');
   if (r.wonTrophy && !r._trophyShown) {
     r._trophyShown = true;
@@ -9129,8 +9621,236 @@ function openMatchReport() {
     openTrophyModal(r.wonTrophy);
   }
 }
-function closeMatchReport() {
-  closeModal('modal-report');
+
+/* ---------- RETRO-SPORTZEITUNG NACH DEM SPIEL (BMH FUSSBALL-BOTE) ---------- */
+function buildNewspaperEdition(r) {
+  const uc = getUC(), uid = uc.id;
+  const isHome = r.hId === uid;
+  const myG = isHome ? r.hg : r.ag, opG = isHome ? r.ag : r.hg;
+  const penWon = r.pen && r.penScore ? ((isHome && r.penScore[0] > r.penScore[1]) || (!isHome && r.penScore[1] > r.penScore[0])) : false;
+  const won = r.pen ? penWon : (myG > opG);
+  const draw = !r.pen && myG === opG;
+  const diff = myG - opG;
+  const oppName = isHome ? r.aName : r.hName;
+  const lid = r.lid || getClubLid(uc);
+  const roundIdx = typeof r.roundIdx === 'number' ? r.roundIdx : 0;
+
+  let banner = `${getLeagueName(lid).toUpperCase()} • SONNTAGS-AUSGABE`;
+  let issueLbl = `Ausgabe SpT ${roundIdx + 1}`;
+  if (r.mode === 'pokal') { banner = `DFB-POKAL SONDERAUSGABE • ${(POKAL_ROUND_NAMES[roundIdx]||'POKAL').toUpperCase()}`; issueLbl = POKAL_ROUND_NAMES[roundIdx] || 'Pokal'; }
+  else if (r.mode === 'euro') { banner = `${UEFA_CFG[r.ck].name.toUpperCase()} • FLUTLICHT-EXTRA`; issueLbl = `${UEFA_CFG[r.ck].short} Abend`; }
+
+  const rank = getUserRank();
+  let headline = '', lead = '';
+  const goalTexts = (r.events || []).filter(e => e.type === 'goal').slice(0, 3).map(e => `${e.min}' ${e.text.replace(/^⚽\s*TOR!\s*/,'')}`);
+  const scorerNote = goalTexts.length ? ` Für die Highlights sorgten: ${goalTexts.join(', ')}.` : '';
+
+  if (r.mode === 'pokal') {
+    headline = won
+      ? `POKAL-EKSTASE! ${uc.name.toUpperCase()} WIRFT ${oppName.toUpperCase()} RAUS (${r.hg}:${r.ag})`
+      : `POKAL-TRAUM GEPLATZT: ${uc.name.toUpperCase()} SCHEITERT AN ${oppName.toUpperCase()}`;
+    lead = won
+      ? `Vor ${r.att.toLocaleString('de-DE')} Zuschauern liefert die Elf von ${state.managerName} eine packende Pokalschlacht.${r.pen?' Im dramatischen Elfmeterschießen behalten die Nerven stand!':''} Matchwinner war ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`
+      : `Bitterer Abend für ${uc.name}: Gegen ${oppName} reicht es am Ende nicht zum Weiterkommen.${r.pen?' Erst vom Punkt fiel die Entscheidung.':''} Nun gilt der volle Fokus wieder dem Liga-Alltag.`;
+  } else if (r.mode === 'euro') {
+    headline = won
+      ? `EUROPA-MAGIE! ${uc.name.toUpperCase()} TRIUMPHIERT GEGEN ${oppName.toUpperCase()}!`
+      : draw
+        ? `HARTER KAMPF IN EUROPA: ${uc.short} HOLT ${r.hg}:${r.ag} GEGEN ${oppName.toUpperCase()}`
+        : `DÄMPFER AUF INTERNATIONALER BÜHNE: ${uc.short} UNTERLIEGT ${oppName.toUpperCase()}`;
+    lead = `Magischer Europapokal-Abend vor ${r.att.toLocaleString('de-DE')} Fans. ${uc.name} zeigte eine engagierte Vorstellung gegen ${oppName}, angeführt von ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
+  } else {
+    if (diff >= 3) {
+      headline = `TORFESTIVAL! ${uc.name.toUpperCase()} ÜBERROLLT ${oppName.toUpperCase()} MIT ${r.hg}:${r.ag}!`;
+      lead = `Eine Machtdemonstration der Mannschaft von ${state.managerName}! Vor ${r.att.toLocaleString('de-DE')} begeisterten Zuschauern ließ ${uc.name} dem Gegner keine Chance und springt auf Tabellenplatz ${rank}. Überragender Mann auf dem Platz: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
+    } else if (won && !isHome) {
+      headline = `AUSWÄRTSCOUP! ${uc.name.toUpperCase()} ENTFÜHRT DREI PUNKTE BEI ${oppName.toUpperCase()}`;
+      lead = `Abgezockt und eiskalt: ${uc.name} siegt in fremdem Stadion mit ${r.hg}:${r.ag} und klettert auf Rang ${rank}. ${r.motm.name} verdiente sich mit Note ${r.motm.grade.toFixed(1).replace('.',',')} die Bestnote.${scorerNote}`;
+    } else if (won) {
+      headline = `HEIMSIEG! ${uc.name.toUpperCase()} BEZWINGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
+      lead = `Wichtiger Dreier für ${state.managerName} und ${uc.name}! Vor ${r.att.toLocaleString('de-DE')} Fans sicherte sich die Mannschaft dank starker Moral (${r.moraleNow}%) den verdienten Erfolg und belegt nun Platz ${rank}.${scorerNote}`;
+    } else if (draw) {
+      headline = `PUNKTETEILUNG: ${uc.short} UND ${oppName.toUpperCase()} TRENNEN SICH ${r.hg}:${r.ag}`;
+      lead = `Kein Sieger in einer umkämpften Partie vor ${r.att.toLocaleString('de-DE')} Zuschauern. ${uc.name} bleibt damit auf Rang ${rank} in der Tabelle. Bester Akteur: ${r.motm.name} (${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
+    } else if (diff <= -3) {
+      headline = `DEBAKEL! ${uc.name.toUpperCase()} GEHT GEGEN ${oppName.toUpperCase()} UNTER (${r.hg}:${r.ag})`;
+      lead = `Schwere Kost für die Anhänger von ${uc.name}: Gegen ${oppName} setzte es eine herbe Klatsche. In der Tabelle steht der Klub auf Platz ${rank} – Trainer ${state.managerName} muss im Training sofort reagieren!${scorerNote}`;
+    } else {
+      headline = `RÜCKSCHLAG FÜR ${uc.short}: KNAPPE PLEITE GEGEN ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
+      lead = `Trotz vollem Einsatz steht ${uc.name} am Ende mit leeren Händen da. Nach dem ${r.hg}:${r.ag} rangiert das Team auf Platz ${rank} – am nächsten Spieltag soll die Wiedergutmachung folgen.${scorerNote}`;
+    }
+  }
+
+  // 2. Statement & Analyse zu den aktuellen Ergebnissen der ANDEREN Mannschaften
+  const statements = [];
+  let roundMatches = [];
+  if (r.mode === 'league' && state.leagues[lid] && state.leagues[lid].sched[roundIdx]) {
+    roundMatches = state.leagues[lid].sched[roundIdx];
+  } else if (r.mode === 'pokal' && ensurePokal().rounds[roundIdx]) {
+    roundMatches = ensurePokal().rounds[roundIdx];
+  } else if (r.mode === 'euro' && r.ck && roundIdx < 8 && state.europa[r.ck].leagueRounds[roundIdx]) {
+    roundMatches = state.europa[r.ck].leagueRounds[roundIdx];
+  }
+
+  const otherPlayed = roundMatches.filter(m => m.hg !== null && m.ag !== null && !(m.h === r.hId && m.a === r.aId));
+  if (otherPlayed.length) {
+    const goalFest = [...otherPlayed].sort((a, b) => (b.hg + b.ag) - (a.hg + a.ag))[0];
+    if (goalFest && (goalFest.hg + goalFest.ag) >= 4) {
+      statements.push(`<strong>Torfestival der Konkurrenz:</strong> Beim spektakulären <strong>${getClubInfo(goalFest.h).name} ${goalFest.hg}:${goalFest.ag} ${getClubInfo(goalFest.a).name}</strong> fielen gleich ${goalFest.hg + goalFest.ag} Treffer – die Zuschauer kamen voll auf ihre Kosten.`);
+    }
+    let bestUpset = null, bestUpsetVal = 3;
+    otherPlayed.forEach(m => {
+      const hs = getTeamStr(m.h), as = getTeamStr(m.a);
+      if (m.hg > m.ag && (as - hs) > bestUpsetVal) { bestUpsetVal = as - hs; bestUpset = { w: getClubInfo(m.h), l: getClubInfo(m.a), sc: `${m.hg}:${m.ag}` }; }
+      else if (m.ag > m.hg && (hs - as) > bestUpsetVal) { bestUpsetVal = hs - as; bestUpset = { w: getClubInfo(m.a), l: getClubInfo(m.h), sc: `${m.hg}:${m.ag}` }; }
+    });
+    if (bestUpset) {
+      statements.push(`<strong>Überraschung des Spieltags:</strong> Außenseiter <strong>${bestUpset.w.name}</strong> schockt Favorit ${bestUpset.l.name} (${bestUpset.sc}) und sorgt für mächtig Wirbel in den Sportredaktionen!`);
+    } else {
+      const bigWin = [...otherPlayed].sort((a, b) => Math.abs(b.hg - b.ag) - Math.abs(a.hg - a.ag))[0];
+      if (bigWin && Math.abs(bigWin.hg - bigWin.ag) >= 2) {
+        const wClub = bigWin.hg > bigWin.ag ? getClubInfo(bigWin.h) : getClubInfo(bigWin.a);
+        const lClub = bigWin.hg > bigWin.ag ? getClubInfo(bigWin.a) : getClubInfo(bigWin.h);
+        statements.push(`<strong>Ausrufezeichen der Konkurrenz:</strong> ${wClub.name} setzte sich souverän gegen ${lClub.name} (${bigWin.hg}:${bigWin.ag}) durch und untermauerte seine Ambitionen.`);
+      }
+    }
+  }
+
+  let quoteText = '', quoteAuthor = 'Experten-Kommentar • Der Fußball-Bote';
+  const facts = [];
+  if (r.mode === 'league') {
+    const stAll = getStandingsByMode(lid, 'all');
+    const stHome = getStandingsByMode(lid, 'home');
+    const stAway = getStandingsByMode(lid, 'away');
+    const leader = stAll[0], second = stAll[1], bottom = stAll[stAll.length - 1];
+    const gap = leader && second ? (leader.pts - second.pts) : 0;
+
+    if (leader) {
+      const leadMatch = roundMatches.find(m => m.h === leader.club.id || m.a === leader.club.id);
+      const leadRes = leadMatch && leadMatch.hg !== null ? ` (${getClubInfo(leadMatch.h).short} ${leadMatch.hg}:${leadMatch.ag} ${getClubInfo(leadMatch.a).short})` : '';
+      statements.push(`<strong>Blick auf die Spitze:</strong> <strong>${leader.club.name}</strong> führt die ${getLeagueShort(lid)} mit <strong>${leader.pts} Punkten</strong> an${leadRes} – ${gap === 0 ? `punktgleich vor Verfolger ${second.club.name}!` : `${gap} Zähler vor ${second.club.name}.`}`);
+    }
+    if (bottom) {
+      facts.push(`👑 Tabellenführer: <strong>${leader.club.short}</strong> (${leader.pts} Pkt)`);
+      if (stHome[0] && stHome[0].p > 0) facts.push(`🏠 Heimstärkstes Team: <strong>${stHome[0].club.short}</strong> (${stHome[0].pts} Pkt)`);
+      if (stAway[0] && stAway[0].p > 0) facts.push(`🚌 Auswärts-Macht: <strong>${stAway[0].club.short}</strong> (${stAway[0].pts} Pkt)`);
+      facts.push(`🚨 Schlusslicht: <strong>${bottom.club.short}</strong> (${bottom.pts} Pkt)`);
+    }
+
+    let topSc = null;
+    Object.values(state.clubs).filter(c => getClubLid(c) === lid).forEach(c => {
+      c.squad.forEach(p => { if (p.lgGoals > 0 && (!topSc || p.lgGoals > topSc.g)) topSc = { name: p.name, cl: c.short, g: p.lgGoals }; });
+    });
+    if (topSc) facts.push(`⚽ Torjäger-Spitze: <strong>${topSc.name}</strong> (${topSc.cl}, ${topSc.g} Tore)`);
+
+    if (won && rank <= 2) {
+      quoteText = `„Bei den heutigen Ergebnissen der Konkurrenz war dieser Sieg Gold wert! ${uc.name} sendet ein klares Signal an die gesamte ${getLeagueShort(lid)}.“`;
+      quoteAuthor = `🎙️ ${state.managerName} (Pressekonferenz nach dem Spiel)`;
+    } else if (won) {
+      quoteText = `„Die Ergebnisse auf den anderen Plätzen zeigen, wie eng die Liga ist. Umso wichtiger, dass wir unsere Hausaufgaben gemacht und die drei Punkte eingefahren haben!“`;
+      quoteAuthor = `🎙️ ${state.managerName} im Interview mit dem Fußball-Boten`;
+    } else if (draw) {
+      quoteText = `„Mit Blick auf die anderen Endergebnisse ist dieser Punkt durchaus etwas wert – jetzt müssen wir im nächsten Spiel aber wieder dreifach nachlegen.“`;
+      quoteAuthor = `🎙️ ${state.managerName} nach Abpfiff`;
+    } else {
+      quoteText = `„Die Konkurrenz hat heute teilweise gepunktet – solche Aussetzer dürfen wir uns nicht noch einmal leisten. In der Trainingswoche wird Tacheles geredet!“`;
+      quoteAuthor = `🎙️ ${state.managerName} (deutlich bedient nach der Partie)`;
+    }
+  } else if (r.mode === 'pokal') {
+    quoteText = won
+      ? `„Der Pokal schreibt seine eigenen Gesetze – und heute haben wir ein ganz dickes Kapitel hinzugefügt! Die anderen Ergebnisse zeigen, dass hier jeder jeden schlagen kann.“`
+      : `„Im Pokal gibt es keine zweite Chance. Glückwunsch an ${oppName}, wir richten den Blick ab morgen sofort wieder auf die Liga.“`;
+    quoteAuthor = `🎙️ ${state.managerName} in der Pokal-Mixed-Zone`;
+  } else {
+    quoteText = won
+      ? `„Solche Europapokal-Abende vergisst man nie! Bei den engen Resultaten in der 36er-Liga ist jeder Sieg ein Riesenschritt Richtung Achtelfinale.“`
+      : `„International wird jeder kleine Fehler sofort bestraft. In der 36er-Ligaphase bleibt aber noch alles drin!“`;
+    quoteAuthor = `🎙️ ${state.managerName} nach dem Flutlicht-Abend`;
+  }
+
+  return {
+    type: r.mode,
+    lidOrComp: r.mode === 'euro' ? r.ck : r.mode === 'pokal' ? 'pokal' : lid,
+    roundIdx,
+    season: `${state.year}/${(state.year + 1) % 100}`,
+    banner, issueLbl, headline, lead, statements, quoteText, quoteAuthor, facts,
+    userClubId: uid
+  };
+}
+
+function openNewspaperModal(fromMatchFlow = false) {
+  const np = state && state.lastNewspaper;
+  if (!np) { showToast('Noch keine Zeitungsausgabe erschienen.'); return; }
+  if (state.lastReport) state.lastReport._paperShown = true;
+  state._paperReturnToHotseat = !!fromMatchFlow;
+  saveGame();
+
+  let roundMatches = [];
+  if (np.type === 'league' && state.leagues[np.lidOrComp] && state.leagues[np.lidOrComp].sched[np.roundIdx]) {
+    roundMatches = state.leagues[np.lidOrComp].sched[np.roundIdx];
+  } else if (np.type === 'pokal' && ensurePokal().rounds[np.roundIdx]) {
+    roundMatches = ensurePokal().rounds[np.roundIdx].slice(0, 16);
+  } else if (np.type === 'euro' && np.roundIdx < 8 && state.europa[np.lidOrComp] && state.europa[np.lidOrComp].leagueRounds[np.roundIdx]) {
+    roundMatches = state.europa[np.lidOrComp].leagueRounds[np.roundIdx].slice(0, 12);
+  }
+
+  const resListHtml = roundMatches.map((m, idx) => {
+    const h = getClubInfo(m.h), a = getClubInfo(m.a);
+    const isU = m.h === np.userClubId || m.a === np.userClubId;
+    const sc = m.hg !== null ? `${m.hg}:${m.ag}${m.pen?' n.E.':m.et?' n.V.':''}` : '-:-';
+    return `<div class="paper-res-item ${isU?'is-user':''}" onclick="openMatchStatsModal('${np.type}','${np.lidOrComp}',${np.roundIdx},${idx})" title="Klick für Spielstatistik">
+      <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${h.short} – ${a.short}</span>
+      <span class="paper-res-score">${sc}</span>
+      <span style="font-size:10px; color:#1d4ed8;">📊</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('newspaper-content').innerHTML = `
+    <div class="paper-masthead">
+      <div class="paper-title">⚽ DER FUSSBALL-BOTE</div>
+      <div class="paper-meta-bar">
+        <span>${np.issueLbl}</span>
+        <span>SAISON ${np.season}</span>
+        <span>UNABHÄNGIG • KRITISCH • 1,50 €</span>
+      </div>
+    </div>
+    <div class="paper-red-banner">${np.banner}</div>
+
+    <h2 class="paper-headline">${np.headline}</h2>
+    <p class="paper-lead">${np.lead}</p>
+
+    <div class="paper-quote-box">
+      <div class="paper-quote-txt">${np.quoteText}</div>
+      <div class="paper-quote-author">${np.quoteAuthor}</div>
+    </div>
+
+    <div class="paper-grid">
+      <div>
+        <div class="paper-section-hdr">🎙️ Statement &amp; Analyse der aktuellen Ergebnisse</div>
+        <div class="paper-box" style="font-size:12px; line-height:1.45;">
+          ${np.statements.length ? np.statements.map(s => `<p style="margin:0 0 6px 0;">▸ ${s}</p>`).join('') : '<p style="margin:0;">Spannender Spieltag auf allen Plätzen der Liga.</p>'}
+        </div>
+
+        ${np.facts && np.facts.length ? `
+          <div class="paper-section-hdr">📌 Zahlen &amp; Fakten der Woche</div>
+          <div class="paper-box" style="font-family:'Courier New',monospace; font-size:10.5px; line-height:1.55;">
+            ${np.facts.map(f => `<div>${f}</div>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+
+      <div>
+        <div class="paper-section-hdr">📋 Ergebnisse im Überblick (Klick = Statistik)</div>
+        <div class="paper-box" style="padding:4px 6px; max-height:270px; overflow-y:auto;">
+          ${resListHtml || '<div style="font-size:11px; color:#4b5563; padding:6px;">Keine weiteren Begegnungen.</div>'}
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-newspaper').classList.add('open');
+}
+
+function finishPostMatchTransition() {
   const mgrs = ensureManagers();
   if (mgrs.length > 1 && state.lastReport && state.lastReport.mode !== 'friendly') {
     const r = state.lastReport;
@@ -9141,6 +9861,24 @@ function closeMatchReport() {
     return;
   }
   renderCurrentTab();
+}
+
+function closeMatchReport() {
+  closeModal('modal-report');
+  const r = state && state.lastReport;
+  if (r && r.mode !== 'friendly' && !r._paperShown && state.lastNewspaper) {
+    openNewspaperModal(true);
+    return;
+  }
+  finishPostMatchTransition();
+}
+
+function closeNewspaperModal() {
+  closeModal('modal-newspaper');
+  const fromFlow = state && state._paperReturnToHotseat;
+  if (state) state._paperReturnToHotseat = false;
+  if (fromFlow) finishPostMatchTransition();
+  else renderCurrentTab();
 }
 
 /* ==========================================================================
@@ -9277,7 +10015,7 @@ function startNextSeason() {
     c.lg = newLg;
     c.lid = newLid;
   });
-  state.year++; state.euroStep = 0; state.uefaEarnings = 0; state.lastReport = null; state.staffMeta = { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 };
+  state.year++; state.euroStep = 0; state.uefaEarnings = 0; state.lastReport = null; state.lastNewspaper = null; state.staffMeta = { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 };
   const finNx = ensureFinances(), ucNx = getUC();
   if (n.taxDue > 0) {
     ucNx.budget -= n.taxDue;
