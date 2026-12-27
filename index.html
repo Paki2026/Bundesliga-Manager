@@ -3931,7 +3931,7 @@ function defaultSeasonFinObj() {
   return {
     inc:0, exp:0, tickets:0, tv:0, spon:0, prizes:0, interestInc:0, rentInc:0,
     merchInc:0, seasonTickInc:0,
-    wages:0, staff:0, interestExp:0, maint:0, bonusExp:0, mktExp:0, merchExp:0,
+    wages:0, staff:0, interestExp:0, maint:0, stadBuild:0, bonusExp:0, mktExp:0, merchExp:0, otherExp:0,
     transfersNet:0, totoNet:0, realizedGain:0, investDeduct:0, taxPaid:0
   };
 }
@@ -3993,7 +3993,20 @@ function ensureFinances() {
     f.stocks = 0;
   }
 
+  const needsStadBackfill = f.season && f.season.stadBuild === undefined;
   f.season = { ...defaultSeasonFinObj(), ...(f.season || {}) };
+  if (needsStadBackfill && Array.isArray(f.ledger) && f.ledger.length) {
+    f.ledger.forEach(e => {
+      if (!e || e.year !== state.year || !(e.amount < 0)) return;
+      const lbl = String(e.label || '');
+      const amt = Math.abs(e.amount);
+      if (lbl.startsWith('🏗️') || lbl.startsWith('🔥 Rasenheizung') || lbl.startsWith('⚡ ')) {
+        f.season.stadBuild += amt;
+      } else if (lbl.startsWith('🔧 Stadion-Sanierung') || lbl.startsWith('🌿 Neuer Rollrasen')) {
+        f.season.maint += amt;
+      }
+    });
+  }
   return f;
 }
 
@@ -5546,13 +5559,15 @@ function renderFinBankSub() {
             <div class="fin-line"><span>📈 Zinsen &amp; Kapitalerträge</span><span class="text-green">+${fmtShort(s.interestInc)}</span></div>
             <div class="fin-line"><span>👕 Spielergehälter</span><span class="text-red">-${fmtShort(s.wages)}</span></div>
             <div class="fin-line"><span>🎓 Trainerstab</span><span class="text-red">-${fmtShort(s.staff)}</span></div>
-            <div class="fin-line"><span>🏟️ Stadionunterhalt</span><span class="text-red">-${fmtShort(s.maint)}</span></div>
-            <div class="fin-line"><span>🏅 Mannschaftsprämien</span><span class="text-red">-${fmtShort(s.bonusExp||0)}</span></div>
+            <div class="fin-line"><span>🏟️ Stadionunterhalt &amp; Sanierung</span><span class="text-red">-${fmtShort(s.maint||0)}</span></div>
+            <div class="fin-line"><span>🏗️ Stadion-Ausbau &amp; Umfeld</span><span class="text-red">-${fmtShort(s.stadBuild||0)}</span></div>
+            <div class="fin-line"><span>🏅 Prämien &amp; Handgelder</span><span class="text-red">-${fmtShort(s.bonusExp||0)}</span></div>
             <div class="fin-line"><span>📣 PR, Werbung &amp; Wareneinkauf</span><span class="text-red">-${fmtShort((s.mktExp||0)+(s.merchExp||0))}</span></div>
+            <div class="fin-line"><span>🏕️ Trainingslager &amp; Sonstiges</span><span class="text-red">-${fmtShort(s.otherExp||0)}</span></div>
             <div class="fin-line"><span>💳 Kreditzinsen / Dispo</span><span class="text-red">-${fmtShort(s.interestExp)}</span></div>
             <div class="fin-line"><span>🤝 Transfer-Saldo</span><span class="${s.transfersNet>=0?'text-green':'text-red'}">${s.transfersNet>=0?'+':''}${fmtShort(s.transfersNet)}</span></div>
             <div class="fin-line"><span>🎰 Fußball-Toto Saldo</span><span class="${(s.totoNet||0)>=0?'text-green':'text-red'}">${(s.totoNet||0)>=0?'+':''}${fmtShort(s.totoNet||0)}</span></div>
-            <div class="fin-line fin-total"><span>Saison-Gesamtsaldo</span><span class="${(s.inc-s.exp+s.transfersNet+(s.totoNet||0))>=0?'text-green':'text-red'}">${(s.inc-s.exp+s.transfersNet+(s.totoNet||0))>=0?'+':''}${fmtShort(s.inc - s.exp + s.transfersNet + (s.totoNet||0))}</span></div>
+            <div class="fin-line fin-total"><span>Saison-Gesamtsaldo</span><span class="${(s.inc-s.exp-(s.stadBuild||0)+s.transfersNet+(s.totoNet||0))>=0?'text-green':'text-red'}">${(s.inc-s.exp-(s.stadBuild||0)+s.transfersNet+(s.totoNet||0))>=0?'+':''}${fmtShort(s.inc - s.exp - (s.stadBuild||0) + s.transfersNet + (s.totoNet||0))}</span></div>
           </div>
         </div>
 
@@ -6591,6 +6606,7 @@ function bookTrainingCamp(campId) {
   uc.budget -= cost;
   tr.campsUsed++;
   tr.lastCampMd = curMd;
+  fin.season.otherExp = (fin.season.otherExp || 0) + cost;
   fin.season.exp += cost;
   addLedgerEntry(`${c.icon} Trainingslager: ${c.name}`, -cost);
 
@@ -6737,7 +6753,9 @@ function submitContractOffer() {
     p.morale = Math.min(100, p.morale + 5);
     if (d.bonus > 0) {
       uc.budget -= d.bonus;
-      ensureFinances().season.exp += d.bonus;
+      const fnCb = ensureFinances().season;
+      fnCb.bonusExp = (fnCb.bonusExp || 0) + d.bonus;
+      fnCb.exp += d.bonus;
       addLedgerEntry(`✍️ Handgeld ${p.name}`, -d.bonus);
     }
     closeModal('modal-contract');
@@ -6806,7 +6824,9 @@ function startFriendlyMatch(tierType, live = true) {
   if (live) {
     if (prev.fee > 0) {
       uc.budget -= prev.fee;
-      ensureFinances().season.exp += prev.fee;
+      const fnFr = ensureFinances().season;
+      fnFr.otherExp = (fnFr.otherExp || 0) + prev.fee;
+      fnFr.exp += prev.fee;
       addLedgerEntry(`🤝 Antrittsgeld ${opp.short}`, -prev.fee);
     }
     launchLiveMatch({
@@ -6823,7 +6843,7 @@ function startFriendlyMatch(tierType, live = true) {
     uc.budget += net;
     ensureFinances().season.tickets += prev.gross;
     ensureFinances().season.inc += prev.gross;
-    if (prev.fee > 0) ensureFinances().season.exp += prev.fee;
+    if (prev.fee > 0) { const fnFr2 = ensureFinances().season; fnFr2.otherExp = (fnFr2.otherExp || 0) + prev.fee; fnFr2.exp += prev.fee; }
     addLedgerEntry(`🤝 Test vs ${opp.short} (${r.hg}:${r.ag})`, net);
     uc.morale = Math.max(25, Math.min(100, uc.morale + (won ? 4 : draw ? 2 : -1)));
     uc.squad.slice(0, 11).forEach(p => p.fit = Math.max(55, p.fit - 4));
@@ -7328,7 +7348,7 @@ function runYouthScout() {
 function hireStaff(rk, cid) {
   const uc = getUC(), c = STAFF_CANDS[rk].find(x => x.id === cid);
   if (!c || uc.budget < c.fee) { showToast('Zu wenig Geld!'); return; }
-  uc.budget -= c.fee; state.staff[rk] = { ...c }; ensureFinances().season.exp += c.fee; addLedgerEntry(`🎓 Handgeld ${c.name}`, -c.fee); if (rk === 'chef') state.autoTraining = true;
+  uc.budget -= c.fee; state.staff[rk] = { ...c }; const fnSt = ensureFinances().season; fnSt.staff = (fnSt.staff || 0) + c.fee; fnSt.exp += c.fee; addLedgerEntry(`🎓 Handgeld ${c.name}`, -c.fee); if (rk === 'chef') state.autoTraining = true;
   saveGame(); showToast(`${c.name} eingestellt!`); renderCurrentTab();
 }
 function doManualTrain(t) { if (state.trainedThisWeek) return; state.trainedThisWeek = true; applyTrain(t); saveGame(); renderCurrentTab(); }
@@ -8300,7 +8320,9 @@ function startStandBuild(standKey, type, seats, baseCost, weeks) {
     if (uc.budget < roofCost) { showToast(`Zu wenig Geld (${fmtShort(roofCost)} benötigt)!`); return; }
     uc.budget -= roofCost;
     s.build = { type:'roof', addSeats:0, weeksLeft:3, totalWeeks:3 };
-    ensureFinances().season.investDeduct += Math.round(roofCost * 0.60);
+    const fnRoof = ensureFinances().season;
+    fnRoof.stadBuild = (fnRoof.stadBuild || 0) + roofCost;
+    fnRoof.investDeduct += Math.round(roofCost * 0.60);
     addLedgerEntry(`🏗️ Dachbau ${s.name}`, -roofCost);
     saveGame(); showToast(`🏗️ Überdachung ${s.name} gestartet (3 SpT, -${fmtShort(roofCost)})!`);
     renderCurrentTab();
@@ -8316,7 +8338,9 @@ function startStandBuild(standKey, type, seats, baseCost, weeks) {
 
   uc.budget -= actualCost;
   s.build = { type, addSeats: actualSeats, weeksLeft: weeks, totalWeeks: weeks };
-  ensureFinances().season.investDeduct += Math.round(actualCost * 0.60);
+  const fnStand = ensureFinances().season;
+  fnStand.stadBuild = (fnStand.stadBuild || 0) + actualCost;
+  fnStand.investDeduct += Math.round(actualCost * 0.60);
   addLedgerEntry(`🏗️ Ausbau ${s.name} (+${actualSeats})`, -actualCost);
   saveGame();
   showToast(`🏗️ Baustelle ${s.name}: +${actualSeats.toLocaleString('de-DE')} Plätze in ${weeks} SpT!`);
@@ -8344,21 +8368,27 @@ function repairStadium(type) {
     if (sd.condition >= 98) { showToast('Stadion ist bereits im Top-Zustand!'); return; }
     if (uc.budget < cost) { showToast('Zu wenig Geld!'); return; }
     uc.budget -= cost; sd.condition = 100;
-    ensureFinances().season.exp += cost;
+    const fnCond = ensureFinances().season;
+    fnCond.maint = (fnCond.maint || 0) + cost;
+    fnCond.exp += cost;
     addLedgerEntry('🔧 Stadion-Sanierung (100%)', -cost);
     showToast(`🔧 Stadion saniert auf 100% (-${fmtShort(cost)})!`);
   } else if (type === 'pitch') {
     if (sd.pitch >= 98) { showToast('Rasen ist bereits wie ein Teppich!'); return; }
     if (uc.budget < cost) { showToast('Zu wenig Geld!'); return; }
     uc.budget -= cost; sd.pitch = 100;
-    ensureFinances().season.exp += cost;
+    const fnPitch = ensureFinances().season;
+    fnPitch.maint = (fnPitch.maint || 0) + cost;
+    fnPitch.exp += cost;
     addLedgerEntry('🌿 Neuer Rollrasen (100%)', -cost);
     showToast(`🌿 Neuer Rollrasen verlegt (-${fmtShort(cost)})!`);
   } else if (type === 'heating') {
     if (sd.heating) { showToast('Rasenheizung bereits installiert!'); return; }
     if (uc.budget < cost) { showToast('Zu wenig Geld!'); return; }
     uc.budget -= cost; sd.heating = true;
-    ensureFinances().season.investDeduct += Math.round(cost * 0.60);
+    const fnHeat = ensureFinances().season;
+    fnHeat.stadBuild = (fnHeat.stadBuild || 0) + cost;
+    fnHeat.investDeduct += Math.round(cost * 0.60);
     addLedgerEntry('🔥 Rasenheizung installiert', -cost);
     showToast(`🔥 Rasenheizung eingebaut (-${fmtShort(cost)}, 60% steuermindernd)!`);
   }
@@ -8374,7 +8404,9 @@ function upgradeStadiumTech(field) {
   if (uc.budget < cost) { showToast('Zu wenig Geld!'); return; }
   uc.budget -= cost;
   sd[field] = cur + 1;
-  ensureFinances().season.investDeduct += Math.round(cost * 0.60);
+  const fnTech = ensureFinances().season;
+  fnTech.stadBuild = (fnTech.stadBuild || 0) + cost;
+  fnTech.investDeduct += Math.round(cost * 0.60);
   const lbls = { security:'Stadionsicherheit', floodlight:'Flutlichtanlage', scoreboard:'Videowand/Anzeige' };
   addLedgerEntry(`⚡ ${lbls[field]} St.${cur+1}`, -cost);
   saveGame(); showToast(`⚡ ${lbls[field]} auf Stufe ${cur+1} ausgebaut!`); renderCurrentTab();
@@ -8385,7 +8417,9 @@ function upgradeInfra(k, cost) {
   if ((uc.infra[k] || 0) >= 5 || uc.budget < cost) { showToast('Zu wenig Geld!'); return; }
   uc.budget -= cost;
   uc.infra[k] = (uc.infra[k] || 0) + 1;
-  ensureFinances().season.investDeduct += Math.round(cost * 0.60);
+  const fnInf = ensureFinances().season;
+  fnInf.stadBuild = (fnInf.stadBuild || 0) + cost;
+  fnInf.investDeduct += Math.round(cost * 0.60);
   const def = BMH_PERIPHERY_DEF.find(p => p.k === k);
   addLedgerEntry(`🏗️ ${def ? def.n : k} St.${uc.infra[k]}`, -cost);
   saveGame(); showToast(`${def ? def.n : k} auf Stufe ${uc.infra[k]} ausgebaut!`); renderCurrentTab();
