@@ -2729,12 +2729,206 @@ function buildExtendedTransferMarket(seasonYear) {
   return out;
 }
 
+/* ==========================================================================
+   LANGZEIT-ENGINE: KARRIEREENDEN, JUGEND-REGENERATION & KI-KADER-ERNEUERUNG
+   ========================================================================== */
+const TIER_STR_BOUNDS = {
+  1: [73, 89],
+  2: [67, 75],
+  3: [59, 66],
+  4: [54, 60],
+  5: [48, 54]
+};
+const REGEN_FNAMES = [...FNAMES, 'Kilian','Matteo','Jannik','Marius','Nils','Tarik','Emir','Luka','Henrik','Linus','Oskar','Jakob','Elias','Emil','Anton','Jannis','Fynn','Malte','Mika','Yusuf','Enzo','Timo'];
+const REGEN_LNAMES = [...LNAMES, 'Keller','Brandt','Krämer','Vogel','Stein','Jäger','Seidel','Heinrich','Böhm','Haas','Bergmann','Sommer','Winter','Baumann','Albrecht','Franke','Schuster','Ludwig','Köhler','König','Winkler','Hahn','Roth','Beck','Lorenz','Arnold','Kühn','Pohl','Horn','Busch'];
+
+function getClubTargetStr(c) {
+  if (!c) return 60;
+  if (typeof c.targetStr === 'number' && !isNaN(c.targetStr)) return c.targetStr;
+  const raw = DE_CLUBS_RAW.find(r => r[0] === c.id);
+  const [lo, hi] = TIER_STR_BOUNDS[c.lg] || [55, 65];
+  const base = raw ? raw[10] : Math.round((lo + hi) / 2);
+  c.targetStr = Math.max(lo, Math.min(hi, base));
+  return c.targetStr;
+}
+
+function getRetireChance(age, pos) {
+  if (pos === 'TW') {
+    if (age >= 41) return 1.0;
+    if (age === 40) return 0.85;
+    if (age === 39) return 0.65;
+    if (age === 38) return 0.40;
+    if (age === 37) return 0.20;
+    return 0;
+  }
+  if (age >= 39) return 1.0;
+  if (age === 38) return 0.85;
+  if (age === 37) return 0.65;
+  if (age === 36) return 0.40;
+  if (age === 35) return 0.18;
+  return 0;
+}
+
+function isHardRetireAge(age, pos) {
+  return pos === 'TW' ? age >= 41 : age >= 39;
+}
+
+function makeAiReplacementPlayer(club, pos, targetStr, isYouth = true) {
+  const used = new Set((club.squad || []).map(p => p.name));
+  let nm = '';
+  for (let t = 0; t < 12; t++) {
+    nm = `${REGEN_FNAMES[Math.floor(Math.random() * REGEN_FNAMES.length)]} ${REGEN_LNAMES[Math.floor(Math.random() * REGEN_LNAMES.length)]}`;
+    if (!used.has(nm)) break;
+  }
+  const age = isYouth ? (18 + Math.floor(Math.random() * 4)) : (21 + Math.floor(Math.random() * 6));
+  const delta = isYouth ? (Math.floor(Math.random() * 5) - 4) : (Math.floor(Math.random() * 5) - 2);
+  const str = Math.max(44, Math.min(91, Math.round(targetStr + delta)));
+  const uid = `${club.id}_rg_${(state ? state.year : 2026)}_${Math.floor(Math.random() * 999999)}`;
+  return {
+    id: uid, name: nm, pos, str, age, fit: 96, morale: 76,
+    lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0, listed: null,
+    contract: 2 + Math.floor(Math.random() * 3),
+    inj: 0, injName: '', injIcon: '', ban: 0, negLockMd: -10, retiring: false,
+    val: calcValue(str, age), sal: calcSalary(str, club.lg)
+  };
+}
+
+function optimizeAiStartingXI(club) {
+  if (!club || !Array.isArray(club.squad) || club.squad.length < 11) return;
+  const pool = [...club.squad].sort((a, b) => (b.str - a.str) || (b.fit - a.fit));
+  const req = FORMATIONS[club.formation] || FORMATIONS['4-4-2'];
+  const picked = [];
+  for (const pos of ['TW', 'ABW', 'MF', 'ST']) {
+    let need = req[pos] || 0;
+    for (let i = 0; i < pool.length && need > 0; i++) {
+      if (pool[i].pos === pos) {
+        picked.push(pool.splice(i, 1)[0]);
+        i--; need--;
+      }
+    }
+  }
+  while (picked.length < 11 && pool.length) picked.push(pool.shift());
+  club.squad = [...picked, ...pool];
+}
+
+function planSeasonRetirementsForClub(club, isHuman = false, postNews = false) {
+  if (!club || !Array.isArray(club.squad)) return [];
+  const announced = [];
+  club.squad.forEach(p => {
+    if (p.retiring) { announced.push(p); return; }
+    const ch = getRetireChance(p.age, p.pos);
+    if (ch > 0 && Math.random() < ch) {
+      p.retiring = true;
+      p.listed = null;
+      announced.push(p);
+    }
+  });
+  if (isHuman && postNews && announced.length && state) {
+    const names = announced.map(p => `${p.name} (${p.age}J, ${p.pos})`).join(', ');
+    addNews(
+      'squad', '🏁',
+      announced.length === 1 ? `Abschiedstournee: ${announced[0].name} hört auf!` : `Karriereenden angekündigt (${announced.length} Spieler)`,
+      `Folgende Spieler beenden nach dieser Saison ihre aktive Laufbahn: ${names}. Plane rechtzeitig Ersatz ein!`
+    );
+  }
+  return announced;
+}
+
+function refreshAiClubOffseason(c, promoted, relegated) {
+  const [tLo, tHi] = TIER_STR_BOUNDS[c.lg] || [54, 62];
+  let tgt = getClubTargetStr(c);
+  if (promoted) tgt = Math.min(89, Math.max(tLo, tgt + 2));
+  else if (relegated) tgt = Math.max(48, Math.min(tHi, tgt - 2));
+  else if (Math.random() < 0.25) tgt += (Math.random() < 0.5 ? -1 : 1);
+  c.targetStr = Math.max(tLo, Math.min(tHi, Math.round(tgt)));
+  tgt = c.targetStr;
+
+  const kept = [];
+  const retiredPos = [];
+  c.squad.forEach(p => {
+    p.age++;
+    p.lgGoals = 0; p.euGoals = 0; p.assists = 0; p.apps = 0; p.yc = 0; p.fit = 96;
+    p.inj = 0; p.injName = ''; p.injIcon = ''; p.injRehabDone = false; p.ban = 0; p.negLockMd = -10;
+    p.contract = Math.max(0, (p.contract || 2) - 1);
+    if (p.contract <= 0) p.contract = 2 + Math.floor(Math.random() * 3);
+
+    if (p.retiring || isHardRetireAge(p.age, p.pos) || Math.random() < getRetireChance(p.age, p.pos)) {
+      retiredPos.push(p.pos);
+      return;
+    }
+    if (p.age >= 35 && Math.random() < 0.80) p.str = Math.max(44, p.str - (Math.random() < 0.35 ? 2 : 1));
+    else if (p.age >= 33 && Math.random() < 0.55) p.str = Math.max(44, p.str - 1);
+    else if (p.age >= 31 && Math.random() < 0.28) p.str = Math.max(44, p.str - 1);
+    else if (p.age <= 23 && p.str < Math.min(92, tgt + 5) && Math.random() < 0.42) p.str++;
+    else if (p.age <= 26 && p.str < tgt && Math.random() < 0.22) p.str++;
+
+    p.retiring = false;
+    p.val = calcValue(p.str, p.age);
+    p.sal = calcSalary(p.str, c.lg);
+    kept.push(p);
+  });
+  c.squad = kept;
+
+  // 1. Jeden Rentner positionsgetreu durch Nachwuchs oder Neuzugang ersetzen
+  retiredPos.forEach(pos => {
+    c.squad.push(makeAiReplacementPlayer(c, pos, tgt, Math.random() < 0.55));
+  });
+
+  // 2. Positions-Mindestbestand absichern
+  const minPos = c.lg <= 3 ? { TW:2, ABW:5, MF:5, ST:4 } : (c.lg === 4 ? { TW:2, ABW:4, MF:5, ST:3 } : { TW:2, ABW:4, MF:4, ST:3 });
+  for (const pos of ['TW', 'ABW', 'MF', 'ST']) {
+    while (c.squad.filter(p => p.pos === pos).length < minPos[pos]) {
+      c.squad.push(makeAiReplacementPlayer(c, pos, tgt, true));
+    }
+  }
+
+  // 3. Natürlicher Kader-Umbruch (1–2 ältere Spieler durch Talente ersetzen, damit Schnitt ~25-26 J. bleibt)
+  const avgAge = c.squad.reduce((s, p) => s + p.age, 0) / Math.max(1, c.squad.length);
+  const swaps = avgAge > 27.5 ? 2 : (avgAge > 25.8 || Math.random() < 0.45 ? 1 : 0);
+  for (let s = 0; s < swaps; s++) {
+    const cands = c.squad.filter(p => p.age >= 29);
+    if (!cands.length) break;
+    cands.sort((a, b) => ((b.age * 2 - b.str) - (a.age * 2 - a.str)));
+    const victim = cands[0];
+    const vIdx = c.squad.indexOf(victim);
+    if (vIdx >= 0) {
+      c.squad.splice(vIdx, 1);
+      c.squad.push(makeAiReplacementPlayer(c, victim.pos, tgt, Math.random() < 0.65));
+    }
+  }
+
+  // 4. Auf-/Abstiegs-Feintuning & Gleichgewicht zur Zielstärke
+  optimizeAiStartingXI(c);
+  const xiAvg = c.squad.slice(0, 11).reduce((s, p) => s + p.str, 0) / 11;
+  if (xiAvg < tgt - 2.5) {
+    // KI holt eine gezielte Verstärkung für die schwächste Startelf-Position
+    let weakIdx = 0;
+    for (let i = 1; i < 11; i++) if (c.squad[i].str < c.squad[weakIdx].str) weakIdx = i;
+    const wPos = c.squad[weakIdx].pos;
+    const upgrade = makeAiReplacementPlayer(c, wPos, Math.min(91, tgt + 1), false);
+    upgrade.str = Math.min(92, Math.max(upgrade.str, Math.round(tgt + Math.floor(Math.random() * 3))));
+    upgrade.val = calcValue(upgrade.str, upgrade.age);
+    upgrade.sal = calcSalary(upgrade.str, c.lg);
+    c.squad[weakIdx] = upgrade;
+  } else if (xiAvg > tgt + 3.5) {
+    // Top-Talent wird ins Ausland verkauft -> jüngerer Ersatz rückt nach
+    let topIdx = 0;
+    for (let i = 1; i < 11; i++) if (c.squad[i].str > c.squad[topIdx].str) topIdx = i;
+    c.squad[topIdx] = makeAiReplacementPlayer(c, c.squad[topIdx].pos, tgt - 1, true);
+  }
+
+  // 5. Beste Startelf aufstellen & Rücktritte für die neue Saison markieren
+  optimizeAiStartingXI(c);
+  planSeasonRetirementsForClub(c, false, false);
+}
+
 function createInitialState(mgrName, userClubId) {
   const clubs = {};
   for (const r of DE_CLUBS_RAW) {
     const [id, lg, name, short, c1, c2, bud, st, si, vp, str, u23, lid, rlPref, olPref] = r;
     clubs[id] = {
       id, lg, lid, rlPref, olPref, u23:!!u23, name, short, c1, c2, budget:bud, loan:0,
+      targetStr: str,
       st, si, vp,
       pSt: lg===1?19:lg===2?15:lg===3?12:lg===4?9:7,
       pSi: lg===1?48:lg===2?34:lg===3?24:lg===4?17:12,
@@ -2784,8 +2978,11 @@ function createInitialState(mgrName, userClubId) {
   const intlMarket = buildExtendedTransferMarket(2026);
 
   const pokal = buildPokalSeason(clubs, userClubId, 2026);
+  Object.values(clubs).forEach(c => {
+    planSeasonRetirementsForClub(c, false, false);
+  });
   return {
-    year: 2026, marketVer: 2, _schedFixedV1: true, _uefaNatFixedV1: true, managerName: mgrName || 'Manager', userClubId,
+    year: 2026, marketVer: 2, _schedFixedV1: true, _uefaNatFixedV1: true, _retirePlanYear: 2026, managerName: mgrName || 'Manager', userClubId,
     difficulty: 'profi', injuriesEnabled: true, pokal,
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
@@ -3168,10 +3365,7 @@ function runModularAutoAssistants(phase) {
 
   if (cfg.contracts && curMd >= 23 && uc.budget > 0) {
     ensureSquadContracts();
-  if (!state.autoCfg) { ensureAutoCfg(); dirty = true; }
-  if (!Array.isArray(state.news)) { ensureNews(); dirty = true; }
-  if (!Array.isArray(state.managers) || !state.managers.length) { ensureManagers(); dirty = true; }
-    const exp = uc.squad.filter(p => (p.contract || 1) <= 1).sort((a,b) => b.str - a.str);
+    const exp = uc.squad.filter(p => !p.retiring && (p.contract || 1) <= 1).sort((a,b) => b.str - a.str);
     exp.slice(0, 2).forEach(p => {
       const des = getPlayerDesiredSalary(p, uc.lg);
       p.contract = Math.min(5, (p.contract || 1) + 2);
@@ -3222,7 +3416,7 @@ function computeOfficeWarningLamps() {
   if (unavailStarters > 0) { qLvl = 'red'; qDetail = `${unavailStarters} fehlt!`; }
   else if (anyInj > 0 || uc.morale < 52) { qLvl = 'yellow'; qDetail = anyInj ? `${anyInj} Verl.` : 'Moral!'; }
 
-  const expCnt = uc.squad.filter(p => (p.contract || 1) <= 1).length;
+  const expCnt = uc.squad.filter(p => !p.retiring && (p.contract || 1) <= 1).length;
   let cLvl = 'green', cDetail = 'OK';
   if (expCnt > 0 && md >= 22) { cLvl = 'red'; cDetail = `${expCnt} läuft ab!`; }
   else if (expCnt > 0) { cLvl = 'yellow'; cDetail = `${expCnt}× 1J`; }
@@ -3983,6 +4177,13 @@ function startNewGame() {
   state.difficulty = diffSel ? diffSel.value : 'profi';
   state.injuriesEnabled = startInjuries;
   ensureSponsors(); ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureAutoCfg(); ensureNews(); ensureStadiumData(getUC());
+  {
+    const initRet = getUC().squad.filter(p => p.retiring);
+    if (initRet.length) {
+      const names = initRet.map(p => `${p.name} (${p.age}J, ${p.pos})`).join(', ');
+      addNews('squad', '🏁', initRet.length === 1 ? `Abschiedstournee: ${initRet[0].name} hört auf!` : `Karriereenden angekündigt (${initRet.length} Spieler)`, `Folgende Spieler beenden nach dieser Saison ihre aktive Laufbahn: ${names}. Plane rechtzeitig Ersatz ein!`);
+    }
+  }
 
   if (startHotseatCount > 1) {
     state.activeMgrIdx = 0;
@@ -7389,6 +7590,7 @@ function calcContractAcceptChance(p, offerSal, addYears, bonus) {
 function openContractModal(pid) {
   const uc = getUC(), p = uc.squad.find(x => x.id === pid);
   if (!p) return;
+  if (p.retiring) { showToast(`🏁 ${p.name} beendet nach dieser Saison seine Karriere.`); return; }
   const curMd = state.leagues[getClubLid(uc)].md;
   if (curMd < (p.negLockMd || -10)) {
     showToast(`⏳ ${p.name} will erst in ${(p.negLockMd - curMd)} Spieltag(en) wieder verhandeln!`);
@@ -7783,7 +7985,8 @@ function renderTrainingCampsView() {
 function renderContractsView() {
   const uc = getUC(), curMd = state.leagues[getClubLid(uc)].md;
   const sorted = [...uc.squad].sort((a, b) => ((a.contract || 1) - (b.contract || 1)) || (b.str - a.str));
-  const expList = sorted.filter(p => (p.contract || 1) <= 1);
+  const retList = sorted.filter(p => p.retiring);
+  const expList = sorted.filter(p => !p.retiring && (p.contract || 1) <= 1);
   const weeklySal = uc.squad.reduce((s, p) => s + p.sal, 0);
 
   return `
@@ -7793,14 +7996,18 @@ function renderContractsView() {
         <span class="mono text-muted" style="font-size:10.5px;">Wochengehälter: <strong class="text-red">-${fmtShort(weeklySal)}</strong></span>
       </div>
       ${expList.length
-        ? `<div class="stat-box" style="border-color:var(--red); font-size:11px;">⚠️ <strong>${expList.length} Vertrag/Verträge laufen nach dieser Saison aus!</strong> Verlängere rechtzeitig, sonst verlassen dich diese Spieler am Saisonende ablösefrei.</div>`
-        : `<div class="mono text-green" style="font-size:11px;">✅ Alle Spieler haben noch mindestens 2 Jahre Vertrag.</div>`}
+        ? `<div class="stat-box" style="border-color:var(--red); font-size:11px; margin-bottom:${retList.length?6:0}px;">⚠️ <strong>${expList.length} Vertrag/Verträge laufen nach dieser Saison aus!</strong> Verlängere rechtzeitig, sonst verlassen dich diese Spieler am Saisonende ablösefrei.</div>`
+        : `<div class="mono text-green" style="font-size:11px; margin-bottom:${retList.length?6:0}px;">✅ Alle aktiven Spieler haben noch mindestens 2 Jahre Vertrag.</div>`}
+      ${retList.length
+        ? `<div class="stat-box" style="border-color:var(--purple); font-size:11px;">🏁 <strong>Karriereende im Sommer (${retList.length}):</strong> ${retList.map(p=>`${p.name} (${p.age}J)`).join(', ')} — keine Verlängerung mehr möglich.</div>`
+        : ''}
     </div>
 
     <div class="panel">
       ${sorted.map(p => {
         const y = p.contract || 1;
-        const cls = y <= 1 ? 'contract-expiring' : y === 2 ? 'contract-mid' : 'contract-safe';
+        const isRet = !!p.retiring;
+        const cls = isRet ? 'contract-mid' : (y <= 1 ? 'contract-expiring' : y === 2 ? 'contract-mid' : 'contract-safe');
         const locked = curMd < (p.negLockMd || -10);
         return `
           <div class="player-row ${cls}" style="cursor:default;">
@@ -7809,13 +8016,13 @@ function renderContractsView() {
               <div style="min-width:0; flex:1;">
                 <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                   ${p.name} <span class="text-gold">(⚡${p.str})</span>
-                  <span class="pill ${y<=1?'lp-1':y===2?'lp-5':'lp-3'}" style="margin-left:3px;">${y}J</span>
+                  ${isRet ? `<span class="pill lp-4" style="margin-left:3px;">🏁 Karriereende</span>` : `<span class="pill ${y<=1?'lp-1':y===2?'lp-5':'lp-3'}" style="margin-left:3px;">${y}J</span>`}
                 </div>
                 <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • Gehalt: ${fmtShort(p.sal)}/W • MW: ${fmtShort(p.val)} • ${moraleEmoji(p.morale)}${p.morale}%</div>
               </div>
             </div>
-            <button class="btn btn-xs ${y<=1?'btn-gold':'btn-blue'}" style="flex-shrink:0;" ${y>=5||locked?'disabled':''} onclick="openContractModal('${p.id}')">
-              ${y>=5?'MAX 5J':locked?`⏳ ${p.negLockMd-curMd} SpT`:'Verhandeln ✍️'}
+            <button class="btn btn-xs ${isRet?'':y<=1?'btn-gold':'btn-blue'}" style="flex-shrink:0;" ${isRet||y>=5||locked?'disabled':''} onclick="openContractModal('${p.id}')">
+              ${isRet?'🏁 Rente':y>=5?'MAX 5J':locked?`⏳ ${p.negLockMd-curMd} SpT`:'Verhandeln ✍️'}
             </button>
           </div>`;
       }).join('')}
@@ -7858,7 +8065,7 @@ function renderLineupView() {
       <div class="flex-center" style="gap:6px; min-width:0;">
         <span class="pos-badge pos-${p.pos}">${p.pos}</span>
         <div style="min-width:0;">
-          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name} ${(isInjuriesEnabled()&&(p.inj||0)>0)?`<span class="pill lp-1">${p.injIcon||'🏥'} ${p.injName||'Verl.'} (${p.inj})</span>`:''}${(isInjuriesEnabled()&&(p.ban||0)>0)?`<span class="pill" style="background:#b91c1c;color:#fff;">🟥 Gesp.</span>`:''} ${mismatch?`<span class="text-orange" style="font-size:10px;">(auf ${slotPos})</span>`:''}</div>
+          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name} ${(isInjuriesEnabled()&&(p.inj||0)>0)?`<span class="pill lp-1">${p.injIcon||'🏥'} ${p.injName||'Verl.'} (${p.inj})</span>`:''}${(isInjuriesEnabled()&&(p.ban||0)>0)?`<span class="pill" style="background:#b91c1c;color:#fff;">🟥 Gesp.</span>`:''}${p.retiring?` <span class="pill lp-4" title="Beendet nach dieser Saison die Karriere">🏁 Rente</span>`:''} ${mismatch?`<span class="text-orange" style="font-size:10px;">(auf ${slotPos})</span>`:''}</div>
           <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • ⚽${p.lgGoals+p.euGoals} • 🅰️${p.assists} • ${moraleEmoji(p.morale)}${p.morale}%</div>
         </div>
       </div>
@@ -8515,8 +8722,8 @@ function renderSellView() {
   const uc = getUC();
   return `<div class="panel"><div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">💰 Eigener Kader (${uc.squad.length} • min. 14)</div>
     ${uc.squad.map(p => `<div class="player-row" style="cursor:default; flex-direction:column; align-items:stretch; gap:5px;">
-      <div class="flex-between"><div class="flex-center" style="gap:6px;"><span class="pos-badge pos-${p.pos}">${p.pos}</span><div><div style="font-weight:700; font-size:12px;">${p.name} (⚡${p.str}) ${p.listed?`<span class="pill lp-2">${p.listed}</span>`:''}</div><div class="mono text-muted" style="font-size:9.5px;">MW: ${fmtShort(p.val)} • ${fmtShort(p.sal)}/W</div></div></div></div>
-      <div class="grid-2"><button class="btn btn-xs btn-blue" ${uc.squad.length<=14?'disabled':''} onclick="openListDialog('${p.id}')">📋 Transferliste</button><button class="btn btn-xs btn-gold" ${uc.squad.length<=14?'disabled':''} onclick="genOffers('${p.id}')">⚡ Sofort Angebote</button></div>
+      <div class="flex-between"><div class="flex-center" style="gap:6px;"><span class="pos-badge pos-${p.pos}">${p.pos}</span><div><div style="font-weight:700; font-size:12px;">${p.name} (⚡${p.str}) ${p.retiring?`<span class="pill lp-4">🏁 Karriereende</span>`:p.listed?`<span class="pill lp-2">${p.listed}</span>`:''}</div><div class="mono text-muted" style="font-size:9.5px;">${p.age}J • MW: ${fmtShort(p.val)} • ${fmtShort(p.sal)}/W</div></div></div></div>
+      <div class="grid-2"><button class="btn btn-xs btn-blue" ${p.retiring||uc.squad.length<=14?'disabled':''} onclick="openListDialog('${p.id}')">📋 Transferliste</button><button class="btn btn-xs btn-gold" ${p.retiring||uc.squad.length<=14?'disabled':''} onclick="genOffers('${p.id}')">⚡ Sofort Angebote</button></div>
     </div>`).join('')}</div>`;
 }
 function openListDialog(pid) {
@@ -8533,6 +8740,7 @@ function openListDialog(pid) {
 function setListed(pid, t) { const p = getUC().squad.find(x=>x.id===pid); if (p) p.listed = t; closeModal('modal-trade'); saveGame(); renderCurrentTab(); }
 function genOffers(pid) {
   const uc = getUC(), p = uc.squad.find(x=>x.id===pid); if (!p || uc.squad.length <= 14) return;
+  if (p.retiring) { showToast(`🏁 ${p.name} beendet seine Karriere — keine Kaufangebote mehr.`); return; }
   const n = 1 + Math.floor(Math.random() * 2);
   const mult = p.listed === '-15%' ? 0.85 : p.listed === '+20%' ? 1.12 : 1.0;
   const step = p.val < 150000 ? 5000 : 25000;
@@ -12155,7 +12363,8 @@ function openSeasonEnd() {
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--purple);"><div class="stat-label">DFB-Pokalsieger</div><div class="stat-val text-purple">🏆 ${ensurePokal().winner ? getClubInfo(ensurePokal().winner).name : '—'}</div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">UEFA-Sieger</div><div style="font-size:11.5px;">⭐ CL: <strong>${getClubInfo(state.europa.ucl.ko.winner).name}</strong><br>🟠 EL: <strong>${getClubInfo(state.europa.uel.ko.winner).name}</strong><br>🟢 ECL: <strong>${getClubInfo(state.europa.uecl.ko.winner).name}</strong></div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">Aufsteiger in 1., 2. &amp; 3. Liga</div><div style="font-size:11px;">2.BL Meister: <strong>${t2[0].name}</strong> • 3.L Meister: <strong>${t3[0].name}</strong><br>4× RL-Meister → 3. Liga: ${rlChamps.map(c=>c.short).join(', ')}</div></div>
-    ${(() => { const expP = getUC().squad.filter(p => (p.contract||1) <= 1); return expP.length ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--red);"><div class="stat-label text-red">📝 Auslaufende Verträge (${expP.length} Spieler gehen ablösefrei!)</div><div class="mono" style="font-size:10.5px; margin-top:3px;">${expP.map(p=>`${p.name} (${p.pos}, ⚡${p.str})`).join(', ')}<br><button class="btn btn-xs btn-gold" style="margin-top:5px;" onclick="closeModal('modal-season-end'); switchTab('squad'); squadSub='contracts'; renderCurrentTab();">📝 Jetzt noch verlängern</button></div></div>` : ''; })()}
+    ${(() => { const retP = getUC().squad.filter(p => p.retiring || isHardRetireAge(p.age + 1, p.pos)); return retP.length ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--purple);"><div class="stat-label text-purple">🏁 Karriereenden nach dieser Saison (${retP.length})</div><div class="mono" style="font-size:10.5px; margin-top:3px;">${retP.map(p=>`${p.name} (${p.pos}, ${p.age}J, ⚡${p.str})`).join(', ')}</div></div>` : ''; })()}
+    ${(() => { const expP = getUC().squad.filter(p => !p.retiring && !isHardRetireAge(p.age + 1, p.pos) && (p.contract||1) <= 1); return expP.length ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--red);"><div class="stat-label text-red">📝 Auslaufende Verträge (${expP.length} Spieler gehen ablösefrei!)</div><div class="mono" style="font-size:10.5px; margin-top:3px;">${expP.map(p=>`${p.name} (${p.pos}, ⚡${p.str})`).join(', ')}<br><button class="btn btn-xs btn-gold" style="margin-top:5px;" onclick="closeModal('modal-season-end'); switchTab('squad'); squadSub='contracts'; renderCurrentTab();">📝 Jetzt noch verlängern</button></div></div>` : ''; })()}
     <div class="stat-box" style="margin-bottom:7px; border-color:${taxInfo.taxDue>0?'var(--orange)':'var(--green)'};">
       <div class="stat-label">🏛️ Finanzamt-Steuerbescheid &amp; Prämien</div>
       <div class="mono" style="font-size:11px; margin-top:3px;">
@@ -12215,49 +12424,60 @@ function startNextSeason() {
   const frNx = ensureFriendliesData();
   frNx.countSeason = 0; frNx.lastMd = -1; frNx.indoorPlayed = false;
 
-  let userLeftNames = [];
+  let userLeftNames = [], userRetiredNames = [];
+  const humanClubIds = new Set(ensureManagers().map(m => m.userClubId));
   Object.values(state.clubs).forEach(c => {
     c.stats = {p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}; c.form = []; c.morale = 76;
-    const humanClubIds = new Set(ensureManagers().map(m => m.userClubId));
     const isAi = !humanClubIds.has(c.id);
-    c.squad.forEach(p => {
-      p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96; p.inj=0; p.injName=''; p.injIcon=''; p.injRehabDone=false; p.ban=0; p.negLockMd=-10;
-      p.contract = Math.max(0, (p.contract || 2) - 1);
-      if (isAi && p.contract <= 0) p.contract = 2 + Math.floor(Math.random() * 3);
-      if (p.age >= 35 && Math.random() < 0.80) p.str = Math.max(45, p.str - (Math.random() < 0.35 ? 2 : 1));
-      else if (p.age >= 33 && Math.random() < 0.55) p.str = Math.max(45, p.str - 1);
-      else if (p.age >= 31 && Math.random() < 0.25) p.str = Math.max(45, p.str - 1);
-      else if (p.age <= 22 && p.str < 90 && Math.random() < (isAi ? 0.35 : 0.22)) p.str++;
-      p.val = calcValue(p.str, p.age);
-      if (isAi) p.sal = calcSalary(p.str, c.lg);
-    });
-    if (!isAi) {
+    if (isAi) {
+      refreshAiClubOffseason(c, promotedIds.has(c.id), relegatedIds.has(c.id));
+    } else {
+      const retiredNow = [];
+      const keptHuman = [];
+      c.squad.forEach(p => {
+        p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96; p.inj=0; p.injName=''; p.injIcon=''; p.injRehabDone=false; p.ban=0; p.negLockMd=-10;
+        p.contract = Math.max(0, (p.contract || 2) - 1);
+        if (p.retiring || isHardRetireAge(p.age, p.pos)) {
+          retiredNow.push(p);
+          return;
+        }
+        if (p.age >= 35 && Math.random() < 0.80) p.str = Math.max(45, p.str - (Math.random() < 0.35 ? 2 : 1));
+        else if (p.age >= 33 && Math.random() < 0.55) p.str = Math.max(45, p.str - 1);
+        else if (p.age >= 31 && Math.random() < 0.25) p.str = Math.max(45, p.str - 1);
+        else if (p.age <= 22 && p.str < 90 && Math.random() < 0.24) p.str++;
+        p.retiring = false;
+        p.val = calcValue(p.str, p.age);
+        keptHuman.push(p);
+      });
+      c.squad = keptHuman;
+      if (retiredNow.length && c.id === state.userClubId) {
+        userRetiredNames = retiredNow.map(p => p.name);
+        addNews('squad', '💐', `Karriereende: ${userRetiredNames.join(', ')}`, `Vielen Dank für den Einsatz! ${retiredNow.map(p=>`${p.name} (${p.pos}, ${p.age-1}J)`).join(', ')} hängen die Schuhe an den Nagel.`);
+      }
       const leaving = c.squad.filter(p => p.contract <= 0);
       if (leaving.length) {
-        userLeftNames = leaving.map(p => p.name);
+        if (c.id === state.userClubId) userLeftNames = leaving.map(p => p.name);
         c.squad = c.squad.filter(p => p.contract > 0);
-        // Notfall-Auffüllung aus eigener Jugend, damit Kader >= 14 und mind. 1 TW bleibt
-        const baseY = {1:66, 2:60, 3:55, 4:51, 5:47}[c.lg] || 55;
-        while (c.squad.length < 14 || !c.squad.some(x => x.pos === 'TW')) {
-          const rPos = !c.squad.some(x => x.pos === 'TW') ? 'TW' : ['ABW','MF','ST'][Math.floor(Math.random()*3)];
-          const fn = FNAMES[Math.floor(Math.random()*FNAMES.length)], ln = LNAMES[Math.floor(Math.random()*LNAMES.length)];
-          c.squad.push({
-            id:`${c.id}_em_${Date.now()}_${Math.floor(Math.random()*999)}`, name:`${fn} ${ln}`, pos:rPos, str:baseY, age:18,
-            fit:98, morale:78, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
-            contract:3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
-            val:calcValue(baseY, 18), sal:calcSalary(baseY, c.lg)
-          });
-        }
-        addLedgerEntry(`📝 Ablösefreie Abgänge (${userLeftNames.length})`, 0);
+        if (c.id === state.userClubId) addLedgerEntry(`📝 Ablösefreie Abgänge (${leaving.length})`, 0);
       }
-    }
-    if (isAi && promotedIds.has(c.id)) {
-      c.squad.slice(0, 6).forEach(p => { if (p.str < 88) { p.str += 2; p.val = calcValue(p.str, p.age); } });
-    } else if (isAi && relegatedIds.has(c.id)) {
-      c.squad.slice(0, 4).forEach(p => { if (p.str > 52) { p.str -= 1; p.val = calcValue(p.str, p.age); } });
+      // Notfall-Auffüllung aus eigener Jugend, damit Kader >= 14 und mind. 1 TW bleibt
+      const baseY = {1:66, 2:60, 3:55, 4:51, 5:47}[c.lg] || 55;
+      while (c.squad.length < 14 || !c.squad.some(x => x.pos === 'TW')) {
+        const rPos = !c.squad.some(x => x.pos === 'TW') ? 'TW' : ['ABW','MF','ST'][Math.floor(Math.random()*3)];
+        const fn = REGEN_FNAMES[Math.floor(Math.random()*REGEN_FNAMES.length)], ln = REGEN_LNAMES[Math.floor(Math.random()*REGEN_LNAMES.length)];
+        c.squad.push({
+          id:`${c.id}_em_${Date.now()}_${Math.floor(Math.random()*999)}`, name:`${fn} ${ln}`, pos:rPos, str:baseY, age:18,
+          fit:98, morale:78, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+          contract:3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10, retiring:false,
+          val:calcValue(baseY, 18), sal:calcSalary(baseY, c.lg)
+        });
+      }
+      // Rücktritte für die neu startende Saison vorankündigen
+      planSeasonRetirementsForClub(c, c.id === state.userClubId, c.id === state.userClubId);
     }
     delete c._oldLg;
   });
+  state._retirePlanYear = state.year;
   Object.values(state.euroClubs).forEach(ec => {
     ec.scorers.forEach(s => { s.euGoals=0; s.assists=0; });
     ec.str = Math.max(68, Math.min(93, ec.str + Math.floor(Math.random() * 3) - 1));
@@ -12311,7 +12531,7 @@ function startNextSeason() {
   if (typeof onlineHostBroadcastState === 'function' && onlineCtx.active && onlineCtx.role === 'host') {
     onlineCtx.guestReady = false;
     onlineHostBroadcastState(false, `🆕 Neue Saison ${state.year}/${(state.year+1)%100} gestartet!`);
-  } showToast(`Saison ${state.year}/${(state.year+1)%100} gestartet!${userLeftNames.length?` (${userLeftNames.length} Verträge ausgelaufen)`:''}`);
+  } showToast(`Saison ${state.year}/${(state.year+1)%100} gestartet!${userRetiredNames.length?` (🏁 ${userRetiredNames.length} Karriereende)`:''}${userLeftNames.length?` (${userLeftNames.length} Verträge ausgelaufen)`:''}`);
   renderCurrentTab(); if (!ensureSponsors().main) openSponsorModal();
 }
 
@@ -12518,6 +12738,17 @@ function migrateStateIfNeeded() {
   }
   if (repairExistingSchedulesIfNeeded()) dirty = true;
   if (repairUefaNationalitiesIfNeeded()) dirty = true;
+  if (state._retirePlanYear !== state.year) {
+    const humanIds = new Set(ensureManagers().map(m => m.userClubId));
+    Object.values(state.clubs).forEach(c => {
+      getClubTargetStr(c);
+      const isHum = humanIds.has(c.id);
+      if (!isHum) optimizeAiStartingXI(c);
+      planSeasonRetirementsForClub(c, isHum && c.id === state.userClubId, isHum && c.id === state.userClubId);
+    });
+    state._retirePlanYear = state.year;
+    dirty = true;
+  }
   if (dirty) saveGame();
   if (state.leagues && state.leagues['bl1'] && Object.keys(state.clubs).length >= 300) return;
 
