@@ -642,6 +642,30 @@
     color: var(--text);
   }
   .trophy-chip:hover { border-color: var(--gold); background: rgba(250,204,21,0.25); }
+  .trophy-custom-img {
+    position: absolute; top: 15%; left: 50%; transform: translateX(-50%);
+    max-width: 36%; max-height: 50%; width: auto; height: auto;
+    object-fit: contain; pointer-events: none;
+    filter: drop-shadow(0 6px 14px rgba(0,0,0,0.85)) drop-shadow(0 0 14px rgba(250,204,21,0.45));
+  }
+  .trophy-slot-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 5px; padding: 7px 8px; margin-bottom: 6px;
+  }
+  .trophy-slot-card.has-img { border-color: var(--gold); background: rgba(250,204,21,0.08); }
+  .trophy-thumb-box {
+    width: 46px; height: 46px; border-radius: 5px; flex-shrink: 0;
+    background: rgba(2,6,23,0.85); border: 1.5px solid var(--bl);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    font-size: 22px;
+  }
+  .trophy-thumb-box img { width: 100%; height: 100%; object-fit: contain; display: block; padding: 2px; }
+  .save-slot-card {
+    background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 5px; padding: 7px 8px; margin-bottom: 6px;
+  }
+  .save-slot-card.filled { border-color: var(--gold-d); background: rgba(250,204,21,0.06); }
 
   /* Sponsoring-Karten */
   .spon-card {
@@ -975,6 +999,7 @@
           <button type="button" class="btn btn-xs btn-blue" onclick="openLogoManager()">🛡️ Wappen (ZIP)</button>
           <button type="button" id="start-kader-btn" class="btn btn-xs btn-green" onclick="openKaderManager()">📋 Kader (.json)</button>
           <button type="button" id="start-stad-btn" class="btn btn-xs btn-gold" onclick="openStadiumManager()">🏟️ Stadien (ZIP/JSON)</button>
+          <button type="button" id="start-trophy-btn" class="btn btn-xs" style="background:linear-gradient(180deg,#a855f7,#7e22ce); color:#fff;" onclick="openTrophyImageManager()">🏆 Pokale</button>
         </div>
       </div>
       <div class="sub-tabs" style="margin-bottom:7px;">
@@ -995,7 +1020,10 @@
       <div id="club-select-grid" class="club-select-grid"></div>
     </div>
 
-    <button class="btn btn-green btn-block retro-title" style="padding:12px; font-size:14.5px;" onclick="startNewGame()">KARRIERE STARTEN ▶</button>
+    <div class="grid-2" style="gap:7px;">
+      <button class="btn btn-blue retro-title" style="padding:12px; font-size:12.5px;" onclick="openSaveManager(true)">📂 SPIELSTAND LADEN</button>
+      <button class="btn btn-green retro-title" style="padding:12px; font-size:13.5px;" onclick="startNewGame()">KARRIERE STARTEN ▶</button>
+    </div>
   </div>
 
   <!-- HAUPTSPIEL -->
@@ -1013,6 +1041,7 @@
           <div id="top-budget" class="mono text-gold" style="font-weight:800; font-size:12.5px;">0 €</div>
           <div id="top-rank" class="mono text-muted" style="font-size:10px;">Platz 1</div>
         </div>
+        <button class="gear-btn" title="Spielstand speichern &amp; laden" onclick="openSaveManager()">💾</button>
         <button class="gear-btn" title="Einstellungen" onclick="openSettingsModal()">⚙️</button>
       </div>
       <!-- Persistente Statusleiste: Teamstärke + Moral immer sichtbar -->
@@ -1065,25 +1094,72 @@
       <button class="btn btn-blue btn-block" onclick="closeModal('modal-settings'); openLogoManager();">🛡️ Wappen-Manager (Mehrfach-Upload)</button>
       <button class="btn btn-green btn-block" onclick="closeModal('modal-settings'); openKaderManager();">📋 Original-Kader laden (.json)</button>
       <button class="btn btn-gold btn-block" onclick="closeModal('modal-settings'); openStadiumManager();">🏟️ Original-Stadien (Bilder/ZIP/JSON)</button>
-      <button class="btn btn-block" onclick="openBackupModal()">💾 Spielstand exportieren / importieren (JSON)</button>
+      <button class="btn btn-block" style="background:linear-gradient(180deg,#a855f7,#7e22ce); color:#fff;" onclick="closeModal('modal-settings'); openTrophyImageManager();">🏆 Pokal- &amp; Trophäen-Bilder hochladen</button>
+      <button class="btn btn-green btn-block" onclick="openSaveManager()">💾 Spielstand speichern &amp; laden (Slots / Datei)</button>
       <button class="btn btn-red btn-block" onclick="confirmNewGame()">🔄 Neues Spiel starten</button>
     </div>
   </div>
 </div>
 
-<!-- MODAL: JSON BACKUP -->
-<div id="modal-backup" class="modal-overlay">
-  <div class="modal-box">
+<!-- MODAL: SPIELSTAND SPEICHERN & LADEN (SLOTS + DATEI-EXPORT/-IMPORT) -->
+<div id="modal-backup" class="modal-overlay" style="z-index:165;">
+  <div class="modal-box" style="max-width:580px; border-color:var(--gold);">
     <div class="flex-between" style="margin-bottom:8px;">
-      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">💾 Spielstand-Backup (JSON)</h2>
+      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">💾 Spielstand speichern &amp; laden</h2>
       <button class="btn btn-sm" onclick="closeModal('modal-backup')">✕</button>
     </div>
-    <div class="grid-2" style="margin-bottom:10px;">
-      <button class="btn btn-sm btn-gold" onclick="copySaveJson()">📋 Kopieren</button>
-      <button class="btn btn-sm btn-blue" onclick="downloadSaveJson()">⬇️ .json laden</button>
+
+    <div id="save-quick-box" class="panel-navy" style="margin-bottom:9px; border-color:var(--green);">
+      <div class="flex-between" style="margin-bottom:6px; flex-wrap:wrap; gap:4px;">
+        <span class="retro-title text-green" style="font-size:11.5px;">⚡ Schnell-Speichern</span>
+        <span id="save-last-time" class="mono text-muted" style="font-size:10px;">Auto-Speicher aktiv</span>
+      </div>
+      <div class="grid-2">
+        <button class="btn btn-green btn-sm retro-title" onclick="manualQuickSave()">💾 JETZT SPEICHERN</button>
+        <button class="btn btn-blue btn-sm" onclick="downloadSaveJson()">⬇️ Als .json-Datei</button>
+      </div>
     </div>
-    <textarea id="import-json-area" rows="4" placeholder='Gesichertes JSON hier einfügen...' style="font-family:monospace; font-size:11px; margin-bottom:8px;"></textarea>
-    <button class="btn btn-green btn-block btn-sm" onclick="importSaveJson()">📂 Spielstand importieren</button>
+
+    <div class="panel-navy" style="margin-bottom:9px;">
+      <div class="flex-between" style="margin-bottom:6px;">
+        <span class="retro-title text-gold" style="font-size:11.5px;">🗂️ Speicher-Slots (5 Plätze im Browser)</span>
+        <span class="mono text-muted" style="font-size:9.5px;">Lokal gespeichert</span>
+      </div>
+      <div id="save-slots-list" style="max-height:36vh; overflow-y:auto;"></div>
+    </div>
+
+    <div class="panel-navy" style="margin-bottom:0;">
+      <div class="retro-title text-blue" style="font-size:11px; margin-bottom:6px;">📁 Datei-Backup (.json) &amp; Zwischenablage</div>
+      <input type="file" id="save-file-input" accept=".json,application/json" class="hidden" onchange="importSaveFromFile(event)">
+      <div class="grid-2" style="margin-bottom:7px;">
+        <button class="btn btn-sm btn-blue" onclick="document.getElementById('save-file-input').click()">📂 .json-Datei laden</button>
+        <button id="btn-copy-save-json" class="btn btn-sm btn-gold" onclick="copySaveJson()">📋 JSON kopieren</button>
+      </div>
+      <details>
+        <summary class="mono text-muted" style="font-size:10.5px; cursor:pointer; margin-bottom:5px;">▸ Oder JSON-Text manuell einfügen</summary>
+        <textarea id="import-json-area" rows="3" placeholder='Gesichertes JSON hier einfügen...' style="font-family:monospace; font-size:11px; margin:5px 0 6px 0;"></textarea>
+        <button class="btn btn-green btn-block btn-xs" onclick="importSaveJson()">📂 Aus Textfeld importieren</button>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: TROPHÄEN- & POKAL-BILDER HOCHLADEN -->
+<div id="modal-trophy-imgs" class="modal-overlay" style="z-index:165;">
+  <div class="modal-box" style="max-width:580px; border-color:var(--gold);">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">🏆 Pokal- &amp; Trophäen-Bilder</h2>
+      <button class="btn btn-sm" onclick="closeTrophyImageManager()">✕</button>
+    </div>
+    <div class="stat-box" style="margin-bottom:8px; font-size:10.5px; border-color:var(--blue);">
+      Lade eigene Bilder (PNG mit Transparenz, JPG, WebP oder SVG) für <strong>Meisterschale</strong>, <strong>DFB-Pokal</strong> und die <strong>Europapokale</strong> hoch. Sie erscheinen automatisch bei Siegerehrungen, in der Vitrine und in den Wettbewerbs-Tabs!
+    </div>
+    <input type="file" id="hidden-trophy-input" accept="image/*,.svg" class="hidden" onchange="handleTrophyImgSelected(event)">
+    <div id="trophy-img-list" style="max-height:52vh; overflow-y:auto; margin-bottom:8px;"></div>
+    <div class="grid-2">
+      <button class="btn btn-sm btn-red" onclick="resetAllTrophyImgs()">Alle zurücksetzen</button>
+      <button class="btn btn-sm btn-gold" onclick="closeTrophyImageManager()">Fertig</button>
+    </div>
   </div>
 </div>
 
@@ -1455,8 +1531,9 @@
       <button class="sub-tab" id="nf-club" onclick="setNewsFilter('club')">🏟️ Verein</button>
     </div>
     <div id="news-modal-list" style="max-height:56vh; overflow-y:auto; margin-bottom:8px;"></div>
-    <div class="grid-2">
+    <div class="grid-3">
       <button class="btn btn-sm btn-blue" onclick="markAllNewsRead()">✓ Alle gelesen</button>
+      <button class="btn btn-sm btn-red" onclick="clearNewsInbox()">🗑️ Postfach leeren</button>
       <button class="btn btn-sm btn-gold" onclick="closeModal('modal-news'); renderCurrentTab();">Schließen</button>
     </div>
   </div>
@@ -1548,6 +1625,19 @@ const LOGO_KEY = 'blm_ult_2627_logos_v1';
 const KADER_KEY = 'blm_ult_2627_kader_v1';
 const STAD_META_KEY = 'blm_ult_2627_stad_meta_v1';
 const STAD_DB_NAME = 'blm_ult_2627_stad_db_v1';
+const TROPHY_IMG_KEY = 'blm_ult_2627_trophies_v1';
+const SAVE_SLOTS_META_KEY = 'blm_ult_2627_slots_meta_v1';
+const SAVE_SLOTS_DB_NAME = 'blm_ult_2627_saves_db_v1';
+const MAX_SAVE_SLOTS = 5;
+
+const TROPHY_IMG_SLOTS = [
+  { key:'meisterschale', icon:'🥇', name:'Meisterschale (1. Bundesliga)',   desc:'Deutscher Meister • 1. BL Tabelle & Siegerehrung', sampleTitle:'DEUTSCHER MEISTER!',        sampleSub:'1. Bundesliga • Meisterschale' },
+  { key:'dfb_pokal',     icon:'🏆', name:'DFB-Pokal',                       desc:'DFB-Pokal Tab, Spieltag-Karte & Finale Berlin',    sampleTitle:'DFB-POKALSIEGER!',          sampleSub:'Olympiastadion Berlin' },
+  { key:'ucl',           icon:'⭐', name:'UEFA Champions League',           desc:'International • CL Tab, Spieltag & Siegerehrung',  sampleTitle:'CHAMPIONS LEAGUE SIEGER!',  sampleSub:'UEFA Champions League' },
+  { key:'uel',           icon:'🟠', name:'UEFA Europa League',              desc:'International • EL Tab, Spieltag & Siegerehrung',  sampleTitle:'EUROPA LEAGUE SIEGER!',     sampleSub:'UEFA Europa League' },
+  { key:'uecl',          icon:'🟢', name:'UEFA Conference League',          desc:'International • ECL Tab, Spieltag & Siegerehrung', sampleTitle:'CONFERENCE LEAGUE SIEGER!', sampleSub:'UEFA Conference League' },
+  { key:'liga_cup',      icon:'🏅', name:'Liga-Meister / Hallenturnier',    desc:'2. BL / 3. Liga / RL / OL Meister & Winter-Cup',   sampleTitle:'MEISTER & AUFSTEIGER!',     sampleSub:'Aufstieg & Titelgewinn' }
+];
 
 const LEAGUE_NAMES = { 1:'1. Bundesliga', 2:'2. Bundesliga', 3:'3. Liga', 4:'Regionalliga', 5:'Oberliga' };
 const LEAGUE_SHORT = { 1:'1. BL', 2:'2. BL', 3:'3. Liga', 4:'Regio', 5:'Oberl.' };
@@ -1787,7 +1877,7 @@ const FNAMES = ['Lukas','Jonas','Leon','Felix','Tim','Noah','Paul','Max','Julian
 const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagner','Becker','Schulz','Hoffmann','Schäfer','Koch','Bauer','Richter','Klein','Wolf','Schröder','Neumann','Schwarz','Zimmermann','Braun','Krüger','Hofmann','Hartmann','Lange','Schmitt','Werner','Schmitz','Krause','Meier'];
 
 // UI-Zustand
-let state = null, customLogos = {}, customSquads = {}, customStadiums = {};
+let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, pendingTrophyType = null, lastManualSaveTs = '';
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true;
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', resultsMd = -1;
@@ -2668,6 +2758,32 @@ function markAllNewsRead() {
   saveGame(); renderNewsModalList(); updateTopBar();
 }
 
+function deleteNewsItem(id, ev) {
+  if (ev) ev.stopPropagation();
+  const arr = ensureNews();
+  const idx = arr.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  arr.splice(idx, 1);
+  saveGame();
+  renderNewsModalList();
+  updateTopBar();
+  if (activeTab === 'office' && officeSub === 'overview') renderCurrentTab();
+  showToast('🗑️ Nachricht gelöscht.');
+}
+
+function clearNewsInbox() {
+  const arr = ensureNews();
+  if (!arr.length) { showToast('Postfach ist bereits leer.'); return; }
+  openConfirm('Postfach leeren?', `Alle ${arr.length} Nachrichten im Postfach unwiderruflich löschen?`, () => {
+    state.news = [];
+    saveGame();
+    renderNewsModalList();
+    updateTopBar();
+    if (activeTab === 'office' && officeSub === 'overview') renderCurrentTab();
+    showToast('🗑️ Postfach komplett geleert!');
+  });
+}
+
 function renderNewsModalList() {
   const arr = ensureNews();
   const list = newsFilter === 'all' ? arr : arr.filter(n => n.cat === newsFilter);
@@ -2675,13 +2791,16 @@ function renderNewsModalList() {
   if (!el) return;
   el.innerHTML = list.length ? list.map(n => `
     <div class="news-item-card ${n.unread?'unread':''}" onclick="const it=ensureNews().find(x=>x.id==='${n.id}'); if(it){it.unread=false; saveGame(); renderNewsModalList();}">
-      <div class="flex-between" style="margin-bottom:2px;">
-        <strong style="font-size:12px;">${n.icon} ${n.title}</strong>
-        <span class="mono text-muted" style="font-size:9.5px;">${n.md>0?`SpT ${n.md}`:'Start'} • ${n.year}/${(n.year+1)%100}</span>
+      <div class="flex-between" style="margin-bottom:2px; gap:6px;">
+        <strong style="font-size:12px; flex:1; min-width:0;">${n.icon} ${n.title}</strong>
+        <div class="flex-center" style="gap:5px; flex-shrink:0;">
+          <span class="mono text-muted" style="font-size:9.5px;">${n.md>0?`SpT ${n.md}`:'Start'} • ${n.year}/${(n.year+1)%100}</span>
+          <button type="button" class="btn btn-xs btn-red" style="padding:2px 5px; font-size:9.5px;" title="Nachricht löschen" onclick="deleteNewsItem('${n.id}', event)">🗑️</button>
+        </div>
       </div>
       <div style="font-size:11px; color:#cbd5e1;">${n.text}</div>
     </div>
-  `).join('') : '<div class="text-muted mono" style="padding:18px; text-align:center;">Keine Nachrichten in dieser Kategorie.</div>';
+  `).join('') : '<div class="text-muted mono" style="padding:18px; text-align:center;">📭 Postfach ist leer.</div>';
 }
 
 function generatePostMatchNews(mode, isHome, won, draw, hg, ag, oppName, rank, md, maxMd, extraNotes = []) {
@@ -3193,6 +3312,7 @@ function showStartScreen() {
   document.getElementById('screen-game').classList.add('hidden');
   updateStartKaderBtn();
   updateStartStadBtn();
+  updateStartTrophyBtn();
   renderStartGrid();
 }
 function populateSubleagueSelect(selId, tier, currentLid) {
@@ -3375,10 +3495,249 @@ function toggleInjuriesSetting() {
   showToast('Verletzungen & Sperren: ' + (state.injuriesEnabled ? 'AN' : 'AUS'));
 }
 function confirmNewGame() { closeModal('modal-settings'); openConfirm('Neues Spiel?', 'Aktueller Spielstand wird gelöscht.', () => { localStorage.removeItem(SAVE_KEY); state = null; showStartScreen(); }); }
-function openBackupModal() { closeModal('modal-settings'); document.getElementById('import-json-area').value = ''; document.getElementById('modal-backup').classList.add('open'); }
-function copySaveJson() { const ta = document.createElement('textarea'); ta.value = JSON.stringify(state); document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); showToast('JSON kopiert!'); } catch (e) {} document.body.removeChild(ta); }
-function downloadSaveJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'})); a.download = `blm_ult_${getUC().short}_${state.year}.json`; a.click(); }
-function importSaveJson() { try { const p = JSON.parse(document.getElementById('import-json-area').value.trim()); if (!p.clubs) throw 0; state = p; migrateStateIfNeeded(); statsFilter = getClubLid(getUC()); saveGame(); closeModal('modal-backup'); showToast('Spielstand geladen!'); renderCurrentTab(); } catch (e) { showToast('Ungültiges JSON!'); } }
+function openSavesDb() {
+  return new Promise(res => {
+    if (typeof indexedDB === 'undefined') { res(null); return; }
+    try {
+      const req = indexedDB.open(SAVE_SLOTS_DB_NAME, 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('slots')) req.result.createObjectStore('slots'); };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+
+function getSaveSlotsMeta() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVE_SLOTS_META_KEY) || '{}');
+    return (raw && typeof raw === 'object') ? raw : {};
+  } catch (e) { return {}; }
+}
+
+function setSaveSlotsMeta(meta) {
+  try { localStorage.setItem(SAVE_SLOTS_META_KEY, JSON.stringify(meta)); } catch (e) {}
+}
+
+function fmtNowTimestamp() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function openSaveManager(fromStart = false) {
+  closeModal('modal-settings');
+  const ta = document.getElementById('import-json-area');
+  if (ta) ta.value = '';
+  const qBox = document.getElementById('save-quick-box');
+  const cpBtn = document.getElementById('btn-copy-save-json');
+  const hasState = !!(state && state.clubs && !fromStart);
+  if (qBox) qBox.classList.toggle('hidden', !hasState);
+  if (cpBtn) cpBtn.disabled = !hasState;
+  const tsEl = document.getElementById('save-last-time');
+  if (tsEl) tsEl.textContent = lastManualSaveTs ? `Zuletzt gespeichert: ${lastManualSaveTs}` : 'Auto-Speicher aktiv';
+  renderSaveSlotsList(hasState);
+  document.getElementById('modal-backup').classList.add('open');
+}
+
+function openBackupModal() { openSaveManager(false); }
+
+function manualQuickSave() {
+  if (!state) return;
+  saveGame();
+  lastManualSaveTs = fmtNowTimestamp();
+  const tsEl = document.getElementById('save-last-time');
+  if (tsEl) tsEl.textContent = `Gespeichert: ${lastManualSaveTs}`;
+  showToast(`💾 Spielstand gespeichert (${lastManualSaveTs})!`);
+}
+
+function renderSaveSlotsList(canSave) {
+  const el = document.getElementById('save-slots-list');
+  if (!el) return;
+  const meta = getSaveSlotsMeta();
+  let out = '';
+  for (let i = 1; i <= MAX_SAVE_SLOTS; i++) {
+    const key = 'slot_' + i;
+    const m = meta[key];
+    if (m) {
+      out += `
+        <div class="save-slot-card filled">
+          <div class="flex-between" style="margin-bottom:5px; gap:6px;">
+            <div class="flex-center" style="justify-content:flex-start; gap:7px; min-width:0;">
+              ${renderClubLogo(m.clubId, 26)}
+              <div style="min-width:0;">
+                <div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Slot ${i}: ${m.clubName} <span class="pill lp-${m.lg||1}">${m.leagueShort||''}</span></div>
+                <div class="mono text-muted" style="font-size:9.5px;">${m.managerName} • ${m.season} • SpT ${m.md}/${m.maxMd} • ${fmtShort(m.budget)}</div>
+                <div class="mono text-muted" style="font-size:9px;">🕒 ${m.savedAt}</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex-between" style="gap:5px;">
+            ${canSave ? `<button class="btn btn-xs btn-green" style="flex:1;" onclick="saveToSlot(${i})">💾 Überschreiben</button>` : ''}
+            <button class="btn btn-xs btn-blue" style="flex:1;" onclick="loadFromSlot(${i})">📂 Laden</button>
+            <button class="btn btn-xs btn-red" onclick="deleteSaveSlot(${i})">🗑️</button>
+          </div>
+        </div>`;
+    } else {
+      out += `
+        <div class="save-slot-card flex-between">
+          <div>
+            <div style="font-weight:700; font-size:11.5px;" class="text-muted">Slot ${i}: Frei</div>
+            <div class="mono text-muted" style="font-size:9.5px;">Kein Spielstand gespeichert</div>
+          </div>
+          ${canSave ? `<button class="btn btn-xs btn-gold" onclick="saveToSlot(${i})">💾 Hier speichern</button>` : '<span class="mono text-muted" style="font-size:10px;">—</span>'}
+        </div>`;
+    }
+  }
+  el.innerHTML = out;
+}
+
+async function saveToSlot(slotNum) {
+  if (!state) return;
+  saveGame();
+  const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
+  const key = 'slot_' + slotNum;
+  const payload = JSON.stringify(state);
+  const ts = fmtNowTimestamp();
+  let stored = false;
+
+  try {
+    const db = await openSavesDb();
+    if (db) {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('slots', 'readwrite');
+        tx.objectStore('slots').put(payload, key);
+        tx.oncomplete = () => { stored = true; resolve(); };
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+  } catch (e) {}
+
+  if (!stored) {
+    try {
+      localStorage.setItem(SAVE_KEY + '_' + key, payload);
+      stored = true;
+    } catch (e) {
+      showToast('⚠️ Browser-Speicher voll! Nutze "⬇️ Als .json-Datei".');
+      return;
+    }
+  }
+
+  const meta = getSaveSlotsMeta();
+  meta[key] = {
+    clubId: uc.id, clubName: uc.name, lg: uc.lg, leagueShort: getLeagueShort(uLid),
+    managerName: state.managerName || 'Manager',
+    season: `${state.year}/${(state.year+1)%100}`,
+    md: Math.min((lg ? lg.md : 0) + 1, lg ? lg.max : 34),
+    maxMd: lg ? lg.max : 34,
+    budget: uc.budget,
+    savedAt: ts
+  };
+  setSaveSlotsMeta(meta);
+  lastManualSaveTs = ts;
+  renderSaveSlotsList(true);
+  showToast(`💾 Spielstand in Slot ${slotNum} gespeichert!`);
+}
+
+async function loadFromSlot(slotNum) {
+  const key = 'slot_' + slotNum;
+  let raw = null;
+  try {
+    const db = await openSavesDb();
+    if (db) {
+      raw = await new Promise(resolve => {
+        const tx = db.transaction('slots', 'readonly');
+        const req = tx.objectStore('slots').get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+  } catch (e) {}
+  if (!raw) {
+    try { raw = localStorage.getItem(SAVE_KEY + '_' + key); } catch (e) {}
+  }
+  if (!raw) { showToast(`Slot ${slotNum} enthält keine Daten.`); return; }
+  applyLoadedSaveObject(raw, `Slot ${slotNum}`);
+}
+
+async function deleteSaveSlot(slotNum) {
+  openConfirm(`Slot ${slotNum} löschen?`, 'Der gespeicherte Spielstand in diesem Slot wird dauerhaft entfernt.', async () => {
+    const key = 'slot_' + slotNum;
+    try {
+      const db = await openSavesDb();
+      if (db) {
+        await new Promise(resolve => {
+          const tx = db.transaction('slots', 'readwrite');
+          tx.objectStore('slots').delete(key);
+          tx.oncomplete = resolve; tx.onerror = resolve;
+        });
+      }
+    } catch (e) {}
+    try { localStorage.removeItem(SAVE_KEY + '_' + key); } catch (e) {}
+    const meta = getSaveSlotsMeta();
+    delete meta[key];
+    setSaveSlotsMeta(meta);
+    renderSaveSlotsList(!!(state && state.clubs));
+    showToast(`🗑️ Slot ${slotNum} gelöscht.`);
+  });
+}
+
+function applyLoadedSaveObject(rawStr, sourceLabel) {
+  try {
+    const p = typeof rawStr === 'string' ? JSON.parse(rawStr) : rawStr;
+    if (!p || !p.clubs || !p.userClubId) throw new Error('Invalid');
+    state = p;
+    migrateStateIfNeeded();
+    statsFilter = getClubLid(getUC());
+    euroComp = getUserUefaComp() || 'ucl';
+    saveGame();
+    closeModal('modal-backup');
+    enterGame();
+    showToast(`📂 Spielstand aus ${sourceLabel} geladen!`);
+  } catch (e) {
+    showToast('❌ Ungültiger Spielstand!');
+  }
+}
+
+function copySaveJson() {
+  if (!state) return;
+  saveGame();
+  const ta = document.createElement('textarea');
+  ta.value = JSON.stringify(state);
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast('📋 Spielstand-JSON kopiert!'); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+function downloadSaveJson() {
+  if (!state) return;
+  saveGame();
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type:'application/json' }));
+  a.download = `blm_spielstand_${getUC().short}_${state.year}_${stamp}.json`;
+  a.click();
+  lastManualSaveTs = fmtNowTimestamp();
+  const tsEl = document.getElementById('save-last-time');
+  if (tsEl) tsEl.textContent = `Exportiert: ${lastManualSaveTs}`;
+  showToast('⬇️ Spielstand als .json-Datei heruntergeladen!');
+}
+
+function importSaveFromFile(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = e => applyLoadedSaveObject(String(e.target.result || ''), f.name);
+  r.onerror = () => showToast('❌ Datei konnte nicht gelesen werden.');
+  r.readAsText(f);
+}
+
+function importSaveJson() {
+  const txt = document.getElementById('import-json-area').value.trim();
+  if (!txt) { showToast('Bitte JSON-Text einfügen!'); return; }
+  applyLoadedSaveObject(txt, 'JSON-Text');
+}
 
 function openSponsorModal() {
   const uc = getUC();
@@ -4512,7 +4871,7 @@ function renderTrophyPosterSvg(t) {
         <rect x="120" y="16" width="240" height="20" rx="3" fill="rgba(2,6,23,0.78)" stroke="${theme.accent}" stroke-width="1.2"/>
         <text x="240" y="30" font-family="Courier New, monospace" font-size="11" font-weight="900" fill="${theme.accent}" text-anchor="middle" letter-spacing="1">${theme.badge} • ${esc(t.season)}</text>
         <!-- Trophäe -->
-        ${cupSvg}
+        ${customTrophyImgs && customTrophyImgs[t.type] ? '' : cupSvg}
         <!-- Unteres Sieger-Banner -->
         <rect x="0" y="184" width="480" height="86" fill="rgba(2,6,23,0.88)"/>
         <rect x="0" y="184" width="480" height="2.5" fill="${theme.accent}"/>
@@ -4520,6 +4879,7 @@ function renderTrophyPosterSvg(t) {
         <text x="240" y="233" font-family="sans-serif" font-size="14" font-weight="800" fill="#ffffff" text-anchor="middle">${esc(t.clubName)}</text>
         <text x="240" y="253" font-family="Courier New, monospace" font-size="10.5" fill="#94a3b8" text-anchor="middle">${esc(t.subtitle)} • Manager: ${esc(t.manager)}</text>
       </svg>
+      ${customTrophyImgs && customTrophyImgs[t.type] ? `<img class="trophy-custom-img" src="${customTrophyImgs[t.type]}" alt="${esc(t.title)}">` : ''}
       <div class="trophy-crest-overlay">${renderClubLogo(t.clubId, 38)}</div>
     </div>`;
 }
@@ -4534,6 +4894,158 @@ function openTrophyModal(trophy) {
 function openTrophyById(tid) {
   const t = ensureTrophies().find(x => x.id === tid);
   if (t) openTrophyModal(t);
+}
+
+/* ---------- EIGENE POKAL- & TROPHÄEN-BILDER (MEISTERSCHALE, DFB-POKAL, UEFA) ---------- */
+function loadTrophyImgs() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TROPHY_IMG_KEY) || '{}');
+    customTrophyImgs = (raw && typeof raw === 'object') ? raw : {};
+  } catch (e) { customTrophyImgs = {}; }
+  updateStartTrophyBtn();
+}
+
+function saveTrophyImgs() {
+  try {
+    localStorage.setItem(TROPHY_IMG_KEY, JSON.stringify(customTrophyImgs));
+  } catch (e) {
+    showToast('⚠️ Speicher voll — bitte ein kleineres Bild wählen.');
+  }
+  updateStartTrophyBtn();
+}
+
+function updateStartTrophyBtn() {
+  const btn = document.getElementById('start-trophy-btn');
+  if (!btn) return;
+  const n = Object.keys(customTrophyImgs || {}).length;
+  btn.textContent = n > 0 ? `🏆 Pokale (${n}/6)` : '🏆 Pokale';
+}
+
+function renderTrophyIcon(type, size = 20, fallback = '🏆') {
+  const src = customTrophyImgs && customTrophyImgs[type];
+  if (src) {
+    return `<img src="${src}" alt="${type}" style="width:${size}px; height:${size}px; object-fit:contain; vertical-align:middle; display:inline-block; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.65));">`;
+  }
+  return fallback;
+}
+
+function procTrophyImg(file) {
+  return new Promise((res, rej) => {
+    const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
+    const r = new FileReader();
+    r.onerror = rej;
+    if (isSvg) {
+      r.onload = e => res('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(e.target.result).replace(/\s+/g, ' ').trim()));
+      r.readAsText(file);
+      return;
+    }
+    r.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 320;
+        const sc = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.width * sc));
+        cv.height = Math.max(1, Math.round(img.height * sc));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        const keepAlpha = file.type === 'image/png' || file.type === 'image/webp' || /\.(png|webp)$/i.test(file.name);
+        let out = keepAlpha ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.85);
+        if (out.length > 180000) out = cv.toDataURL('image/jpeg', 0.82);
+        res(out);
+      };
+      img.onerror = rej;
+      img.src = e.target.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+function openTrophyImageManager() {
+  renderTrophyImageManagerList();
+  document.getElementById('modal-trophy-imgs').classList.add('open');
+}
+
+function closeTrophyImageManager() {
+  closeModal('modal-trophy-imgs');
+  if (state) renderCurrentTab();
+  else updateStartTrophyBtn();
+}
+
+function renderTrophyImageManagerList() {
+  const el = document.getElementById('trophy-img-list');
+  if (!el) return;
+  el.innerHTML = TROPHY_IMG_SLOTS.map(s => {
+    const img = customTrophyImgs[s.key];
+    return `
+      <div class="trophy-slot-card ${img ? 'has-img' : ''}">
+        <div class="flex-center" style="justify-content:flex-start; gap:8px; min-width:0; flex:1;">
+          <div class="trophy-thumb-box">${img ? `<img src="${img}" alt="${s.name}">` : s.icon}</div>
+          <div style="min-width:0;">
+            <div style="font-weight:800; font-size:12px;">${s.name} ${img ? '<span class="pill lp-3">Eigenes Bild ✓</span>' : ''}</div>
+            <div class="mono text-muted" style="font-size:9.5px;">${s.desc}</div>
+          </div>
+        </div>
+        <div class="flex-center" style="gap:4px; flex-shrink:0;">
+          <button class="btn btn-xs btn-gold" onclick="triggerTrophyImgUpload('${s.key}')">📷 Bild</button>
+          <button class="btn btn-xs btn-blue" title="Siegerehrung testen" onclick="previewTrophyPoster('${s.key}')">👁️</button>
+          ${img ? `<button class="btn btn-xs btn-red" title="Bild entfernen" onclick="removeTrophyImg('${s.key}')">🗑️</button>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function triggerTrophyImgUpload(key) {
+  pendingTrophyType = key;
+  const inp = document.getElementById('hidden-trophy-input');
+  if (inp) { inp.value = ''; inp.click(); }
+}
+
+async function handleTrophyImgSelected(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!f || !pendingTrophyType) return;
+  try {
+    customTrophyImgs[pendingTrophyType] = await procTrophyImg(f);
+    saveTrophyImgs();
+    renderTrophyImageManagerList();
+    const sl = TROPHY_IMG_SLOTS.find(x => x.key === pendingTrophyType);
+    showToast(`🏆 Bild für ${sl ? sl.name : pendingTrophyType} gespeichert!`);
+  } catch (err) {
+    showToast('❌ Bild konnte nicht verarbeitet werden.');
+  }
+}
+
+function removeTrophyImg(key) {
+  delete customTrophyImgs[key];
+  saveTrophyImgs();
+  renderTrophyImageManagerList();
+  showToast('Standard-Grafik wiederhergestellt.');
+}
+
+function resetAllTrophyImgs() {
+  openConfirm('Alle Pokal-Bilder zurücksetzen?', 'Alle selbst hochgeladenen Trophäen-Bilder werden entfernt.', () => {
+    customTrophyImgs = {};
+    saveTrophyImgs();
+    renderTrophyImageManagerList();
+    showToast('Alle Pokal-Bilder zurückgesetzt.');
+  });
+}
+
+function previewTrophyPoster(key) {
+  const sl = TROPHY_IMG_SLOTS.find(x => x.key === key) || TROPHY_IMG_SLOTS[0];
+  const uc = state ? getUC() : getClubInfo(selStartId);
+  openTrophyModal({
+    id: 'preview_' + key,
+    type: key,
+    title: sl.sampleTitle,
+    subtitle: sl.sampleSub,
+    season: state ? `${state.year}/${(state.year+1)%100}` : '2026/27',
+    clubId: uc.id,
+    clubName: uc.name,
+    c1: uc.c1,
+    c2: uc.c2,
+    manager: state ? state.managerName : (document.getElementById('manager-name-input')?.value || 'Manager')
+  });
 }
 
 /* ==========================================================================
@@ -5622,10 +6134,11 @@ function renderOfficeOverview() {
         <div class="flex-center" style="gap:4px; flex-wrap:wrap;">
           ${state.lastNewspaper ? `<button class="btn btn-xs btn-gold" onclick="openNewspaperModal(false)">🗞️ Zeitung</button>` : ''}
           <button class="btn btn-xs btn-green" onclick="openAutoModal()">🤖 KI-Auto (${AUTO_MODULES_DEF.filter(m=>ensureAutoCfg()[m.k]).length}/8)</button>
-          <button class="btn btn-xs btn-blue" onclick="openNewsModal()">📰 Postfach</button>
+          <button class="btn btn-xs btn-blue" onclick="openNewsModal()">📰 Postfach${newsArr.length?` (${newsArr.length})`:''}</button>
+          ${newsArr.length ? `<button class="btn btn-xs btn-red" title="Postfach leeren" onclick="clearNewsInbox()">🗑️</button>` : ''}
         </div>
       </div>
-      ${newsArr.slice(0, 2).map(n => `<div class="mono" style="font-size:10.5px; padding:2px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer;" onclick="openNewsModal()">${n.icon} <strong>${n.title}</strong> <span class="text-muted">— ${n.text}</span></div>`).join('')}
+      ${newsArr.length ? newsArr.slice(0, 2).map(n => `<div class="mono" style="font-size:10.5px; padding:2px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer;" onclick="openNewsModal()">${n.icon} <strong>${n.title}</strong> <span class="text-muted">— ${n.text}</span></div>`).join('') : '<div class="mono text-muted" style="font-size:10.5px; padding:2px 0;">📭 Postfach leer — keine aktuellen Meldungen.</div>'}
     </div>`;
 
   return renderWarningLampsBar() + latestNewsHtml + `
@@ -5701,12 +6214,12 @@ function renderOfficeOverview() {
 
         <!-- TROPHÄEN-VITRINE -->
         <div class="panel" style="border-color:${trophies.length?'var(--gold)':'var(--bl)'};">
-          <div class="flex-between" style="margin-bottom:6px;">
-            <span class="retro-title text-gold" style="font-size:11.5px;">🏆 Trophäen-Vitrine (${trophies.length})</span>
-            <span class="mono text-muted" style="font-size:9.5px;">Klick für Titelbild</span>
+          <div class="flex-between" style="margin-bottom:6px; gap:5px; flex-wrap:wrap;">
+            <span class="retro-title text-gold" style="font-size:11.5px;">${renderTrophyIcon('meisterschale', 16, '🏆')} Trophäen-Vitrine (${trophies.length})</span>
+            <button class="btn btn-xs btn-blue" onclick="openTrophyImageManager()">📷 Pokal-Bilder</button>
           </div>
           ${trophies.length ? `<div style="display:flex; flex-wrap:wrap; gap:5px;">
-            ${trophies.map(t => `<button class="trophy-chip" onclick="openTrophyById('${t.id}')">🏆 ${t.title} <span class="mono text-gold">${t.season}</span></button>`).join('')}
+            ${trophies.map(t => `<button class="trophy-chip" onclick="openTrophyById('${t.id}')">${renderTrophyIcon(t.type, 16, '🏆')} ${t.title} <span class="mono text-gold">${t.season}</span></button>`).join('')}
           </div>` : `<div class="text-muted mono" style="font-size:10.5px;">Noch keine Trophäen gewonnen. Hol dir die Meisterschaft, den DFB-Pokal oder einen UEFA-Titel für dein Sieger-Titelbild!</div>`}
         </div>
 
@@ -7255,8 +7768,11 @@ function renderStatsTab() {
         <button class="mode-pill-btn ${standingsMode==='home'?'active':''}" onclick="standingsMode='home'; renderCurrentTab();">🏠 Heim</button>
         <button class="mode-pill-btn ${standingsMode==='away'?'active':''}" onclick="standingsMode='away'; renderCurrentTab();">🚌 Auswärts</button>
       </div>
-      <div class="flex-between mono text-muted" style="font-size:10px; margin-bottom:5px; flex-wrap:wrap; gap:4px;">
-        <span>${standingsMode==='all' ? getZoneLegend(lid) : `${modeLbl} • ${getLeagueName(lid)}`}</span>
+      <div class="flex-between mono text-muted" style="font-size:10px; margin-bottom:5px; flex-wrap:wrap; gap:6px;">
+        <span class="flex-center" style="justify-content:flex-start; gap:5px;">
+          ${customTrophyImgs && customTrophyImgs[lid==='bl1'?'meisterschale':'liga_cup'] ? `<img src="${customTrophyImgs[lid==='bl1'?'meisterschale':'liga_cup']}" alt="Pokal" style="width:22px; height:22px; object-fit:contain;">` : ''}
+          <span>${standingsMode==='all' ? getZoneLegend(lid) : `${modeLbl} • ${getLeagueName(lid)}`}</span>
+        </span>
       </div>
       <table class="league-table mono">
         <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>S-U-N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
@@ -7307,9 +7823,12 @@ function renderStatsTab() {
     const rIdx = window._pokalViewRound;
     body = `
       <div class="panel-pokal flex-between" style="margin-bottom:8px;">
-        <div>
-          <div class="retro-title text-purple" style="font-size:12px;">🏆 DFB-POKAL ${state.year}/${(state.year+1)%100}</div>
-          <div class="mono text-muted" style="font-size:10px;">Aktuelle Runde: ${pk.winner ? 'Abgeschlossen' : POKAL_ROUND_NAMES[pk.round]} • Klick auf Ergebnis = Statistik</div>
+        <div class="flex-center" style="justify-content:flex-start; gap:8px;">
+          ${customTrophyImgs && customTrophyImgs.dfb_pokal ? `<img src="${customTrophyImgs.dfb_pokal}" alt="DFB-Pokal" style="width:32px; height:32px; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.7));">` : ''}
+          <div>
+            <div class="retro-title text-purple" style="font-size:12px;">🏆 DFB-POKAL ${state.year}/${(state.year+1)%100}</div>
+            <div class="mono text-muted" style="font-size:10px;">Aktuelle Runde: ${pk.winner ? 'Abgeschlossen' : POKAL_ROUND_NAMES[pk.round]} • Klick auf Ergebnis = Statistik</div>
+          </div>
         </div>
         ${pk.winner ? `<span class="pill lp-4">🏆 ${getClubInfo(pk.winner).short}</span>` : ''}
       </div>
@@ -7467,7 +7986,10 @@ function renderEuropaTab() {
       <button class="sub-tab ${euroComp==='uecl'?'active':''}" onclick="euroComp='uecl'; renderCurrentTab();">🟢 ECL (36)</button>
     </div>
     <div class="panel-uefa flex-between" style="flex-wrap:wrap; gap:6px;">
-      <div><div class="retro-title" style="color:${uefa.color}; font-size:12.5px;">${uefa.name}</div><div class="mono text-muted" style="font-size:10px;">${getUefaStageLabel(euroComp)} • 4H / 4A</div></div>
+      <div class="flex-center" style="justify-content:flex-start; gap:8px;">
+        ${customTrophyImgs && customTrophyImgs[euroComp] ? `<img src="${customTrophyImgs[euroComp]}" alt="${uefa.short}" style="width:32px; height:32px; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.7));">` : ''}
+        <div><div class="retro-title" style="color:${uefa.color}; font-size:12.5px;">${uefa.name}</div><div class="mono text-muted" style="font-size:10px;">${getUefaStageLabel(euroComp)} • 4H / 4A</div></div>
+      </div>
       <div class="flex-center" style="gap:5px;">
         ${isUefaStageDrawPending(euroComp) ? `<button class="btn btn-xs btn-gold" onclick="openUefaDraw('${euroComp}')">🎱 Auslosung starten</button>` : ''}
         ${c.ko.winner?`<span class="pill lp-ucl">🏆 ${getClubInfo(c.ko.winner).short}</span>`:''}
@@ -11220,6 +11742,7 @@ window.onload = function() {
   loadLogos();
   loadCustomSquads();
   loadCustomStadiums();
+  loadTrophyImgs();
   try {
     const saved = localStorage.getItem(SAVE_KEY);
     if (saved) {
