@@ -342,6 +342,34 @@
   .pitch-fit-bar { width: 36px; height: 3px; background: #0f172a; border-radius: 2px; overflow: hidden; margin-top: 1px; }
   .pitch-fit-fill { height: 100%; }
 
+  /* BMH Stadion: Originalfoto, 4 Tribünen, Baustellen & Technik */
+  .stad-photo-wrap {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 5px;
+    overflow: hidden; border: 2px solid var(--gold-d); background: #040b07; margin-bottom: 8px;
+  }
+  .stad-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .stad-photo-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(2,6,23,0.55) 0%, rgba(2,6,23,0.12) 45%, rgba(2,6,23,0.88) 100%);
+    display: flex; flex-direction: column; justify-content: space-between; padding: 8px 10px;
+  }
+  .stand-card {
+    background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 4px; padding: 7px; margin-bottom: 6px;
+  }
+  .stand-card.building {
+    border-color: var(--gold);
+    background: repeating-linear-gradient(135deg, rgba(250,204,21,0.08) 0px, rgba(250,204,21,0.08) 8px, rgba(0,0,0,0.32) 8px, rgba(0,0,0,0.32) 16px);
+  }
+  .stad-hero-bg {
+    background-size: cover; background-position: center; position: relative; overflow: hidden;
+  }
+  .stad-hero-bg > * { position: relative; z-index: 2; }
+  .stad-hero-bg::before {
+    content: ""; position: absolute; inset: 0; z-index: 1;
+    background: linear-gradient(180deg, rgba(7,20,13,0.72) 0%, rgba(15,23,42,0.86) 100%);
+  }
+
   /* Stadion SVG & Progress */
   .stadium-svg-box {
     background: radial-gradient(circle at 50% 50%, #143524 0%, #07140d 100%);
@@ -737,6 +765,7 @@
         <div class="flex-center" style="gap:5px; flex-wrap:wrap;">
           <button type="button" class="btn btn-xs btn-blue" onclick="openLogoManager()">🛡️ Wappen (ZIP)</button>
           <button type="button" id="start-kader-btn" class="btn btn-xs btn-green" onclick="openKaderManager()">📋 Kader (.json)</button>
+          <button type="button" id="start-stad-btn" class="btn btn-xs btn-gold" onclick="openStadiumManager()">🏟️ Stadien (ZIP/JSON)</button>
         </div>
       </div>
       <div class="sub-tabs" style="margin-bottom:7px;">
@@ -821,6 +850,7 @@
     <div class="flex-col" style="gap:8px;">
       <button class="btn btn-blue btn-block" onclick="closeModal('modal-settings'); openLogoManager();">🛡️ Wappen-Manager (Mehrfach-Upload)</button>
       <button class="btn btn-green btn-block" onclick="closeModal('modal-settings'); openKaderManager();">📋 Original-Kader laden (.json)</button>
+      <button class="btn btn-gold btn-block" onclick="closeModal('modal-settings'); openStadiumManager();">🏟️ Original-Stadien (Bilder/ZIP/JSON)</button>
       <button class="btn btn-block" onclick="openBackupModal()">💾 Spielstand exportieren / importieren (JSON)</button>
       <button class="btn btn-red btn-block" onclick="confirmNewGame()">🔄 Neues Spiel starten</button>
     </div>
@@ -905,6 +935,49 @@
     <div class="grid-2">
       <button class="btn btn-sm btn-red" onclick="resetCustomSquads()">Zurücksetzen</button>
       <button class="btn btn-sm btn-gold" onclick="closeModal('modal-kader')">Fertig</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ORIGINAL-STADION-MANAGER -->
+<div id="modal-stadiums" class="modal-overlay">
+  <div class="modal-box">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">🏟️ Original-Stadien (ZIP / JSON / Bilder)</h2>
+      <button class="btn btn-sm" onclick="closeStadiumManager()">✕</button>
+    </div>
+    <div class="drop-zone">
+      <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:4px;">⚡ Stadionbilder als ZIP, Einzelbilder oder JSON laden</div>
+      <div class="text-muted" style="font-size:10.5px; margin-bottom:6px;">
+        Zuordnung per Vereins-ID/Name/Stadionname (z.B. <code>fcb.jpg</code>, <code>Allianz_Arena.png</code>, <code>bvb.webp</code>) oder als <code>original_stadien.json</code> (Namen &amp; Bilder). Speicherung lokal im Browser (IndexedDB).
+      </div>
+      <input type="file" id="bulk-stad-input" multiple accept="image/*,.svg,.zip,.json,application/zip,application/json" class="hidden" onchange="handleBulkStadiumInput(event)">
+      <input type="file" id="zip-stad-input" accept=".zip,application/zip,application/x-zip-compressed" class="hidden" onchange="handleBulkStadiumInput(event)">
+      <input type="file" id="json-stad-input" accept=".json,application/json" class="hidden" onchange="handleBulkStadiumInput(event)">
+      <div class="grid-3">
+        <button class="btn btn-gold btn-xs" onclick="document.getElementById('bulk-stad-input').click()">📷 Bilder</button>
+        <button class="btn btn-green btn-xs" onclick="document.getElementById('zip-stad-input').click()">📦 ZIP-Paket</button>
+        <button class="btn btn-blue btn-xs" onclick="document.getElementById('json-stad-input').click()">📄 JSON laden</button>
+      </div>
+    </div>
+    <div id="stad-upload-status" class="hidden stat-box" style="margin-bottom:7px; border-color:var(--green); font-size:11px;"></div>
+    <div class="flex-between" style="margin-bottom:6px; gap:6px;">
+      <span id="stad-count-lbl" class="mono text-muted" style="font-size:10.5px;">0 Stadien geladen</span>
+      <button class="btn btn-xs" onclick="exportStadiumsJson()">⬇️ JSON exportieren / Vorlage</button>
+    </div>
+    <div class="sub-tabs" style="margin-bottom:6px;">
+      <button class="sub-tab active" id="sm-1" onclick="setStadFilter(1)">1.BL</button>
+      <button class="sub-tab" id="sm-2" onclick="setStadFilter(2)">2.BL</button>
+      <button class="sub-tab" id="sm-3" onclick="setStadFilter(3)">3.L</button>
+      <button class="sub-tab" id="sm-4" onclick="setStadFilter(4)">4×RL</button>
+      <button class="sub-tab" id="sm-5" onclick="setStadFilter(5)">16×OL</button>
+    </div>
+    <select id="stad-subleague-sel" class="hidden" onchange="stadMgrLid=this.value; renderStadiumManagerList();" style="margin-bottom:6px; font-size:11.5px;"></select>
+    <input type="file" id="hidden-stad-input" accept="image/*,.svg" class="hidden" onchange="handleSingleStadiumFile(event)">
+    <div id="stad-manager-list" class="flex-col" style="max-height:38vh; overflow-y:auto; margin-bottom:8px;"></div>
+    <div class="grid-2">
+      <button class="btn btn-sm btn-red" onclick="resetAllStadiums()">Alle zurücksetzen</button>
+      <button class="btn btn-sm btn-gold" onclick="closeStadiumManager()">Fertig</button>
     </div>
   </div>
 </div>
@@ -1087,6 +1160,8 @@
 const SAVE_KEY = 'blm_ult_2627_v1';
 const LOGO_KEY = 'blm_ult_2627_logos_v1';
 const KADER_KEY = 'blm_ult_2627_kader_v1';
+const STAD_META_KEY = 'blm_ult_2627_stad_meta_v1';
+const STAD_DB_NAME = 'blm_ult_2627_stad_db_v1';
 
 const LEAGUE_NAMES = { 1:'1. Bundesliga', 2:'2. Bundesliga', 3:'3. Liga', 4:'Regionalliga', 5:'Oberliga' };
 const LEAGUE_SHORT = { 1:'1. BL', 2:'2. BL', 3:'3. Liga', 4:'Regio', 5:'Oberl.' };
@@ -1326,9 +1401,9 @@ const FNAMES = ['Lukas','Jonas','Leon','Felix','Tim','Noah','Paul','Max','Julian
 const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagner','Becker','Schulz','Hoffmann','Schäfer','Koch','Bauer','Richter','Klein','Wolf','Schröder','Neumann','Schwarz','Zimmermann','Braun','Krüger','Hofmann','Hartmann','Lange','Schmitt','Werner','Schmitz','Krause','Meier'];
 
 // UI-Zustand
-let state = null, customLogos = {}, customSquads = {};
+let state = null, customLogos = {}, customSquads = {}, customStadiums = {};
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true;
-let officeSub = 'overview', finSub = 'bank', mktSub = 'merch', totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
+let officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', pendingStadCid = null, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table';
 let selSwapIdx = null, buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
@@ -1848,6 +1923,7 @@ function showStartScreen() {
   document.getElementById('screen-start').classList.remove('hidden');
   document.getElementById('screen-game').classList.add('hidden');
   updateStartKaderBtn();
+  updateStartStadBtn();
   renderStartGrid();
 }
 function populateSubleagueSelect(selId, tier, currentLid) {
@@ -2272,11 +2348,12 @@ function calcWeeklyFinanceBreakdown() {
   const estAtt = calcExpectedHomeAttendance(uc.id, 'league');
   const dkAtt = (mkt.seasonTickets && mkt.seasonTickets.sold) ? Math.min(estAtt, mkt.seasonTickets.totalSold) : 0;
   const dayFans = Math.max(0, estAtt - dkAtt);
-  const infraLvl = uc.infra.imbiss + uc.infra.fanshop + uc.infra.parkhaus + uc.infra.jugend;
+  const infraLvl = getTotalInfraLevels(uc);
   const rating = getBankRating();
+  const hotelInc = getWeeklyHotelIncome(uc);
 
   const tvRaw = {1:680000, 2:215000, 3:65000, 4:20000, 5:7500}[uc.lg] || 20000;
-  const ticketsRaw = Math.round(dayFans * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(estAtt * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0));
+  const ticketsRaw = Math.round(dayFans * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(estAtt * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0 + (uc.infra.restaurant||0)*3.5));
   const sponAwayRaw = spMap.kit ? spMap.kit.base : 0;
   const sponHomeRaw = sponAwayRaw + (spMap.main ? spMap.main.base : 0) + (spMap.boards ? spMap.boards.base : 0) + (spMap.stadium ? spMap.stadium.base : 0);
 
@@ -2285,7 +2362,7 @@ function calcWeeklyFinanceBreakdown() {
   const sponHome = Math.round(sponHomeRaw * diff.finMult);
   const sponAway = Math.round(sponAwayRaw * diff.finMult);
   const interestInc = Math.round((fin.tagesgeld || 0) * 0.0012 + fin.festgeld.reduce((s, f) => s + f.amount * f.rate, 0));
-  const rentInc = getWeeklyRentIncome();
+  const rentInc = getWeeklyRentIncome() + hotelInc;
   const merchHome = estimateWeeklyMerchSales(true).estRev;
   const merchAway = estimateWeeklyMerchSales(false).estRev;
 
@@ -2295,7 +2372,7 @@ function calcWeeklyFinanceBreakdown() {
   const loanInterest = Math.round(fin.loans.reduce((s, l) => s + l.amount * l.rate, 0) + (fin.fanBond ? fin.fanBond.amount * fin.fanBond.rate : 0));
   const dispoInterest = uc.budget < 0 ? Math.round(Math.abs(uc.budget) * (Math.abs(uc.budget) > rating.dispoLimit ? 0.0085 : 0.0045)) : 0;
   const loanRepay = Math.round(fin.loans.reduce((s, l) => s + Math.min(l.amount, l.weeklyPay), 0));
-  const maintHome = Math.round(cap * 3.5 + infraLvl * 18000);
+  const maintHome = Math.round(cap * 3.5 + infraLvl * 14000 + getStadiumTechMaint(uc));
 
   const incHome = tv + ticketsHome + sponHome + interestInc + rentInc + merchHome;
   const incAway = tv + sponAway + interestInc + rentInc + merchAway;
@@ -2825,16 +2902,25 @@ function executeSeasonTicketSale() {
 
 function calcExpectedHomeAttendance(clubId, mode = 'league') {
   const hc = getClubInfo(clubId);
-  const cap = (mode === 'pokal') ? ((hc.st||15000)+(hc.si||35000)+(hc.vp||3000)) : ((hc.st||15000)+(hc.si||35000)+(hc.vp||3000));
   if (!state || clubId !== state.userClubId) {
-    return Math.round(cap * (mode === 'euro' || mode === 'pokal' ? 0.94 : 0.78));
+    const capAi = (hc.st||15000)+(hc.si||35000)+(hc.vp||3000);
+    return Math.round(capAi * (mode === 'euro' || mode === 'pokal' ? 0.94 : 0.78));
   }
-  const uc = getUC(), m = ensureMarketing();
-  const baseByLg = { 1:0.78, 2:0.72, 3:0.64, 4:0.56, 5:0.50 }[uc.lg] || 0.65;
+  const uc = getUC(), m = ensureMarketing(), sd = ensureStadiumData(uc);
+  const capInfo = getActiveStadiumCap(uc);
+  const cap = Math.max(500, capInfo.activeTotal);
+  const baseByLg = { 1:0.74, 2:0.68, 3:0.61, 4:0.54, 5:0.48 }[uc.lg] || 0.62;
   const popMod = (m.popularity - 65) * 0.004;
-  const adMod = (m.adLvl || 0) * 0.032;
+  const adMod = (m.adLvl || 0) * 0.030;
   const fanMod = (m.fanLvl || 0) * 0.015;
-  const parkMod = ((uc.infra.parkhaus || 1) - 1) * 0.025;
+  const parkMod = ((uc.infra.parkhaus || 1) - 1) * 0.022 + (uc.infra.verkehr || 0) * 0.028 + (uc.infra.park || 0) * 0.014;
+  const roofRatio = getStadiumRoofCount(uc) / 4;
+  const roofMod = (roofRatio - 0.5) * 0.08;
+  const techMod = ((sd.floodlight - 1) * 0.012) + ((sd.scoreboard - 1) * 0.010) + ((sd.security - 1) * 0.008);
+  const condMod = sd.condition >= 70 ? 0 : -Math.min(0.22, (70 - sd.condition) * 0.005);
+  const lo = state.leagues[getClubLid(uc)];
+  const isWinter = lo && lo.md >= 13 && lo.md <= 21;
+  const winterMod = (isWinter && !sd.heating) ? -0.11 : 0;
   const promoMod = m.nextHomeAttBoost || 0;
 
   // Preis-Fairness-Faktor bezogen auf Liga-Standardpreise
@@ -2847,8 +2933,8 @@ function calcExpectedHomeAttendance(clubId, mode = 'league') {
   const rankMod = rank <= 3 ? 0.07 : rank <= 6 ? 0.03 : rank >= 15 ? -0.05 : 0;
   const modeBonus = (mode === 'euro' || mode === 'pokal') ? 0.16 : 0;
 
-  const pct = Math.max(0.28, Math.min(1.0, baseByLg + popMod + adMod + fanMod + parkMod + promoMod + priceMod + rankMod + modeBonus));
-  const dkMin = (mode === 'league' && m.seasonTickets && m.seasonTickets.sold) ? m.seasonTickets.totalSold : 0;
+  const pct = Math.max(0.24, Math.min(1.0, baseByLg + popMod + adMod + fanMod + parkMod + roofMod + techMod + condMod + winterMod + promoMod + priceMod + rankMod + modeBonus));
+  const dkMin = (mode === 'league' && m.seasonTickets && m.seasonTickets.sold) ? Math.min(cap, m.seasonTickets.totalSold) : 0;
   return Math.min(cap, Math.max(dkMin, Math.round(cap * pct)));
 }
 
@@ -4100,11 +4186,12 @@ function renderOfficeOverview() {
     const m = lg.sched[lg.md].find(x => x.h === uc.id || x.a === uc.id);
     const opp = state.clubs[m.h === uc.id ? m.a : m.h];
     nextHtml = `
-      <div class="panel" style="border-color:var(--gold);">
+      <div class="panel ${getClubStadiumPhoto(m.h)?'stad-hero-bg':''}" style="border-color:var(--gold); ${getClubStadiumPhoto(m.h)?`background-image:url('${getClubStadiumPhoto(m.h)}')`:''}">
         <div class="flex-between" style="margin-bottom:7px;">
           <span class="retro-title text-gold" style="font-size:11.5px;">${getLeagueName(uLid)} • SpT ${lg.md+1}/${lg.max}</span>
           <span class="pill lp-${uc.lg}">${m.h===uc.id?'HEIM':'AUSWÄRTS'}</span>
         </div>
+        <div class="mono text-muted" style="font-size:9.5px; margin-bottom:5px;">🏟️ ${getClubStadiumName(m.h)}</div>
         <div class="grid-2" style="background:rgba(0,0,0,0.3); padding:8px; border-radius:6px; margin-bottom:8px;">
           <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
             ${renderClubLogo(uc.id, 30)}
@@ -5191,93 +5278,864 @@ function renderEuropaTab() {
 }
 
 /* ==========================================================================
-   TAB 6: STADION & UMFELD
+   TAB 6: BMH STADION (4 TRIBÜNEN, BAUZEIT, TECHNIK, 9 PERIPHERIE & ORIGINALFOTOS)
    ========================================================================== */
-function renderStadiumSvg(uc, cap) {
-  const tier = cap >= 120000 ? 4 : cap >= 80000 ? 3 : cap >= 40000 ? 2 : 1;
-  const ring2 = tier >= 2 ? `<rect x="28" y="16" width="264" height="128" rx="22" fill="none" stroke="${uc.c2}" stroke-width="5" opacity="0.85"/>` : '';
-  const ring3 = tier >= 3 ? `<rect x="16" y="8" width="288" height="144" rx="28" fill="none" stroke="${uc.c1}" stroke-width="7" opacity="0.9"/>` : '';
-  const ring4 = tier >= 4 ? `<rect x="6" y="3" width="308" height="154" rx="32" fill="none" stroke="#facc15" stroke-width="3" stroke-dasharray="10 5"/>` : '';
-  return `<svg viewBox="0 0 320 160" style="width:100%; height:auto; display:block;" xmlns="http://www.w3.org/2000/svg">
-    ${ring4}${ring3}${ring2}
-    <rect x="40" y="24" width="240" height="112" rx="16" fill="${uc.c1}" stroke="${uc.c2}" stroke-width="3"/>
-    <rect x="64" y="42" width="192" height="76" rx="4" fill="#15803d" stroke="#e2e8f0" stroke-width="2"/>
-    <line x1="160" y1="42" x2="160" y2="118" stroke="#e2e8f0" stroke-width="1.5"/>
-    <circle cx="160" cy="80" r="14" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
-    <rect x="64" y="58" width="24" height="44" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
-    <rect x="232" y="58" width="24" height="44" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
-    <circle cx="48" cy="30" r="4" fill="#facc15"/><circle cx="272" cy="30" r="4" fill="#facc15"/>
-    <circle cx="48" cy="130" r="4" fill="#facc15"/><circle cx="272" cy="130" r="4" fill="#facc15"/>
-    <text x="160" y="153" font-family="monospace" font-size="9.5" font-weight="900" fill="#facc15" text-anchor="middle">AUSBAUSTUFE ${tier}/4 • ${cap.toLocaleString('de-DE')} / 150.000</text>
+const STAND_KEYS = ['nord', 'sued', 'ost', 'west'];
+
+const BMH_PERIPHERY_DEF = [
+  { k:'imbiss',     n:'🌭 Würstchenbuden',      d:'+2,50 €/Fan Gastronomie am Heimspiel',       baseCost:320000,  minLvl:1 },
+  { k:'fanshop',    n:'🧣 Fanshop & Lager',     d:'+Merch-Lagerkapazität & Absatz-Multiplik.',  baseCost:480000,  minLvl:1 },
+  { k:'parkhaus',   n:'🅿️ Parkhaus',            d:'+2,2% Stadion-Auslastung pro Stufe',         baseCost:650000,  minLvl:1 },
+  { k:'jugend',     n:'🌱 Jugendzentrum (NLZ)', d:'+Stärke für gescoutete U19-Talente',         baseCost:850000,  minLvl:1 },
+  { k:'restaurant', n:'🍽️ Stadion-Restaurant',  d:'+3,50 €/Fan Premium-Gastro am Heimspiel',    baseCost:580000,  minLvl:0 },
+  { k:'hotel',      n:'🏨 Stadion-Hotel',       d:'+Wochen-Einnahme & +1% Frische nach Heimsp.',baseCost:1200000, minLvl:0 },
+  { k:'clubhaus',   n:'🏛️ Vereins-Clubhaus',    d:'+Moral-Halt & +Beliebtheit nach Heimspiel',  baseCost:460000,  minLvl:0 },
+  { k:'park',       n:'🌳 Parkanlage',          d:'+Beliebtheit & +1,4% Auslastung pro Stufe',  baseCost:340000,  minLvl:0 },
+  { k:'verkehr',    n:'🚆 ÖPNV & Anbindung',    d:'+2,8% Auslastung pro Stufe (Mega-Arena!)',   baseCost:950000,  minLvl:0 }
+];
+
+const STADIUM_NAME_ALIASES = {
+  allianzarena:'fcb', bayarena:'lev', signalidunapark:'bvb', westfalenstadion:'bvb',
+  mhparena:'vfb', neckarstadion:'vfb', mercedesbenzarena:'vfb', redbullarena:'rbl',
+  deutschebankpark:'sge', waldstadion:'sge', europaparkstadion:'scf', altefoersterei:'fcu',
+  weserstadion:'svw', mewaarena:'m05', wwkarena:'fca', volkswagenarena:'wob',
+  borussiapark:'bmg', prezeroarena:'tsg', millerntor:'stp', millerntorstadion:'stp',
+  volksparkstadion:'hsv', rheinenergiestadion:'koe', voitharena:'hdh',
+  veltinsarena:'s04', aufschalke:'s04', olympiastadion:'bsc', heinzvonheidenarena:'h96',
+  merkurspielarena:'f95', fritzwalterstadion:'fck', betzenberg:'fck', wildparkstadion:'ksc',
+  maxmorlockstadion:'fcn', homedeluxearena:'scp', boellenfalltor:'d98', holsteinstadion:'ksv',
+  ruhrstadion:'boc', vonoviaruhrstadion:'boc', ursapharmarena:'sve', mdccarena:'fcm',
+  ronhof:'sgf', preussenstadion:'prm', rudolfharbigstadion:'sgd', schuecoarena:'dsc',
+  alm:'dsc', eintrachtstadion:'ebs', gruenwalderstadion:'m60', ostseestadion:'hro',
+  stadionanderhafenstrasse:'rwe', schauinslandreisenarena:'msv', ludwigspark:'fcs',
+  carlbenzstadion:'wma', bremerbruecke:'osn', britaarena:'svww', stadionderfreundschaft:'fce',
+  audisportpark:'fci', tivoli:'aac', erzgebirgsstadion:'aue', jahnstadion:'ssv',
+  donaustadion:'ulm', sportparkhoehenberg:'vik', waldaustadion:'svk', biebererberg:'ofc',
+  hardtwaldstadion:'svs', brunoplachestadion:'lok', ernstabbessportfeld:'fcc'
+};
+
+const FAMOUS_STADIUM_NAMES = {
+  fcb:'Allianz Arena', lev:'BayArena', bvb:'Signal Iduna Park', vfb:'MHPArena', rbl:'Red Bull Arena',
+  sge:'Deutsche Bank Park', scf:'Europa-Park Stadion', fcu:'Stadion An der Alten Försterei',
+  svw:'Weserstadion', m05:'MEWA ARENA', fca:'WWK ARENA', wob:'Volkswagen Arena',
+  bmg:'BORUSSIA-PARK', tsg:'PreZero Arena', stp:'Millerntor-Stadion', hsv:'Volksparkstadion',
+  koe:'RheinEnergieSTADION', hdh:'Voith-Arena', s04:'VELTINS-Arena', bsc:'Olympiastadion Berlin',
+  h96:'Heinz von Heiden Arena', f95:'Merkur Spiel-Arena', fck:'Fritz-Walter-Stadion',
+  ksc:'BBBank Wildpark', fcn:'Max-Morlock-Stadion', scp:'Home Deluxe Arena',
+  d98:'Merck-Stadion am Böllenfalltor', ksv:'Holstein-Stadion', boc:'Vonovia Ruhrstadion',
+  sve:'URSAPHARM-Arena', fcm:'Avnet Arena', sgf:'Sportpark Ronhof', prm:'LVM-Preußenstadion',
+  sgd:'Rudolf-Harbig-Stadion', dsc:'SchücoArena', ebs:'Eintracht-Stadion',
+  m60:'Grünwalder Stadion', hro:'Ostseestadion', rwe:'Stadion an der Hafenstraße',
+  msv:'Schauinsland-Reisen-Arena', fcs:'Ludwigsparkstadion', aac:'Tivoli'
+};
+
+function ensureStadiumData(uc) {
+  if (!uc) return null;
+  if (!uc.infra) uc.infra = { imbiss:1, fanshop:1, parkhaus:1, jugend:1 };
+  BMH_PERIPHERY_DEF.forEach(p => {
+    if (typeof uc.infra[p.k] !== 'number') uc.infra[p.k] = p.minLvl;
+  });
+  if (!uc.stad || !uc.stad.stands) {
+    const st = uc.st || 6000, si = uc.si || 8000, vp = uc.vp || 500;
+    const nordSt = Math.round(st * 0.60), ostSt = st - nordSt;
+    const nordSi = Math.round(si * 0.15), ostSi = Math.round(si * 0.15), suedSi = Math.round(si * 0.40), westSi = si - nordSi - ostSi - suedSi;
+    const suedVp = Math.round(vp * 0.20), westVp = vp - suedVp;
+    const lg = uc.lg || 3;
+    uc.stad = {
+      condition: 88,
+      pitch: 90,
+      security: lg === 1 ? 3 : lg === 2 ? 2 : 1,
+      floodlight: lg === 1 ? 3 : lg === 2 ? 2 : 1,
+      scoreboard: lg === 1 ? 3 : lg === 2 ? 2 : 1,
+      heating: lg <= 2,
+      autoMaintain: false,
+      stands: {
+        nord: { key:'nord', name:'Nordtribüne (Fankurve)',  st:nordSt, si:nordSi, vp:0,      roof: lg <= 2, build:null },
+        sued: { key:'sued', name:'Südtribüne (Gegengerade)',st:0,      si:suedSi, vp:suedVp, roof: lg <= 3, build:null },
+        ost:  { key:'ost',  name:'Osttribüne (Gäste)',      st:ostSt,  si:ostSi,  vp:0,      roof: lg <= 1, build:null },
+        west: { key:'west', name:'Westtribüne (Haupttrib.)',st:0,      si:westSi, vp:westVp, roof: lg <= 4, build:null }
+      }
+    };
+  }
+  syncClubStadiumCapacity(uc);
+  return uc.stad;
+}
+
+function syncClubStadiumCapacity(uc) {
+  if (!uc || !uc.stad || !uc.stad.stands) return;
+  let st = 0, si = 0, vp = 0;
+  STAND_KEYS.forEach(k => {
+    const s = uc.stad.stands[k];
+    if (!s) return;
+    st += s.st || 0; si += s.si || 0; vp += s.vp || 0;
+  });
+  uc.st = st; uc.si = si; uc.vp = vp;
+}
+
+function getPlannedStadiumSeats(uc) {
+  const sd = ensureStadiumData(uc);
+  let planned = (uc.st + uc.si + uc.vp);
+  STAND_KEYS.forEach(k => {
+    const b = sd.stands[k].build;
+    if (b && b.addSeats) planned += b.addSeats;
+  });
+  return planned;
+}
+
+function getActiveStadiumCap(uc) {
+  const sd = ensureStadiumData(uc);
+  let activeTotal = 0, blockedTotal = 0;
+  STAND_KEYS.forEach(k => {
+    const s = sd.stands[k];
+    const cap = (s.st || 0) + (s.si || 0) + (s.vp || 0);
+    if (s.build && s.build.weeksLeft > 0) {
+      const ratio = s.build.type === 'roof' ? 0.30 : 0.65;
+      const blk = Math.round(cap * ratio);
+      blockedTotal += blk;
+      activeTotal += Math.max(0, cap - blk);
+    } else {
+      activeTotal += cap;
+    }
+  });
+  return { total: uc.st + uc.si + uc.vp, activeTotal, blockedTotal };
+}
+
+function getStadiumRoofCount(uc) {
+  const sd = ensureStadiumData(uc);
+  return STAND_KEYS.filter(k => sd.stands[k].roof).length;
+}
+
+function getTotalInfraLevels(uc) {
+  ensureStadiumData(uc);
+  return BMH_PERIPHERY_DEF.reduce((s, p) => s + (uc.infra[p.k] || 0), 0);
+}
+
+function getWeeklyHotelIncome(uc) {
+  ensureStadiumData(uc);
+  const lvl = uc.infra.hotel || 0;
+  if (lvl <= 0) return 0;
+  const mult = getLgMoneyMult(uc.lg);
+  return Math.round((48000 * lvl * (0.45 + mult * 0.85)) / 500) * 500;
+}
+
+function getStadiumTechMaint(uc) {
+  const sd = ensureStadiumData(uc);
+  const techLvls = (sd.security || 1) + (sd.floodlight || 1) + (sd.scoreboard || 1);
+  return Math.round((techLvls * 4500 + (sd.heating ? 12000 : 0)) * getLgMoneyMult(uc.lg));
+}
+
+function getClubStadiumName(clubId) {
+  const custom = customStadiums[clubId];
+  const isUser = state && clubId === state.userClubId;
+  const spName = (isUser && state && ensureSponsors().stadium) ? ensureSponsors().stadium.name : null;
+  if (custom && custom.name) return spName ? `${custom.name} (${spName})` : custom.name;
+  if (spName) return spName;
+  if (FAMOUS_STADIUM_NAMES[clubId]) return FAMOUS_STADIUM_NAMES[clubId];
+  const info = getClubInfo(clubId);
+  return `${info.name} Stadion`;
+}
+
+function getClubStadiumPhoto(clubId) {
+  const c = customStadiums[clubId];
+  return (c && c.img) ? c.img : null;
+}
+
+/* ---------- STADION-BAU & WARTUNG AKTIONEN ---------- */
+function startStandBuild(standKey, type, seats, baseCost, weeks) {
+  const uc = getUC(), sd = ensureStadiumData(uc);
+  const s = sd.stands[standKey];
+  if (!s) return;
+  if (s.build && s.build.weeksLeft > 0) { showToast(`Auf der ${s.name} wird bereits gebaut!`); return; }
+
+  if (type === 'roof') {
+    if (s.roof) { showToast('Tribüne ist bereits überdacht!'); return; }
+    const sCap = (s.st || 0) + (s.si || 0) + (s.vp || 0);
+    const roofCost = Math.max(80000, Math.round((120000 + sCap * 38) / 10000) * 10000);
+    if (uc.budget < roofCost) { showToast(`Zu wenig Geld (${fmtShort(roofCost)} benötigt)!`); return; }
+    uc.budget -= roofCost;
+    s.build = { type:'roof', addSeats:0, weeksLeft:3, totalWeeks:3 };
+    ensureFinances().season.investDeduct += Math.round(roofCost * 0.60);
+    addLedgerEntry(`🏗️ Dachbau ${s.name}`, -roofCost);
+    saveGame(); showToast(`🏗️ Überdachung ${s.name} gestartet (3 SpT, -${fmtShort(roofCost)})!`);
+    renderCurrentTab();
+    return;
+  }
+
+  const planned = getPlannedStadiumSeats(uc);
+  const rem = Math.max(0, MAX_STADIUM_CAP - planned);
+  if (rem <= 0) { showToast('Maximale Kapazität von 150.000 erreicht!'); return; }
+  const actualSeats = Math.min(seats, rem);
+  const actualCost = Math.round(baseCost * (actualSeats / seats));
+  if (uc.budget < actualCost) { showToast(`Zu wenig Geld (${fmtShort(actualCost)} benötigt)!`); return; }
+
+  uc.budget -= actualCost;
+  s.build = { type, addSeats: actualSeats, weeksLeft: weeks, totalWeeks: weeks };
+  ensureFinances().season.investDeduct += Math.round(actualCost * 0.60);
+  addLedgerEntry(`🏗️ Ausbau ${s.name} (+${actualSeats})`, -actualCost);
+  saveGame();
+  showToast(`🏗️ Baustelle ${s.name}: +${actualSeats.toLocaleString('de-DE')} Plätze in ${weeks} SpT!`);
+  renderCurrentTab();
+}
+
+function getMaintainCost(uc, type) {
+  const cap = uc.st + uc.si + uc.vp;
+  const sd = ensureStadiumData(uc);
+  if (type === 'condition') {
+    const missing = Math.max(0, 100 - sd.condition);
+    return Math.max(15000, Math.round((missing * (cap * 0.45 + 1800)) / 5000) * 5000);
+  }
+  if (type === 'pitch') {
+    const missing = Math.max(0, 100 - sd.pitch);
+    return Math.max(8000, Math.round((missing * 1800 * (0.4 + getLgMoneyMult(uc.lg) * 0.9)) / 1000) * 1000);
+  }
+  return Math.max(150000, Math.round((850000 * (0.35 + getLgMoneyMult(uc.lg) * 0.85)) / 25000) * 25000);
+}
+
+function repairStadium(type) {
+  const uc = getUC(), sd = ensureStadiumData(uc);
+  const cost = getMaintainCost(uc, type);
+  if (type === 'condition') {
+    if (sd.condition >= 98) { showToast('Stadion ist bereits im Top-Zustand!'); return; }
+    if (uc.budget < cost) { showToast('Zu wenig Geld!'); return; }
+    uc.budget -= cost; sd.condition = 100;
+    ensureFinances().season.exp += cost;
+    addLedgerEntry('🔧 Stadion-Sanierung (100%)', -cost);
+    showToast(`🔧 Stadion saniert auf 100% (-${fmtShort(cost)})!`);
+  } else if (type === 'pitch') {
+    if (sd.pitch >= 98) { showToast('Rasen ist bereits wie ein Teppich!'); return; }
+    if (uc.budget < cost) { showToast('Zu wenig Geld!'); return; }
+    uc.budget -= cost; sd.pitch = 100;
+    ensureFinances().season.exp += cost;
+    addLedgerEntry('🌿 Neuer Rollrasen (100%)', -cost);
+    showToast(`🌿 Neuer Rollrasen verlegt (-${fmtShort(cost)})!`);
+  } else if (type === 'heating') {
+    if (sd.heating) { showToast('Rasenheizung bereits installiert!'); return; }
+    if (uc.budget < cost) { showToast('Zu wenig Geld!'); return; }
+    uc.budget -= cost; sd.heating = true;
+    ensureFinances().season.investDeduct += Math.round(cost * 0.60);
+    addLedgerEntry('🔥 Rasenheizung installiert', -cost);
+    showToast(`🔥 Rasenheizung eingebaut (-${fmtShort(cost)}, 60% steuermindernd)!`);
+  }
+  saveGame(); renderCurrentTab();
+}
+
+function upgradeStadiumTech(field) {
+  const uc = getUC(), sd = ensureStadiumData(uc);
+  const cur = sd[field] || 1;
+  if (cur >= 5) return;
+  const baseMap = { security:320000, floodlight:450000, scoreboard:380000 };
+  const cost = Math.max(25000, Math.round((baseMap[field] * cur * (0.3 + getLgMoneyMult(uc.lg) * 0.8)) / 5000) * 5000);
+  if (uc.budget < cost) { showToast('Zu wenig Geld!'); return; }
+  uc.budget -= cost;
+  sd[field] = cur + 1;
+  ensureFinances().season.investDeduct += Math.round(cost * 0.60);
+  const lbls = { security:'Stadionsicherheit', floodlight:'Flutlichtanlage', scoreboard:'Videowand/Anzeige' };
+  addLedgerEntry(`⚡ ${lbls[field]} St.${cur+1}`, -cost);
+  saveGame(); showToast(`⚡ ${lbls[field]} auf Stufe ${cur+1} ausgebaut!`); renderCurrentTab();
+}
+
+function upgradeInfra(k, cost) {
+  const uc = getUC(); ensureStadiumData(uc);
+  if ((uc.infra[k] || 0) >= 5 || uc.budget < cost) { showToast('Zu wenig Geld!'); return; }
+  uc.budget -= cost;
+  uc.infra[k] = (uc.infra[k] || 0) + 1;
+  ensureFinances().season.investDeduct += Math.round(cost * 0.60);
+  const def = BMH_PERIPHERY_DEF.find(p => p.k === k);
+  addLedgerEntry(`🏗️ ${def ? def.n : k} St.${uc.infra[k]}`, -cost);
+  saveGame(); showToast(`${def ? def.n : k} auf Stufe ${uc.infra[k]} ausgebaut!`); renderCurrentTab();
+}
+
+function processWeeklyStadiumTick(isHome, playedMd) {
+  const uc = getUC(), sd = ensureStadiumData(uc), m = ensureMarketing();
+  const events = [];
+  let autoCost = 0;
+  const isWinter = playedMd >= 13 && playedMd <= 21;
+
+  // 1. Laufende Tribünen-Baustellen abarbeiten
+  STAND_KEYS.forEach(k => {
+    const s = sd.stands[k];
+    if (s.build && s.build.weeksLeft > 0) {
+      s.build.weeksLeft--;
+      if (s.build.weeksLeft <= 0) {
+        if (s.build.type === 'roof') {
+          s.roof = true;
+          events.push(`🏗️ Fertiggestellt: Überdachung ${s.name}!`);
+          showToast(`🏗️ Überdachung ${s.name} fertiggestellt!`);
+        } else {
+          s[s.build.type] = (s[s.build.type] || 0) + s.build.addSeats;
+          events.push(`🏟️ Fertiggestellt: ${s.name} (+${s.build.addSeats.toLocaleString('de-DE')} Plätze)!`);
+          showToast(`🏟️ ${s.name} Ausbau fertig (+${s.build.addSeats.toLocaleString('de-DE')})!`);
+        }
+        s.build = null;
+        syncClubStadiumCapacity(uc);
+      }
+    }
+  });
+
+  // 2. Verschleiß bei Heimspielen & Peripherie-Effekte
+  if (isHome) {
+    const condWear = Math.max(1, 4 - Math.floor((sd.security || 1) * 0.6));
+    const pitchWear = isWinter && !sd.heating ? 7 : 4;
+    sd.condition = Math.max(20, sd.condition - condWear);
+    sd.pitch = Math.max(20, sd.pitch - pitchWear);
+
+    // Hotel-Frische & Clubhaus/Park-Beliebtheit
+    const hotelLvl = uc.infra.hotel || 0;
+    if (hotelLvl > 0) uc.squad.forEach(p => { p.fit = Math.min(100, p.fit + hotelLvl); });
+    const clubPop = ((uc.infra.clubhaus || 0) > 0 ? 1 : 0) + ((uc.infra.park || 0) >= 2 ? 1 : 0);
+    if (clubPop > 0) m.popularity = Math.min(100, m.popularity + clubPop);
+  } else {
+    sd.pitch = Math.min(100, sd.pitch + 2); // Rasen erholt sich bei Auswärtsspiel
+  }
+
+  // 3. Auto-Wartung (falls aktiv)
+  if (sd.autoMaintain) {
+    if (sd.condition < 75) {
+      const c = getMaintainCost(uc, 'condition');
+      if (uc.budget >= c) { uc.budget -= c; sd.condition = 100; autoCost += c; addLedgerEntry('🔧 Auto-Sanierung', -c); }
+    }
+    if (sd.pitch < 72) {
+      const c = getMaintainCost(uc, 'pitch');
+      if (uc.budget >= c) { uc.budget -= c; sd.pitch = 100; autoCost += c; addLedgerEntry('🌿 Auto-Rasenpflege', -c); }
+    }
+  }
+
+  return { events, autoCost, hotelInc: getWeeklyHotelIncome(uc) };
+}
+
+/* ---------- 2D-STADION-SVG (ZEIGT ALLE 4 TRIBÜNEN, DÄCHER & BAUSTELLEN!) ---------- */
+function renderStadiumSvg(uc) {
+  const sd = ensureStadiumData(uc);
+  const capInfo = getActiveStadiumCap(uc);
+  const st = sd.stands;
+  const colStand = (s) => s.build ? '#eab308' : s.roof ? uc.c1 : '#334155';
+  const strokeStand = (s) => s.build ? '#ef4444' : s.roof ? '#facc15' : uc.c2;
+  const pitchCol = sd.pitch >= 75 ? '#15803d' : sd.pitch >= 50 ? '#3f6212' : '#713f12';
+  const lbl = (s) => {
+    const t = (s.st||0)+(s.si||0)+(s.vp||0);
+    return s.build ? `🚧 ${s.build.weeksLeft}W` : `${Math.round(t/100)/10}k${s.roof?' ☂️':''}`;
+  };
+  const flGlow = sd.floodlight >= 4 ? 7 : sd.floodlight >= 2 ? 5 : 3.5;
+
+  return `<svg viewBox="0 0 340 182" style="width:100%; height:auto; display:block;" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="buildHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="8" height="8" fill="#1e293b"/>
+        <rect width="4" height="8" fill="#eab308"/>
+      </pattern>
+    </defs>
+    <!-- NORDTRIBÜNE (OBEN) -->
+    <rect x="66" y="8" width="208" height="28" rx="6" fill="${st.nord.build?'url(#buildHatch)':colStand(st.nord)}" stroke="${strokeStand(st.nord)}" stroke-width="2.5"/>
+    <text x="170" y="25" font-family="monospace" font-size="9.5" font-weight="900" fill="#ffffff" text-anchor="middle" stroke="#000" stroke-width="2.2" paint-order="stroke">NORD ${lbl(st.nord)}</text>
+    <!-- SÜDTRIBÜNE (UNTEN) -->
+    <rect x="66" y="138" width="208" height="28" rx="6" fill="${st.sued.build?'url(#buildHatch)':colStand(st.sued)}" stroke="${strokeStand(st.sued)}" stroke-width="2.5"/>
+    <text x="170" y="155" font-family="monospace" font-size="9.5" font-weight="900" fill="#ffffff" text-anchor="middle" stroke="#000" stroke-width="2.2" paint-order="stroke">SÜD ${lbl(st.sued)}</text>
+    <!-- WESTTRIBÜNE (LINKS - HAUPTTRIBÜNE) -->
+    <rect x="12" y="40" width="46" height="94" rx="6" fill="${st.west.build?'url(#buildHatch)':colStand(st.west)}" stroke="${strokeStand(st.west)}" stroke-width="2.5"/>
+    <text x="35" y="84" font-family="monospace" font-size="8.5" font-weight="900" fill="#ffffff" text-anchor="middle" stroke="#000" stroke-width="2" paint-order="stroke">WEST</text>
+    <text x="35" y="97" font-family="monospace" font-size="8.5" font-weight="900" fill="#facc15" text-anchor="middle" stroke="#000" stroke-width="2" paint-order="stroke">${lbl(st.west)}</text>
+    <!-- OSTTRIBÜNE (RECHTS - GÄSTE) -->
+    <rect x="282" y="40" width="46" height="94" rx="6" fill="${st.ost.build?'url(#buildHatch)':colStand(st.ost)}" stroke="${strokeStand(st.ost)}" stroke-width="2.5"/>
+    <text x="305" y="84" font-family="monospace" font-size="8.5" font-weight="900" fill="#ffffff" text-anchor="middle" stroke="#000" stroke-width="2" paint-order="stroke">OST</text>
+    <text x="305" y="97" font-family="monospace" font-size="8.5" font-weight="900" fill="#facc15" text-anchor="middle" stroke="#000" stroke-width="2" paint-order="stroke">${lbl(st.ost)}</text>
+    <!-- SPIELFELD -->
+    <rect x="68" y="42" width="204" height="90" rx="3" fill="${pitchCol}" stroke="#e2e8f0" stroke-width="2"/>
+    <line x1="170" y1="42" x2="170" y2="132" stroke="#e2e8f0" stroke-width="1.5"/>
+    <circle cx="170" cy="87" r="15" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
+    <rect x="68" y="62" width="26" height="50" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
+    <rect x="246" y="62" width="26" height="50" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
+    <!-- FLUTLICHTMASTEN -->
+    <circle cx="58" cy="36" r="${flGlow}" fill="#facc15"/><circle cx="282" cy="36" r="${flGlow}" fill="#facc15"/>
+    <circle cx="58" cy="138" r="${flGlow}" fill="#facc15"/><circle cx="282" cy="138" r="${flGlow}" fill="#facc15"/>
+    <!-- STATUSZEILE -->
+    <text x="170" y="178" font-family="monospace" font-size="9" font-weight="900" fill="#facc15" text-anchor="middle">AKTIV: ${capInfo.activeTotal.toLocaleString('de-DE')} / ${capInfo.total.toLocaleString('de-DE')} • DACH ${getStadiumRoofCount(uc)}/4 • RASEN ${sd.pitch}%</text>
   </svg>`;
 }
 
 function renderStadiumTab() {
-  const uc = getUC(), cap = uc.st + uc.si + uc.vp;
-  const rem = Math.max(0, MAX_STADIUM_CAP - cap);
-  const pct = Math.min(100, Math.round((cap / MAX_STADIUM_CAP) * 100));
-  const inf = [
-    {k:'imbiss',n:'🌭 Würstchenbuden',d:'+Einnahmen pro Fan',c:350000*uc.infra.imbiss},
-    {k:'fanshop',n:'🧣 Fanshop',d:'+Merchandising',c:550000*uc.infra.fanshop},
-    {k:'parkhaus',n:'🅿️ Parkhaus',d:'+Auslastung',c:800000*uc.infra.parkhaus},
-    {k:'jugend',n:'🌱 Jugendzentrum',d:'+Talent-Bonus',c:1000000*uc.infra.jugend}
-  ];
-  return `
-    <div class="desktop-2col">
-    <div class="panel">
-      <div class="flex-between" style="margin-bottom:5px;">
-        <span class="retro-title text-gold" style="font-size:12px;">🏟️ ${ensureSponsors().stadium ? ensureSponsors().stadium.name : 'Stadion'}: ${cap.toLocaleString('de-DE')} / 150.000</span>
-        <span class="mono text-green" style="font-size:11px; font-weight:800;">${pct}%</span>
+  const uc = getUC(), sd = ensureStadiumData(uc);
+  const capInfo = getActiveStadiumCap(uc);
+  const stadName = getClubStadiumName(uc.id);
+  const photo = getClubStadiumPhoto(uc.id);
+  const showPhoto = photo && stadViewMode !== 'plan';
+  const pct = Math.min(100, Math.round((capInfo.total / MAX_STADIUM_CAP) * 100));
+  const condCol = sd.condition >= 75 ? 'var(--green)' : sd.condition >= 55 ? 'var(--gold)' : 'var(--red)';
+  const pitchCol = sd.pitch >= 75 ? 'var(--green)' : sd.pitch >= 55 ? 'var(--gold)' : 'var(--red)';
+
+  const visualBox = showPhoto ? `
+    <div class="stad-photo-wrap">
+      <img src="${photo}" alt="${stadName}">
+      <div class="stad-photo-overlay">
+        <div class="flex-between">
+          <span class="pill lp-3">📷 ORIGINAL-STADION</span>
+          <span class="pill" style="background:rgba(0,0,0,0.75); color:var(--gold); border:1px solid var(--gold);">☂️ Dach ${getStadiumRoofCount(uc)}/4</span>
+        </div>
+        <div>
+          <div style="font-weight:900; font-size:15px; color:#fff; text-shadow:0 2px 6px #000;">${stadName}</div>
+          <div class="mono" style="font-size:10.5px; color:#facc15;">
+            Aktiv: ${capInfo.activeTotal.toLocaleString('de-DE')} / ${capInfo.total.toLocaleString('de-DE')} Plätze ${capInfo.blockedTotal>0?`(🚧 ${capInfo.blockedTotal.toLocaleString('de-DE')} gesperrt)`:''}
+          </div>
+        </div>
       </div>
-      <div class="stadium-svg-box">${renderStadiumSvg(uc, cap)}</div>
+    </div>` : `<div class="stadium-svg-box">${renderStadiumSvg(uc)}</div>`;
+
+  const header = `
+    <div class="panel" style="border-color:var(--gold);">
+      <div class="flex-between" style="margin-bottom:6px; flex-wrap:wrap; gap:5px;">
+        <span class="retro-title text-gold" style="font-size:12px;">🏟️ ${stadName}</span>
+        <div class="flex-center" style="gap:4px;">
+          ${photo ? `<button class="btn btn-xs ${showPhoto?'btn-gold':''}" onclick="stadViewMode=stadViewMode==='plan'?'photo':'plan'; renderCurrentTab();">${showPhoto?'📐 2D-Plan':'📷 Foto'}</button>` : ''}
+          <button class="btn btn-xs btn-blue" onclick="openStadiumManager()">📷 Original-Stadion</button>
+        </div>
+      </div>
+      ${visualBox}
       <div class="cap-progress-bg"><div class="cap-progress-fill" style="width:${pct}%"></div></div>
-      <div class="grid-3" style="margin-bottom:8px;">
-        <div class="stat-box"><div class="stat-label">Steh</div><div class="stat-val mono">${uc.st.toLocaleString('de-DE')}</div></div>
-        <div class="stat-box"><div class="stat-label">Sitz</div><div class="stat-val mono">${uc.si.toLocaleString('de-DE')}</div></div>
-        <div class="stat-box"><div class="stat-label">VIP</div><div class="stat-val mono">${uc.vp.toLocaleString('de-DE')}</div></div>
-      </div>
-      <div class="stat-label" style="margin-bottom:4px;">Standard-Ausbau (frei: ${rem.toLocaleString('de-DE')} Plätze)</div>
-      <div class="grid-3" style="margin-bottom:6px;">
-        <button class="btn btn-xs btn-blue" ${rem<=0?'disabled':''} onclick="expandStad('st',2000,600000)">+2.000 Steh<br><span class="mono">600 Tsd €</span></button>
-        <button class="btn btn-xs btn-blue" ${rem<=0?'disabled':''} onclick="expandStad('si',1500,1200000)">+1.500 Sitz<br><span class="mono">1,2 Mio €</span></button>
-        <button class="btn btn-xs btn-gold" ${rem<=0?'disabled':''} onclick="expandStad('vp',300,1500000)">+300 VIP<br><span class="mono">1,5 Mio €</span></button>
-      </div>
-      <div class="stat-label" style="margin-bottom:4px;">Groß-Ausbau (Mega-Arena bis 150.000)</div>
-      <div class="grid-3">
-        <button class="btn btn-xs btn-green" ${rem<=0?'disabled':''} onclick="expandStad('st',10000,2800000)">+10.000 Steh<br><span class="mono">2,8 Mio €</span></button>
-        <button class="btn btn-xs btn-green" ${rem<=0?'disabled':''} onclick="expandStad('si',8000,6000000)">+8.000 Sitz<br><span class="mono">6,0 Mio €</span></button>
-        <button class="btn btn-xs btn-gold" ${rem<=0?'disabled':''} onclick="expandStad('vp',1500,7000000)">+1.500 VIP<br><span class="mono">7,0 Mio €</span></button>
+      <div class="grid-4">
+        <div class="stat-box"><div class="stat-label">Kapazität</div><div class="stat-val mono text-gold" style="font-size:11.5px;">${capInfo.activeTotal.toLocaleString('de-DE')}</div></div>
+        <div class="stat-box"><div class="stat-label">Zustand</div><div class="stat-val mono" style="font-size:11.5px; color:${condCol};">${sd.condition}%</div></div>
+        <div class="stat-box"><div class="stat-label">Rasen</div><div class="stat-val mono" style="font-size:11.5px; color:${pitchCol};">${sd.pitch}%</div></div>
+        <div class="stat-box"><div class="stat-label">Heizung</div><div class="stat-val mono ${sd.heating?'text-green':'text-orange'}" style="font-size:11.5px;">${sd.heating?'AN ✓':'AUS'}</div></div>
       </div>
     </div>
-    <div>
-    <div class="panel">
-      <div class="retro-title text-gold" style="font-size:12px; margin-bottom:6px;">🎟️ Eintrittspreise (€)</div>
-      <div class="flex-between"><span class="stat-label">Stehplatz</span><span class="mono text-gold">${uc.pSt} €</span></div>
-      <input type="range" min="5" max="35" value="${uc.pSt}" oninput="getUC().pSt=Number(this.value); saveGame(); renderCurrentTab();">
-      <div class="flex-between"><span class="stat-label">Sitzplatz</span><span class="mono text-gold">${uc.pSi} €</span></div>
-      <input type="range" min="10" max="85" value="${uc.pSi}" oninput="getUC().pSi=Number(this.value); saveGame(); renderCurrentTab();">
-      <div class="flex-between"><span class="stat-label">VIP-Loge</span><span class="mono text-gold">${uc.pVp} €</span></div>
-      <input type="range" min="25" max="280" step="5" value="${uc.pVp}" oninput="getUC().pVp=Number(this.value); saveGame(); renderCurrentTab();">
+
+    <div class="sub-tabs" style="margin-bottom:8px;">
+      <button class="sub-tab ${stadSub==='stands'?'active':''}" onclick="stadSub='stands'; renderCurrentTab();">🏗️ 4 Tribünen &amp; Preise</button>
+      <button class="sub-tab ${stadSub==='tech'?'active':''}" onclick="stadSub='tech'; renderCurrentTab();">🔧 Zustand &amp; Technik</button>
+      <button class="sub-tab ${stadSub==='infra'?'active':''}" onclick="stadSub='infra'; renderCurrentTab();">🏨 Peripherie (9)</button>
     </div>
-    <div class="panel">
-      <div class="retro-title text-gold" style="font-size:12px; margin-bottom:6px;">🏗️ Stadionumfeld</div>
-      ${inf.map(it => `<div class="player-row" style="cursor:default;"><div><div style="font-weight:700; font-size:12px;">${it.n} <span class="mono text-gold">St.${uc.infra[it.k]}/5</span></div><div class="text-muted" style="font-size:10px;">${it.d}</div></div><button class="btn btn-xs btn-green" ${uc.infra[it.k]>=5?'disabled':''} onclick="upgradeInfra('${it.k}',${it.c})">${uc.infra[it.k]>=5?'MAX':fmtShort(it.c)}</button></div>`).join('')}
-    </div>
-    </div>
+  `;
+
+  let body = '';
+  if (stadSub === 'stands') {
+    const rem = Math.max(0, MAX_STADIUM_CAP - getPlannedStadiumSeats(uc));
+    body = `
+      <div class="desktop-2col">
+        <div>
+          <div class="panel">
+            <div class="flex-between" style="margin-bottom:6px;">
+              <span class="retro-title text-gold" style="font-size:11.5px;">🏗️ 4 Tribünen (Ausbau mit Bauzeit)</span>
+              <span class="mono text-muted" style="font-size:10px;">Frei: ${rem.toLocaleString('de-DE')}</span>
+            </div>
+            ${STAND_KEYS.map(k => {
+              const s = sd.stands[k];
+              const sCap = (s.st||0)+(s.si||0)+(s.vp||0);
+              const roofCost = Math.max(80000, Math.round((120000 + sCap * 38) / 10000) * 10000);
+              return `
+                <div class="stand-card ${s.build?'building':''}">
+                  <div class="flex-between" style="margin-bottom:4px;">
+                    <strong style="font-size:12px;">${s.name}</strong>
+                    <div>
+                      <span class="pill ${s.roof?'lp-3':'lp-5'}">${s.roof?'☂️ Überdacht':'Ohne Dach'}</span>
+                      <strong class="mono text-gold" style="font-size:11.5px; margin-left:4px;">${sCap.toLocaleString('de-DE')}</strong>
+                    </div>
+                  </div>
+                  <div class="mono text-muted" style="font-size:9.5px; margin-bottom:5px;">
+                    Steh: ${(s.st||0).toLocaleString('de-DE')} • Sitz: ${(s.si||0).toLocaleString('de-DE')} • VIP: ${(s.vp||0).toLocaleString('de-DE')}
+                  </div>
+                  ${s.build ? `
+                    <div class="mono text-gold" style="font-size:10.5px; font-weight:800;">
+                      🚧 IM UMBAU: ${s.build.type==='roof'?'Überdachung':`+${s.build.addSeats.toLocaleString('de-DE')} Plätze`} • noch <strong>${s.build.weeksLeft}/${s.build.totalWeeks} SpT</strong> (Plätze teils gesperrt)
+                    </div>
+                  ` : `
+                    <div class="grid-4">
+                      <button class="btn btn-xs btn-blue" ${rem<=0?'disabled':''} onclick="startStandBuild('${k}','st',2000,600000,3)">+2k Steh<br><span class="mono">600k•3W</span></button>
+                      <button class="btn btn-xs btn-blue" ${rem<=0?'disabled':''} onclick="startStandBuild('${k}','si',1500,1200000,4)">+1,5k Sitz<br><span class="mono">1,2M•4W</span></button>
+                      <button class="btn btn-xs btn-gold" ${rem<=0?'disabled':''} onclick="startStandBuild('${k}','vp',300,1500000,4)">+300 VIP<br><span class="mono">1,5M•4W</span></button>
+                      <button class="btn btn-xs ${s.roof?'':'btn-green'}" ${s.roof?'disabled':''} onclick="startStandBuild('${k}','roof',0,0,3)">${s.roof?'Dach ✓':`☂️ Dach<br><span class="mono">${fmtShort(roofCost)}</span>`}</button>
+                    </div>
+                    <div class="grid-2" style="margin-top:4px;">
+                      <button class="btn btn-xs btn-green" ${rem<=0?'disabled':''} onclick="startStandBuild('${k}','st',10000,2800000,6)">Groß +10k Steh (2,8M•6W)</button>
+                      <button class="btn btn-xs btn-green" ${rem<=0?'disabled':''} onclick="startStandBuild('${k}','si',8000,6000000,7)">Groß +8k Sitz (6,0M•7W)</button>
+                    </div>
+                  `}
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <div class="retro-title text-gold" style="font-size:12px; margin-bottom:6px;">🎟️ Eintrittspreise (€)</div>
+            <div class="flex-between"><span class="stat-label">Stehplatz (${uc.st.toLocaleString('de-DE')})</span><span class="mono text-gold">${uc.pSt} €</span></div>
+            <input type="range" min="5" max="35" value="${uc.pSt}" oninput="getUC().pSt=Number(this.value); saveGame(); renderCurrentTab();">
+            <div class="flex-between"><span class="stat-label">Sitzplatz (${uc.si.toLocaleString('de-DE')})</span><span class="mono text-gold">${uc.pSi} €</span></div>
+            <input type="range" min="10" max="85" value="${uc.pSi}" oninput="getUC().pSi=Number(this.value); saveGame(); renderCurrentTab();">
+            <div class="flex-between"><span class="stat-label">VIP-Loge (${uc.vp.toLocaleString('de-DE')})</span><span class="mono text-gold">${uc.pVp} €</span></div>
+            <input type="range" min="25" max="280" step="5" value="${uc.pVp}" oninput="getUC().pVp=Number(this.value); saveGame(); renderCurrentTab();">
+            <div class="stat-box mono text-muted" style="margin-top:8px; font-size:10px;">
+              👥 Erwartete Heimspiel-Zuschauer: <strong class="text-green">${calcExpectedHomeAttendance(uc.id,'league').toLocaleString('de-DE')}</strong> / ${capInfo.activeTotal.toLocaleString('de-DE')} aktiv.<br>
+              💡 60% aller Stadion-Baukosten senken direkt deine Jahressteuer!
+            </div>
+          </div>
+        </div>
+      </div>`;
+  } else if (stadSub === 'tech') {
+    const cCond = getMaintainCost(uc, 'condition');
+    const cPitch = getMaintainCost(uc, 'pitch');
+    const cHeat = getMaintainCost(uc, 'heating');
+    const techItems = [
+      { f:'security',   n:'🛡️ Stadionsicherheit', d:'Senkt Gebäude-Verschleiß & verhindert Strafen (+Auslastung)', base:320000 },
+      { f:'floodlight', n:'💡 Flutlichtanlage',   d:'Atmosphäre & TV-Standard (+1,2% Auslastung/St.)',            base:450000 },
+      { f:'scoreboard', n:'🖥️ Videowand/Anzeige', d:'Fan-Erlebnis & Sponsoring (+1,0% Auslastung/St.)',           base:380000 }
+    ];
+    body = `
+      <div class="desktop-2col">
+        <div>
+          <div class="panel">
+            <div class="flex-between" style="margin-bottom:7px;">
+              <span class="retro-title text-gold" style="font-size:11.5px;">🔧 Zustand, Rasen &amp; Rasenheizung</span>
+              <button class="switch-btn ${sd.autoMaintain?'switch-on':'switch-off'}" onclick="ensureStadiumData(getUC()).autoMaintain=!ensureStadiumData(getUC()).autoMaintain; saveGame(); renderCurrentTab();">🤖 Auto-Pflege: ${sd.autoMaintain?'AN':'AUS'}</button>
+            </div>
+            <div class="stat-box" style="margin-bottom:7px; border-color:${condCol};">
+              <div class="flex-between">
+                <div><strong>🧱 Stadionzustand</strong><div class="mono text-muted" style="font-size:9.5px;">Unter 70% bleiben Zuschauer weg!</div></div>
+                <button class="btn btn-xs btn-green" ${sd.condition>=98?'disabled':''} onclick="repairStadium('condition')">Sanieren (${fmtShort(cCond)})</button>
+              </div>
+              <div class="mkt-bar-bg"><div class="mkt-bar-fill" style="width:${sd.condition}%; background:${condCol};"></div></div>
+            </div>
+
+            <div class="stat-box" style="margin-bottom:7px; border-color:${pitchCol};">
+              <div class="flex-between">
+                <div><strong>🌱 Rasenqualität</strong><div class="mono text-muted" style="font-size:9.5px;">Unter 60% steigt das Verletzungsrisiko stark!</div></div>
+                <button class="btn btn-xs btn-green" ${sd.pitch>=98?'disabled':''} onclick="repairStadium('pitch')">Neuer Rasen (${fmtShort(cPitch)})</button>
+              </div>
+              <div class="mkt-bar-bg"><div class="mkt-bar-fill" style="width:${sd.pitch}%; background:${pitchCol};"></div></div>
+            </div>
+
+            <div class="stat-box" style="border-color:${sd.heating?'var(--green)':'var(--orange)'};">
+              <div class="flex-between">
+                <div>
+                  <strong>🔥 Rasenheizung</strong>
+                  <div class="mono text-muted" style="font-size:9.5px;">${sd.heating ? 'Installiert ✓ – Schutz vor Frost, Zuschauerminus & Verletzungen im Winter.' : 'Fehlt! Im Winter (SpT 14–22) drohen -11% Zuschauer & Acker-Rasen.'}</div>
+                </div>
+                <button class="btn btn-xs ${sd.heating?'':'btn-gold'}" ${sd.heating?'disabled':''} onclick="repairStadium('heating')">${sd.heating?'Aktiv ✓':fmtShort(cHeat)}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <div class="retro-title text-blue" style="font-size:11.5px; margin-bottom:7px;">⚡ Stadiontechnik (Stufe 1–5)</div>
+            ${techItems.map(it => {
+              const lvl = sd[it.f] || 1;
+              const cost = Math.max(25000, Math.round((it.base * lvl * (0.3 + getLgMoneyMult(uc.lg) * 0.8)) / 5000) * 5000);
+              return `<div class="player-row" style="cursor:default;">
+                <div>
+                  <div style="font-weight:700; font-size:12px;">${it.n} <span class="mono text-gold">St.${lvl}/5</span></div>
+                  <div class="text-muted" style="font-size:10px;">${it.d}</div>
+                </div>
+                <button class="btn btn-xs btn-blue" ${lvl>=5?'disabled':''} onclick="upgradeStadiumTech('${it.f}')">${lvl>=5?'MAX':fmtShort(cost)}</button>
+              </div>`;
+            }).join('')}
+            <div class="mono text-muted" style="font-size:10px; margin-top:6px;">Laufende Technik-Wartung pro Heimspiel: <strong class="text-red">-${fmtShort(getStadiumTechMaint(uc))}</strong></div>
+          </div>
+        </div>
+      </div>`;
+  } else {
+    const mMult = 0.35 + getLgMoneyMult(uc.lg) * 0.85;
+    body = `
+      <div class="panel">
+        <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:4px;">
+          <span class="retro-title text-gold" style="font-size:12px;">🏗️ Stadion-Peripherie (9 BMH-Gebäude)</span>
+          <span class="mono text-green" style="font-size:10.5px;">Hotel-Einnahme: +${fmtShort(getWeeklyHotelIncome(uc))}/SpT</span>
+        </div>
+        <div class="desktop-2col">
+          ${BMH_PERIPHERY_DEF.map(p => {
+            const lvl = uc.infra[p.k] || 0;
+            const cost = Math.max(25000, Math.round((p.baseCost * (lvl + 1) * mMult) / 5000) * 5000);
+            return `<div class="player-row" style="cursor:default;">
+              <div style="min-width:0; padding-right:6px;">
+                <div style="font-weight:700; font-size:12px;">${p.n} <span class="mono text-gold">St.${lvl}/5</span></div>
+                <div class="text-muted" style="font-size:10px;">${p.d}</div>
+              </div>
+              <button class="btn btn-xs btn-green" style="flex-shrink:0;" ${lvl>=5?'disabled':''} onclick="upgradeInfra('${p.k}',${cost})">${lvl>=5?'MAX':fmtShort(cost)}</button>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }
+
+  return header + body;
+}
+
+/* ---------- ORIGINAL-STADION-MANAGER (INDEXEDDB + ZIP + JSON + EINZELBILD) ---------- */
+function openStadDb() {
+  return new Promise((res, rej) => {
+    if (typeof indexedDB === 'undefined') { res(null); return; }
+    try {
+      const req = indexedDB.open(STAD_DB_NAME, 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('stadiums')) req.result.createObjectStore('stadiums'); };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+
+async function loadCustomStadiums() {
+  try {
+    const meta = JSON.parse(localStorage.getItem(STAD_META_KEY) || '{}');
+    if (meta && typeof meta === 'object') customStadiums = meta;
+  } catch (e) { customStadiums = {}; }
+  try {
+    const db = await openStadDb();
+    if (!db) return;
+    await new Promise(resolve => {
+      const tx = db.transaction('stadiums', 'readonly');
+      const store = tx.objectStore('stadiums');
+      const req = store.get('all');
+      req.onsuccess = () => {
+        if (req.result && typeof req.result === 'object') customStadiums = req.result;
+        resolve();
+      };
+      req.onerror = () => resolve();
+    });
+  } catch (e) {}
+  updateStartStadBtn();
+  if (state) renderCurrentTab();
+}
+
+async function saveCustomStadiums() {
+  // 1. Komplett (inkl. Fotos) in IndexedDB speichern
+  try {
+    const db = await openStadDb();
+    if (db) {
+      await new Promise(resolve => {
+        const tx = db.transaction('stadiums', 'readwrite');
+        tx.objectStore('stadiums').put(customStadiums, 'all');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+  } catch (e) {}
+  // 2. Namen als leichtes Fallback in LocalStorage sichern
+  try {
+    const namesOnly = {};
+    for (const [k, v] of Object.entries(customStadiums)) {
+      if (v && v.name) namesOnly[k] = { name: v.name };
+    }
+    localStorage.setItem(STAD_META_KEY, JSON.stringify(namesOnly));
+  } catch (e) {}
+  updateStartStadBtn();
+}
+
+function updateStartStadBtn() {
+  const btn = document.getElementById('start-stad-btn');
+  if (!btn) return;
+  const cnt = Object.keys(customStadiums || {}).length;
+  btn.textContent = cnt > 0 ? `🏟️ Stadien (${cnt})` : '🏟️ Stadien (ZIP/JSON)';
+}
+
+function matchClubForStadium(fn) {
+  const n = normName(fn);
+  if (!n) return null;
+  if (STADIUM_NAME_ALIASES[n]) return STADIUM_NAME_ALIASES[n];
+  for (const [alias, cid] of Object.entries(STADIUM_NAME_ALIASES)) {
+    if (n.includes(alias)) return cid;
+  }
+  return matchClub(fn);
+}
+
+function procStadiumImage(file) {
+  return new Promise((res, rej) => {
+    const svg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
+    const r = new FileReader(); r.onerror = rej;
+    if (svg) {
+      r.onload = e => res('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(e.target.result).replace(/\s+/g, ' ').trim()));
+      r.readAsText(file);
+    } else {
+      r.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 720, maxH = 420;
+          const sc = Math.min(1, maxW / img.width, maxH / img.height);
+          const cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(img.width * sc));
+          cv.height = Math.max(1, Math.round(img.height * sc));
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          res(cv.toDataURL('image/jpeg', 0.80));
+        };
+        img.onerror = rej;
+        img.src = e.target.result;
+      };
+      r.readAsDataURL(file);
+    }
+  });
+}
+
+function setStadFilter(f) {
+  stadMgrFilter = f;
+  [1,2,3,4,5].forEach(i => { const el = document.getElementById(`sm-${i}`); if (el) el.classList.toggle('active', i === f); });
+  const lgs = getLeaguesByTier(f);
+  stadMgrLid = f === 4 ? 'rl_sw' : (f === 5 ? 'ol_bw' : lgs[0].id);
+  renderStadiumManagerList();
+}
+
+function openStadiumManager() {
+  if (state) {
+    const uc = getUC();
+    stadMgrFilter = uc.lg;
+    stadMgrLid = getClubLid(uc);
+  }
+  [1,2,3,4,5].forEach(i => { const el = document.getElementById(`sm-${i}`); if (el) el.classList.toggle('active', i === stadMgrFilter); });
+  renderStadiumManagerList();
+  document.getElementById('modal-stadiums').classList.add('open');
+}
+
+function renderStadiumManagerList() {
+  if (!LEAGUE_MAP[stadMgrLid] || getLeagueTier(stadMgrLid) !== stadMgrFilter) {
+    stadMgrLid = getLeaguesByTier(stadMgrFilter)[0].id;
+  }
+  populateSubleagueSelect('stad-subleague-sel', stadMgrFilter, stadMgrLid);
+  const cntPhoto = Object.values(customStadiums).filter(x => x && x.img).length;
+  const cntName = Object.values(customStadiums).filter(x => x && x.name).length;
+  const lbl = document.getElementById('stad-count-lbl');
+  if (lbl) lbl.textContent = `${cntPhoto} Fotos • ${cntName} Namen gespeichert`;
+
+  const list = DE_CLUBS_RAW.filter(r => r[12] === stadMgrLid);
+  document.getElementById('stad-manager-list').innerHTML = list.map(r => {
+    const cid = r[0], entry = customStadiums[cid] || {};
+    const curName = entry.name || FAMOUS_STADIUM_NAMES[cid] || `${r[2]} Stadion`;
+    const thumb = entry.img
+      ? `<img src="${entry.img}" style="width:62px; height:36px; object-fit:cover; border-radius:3px; border:1px solid var(--green); flex-shrink:0;">`
+      : `<div style="width:62px; height:36px; background:#0f172a; border:1px dashed var(--bl); border-radius:3px; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0;">🏟️</div>`;
+    return `<div class="stat-box" style="padding:6px; border-color:${entry.img?'var(--green)':'rgba(255,255,255,0.1)'};">
+      <div class="flex-between" style="gap:6px;">
+        <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0; flex:1;">
+          ${thumb}
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:800; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r[2]}</div>
+            <input type="text" value="${curName.replace(/"/g,'&quot;')}" onchange="setCustomStadiumName('${cid}', this.value)" style="padding:3px 5px; font-size:10.5px; margin-top:2px;">
+          </div>
+        </div>
+        <div class="flex-center" style="gap:3px; flex-shrink:0;">
+          <button class="btn btn-xs btn-blue" onclick="triggerStadiumUpload('${cid}')">📷</button>
+          ${(entry.img || entry.name) ? `<button class="btn btn-xs btn-red" onclick="delete customStadiums['${cid}']; saveCustomStadiums(); renderStadiumManagerList();">✕</button>` : ''}
+        </div>
+      </div>
     </div>`;
+  }).join('');
 }
-function expandStad(k, seats, cost) {
-  const uc = getUC(), cap = uc.st + uc.si + uc.vp;
-  const rem = Math.max(0, MAX_STADIUM_CAP - cap);
-  if (rem <= 0) { showToast('Maximale Kapazität von 150.000 erreicht!'); return; }
-  const actualSeats = Math.min(seats, rem);
-  const actualCost = Math.round(cost * (actualSeats / seats));
-  if (uc.budget < actualCost) { showToast('Zu wenig Geld!'); return; }
-  uc.budget -= actualCost; uc[k] += actualSeats; ensureFinances().season.investDeduct += Math.round(actualCost * 0.60); addLedgerEntry(`🏟️ Stadionausbau (+${actualSeats})`, -actualCost);
-  saveGame(); showToast(`+${actualSeats.toLocaleString('de-DE')} Plätze ausgebaut (${(cap+actualSeats).toLocaleString('de-DE')} gesamt)!`);
-  renderCurrentTab();
+
+function setCustomStadiumName(cid, val) {
+  const clean = String(val || '').trim();
+  if (!customStadiums[cid]) customStadiums[cid] = {};
+  if (clean) customStadiums[cid].name = clean;
+  else delete customStadiums[cid].name;
+  if (!customStadiums[cid].name && !customStadiums[cid].img) delete customStadiums[cid];
+  saveCustomStadiums();
 }
-function upgradeInfra(k, cost) { const uc = getUC(); if (uc.infra[k]>=5 || uc.budget<cost) { showToast('Zu wenig Geld!'); return; } uc.budget -= cost; uc.infra[k]++; ensureFinances().season.investDeduct += Math.round(cost * 0.60); addLedgerEntry(`🏗️ Umfeld (${k})`, -cost); saveGame(); showToast('Umfeld ausgebaut!'); renderCurrentTab(); }
+
+function triggerStadiumUpload(cid) {
+  pendingStadCid = cid;
+  const inp = document.getElementById('hidden-stad-input');
+  inp.value = '';
+  inp.click();
+}
+
+async function handleSingleStadiumFile(e) {
+  const f = e.target.files && e.target.files[0];
+  if (!f || !pendingStadCid) return;
+  try {
+    const dataUrl = await procStadiumImage(f);
+    if (!customStadiums[pendingStadCid]) customStadiums[pendingStadCid] = {};
+    customStadiums[pendingStadCid].img = dataUrl;
+    await saveCustomStadiums();
+    showToast('📷 Original-Stadionbild gespeichert!');
+    renderStadiumManagerList();
+  } catch (err) {
+    showToast('❌ Bild konnte nicht verarbeitet werden.');
+  }
+}
+
+async function handleBulkStadiumInput(e) {
+  const rawFiles = Array.from(e.target.files || []);
+  if (!rawFiles.length) return;
+  const st = document.getElementById('stad-upload-status');
+  st.classList.remove('hidden');
+  st.innerHTML = '<span class="text-gold">⏳ Stadionbilder / ZIP / JSON werden verarbeitet...</span>';
+
+  let imgFiles = [], jsonCount = 0, imgCount = 0, errors = 0;
+  const validIds = new Set(DE_CLUBS_RAW.map(r => r[0]));
+
+  for (const f of rawFiles) {
+    const low = f.name.toLowerCase();
+    if (low.endsWith('.json') || f.type === 'application/json') {
+      try {
+        const txt = await f.text();
+        const parsed = JSON.parse(txt);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          for (const [rawKey, val] of Object.entries(parsed)) {
+            const cid = validIds.has(rawKey) ? rawKey : matchClubForStadium(rawKey);
+            if (!cid) continue;
+            if (!customStadiums[cid]) customStadiums[cid] = {};
+            if (typeof val === 'string') {
+              if (val.startsWith('data:image/')) customStadiums[cid].img = val;
+              else customStadiums[cid].name = val;
+              jsonCount++;
+            } else if (val && typeof val === 'object') {
+              if (typeof val.name === 'string' && val.name.trim()) customStadiums[cid].name = val.name.trim();
+              if (typeof val.img === 'string' && val.img.startsWith('data:image/')) customStadiums[cid].img = val.img;
+              jsonCount++;
+            }
+          }
+        }
+      } catch (err) { errors++; }
+    } else if (low.endsWith('.zip') || f.type === 'application/zip' || f.type === 'application/x-zip-compressed') {
+      try {
+        const extracted = await extractImagesFromZip(f);
+        imgFiles.push(...extracted);
+      } catch (err) { errors++; }
+    } else {
+      imgFiles.push(f);
+    }
+  }
+
+  for (const f of imgFiles) {
+    try {
+      const cid = matchClubForStadium(f.name);
+      if (cid) {
+        const dataUrl = await procStadiumImage(f);
+        if (!customStadiums[cid]) customStadiums[cid] = {};
+        customStadiums[cid].img = dataUrl;
+        imgCount++;
+      }
+    } catch (err) { errors++; }
+  }
+
+  if (imgCount > 0 || jsonCount > 0) await saveCustomStadiums();
+  st.innerHTML = (imgCount + jsonCount > 0)
+    ? `<span class="text-green">✅ Import erfolgreich: <strong>${imgCount}</strong> Stadionfotos &amp; <strong>${jsonCount}</strong> JSON-Einträge gespeichert!</span>`
+    : `<span class="text-red">❌ Keine passenden Stadien erkannt (Dateinamen z.B. <code>fcb.jpg</code>, <code>bvb.png</code> oder <code>original_stadien.json</code>).</span>`;
+  e.target.value = '';
+  renderStadiumManagerList();
+}
+
+function exportStadiumsJson() {
+  const payload = Object.keys(customStadiums).length
+    ? customStadiums
+    : Object.fromEntries(Object.entries(FAMOUS_STADIUM_NAMES).map(([k, v]) => [k, { name: v, img: '' }]));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+  a.download = 'original_stadien.json';
+  a.click();
+  showToast('⬇️ original_stadien.json heruntergeladen!');
+}
+
+function resetAllStadiums() {
+  openConfirm('Alle Original-Stadien entfernen?', 'Alle hochgeladenen Stadionfotos und -namen werden gelöscht.', async () => {
+    customStadiums = {};
+    await saveCustomStadiums();
+    renderStadiumManagerList();
+    showToast('Stadien zurückgesetzt.');
+  });
+}
+
+function closeStadiumManager() {
+  closeModal('modal-stadiums');
+  if (state) renderCurrentTab();
+  else renderStartGrid();
+}
 
 /* ==========================================================================
    SIMULATION & TORSCHÜTZEN-GUTSCHRIFT (100% ZUVERLÄSSIG!)
@@ -5896,18 +6754,19 @@ function concludeMatch() {
     });
     const spMap = ensureSponsors(), diff = getDiffCfg();
     const userGoals = isHome ? matchCtx.hg : matchCtx.ag;
+    ensureStadiumData(uc);
     const capNow = uc.st + uc.si + uc.vp;
-    const infraLvl = uc.infra.imbiss + uc.infra.fanshop + uc.infra.parkhaus + uc.infra.jugend;
+    const infraLvl = getTotalInfraLevels(uc);
     const mktObj = ensureMarketing();
     let tickRaw = 0, sponInc = 0, stadMaint = 0;
     if (isHome) {
       const dkAtt = (mktObj.seasonTickets && mktObj.seasonTickets.sold) ? Math.min(matchCtx.att, mktObj.seasonTickets.totalSold) : 0;
       const dayFans = Math.max(0, matchCtx.att - dkAtt);
-      tickRaw = Math.round(dayFans * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(matchCtx.att * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0));
+      tickRaw = Math.round(dayFans * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(matchCtx.att * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0 + (uc.infra.restaurant||0)*3.5));
       if (spMap.main) sponInc += spMap.main.base;
-      if (spMap.boards) { sponInc += spMap.boards.base; if (matchCtx.att >= capNow * 0.75) sponInc += spMap.boards.bonus; }
+      if (spMap.boards) { sponInc += spMap.boards.base; if (matchCtx.att >= getActiveStadiumCap(uc).activeTotal * 0.75) sponInc += spMap.boards.bonus; }
       if (spMap.stadium) { sponInc += spMap.stadium.base; if (won && getUserRank() <= 6) sponInc += spMap.stadium.bonus; }
-      stadMaint = Math.round(capNow * 3.5 + infraLvl * 18000);
+      stadMaint = Math.round(capNow * 3.5 + infraLvl * 14000 + getStadiumTechMaint(uc));
     }
     if (spMap.kit) sponInc += spMap.kit.base + userGoals * spMap.kit.bonus;
     if (won && spMap.main) sponInc += spMap.main.bonus;
@@ -5920,21 +6779,24 @@ function concludeMatch() {
     const staffCost = getStaffWeeklySalary();
     const bankRes = processWeeklyBankTick();
     const mktRes = processWeeklyMarketingTick(isHome, won, draw);
+    const stadRes = processWeeklyStadiumTick(isHome, ulg.md);
 
-    inc = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + bankRes.tgInterest + mktRes.merchRev;
+    inc = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + bankRes.tgInterest + mktRes.merchRev + stadRes.hotelInc;
     sal = wagesCost + staffCost + bankRes.bankExp + stadMaint + mktRes.mktBudgetCost + mktRes.restockCost;
-    const giroNet = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + mktRes.merchRev - sal;
-    uc.budget += giroNet; // Tagesgeld-Zins bereits auf Tagesgeld addiert, Mieten, Dividenden & Merch aufs Girokonto!
+    const giroNet = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + mktRes.merchRev + stadRes.hotelInc - sal;
+    uc.budget += giroNet; // Tagesgeld-Zins bereits auf Tagesgeld addiert, Mieten, Hotel, Dividenden & Merch aufs Girokonto!
 
     fin.season.tickets += tickFinal;
     fin.season.tv += tvFinal;
     fin.season.spon += sponFinal;
+    fin.season.rentInc += stadRes.hotelInc;
     fin.season.wages += wagesCost;
     fin.season.staff += staffCost;
-    fin.season.maint += stadMaint;
+    fin.season.maint += stadMaint + stadRes.autoCost;
     fin.season.inc += inc;
-    fin.season.exp += sal;
+    fin.season.exp += sal + stadRes.autoCost;
     addLedgerEntry(`⚽ SpT ${ulg.md} (${isHome?'Heim':'Ausw.'})`, giroNet);
+    stadRes.events.forEach(txt => matchCtx.events.push({ min:90, type:'sub', text:txt }));
     if (mktRes.soldOutNames.length) {
       matchCtx.events.push({ min:90, type:'sub', text:`🧣 Fanshop ausverkauft: ${mktRes.soldOutNames.join(', ')}` });
     }
@@ -5981,7 +6843,8 @@ function concludeMatch() {
     }
     // Verletzungsrisiko (erhöht bei Vollgas oder niedriger Fitness)
     const effortMult = uc.effort === 'high' ? 1.55 : uc.effort === 'low' ? 0.65 : 1.0;
-    const baseInjChance = 0.08 * diff.injMult * effortMult;
+    const pitchMult = (isHome && ensureStadiumData(uc).pitch < 60) ? 1.55 : 1.0;
+    const baseInjChance = 0.08 * diff.injMult * effortMult * pitchMult;
     if (Math.random() < baseInjChance) {
       const cands = uc.squad.slice(0, 11).filter(p => (p.inj || 0) === 0);
       if (cands.length) {
@@ -6339,8 +7202,8 @@ function openMatchReport() {
 
   document.getElementById('report-content').innerHTML = `
     ${r.wonTrophy ? renderTrophyPosterSvg(r.wonTrophy) : ''}
-    <div class="report-hero">
-      <div class="mono text-blue" style="font-size:10.5px; margin-bottom:6px;">${r.label} • ENDERGEBNIS</div>
+    <div class="report-hero ${getClubStadiumPhoto(r.hId)?'stad-hero-bg':''}" style="${getClubStadiumPhoto(r.hId)?`background-image:url('${getClubStadiumPhoto(r.hId)}')`:''}">
+      <div class="mono text-blue" style="font-size:10.5px; margin-bottom:6px;">${r.label} • 🏟️ ${getClubStadiumName(r.hId)}</div>
       <div class="flex-between">
         <div style="flex:1; text-align:center;">${renderClubLogo(r.hId, 38)}<div style="font-weight:800; font-size:12.5px; margin-top:3px;">${r.hName}</div></div>
         <div style="padding:0 8px;">
@@ -6775,6 +7638,7 @@ function migrateStateIfNeeded() {
   if (!state.pokal) { state.pokal = buildPokalSeason(state.clubs, state.userClubId, state.year || 2026); dirty = true; }
   if (!state.fin || !state.fin.stockMarket || !state.fin.reMarket || !state.fin.toto || !state.fin.bonuses) { ensureFinances(); dirty = true; }
   if (!state.mkt || !state.mkt.items || !state.mkt.seasonTickets) { ensureMarketing(); dirty = true; }
+  if (getUC() && (!getUC().stad || !getUC().stad.stands)) { ensureStadiumData(getUC()); dirty = true; }
   if (!Array.isArray(state.trophies)) { state.trophies = []; dirty = true; }
   if (!state.marketVer || state.marketVer < 2 || !Array.isArray(state.intlMarket) || state.intlMarket.length < 150) {
     state.intlMarket = buildExtendedTransferMarket(state.year || 2026);
@@ -6954,6 +7818,7 @@ function resetCustomSquads() {
 window.onload = function() {
   loadLogos();
   loadCustomSquads();
+  loadCustomStadiums();
   try {
     const saved = localStorage.getItem(SAVE_KEY);
     if (saved) {
