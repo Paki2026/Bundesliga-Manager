@@ -75,10 +75,25 @@
   }
   .cal-day.ev-supercup { border-color: rgba(250,204,21,0.95); background: rgba(234,179,8,0.22); }
   .cal-row.cal-supercup { border-left-color: var(--gold); }
+  .panel-nat {
+    background: linear-gradient(135deg, #111827 0%, #3b0a0a 52%, #2b2104 100%);
+    border: 2px solid var(--gold); border-radius: 3px; padding: 10px; margin-bottom: 9px;
+    box-shadow: inset 0 0 18px rgba(250,204,21,0.22);
+  }
+  .cal-day.ev-nat { border-color: rgba(250,204,21,0.9); background: linear-gradient(135deg, rgba(17,24,39,0.5), rgba(185,28,28,0.26), rgba(234,179,8,0.22)); }
+  .cal-row.cal-nat { border-left-color: var(--gold); }
   .chron-card {
     background: rgba(0,0,0,0.32); border: 1.5px solid var(--bl);
     border-left: 4px solid var(--gold); border-radius: 4px; padding: 9px 10px; margin-bottom: 8px;
   }
+  .youth-card {
+    background: rgba(0,0,0,0.30); border: 1px solid rgba(255,255,255,0.09);
+    border-left: 3px solid var(--green); border-radius: 5px; padding: 7px 8px; margin-bottom: 6px;
+  }
+  .youth-card.gem { border-color: rgba(250,204,21,0.65); border-left: 3px solid var(--gold); background: rgba(250,204,21,0.07); }
+  .youth-card.grad { border-left: 3px solid var(--orange); }
+  .nlz-prog-bg { width: 100%; height: 6px; background: #0f172a; border-radius: 99px; overflow: hidden; margin-top: 3px; border: 1px solid rgba(255,255,255,0.1); }
+  .nlz-prog-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #facc15); border-radius: 99px; }
   .hof-medal {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 22px; height: 22px; border-radius: 50%; font-weight: 900; font-size: 11px;
@@ -1787,6 +1802,9 @@ const TROPHY_IMG_SLOTS = [
   { key:'meisterschale', icon:'🥇', name:'Meisterschale (1. Bundesliga)',   desc:'Deutscher Meister • 1. BL Tabelle & Siegerehrung', sampleTitle:'DEUTSCHER MEISTER!',        sampleSub:'1. Bundesliga • Meisterschale' },
   { key:'dfb_pokal',     icon:'🏆', name:'DFB-Pokal',                       desc:'DFB-Pokal Tab, Spieltag-Karte & Finale Berlin',    sampleTitle:'DFB-POKALSIEGER!',          sampleSub:'Olympiastadion Berlin' },
   { key:'supercup',      icon:'⚡', name:'DFL-Supercup',                    desc:'Saisonauftakt: Meister vs. DFB-Pokalsieger',       sampleTitle:'DFL-SUPERCUP-SIEGER!',      sampleSub:'Franz Beckenbauer Supercup' },
+  { key:'em_cup',        icon:'🇪🇺', name:'UEFA Europameisterschaft (EM)',   desc:'Nationaltrainer • EM-Pokal & Siegerehrung',        sampleTitle:'EUROPAMEISTER!',            sampleSub:'UEFA EURO Turniersieg' },
+  { key:'wm_cup',        icon:'🌎', name:'FIFA Weltmeisterschaft (WM)',     desc:'Nationaltrainer • WM-Pokal & Siegerehrung',        sampleTitle:'WELTMEISTER!',              sampleSub:'FIFA World Cup Turniersieg' },
+  { key:'nations_cup',   icon:'🌐', name:'UEFA Nations League',             desc:'Nationaltrainer • Final-Four-Sieger',              sampleTitle:'NATIONS LEAGUE SIEGER!',    sampleSub:'UEFA Nations League Final Four' },
   { key:'ucl',           icon:'⭐', name:'UEFA Champions League',           desc:'International • CL Tab, Spieltag & Siegerehrung',  sampleTitle:'CHAMPIONS LEAGUE SIEGER!',  sampleSub:'UEFA Champions League' },
   { key:'uel',           icon:'🟠', name:'UEFA Europa League',              desc:'International • EL Tab, Spieltag & Siegerehrung',  sampleTitle:'EUROPA LEAGUE SIEGER!',     sampleSub:'UEFA Europa League' },
   { key:'uecl',          icon:'🟢', name:'UEFA Conference League',          desc:'International • ECL Tab, Spieltag & Siegerehrung', sampleTitle:'CONFERENCE LEAGUE SIEGER!', sampleSub:'UEFA Conference League' },
@@ -2365,7 +2383,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, pendingTrophyType = null, lastManualSaveTs = '';
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true;
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
-let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', resultsMd = -1, chronSub = 'seasons';
+let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
 let logoFilter = 1, logoLid = 'bl1', pendingLogoCid = null, confirmCb = null;
@@ -2417,11 +2435,20 @@ function saveLogos() { try { localStorage.setItem(LOGO_KEY, JSON.stringify(custo
 function getClubInfo(id) {
   if (state && state.clubs[id]) return state.clubs[id];
   if (state && state.euroClubs[id]) return state.euroClubs[id];
+  if (typeof NAT_MAP !== 'undefined' && NAT_MAP[id]) {
+    if (state && state.nat && state.nat.active && state.nat.team && state.nat.team.id === id) return state.nat.team;
+    const n = NAT_MAP[id];
+    return { ...n, country: n.flag, morale: 78 };
+  }
   const r = DE_CLUBS_RAW.find(x => x[0] === id);
   if (r) return { id:r[0], lg:r[1], name:r[2], short:r[3], c1:r[4], c2:r[5], bud:r[6], str:r[10] };
   return { id, name:id, short:'CLB', c1:'#334155', c2:'#fff', country:'' };
 }
 function renderClubLogo(id, size = 28) {
+  if (typeof NAT_MAP !== 'undefined' && NAT_MAP[id]) {
+    const n = NAT_MAP[id];
+    return `<span class="club-logo-wrap" style="width:${size}px; height:${size}px; font-size:${Math.round(size*0.78)}px; line-height:1;">${n.flag}</span>`;
+  }
   if (customLogos[id]) return `<span class="club-logo-wrap" style="width:${size}px; height:${size}px;"><img src="${customLogos[id]}" alt="${id}"></span>`;
   const c = getClubInfo(id), sh = hashStr(id) % 3;
   const tc = (c.c1==='#fff'||c.c1==='#ffffff'||c.c1==='#fde100'||c.c1==='#facc15'||c.c1==='#ffe667') ? '#111' : '#fff';
@@ -3328,6 +3355,11 @@ function getTeamStrBreakdown(id) {
     const total = Math.round(exact);
     return { rawAvg, effAvg, fitPosMod, moraleMod, staffMod, bonusMod, exact, total };
   }
+  if (typeof NAT_MAP !== 'undefined' && NAT_MAP[id]) {
+    const exactNat = getNatTeamStr(id) + (state && state.nat && state.nat.natId === id ? 0 : diff.aiStrBonus * 0.5);
+    const vNat = Math.round(exactNat);
+    return { rawAvg:exactNat, effAvg:exactNat, fitPosMod:0, moraleMod:0, staffMod:0, bonusMod:0, exact:exactNat, total:vNat };
+  }
   const exact = state && state.euroClubs[id] ? (state.euroClubs[id].str + 0.8 + diff.aiStrBonus) : 75;
   const v = Math.round(exact);
   return { rawAvg:exact, effAvg:exact, fitPosMod:0, moraleMod:0, staffMod:0, bonusMod:0, exact, total:v };
@@ -3517,6 +3549,785 @@ function findUserRelegationMatch() {
     }
   }
   return null;
+}
+
+
+/* ==========================================================================
+   NATIONALTRAINER-MODUS (DFB & 16 NATIONEN • NATIONS LEAGUE • EM / WM)
+   ========================================================================== */
+const NAT_TEAMS_RAW = [
+  { id:'nat_de', name:'Deutschland',  short:'GER', flag:'🇩🇪', c1:'#ffffff', c2:'#111111', str:86, manageable:true,  stadium:'Olympiastadion Berlin',
+    roster:[
+      ['Marc-André ter Stegen','TW',85,34],['Oliver Baumann','TW',82,36],['Alexander Nübel','TW',82,30],
+      ['Jonathan Tah','ABW',85,30],['Antonio Rüdiger','ABW',86,33],['Nico Schlotterbeck','ABW',85,27],['Maximilian Mittelstädt','ABW',83,29],['David Raum','ABW',83,28],['Benjamin Henrichs','ABW',81,29],['Waldemar Anton','ABW',82,30],
+      ['Joshua Kimmich','MF',88,31],['Jamal Musiala','MF',91,23],['Florian Wirtz','MF',90,23],['Angelo Stiller','MF',84,25],['Aleksandar Pavlović','MF',83,22],['Robert Andrich','MF',82,32],['Chris Führich','MF',81,28],['Julian Brandt','MF',83,30],
+      ['Kai Havertz','ST',85,27],['Deniz Undav','ST',83,30],['Niclas Füllkrug','ST',82,33],['Karim Adeyemi','ST',82,24],['Tim Kleindienst','ST',81,31]
+    ]
+  },
+  { id:'nat_es', name:'Spanien',      short:'ESP', flag:'🇪🇸', c1:'#c60b1e', c2:'#ffc400', str:88, manageable:true,  stadium:'Santiago Bernabéu',
+    roster:[
+      ['Unai Simón','TW',85,29],['David Raya','TW',84,31],['Álex Remiro','TW',82,31],
+      ['Dani Carvajal','ABW',85,34],['Robin Le Normand','ABW',84,30],['Pau Cubarsí','ABW',84,19],['Marc Cucurella','ABW',84,28],['Alejandro Grimaldo','ABW',85,31],['Pedro Porro','ABW',83,27],['Aymeric Laporte','ABW',83,32],
+      ['Rodri','MF',91,30],['Pedri','MF',89,24],['Gavi','MF',85,22],['Dani Olmo','MF',86,28],['Fabián Ruiz','MF',85,30],['Martín Zubimendi','MF',85,27],['Mikel Merino','MF',83,30],['Álex Baena','MF',83,25],
+      ['Lamine Yamal','ST',90,19],['Nico Williams','ST',86,24],['Álvaro Morata','ST',83,34],['Mikel Oyarzabal','ST',83,29],['Ferran Torres','ST',82,26]
+    ]
+  },
+  { id:'nat_fr', name:'Frankreich',   short:'FRA', flag:'🇫🇷', c1:'#002395', c2:'#ffffff', str:88, manageable:true,  stadium:'Stade de France',
+    roster:[
+      ['Mike Maignan','TW',87,31],['Lucas Chevalier','TW',83,25],['Brice Samba','TW',82,32],
+      ['William Saliba','ABW',88,25],['Ibrahima Konaté','ABW',85,27],['Dayot Upamecano','ABW',85,28],['Theo Hernández','ABW',86,29],['Jules Koundé','ABW',85,28],['Malo Gusto','ABW',82,23],['Castello Lukeba','ABW',82,23],
+      ['Aurélien Tchouaméni','MF',86,26],['Eduardo Camavinga','MF',85,24],['Warren Zaïre-Emery','MF',84,20],['Adrien Rabiot','MF',83,31],['Manu Koné','MF',82,25],['Michael Olise','MF',87,25],['Désiré Doué','MF',83,21],['Enzo Millot','MF',82,24],
+      ['Kylian Mbappé','ST',92,27],['Ousmane Dembélé','ST',86,29],['Bradley Barcola','ST',85,24],['Marcus Thuram','ST',85,29],['Randal Kolo Muani','ST',82,28]
+    ]
+  },
+  { id:'nat_en', name:'England',      short:'ENG', flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', c1:'#ffffff', c2:'#cf142b', str:87, manageable:true,  stadium:'Wembley Stadium',
+    roster:[
+      ['Jordan Pickford','TW',84,32],['Dean Henderson','TW',82,29],['Aaron Ramsdale','TW',81,28],
+      ['John Stones','ABW',85,32],['Marc Guéhi','ABW',84,26],['Trent Alexander-Arnold','ABW',87,28],['Levi Colwill','ABW',83,23],['Ezri Konsa','ABW',82,29],['Luke Shaw','ABW',82,31],['Rico Lewis','ABW',81,22],
+      ['Declan Rice','MF',88,27],['Jude Bellingham','MF',91,23],['Cole Palmer','MF',88,24],['Phil Foden','MF',88,26],['Kobbie Mainoo','MF',83,21],['Morgan Rogers','MF',82,24],['Conor Gallagher','MF',82,26],['Eberechi Eze','MF',83,28],
+      ['Harry Kane','ST',91,33],['Bukayo Saka','ST',89,25],['Ollie Watkins','ST',84,30],['Anthony Gordon','ST',84,25],['Jarrod Bowen','ST',83,29]
+    ]
+  },
+  { id:'nat_it', name:'Italien',      short:'ITA', flag:'🇮🇹', c1:'#0064aa', c2:'#ffffff', str:84, manageable:true,  stadium:'Stadio Olimpico',
+    roster:[
+      ['Gianluigi Donnarumma','TW',88,27],['Guglielmo Vicario','TW',84,30],['Alex Meret','TW',82,29],
+      ['Alessandro Bastoni','ABW',87,27],['Riccardo Calafiori','ABW',84,24],['Federico Dimarco','ABW',86,29],['Giovanni Di Lorenzo','ABW',83,33],['Alessandro Buongiorno','ABW',83,27],['Andrea Cambiaso','ABW',83,26],['Destiny Udogie','ABW',82,24],
+      ['Nicolò Barella','MF',88,29],['Sandro Tonali','MF',85,26],['Davide Frattesi','MF',83,27],['Samuele Ricci','MF',82,25],['Lorenzo Pellegrini','MF',82,30],['Manuel Locatelli','MF',82,28],['Nicolò Rovella','MF',81,25],['Federico Chiesa','MF',83,29],
+      ['Mateo Retegui','ST',83,27],['Moise Kean','ST',82,26],['Giacomo Raspadori','ST',81,26],['Gianluca Scamacca','ST',82,27],['Daniel Maldini','ST',79,25]
+    ]
+  },
+  { id:'nat_nl', name:'Niederlande',  short:'NED', flag:'🇳🇱', c1:'#f97316', c2:'#111111', str:84, manageable:true,  stadium:'Johan Cruijff ArenA',
+    roster:[
+      ['Bart Verbruggen','TW',83,24],['Mark Flekken','TW',82,33],['Nick Olij','TW',79,31],
+      ['Virgil van Dijk','ABW',88,35],['Micky van de Ven','ABW',84,25],['Jeremie Frimpong','ABW',85,25],['Denzel Dumfries','ABW',84,30],['Jurriën Timber','ABW',84,25],['Nathan Aké','ABW',83,31],['Jorrel Hato','ABW',81,20],
+      ['Frenkie de Jong','MF',86,29],['Tijjani Reijnders','MF',85,28],['Ryan Gravenberch','MF',85,24],['Xavi Simons','MF',86,23],['Teun Koopmeiners','MF',84,28],['Jerdy Schouten','MF',82,29],['Quinten Timber','MF',81,25],['Mats Wieffer','MF',80,27],
+      ['Cody Gakpo','ST',85,27],['Donyell Malen','ST',83,27],['Joshua Zirkzee','ST',82,25],['Brian Brobbey','ST',81,24],['Memphis Depay','ST',81,32]
+    ]
+  },
+  { id:'nat_pt', name:'Portugal',     short:'POR', flag:'🇵🇹', c1:'#006600', c2:'#ff0000', str:85, manageable:true,  stadium:'Estádio da Luz',
+    roster:[
+      ['Diogo Costa','TW',86,27],['José Sá','TW',81,33],['Rui Silva','TW',80,32],
+      ['Rúben Dias','ABW',88,29],['Nuno Mendes','ABW',85,24],['João Cancelo','ABW',84,32],['Gonçalo Inácio','ABW',83,25],['António Silva','ABW',83,23],['Diogo Dalot','ABW',83,27],['Renato Veiga','ABW',80,23],
+      ['Bruno Fernandes','MF',88,32],['Vitinha','MF',87,26],['Bernardo Silva','MF',87,32],['João Neves','MF',85,22],['João Palhinha','MF',84,31],['Pedro Neto','MF',83,26],['Francisco Conceição','MF',82,24],['Geovany Quenda','MF',80,19],
+      ['Rafael Leão','ST',87,27],['Cristiano Ronaldo','ST',84,41],['Diogo Jota','ST',85,29],['Gonçalo Ramos','ST',83,25],['João Félix','ST',82,27]
+    ]
+  },
+  { id:'nat_at', name:'Österreich',   short:'AUT', flag:'🇦🇹', c1:'#ed2939', c2:'#ffffff', str:80, manageable:true,  stadium:'Ernst-Happel-Stadion',
+    roster:[
+      ['Patrick Pentz','TW',79,29],['Alexander Schlager','TW',79,30],['Niklas Hedl','TW',77,25],
+      ['David Alaba','ABW',83,34],['Kevin Danso','ABW',82,28],['Stefan Posch','ABW',80,29],['Philipp Lienhart','ABW',81,30],['Maximilian Wöber','ABW',79,28],['Phillipp Mwene','ABW',78,32],['Leopold Querfeld','ABW',78,22],
+      ['Konrad Laimer','MF',83,29],['Marcel Sabitzer','MF',83,32],['Christoph Baumgartner','MF',82,27],['Nicolas Seiwald','MF',81,25],['Xaver Schlager','MF',82,29],['Romano Schmid','MF',80,26],['Patrick Wimmer','MF',79,25],['Alexander Prass','MF',78,25],
+      ['Michael Gregoritsch','ST',79,32],['Marko Arnautović','ST',79,37],['Junior Adamu','ST',78,25],['Maximilian Entrup','ST',76,29],['Raul Florucz','ST',77,25]
+    ]
+  },
+  { id:'nat_ch', name:'Schweiz',      short:'SUI', flag:'🇨🇭', c1:'#dc2626', c2:'#ffffff', str:80, manageable:false, stadium:'St. Jakob-Park' },
+  { id:'nat_be', name:'Belgien',      short:'BEL', flag:'🇧🇪', c1:'#e30613', c2:'#facc15', str:82, manageable:false, stadium:'König-Baudouin-Stadion' },
+  { id:'nat_hr', name:'Kroatien',     short:'CRO', flag:'🇭🇷', c1:'#e30613', c2:'#ffffff', str:81, manageable:false, stadium:'Stadion Maksimir' },
+  { id:'nat_dk', name:'Dänemark',     short:'DEN', flag:'🇩🇰', c1:'#c8102e', c2:'#ffffff', str:80, manageable:false, stadium:'Parken Kopenhagen' },
+  { id:'nat_ar', name:'Argentinien',  short:'ARG', flag:'🇦🇷', c1:'#75aadb', c2:'#ffffff', str:88, manageable:false, stadium:'Estadio Monumental' },
+  { id:'nat_br', name:'Brasilien',    short:'BRA', flag:'🇧🇷', c1:'#facc15', c2:'#16a34a', str:87, manageable:false, stadium:'Maracanã' },
+  { id:'nat_us', name:'USA',          short:'USA', flag:'🇺🇸', c1:'#1d4ed8', c2:'#dc2626', str:79, manageable:false, stadium:'MetLife Stadium' },
+  { id:'nat_jp', name:'Japan',        short:'JPN', flag:'🇯🇵', c1:'#1e3a8a', c2:'#ffffff', str:80, manageable:false, stadium:'National Stadium Tokio' }
+];
+const NAT_MAP = Object.fromEntries(NAT_TEAMS_RAW.map(n => [n.id, n]));
+
+function getNatDates(seasonYear) {
+  const y = seasonYear || (state ? state.year : 2026);
+  return {
+    nl: [
+      shiftSeasonIso('2026-09-24', y), shiftSeasonIso('2026-09-28', y),
+      shiftSeasonIso('2026-11-12', y), shiftSeasonIso('2026-11-16', y),
+      shiftSeasonIso('2027-03-25', y), shiftSeasonIso('2027-03-29', y)
+    ],
+    summer: [
+      shiftSeasonIso('2027-06-08', y), shiftSeasonIso('2027-06-12', y), shiftSeasonIso('2027-06-16', y),
+      shiftSeasonIso('2027-06-20', y), shiftSeasonIso('2027-06-24', y), shiftSeasonIso('2027-06-28', y)
+    ]
+  };
+}
+
+function getSummerTournamentMeta(seasonYear) {
+  const endYear = (seasonYear || 2026) + 1;
+  if (endYear % 4 === 0) return { type:'em',  name:`UEFA EURO ${endYear}`, short:`EM ${endYear}`, trophyKey:'em_cup',  trophyTitle:`EUROPAMEISTER ${endYear}!`, stages:6 };
+  if (endYear % 4 === 2) return { type:'wm',  name:`FIFA WM ${endYear}`,   short:`WM ${endYear}`, trophyKey:'wm_cup',  trophyTitle:`WELTMEISTER ${endYear}!`,   stages:6 };
+  return { type:'nl_f4', name:`Nations League Final Four ${endYear}`, short:`NL Final Four ${endYear}`, trophyKey:'nations_cup', trophyTitle:`NATIONS LEAGUE SIEGER ${endYear}!`, stages:2 };
+}
+
+function buildNationalSquad(natId) {
+  const def = NAT_MAP[natId] || NAT_TEAMS_RAW[0];
+  const baseRoster = def.roster || [];
+  const liveByName = {};
+  if (state && state.clubs) {
+    Object.values(state.clubs).forEach(c => {
+      (c.squad || []).forEach(p => { liveByName[p.name] = { str: p.str, age: p.age, clubShort: c.short }; });
+    });
+  }
+  const bk = { TW:[], ABW:[], MF:[], ST:[] };
+  baseRoster.forEach((arr, idx) => {
+    const [name, pos, str0, age0] = arr;
+    const live = liveByName[name];
+    const str = live ? live.str : str0;
+    const age = live ? live.age : age0;
+    if (bk[pos]) {
+      bk[pos].push({
+        id: `${natId}_p_${idx}`, name, pos, str, age,
+        clubShort: live ? live.clubShort : def.short,
+        fit: 97, morale: 80, goals: 0, assists: 0, apps: 0, yc: 0
+      });
+    }
+  });
+  Object.keys(bk).forEach(k => bk[k].sort((a, b) => b.str - a.str));
+  const req = FORMATIONS['4-2-3-1'];
+  const starters = [
+    ...bk.TW.slice(0, req.TW),
+    ...bk.ABW.slice(0, req.ABW),
+    ...bk.MF.slice(0, req.MF),
+    ...bk.ST.slice(0, req.ST)
+  ];
+  const bench = [
+    ...bk.TW.slice(req.TW),
+    ...bk.ABW.slice(req.ABW),
+    ...bk.MF.slice(req.MF),
+    ...bk.ST.slice(req.ST)
+  ];
+  return [...starters, ...bench].slice(0, 23);
+}
+
+function buildNatGroupFixtures(teamIds) {
+  const [a, b, c, d] = teamIds;
+  return [
+    [{ h:a, a:b, hg:null, ag:null }, { h:c, a:d, hg:null, ag:null }],
+    [{ h:d, a:a, hg:null, ag:null }, { h:b, a:c, hg:null, ag:null }],
+    [{ h:a, a:c, hg:null, ag:null }, { h:d, a:b, hg:null, ag:null }],
+    [{ h:c, a:a, hg:null, ag:null }, { h:b, a:d, hg:null, ag:null }],
+    [{ h:b, a:a, hg:null, ag:null }, { h:d, a:c, hg:null, ag:null }],
+    [{ h:a, a:d, hg:null, ag:null }, { h:c, a:b, hg:null, ag:null }]
+  ];
+}
+
+function buildNatSeasonData(natId, seasonYear) {
+  const y = seasonYear || (state ? state.year : 2026);
+  const euroPool = NAT_TEAMS_RAW.filter(n => n.id !== natId && !['nat_ar','nat_br','nat_us','nat_jp'].includes(n.id));
+  const rivals3 = shuffleArr(euroPool).slice(0, 3).map(x => x.id);
+  const gTeams = [natId, ...rivals3];
+  const table = {};
+  gTeams.forEach(id => { table[id] = { id, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 }; });
+  return {
+    year: y,
+    nlStep: 0,
+    nlTeams: gTeams,
+    nlTable: table,
+    nlRounds: buildNatGroupFixtures(gTeams),
+    summer: null,
+    summerDone: false
+  };
+}
+
+function ensureNatState() {
+  if (!state) return null;
+  if (!state.nat || typeof state.nat !== 'object') {
+    state.nat = {
+      active: false,
+      natId: null,
+      team: null,
+      season: null,
+      stats: { p:0, w:0, d:0, l:0, gf:0, ga:0 },
+      history: []
+    };
+  }
+  return state.nat;
+}
+
+function takeNationalCoachJob(natId) {
+  const def = NAT_MAP[natId];
+  if (!def || !def.manageable) return;
+  const nat = ensureNatState();
+  const squad = buildNationalSquad(natId);
+  nat.active = true;
+  nat.natId = natId;
+  nat.team = {
+    id: natId, name: def.name, short: def.short, flag: def.flag, country: def.flag,
+    c1: def.c1, c2: def.c2, str: def.str, stadium: def.stadium,
+    formation: '4-2-3-1', tactic: 'bal', effort: 'norm', morale: 80,
+    squad
+  };
+  nat.season = buildNatSeasonData(natId, state.year || 2026);
+  const curIso = getCurrentGameDateIso();
+  const nlDates = getNatDates(state.year || 2026).nl;
+  while (nat.season.nlStep < 6 && nlDates[nat.season.nlStep] < curIso) {
+    simNatRoundQuick(true);
+  }
+  addNews('club', def.flag, `NEUER NATIONALTRAINER: ${state.managerName} übernimmt ${def.name}!`, `Doppelfunktion perfekt! Ab sofort betreust du neben ${getUC().name} auch die Nationalmannschaft von ${def.name} in der Nations League sowie bei EM & WM.`);
+  saveGame();
+  showToast(`${def.flag} Willkommen als Nationaltrainer von ${def.name}!`);
+  renderCurrentTab();
+}
+
+function resignNationalCoachJob() {
+  const nat = ensureNatState();
+  if (!nat.active) return;
+  const nm = nat.team ? nat.team.name : 'Nationalteam';
+  openConfirm('Nationaltrainer-Amt niederlegen?', `Möchtest du dein Amt als Trainer von ${nm} beenden? Du kannst später jederzeit wieder ein Nationalteam übernehmen.`, () => {
+    nat.active = false;
+    nat.natId = null;
+    nat.team = null;
+    nat.season = null;
+    saveGame();
+    showToast(`Amt bei ${nm} niedergelegt.`);
+    renderCurrentTab();
+  });
+}
+
+function getNatTeamStr(natId) {
+  const nat = state && state.nat;
+  if (nat && nat.active && nat.team && nat.team.id === natId) {
+    const t = nat.team, st = t.squad.slice(0, 11);
+    const coords = FORMATION_COORDS[t.formation] || FORMATION_COORDS['4-2-3-1'];
+    const effAvg = st.reduce((s, p, i) => s + getSlotEffectiveStr(p, coords[i] ? coords[i].pos : p.pos, false), 0) / st.length;
+    return Math.round(effAvg + (t.morale - 75) * 0.05);
+  }
+  return NAT_MAP[natId] ? NAT_MAP[natId].str : 80;
+}
+
+function getNatGroupStandings(s) {
+  if (!s || !s.nlTable) return [];
+  return Object.values(s.nlTable).sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+}
+
+function ensureNatSummerTournament() {
+  const nat = ensureNatState();
+  if (!nat || !nat.active || !nat.season) return null;
+  if (nat.season.summer) return nat.season.summer;
+  const meta = getSummerTournamentMeta(state.year || 2026);
+  const myId = nat.natId;
+  const d = getNatDates(state.year || 2026).summer;
+
+  if (meta.type === 'nl_f4') {
+    const others = shuffleArr(NAT_TEAMS_RAW.filter(n => n.id !== myId && !['nat_ar','nat_br','nat_us','nat_jp'].includes(n.id))).slice(0, 3).map(x => x.id);
+    nat.season.summer = {
+      ...meta, step: 0, dates: [d[1], d[3]], eliminated: false, winner: null,
+      sf: [{ h:myId, a:others[0], hg:null, ag:null, pen:false, penScore:null, winner:null }, { h:others[1], a:others[2], hg:null, ag:null, pen:false, penScore:null, winner:null }],
+      final: null
+    };
+  } else {
+    const pool = meta.type === 'wm'
+      ? NAT_TEAMS_RAW.filter(n => n.id !== myId)
+      : NAT_TEAMS_RAW.filter(n => n.id !== myId && !['nat_ar','nat_br','nat_us','nat_jp'].includes(n.id));
+    const opp3 = shuffleArr(pool).slice(0, 3).map(x => x.id);
+    const gIds = [myId, ...opp3];
+    const gTab = {};
+    gIds.forEach(id => { gTab[id] = { id, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 }; });
+    const gRounds = [
+      [{ h:gIds[0], a:gIds[1], hg:null, ag:null }, { h:gIds[2], a:gIds[3], hg:null, ag:null }],
+      [{ h:gIds[0], a:gIds[2], hg:null, ag:null }, { h:gIds[1], a:gIds[3], hg:null, ag:null }],
+      [{ h:gIds[3], a:gIds[0], hg:null, ag:null }, { h:gIds[1], a:gIds[2], hg:null, ag:null }]
+    ];
+    const koPool = shuffleArr(NAT_TEAMS_RAW.filter(n => !gIds.includes(n.id))).map(x => x.id);
+    nat.season.summer = {
+      ...meta, step: 0, dates: d, eliminated: false, winner: null,
+      gIds, gTab, gRounds, koPool,
+      qf: null, sf: null, final: null
+    };
+  }
+  return nat.season.summer;
+}
+
+function findNextUserNatMatch(allowSummer = false) {
+  const nat = ensureNatState();
+  if (!nat || !nat.active || !nat.season) return null;
+  const s = nat.season, dates = getNatDates(state.year || 2026);
+
+  if (s.nlStep < 6) {
+    const rnd = s.nlRounds[s.nlStep] || [];
+    const m = rnd.find(x => x.h === nat.natId || x.a === nat.natId);
+    if (m) {
+      return {
+        kind: 'nl', step: s.nlStep, match: m, h: m.h, a: m.a,
+        dateIso: dates.nl[s.nlStep], isKo: false, isFinal: false,
+        label: `Nations League • SpT ${s.nlStep + 1}/6`
+      };
+    }
+  }
+
+  if (allowSummer && !s.summerDone) {
+    const sum = ensureNatSummerTournament();
+    if (!sum || sum.eliminated || sum.winner) { s.summerDone = true; return null; }
+    if (sum.type === 'nl_f4') {
+      if (sum.step === 0) {
+        return { kind:'summer_sf', step:0, match:sum.sf[0], h:sum.sf[0].h, a:sum.sf[0].a, dateIso:sum.dates[0], isKo:true, isFinal:true, label:`${sum.short} • Halbfinale` };
+      }
+      if (sum.step === 1 && sum.final) {
+        return { kind:'summer_final', step:1, match:sum.final, h:sum.final.h, a:sum.final.a, dateIso:sum.dates[1], isKo:true, isFinal:true, label:`🏆 ${sum.short} • FINALE` };
+      }
+    } else {
+      if (sum.step < 3) {
+        const m = sum.gRounds[sum.step].find(x => x.h === nat.natId || x.a === nat.natId);
+        return { kind:'summer_grp', step:sum.step, match:m, h:m.h, a:m.a, dateIso:sum.dates[sum.step], isKo:false, isFinal:true, label:`${sum.short} • Gruppe SpT ${sum.step + 1}/3` };
+      }
+      if (sum.step === 3 && sum.qf) return { kind:'summer_qf', step:3, match:sum.qf, h:sum.qf.h, a:sum.qf.a, dateIso:sum.dates[3], isKo:true, isFinal:true, label:`${sum.short} • Viertelfinale` };
+      if (sum.step === 4 && sum.sf) return { kind:'summer_sf', step:4, match:sum.sf, h:sum.sf.h, a:sum.sf.a, dateIso:sum.dates[4], isKo:true, isFinal:true, label:`${sum.short} • Halbfinale` };
+      if (sum.step === 5 && sum.final) return { kind:'summer_final', step:5, match:sum.final, h:sum.final.h, a:sum.final.a, dateIso:sum.dates[5], isKo:true, isFinal:true, label:`🏆 ${sum.short} • FINALE` };
+    }
+  }
+  return null;
+}
+
+function applyNatTableRes(tableObj, hId, aId, hg, ag) {
+  const th = tableObj[hId], ta = tableObj[aId];
+  if (!th || !ta) return;
+  th.p++; ta.p++; th.gf += hg; th.ga += ag; ta.gf += ag; ta.ga += hg;
+  if (hg > ag) { th.w++; th.pts += 3; ta.l++; }
+  else if (hg < ag) { ta.w++; ta.pts += 3; th.l++; }
+  else { th.d++; ta.d++; th.pts++; ta.pts++; }
+}
+
+function settleNatMatchResult(nmInfo, hg, ag, pen = false, penScore = null, wonOverride = null) {
+  const nat = ensureNatState();
+  const s = nat.season, t = nat.team;
+  const isHome = nmInfo.h === nat.natId;
+  const myG = isHome ? hg : ag, opG = isHome ? ag : hg;
+  const penWon = pen && penScore ? ((isHome && penScore[0] > penScore[1]) || (!isHome && penScore[1] > penScore[0])) : false;
+  const won = wonOverride !== null ? wonOverride : (pen ? penWon : myG > opG);
+  const draw = !pen && myG === opG;
+
+  nat.stats.p++;
+  if (won) nat.stats.w++; else if (draw) nat.stats.d++; else nat.stats.l++;
+  nat.stats.gf += myG; nat.stats.ga += opG;
+  if (t) t.morale = Math.max(30, Math.min(100, t.morale + (won ? 5 : draw ? 1 : -4)));
+
+  if (won) {
+    const mkt = ensureMarketing();
+    mkt.popularity = Math.min(100, mkt.popularity + 1);
+  }
+
+  let trophyObj = null;
+  if (nmInfo.kind === 'friendly') {
+    const opp = getClubInfo(isHome ? nmInfo.a : nmInfo.h);
+    addNews('match', t.flag, `Länderspiel-Test: ${t.short} ${hg}:${ag} ${opp.short}`, `Testspiel von ${t.name} gegen ${opp.name}.`);
+    return trophyObj;
+  }
+
+  if (nmInfo.kind === 'nl') {
+    const rnd = s.nlRounds[nmInfo.step];
+    nmInfo.match.hg = hg; nmInfo.match.ag = ag;
+    applyNatTableRes(s.nlTable, nmInfo.h, nmInfo.a, hg, ag);
+    rnd.forEach(om => {
+      if (om === nmInfo.match || om.hg !== null) return;
+      const r = simQuickMatch(om.h, om.a, true, false);
+      om.hg = r.hg; om.ag = r.ag;
+      applyNatTableRes(s.nlTable, om.h, om.a, om.hg, om.ag);
+    });
+    s.nlStep++;
+    if (s.nlStep >= 6) {
+      const st = getNatGroupStandings(s);
+      if (st[0] && st[0].id === nat.natId) {
+        addNews('match', t.flag, `GRUPPENSIEG! ${t.name} dominiert die Nations League!`, `${t.name} schließt die Gruppe mit ${st[0].pts} Punkten auf Platz 1 ab!`);
+      }
+    }
+    return trophyObj;
+  }
+
+  const sum = s.summer;
+  if (!sum) return trophyObj;
+
+  if (nmInfo.kind === 'summer_grp') {
+    nmInfo.match.hg = hg; nmInfo.match.ag = ag;
+    applyNatTableRes(sum.gTab, nmInfo.h, nmInfo.a, hg, ag);
+    sum.gRounds[sum.step].forEach(om => {
+      if (om === nmInfo.match || om.hg !== null) return;
+      const r = simQuickMatch(om.h, om.a, true, false);
+      om.hg = r.hg; om.ag = r.ag;
+      applyNatTableRes(sum.gTab, om.h, om.a, om.hg, om.ag);
+    });
+    sum.step++;
+    if (sum.step === 3) {
+      const gSt = Object.values(sum.gTab).sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+      const myRank = gSt.findIndex(x => x.id === nat.natId) + 1;
+      if (myRank <= 2) {
+        const oppQf = sum.koPool[0] || 'nat_fr';
+        sum.qf = { h: nat.natId, a: oppQf, hg:null, ag:null, pen:false, penScore:null, winner:null };
+        addNews('match', t.flag, `${sum.short}: ${t.name} zieht ins Viertelfinale ein!`, `Platz ${myRank} in der Gruppe (${gSt[myRank-1].pts} Pkt) — im Viertelfinale wartet ${getClubInfo(oppQf).name}!`);
+      } else {
+        sum.eliminated = true; s.summerDone = true;
+        addNews('match', t.flag, `${sum.short}: Vorrunden-Aus für ${t.name}`, `Mit Platz ${myRank} reicht es leider nicht fürs Viertelfinale.`);
+      }
+    }
+  } else if (nmInfo.kind === 'summer_qf') {
+    sum.qf.hg = hg; sum.qf.ag = ag; sum.qf.pen = pen; sum.qf.penScore = penScore;
+    if (won) {
+      sum.qf.winner = nat.natId;
+      const oppSf = sum.koPool[1] || 'nat_es';
+      sum.sf = { h: nat.natId, a: oppSf, hg:null, ag:null, pen:false, penScore:null, winner:null };
+      sum.step = 4;
+      addNews('match', t.flag, `${sum.short}: HALBFINALE! ${t.name} wirft ${getClubInfo(nmInfo.a).name} raus!`, `Nächster Gegner im Halbfinale: ${getClubInfo(oppSf).name}!`);
+    } else {
+      sum.qf.winner = isHome ? nmInfo.a : nmInfo.h;
+      sum.eliminated = true; s.summerDone = true;
+      addNews('match', t.flag, `${sum.short}: Viertelfinal-Aus gegen ${getClubInfo(isHome?nmInfo.a:nmInfo.h).name}`, `Knappes Aus im Viertelfinale.`);
+    }
+  } else if (nmInfo.kind === 'summer_sf') {
+    nmInfo.match.hg = hg; nmInfo.match.ag = ag; nmInfo.match.pen = pen; nmInfo.match.penScore = penScore;
+    if (won) {
+      nmInfo.match.winner = nat.natId;
+      let oppFin = sum.koPool ? (sum.koPool[2] || 'nat_en') : null;
+      if (sum.type === 'nl_f4' && sum.sf && sum.sf[1]) {
+        const r2 = simQuickMatch(sum.sf[1].h, sum.sf[1].a, false, false);
+        sum.sf[1].hg = r2.hg; sum.sf[1].ag = r2.ag;
+        oppFin = r2.hg >= r2.ag ? sum.sf[1].h : sum.sf[1].a;
+      }
+      sum.final = { h: nat.natId, a: oppFin || 'nat_es', hg:null, ag:null, pen:false, penScore:null, winner:null };
+      sum.step = sum.type === 'nl_f4' ? 1 : 5;
+      addNews('match', t.flag, `${sum.short}: FINALE! ${t.name} greift nach dem Titel!`, `Im großen Endspiel wartet ${getClubInfo(sum.final.a).name}!`);
+    } else {
+      nmInfo.match.winner = isHome ? nmInfo.a : nmInfo.h;
+      sum.eliminated = true; s.summerDone = true;
+      addNews('match', t.flag, `${sum.short}: Halbfinal-Aus für ${t.name}`, `Im Halbfinale war Endstation.`);
+    }
+  } else if (nmInfo.kind === 'summer_final') {
+    sum.final.hg = hg; sum.final.ag = ag; sum.final.pen = pen; sum.final.penScore = penScore;
+    const oppId = isHome ? nmInfo.a : nmInfo.h;
+    sum.final.winner = won ? nat.natId : oppId;
+    sum.winner = sum.final.winner;
+    s.summerDone = true;
+    const penSuf = pen && penScore ? ` (${penScore[0]}:${penScore[1]} n.E.)` : '';
+    if (won) {
+      const mkt = ensureMarketing();
+      mkt.popularity = Math.min(100, mkt.popularity + 6);
+      trophyObj = awardUserTrophy(sum.trophyKey, sum.trophyTitle, `${t.flag} ${t.name} ${hg}:${ag}${penSuf} ${getClubInfo(oppId).name}`);
+      nat.history.unshift({ year: state.year + 1, comp: sum.name, team: `${t.flag} ${t.name}`, result: `🏆 SIEGER (${hg}:${ag}${penSuf} vs ${getClubInfo(oppId).short})` });
+      addNews('match', '🏆', `${sum.trophyTitle} ${t.flag} ${t.name} holt den Pokal!`, `Historischer Triumph! Mit ${hg}:${ag}${penSuf} gegen ${getClubInfo(oppId).name} krönt sich ${state.managerName} zum Champion!`);
+    } else {
+      nat.history.unshift({ year: state.year + 1, comp: sum.name, team: `${t.flag} ${t.name}`, result: `🥈 Finale (${hg}:${ag}${penSuf} vs ${getClubInfo(oppId).short})` });
+      addNews('match', t.flag, `${sum.short}: Bittere Finalniederlage gegen ${getClubInfo(oppId).name}`, `Trotz großem Kampf geht der Titel knapp an ${getClubInfo(oppId).name}.`);
+    }
+  }
+  return trophyObj;
+}
+
+function startNatLiveMatch(friendlyOppId = null) {
+  const nat = ensureNatState();
+  if (!nat || !nat.active || !nat.team) { showToast('Bitte erst ein Nationalteam übernehmen!'); return; }
+  nat.team.squad.forEach(p => { p.fit = 96; });
+  let nm = null;
+  if (friendlyOppId) {
+    nm = { kind:'friendly', step:0, match:null, h:nat.natId, a:friendlyOppId, dateIso:getCurrentGameDateIso(), isKo:false, isFinal:false, label:`${nat.team.flag} Test-Länderspiel` };
+  } else {
+    const lg = state.leagues[getClubLid(getUC())];
+    nm = findNextUserNatMatch(lg && lg.md >= lg.max);
+  }
+  if (!nm) { showToast('Aktuell steht kein Länderspiel an.'); return; }
+  launchLiveMatch({
+    mode: 'nat', ck: null,
+    um: { h: nm.h, a: nm.a, isFinal: nm.isFinal, dateIso: nm.dateIso, natInfo: nm },
+    others: [],
+    label: `${nat.team.flag} ${nm.label.toUpperCase()}`,
+    isKoDecider: !!nm.isKo
+  });
+}
+
+function simNatRoundQuick(silent = false) {
+  const nat = ensureNatState();
+  if (!nat || !nat.active) return;
+  const lg = state.leagues[getClubLid(getUC())];
+  const nm = findNextUserNatMatch(lg && lg.md >= lg.max);
+  if (!nm) return;
+  const r = simQuickMatch(nm.h, nm.a, !nm.isKo, false);
+  let hg = r.hg, ag = r.ag, pen = false, penScore = null;
+  if (nm.isKo && hg === ag) {
+    pen = true;
+    const ph = 4 + Math.floor(Math.random() * 2), pa = ph === 5 ? 4 : 5;
+    penScore = Math.random() < 0.55 ? [ph, pa] : [pa, ph];
+  }
+  const tr = settleNatMatchResult(nm, hg, ag, pen, penScore);
+  saveGame();
+  if (!silent) {
+    const hc = getClubInfo(nm.h), ac = getClubInfo(nm.a);
+    showToast(`${nat.team.flag} ${hc.short} ${hg}:${ag}${pen&&penScore?` (${penScore[0]}:${penScore[1]} n.E.)`:''} ${ac.short}`);
+    if (tr) openTrophyModal(tr);
+    renderCurrentTab();
+  }
+}
+
+function natTapSwap(idx) {
+  const nat = ensureNatState();
+  if (!nat || !nat.active || !nat.team) return;
+  if (natSwapIdx === null) {
+    natSwapIdx = idx;
+  } else if (natSwapIdx === idx) {
+    natSwapIdx = null;
+  } else {
+    const sq = nat.team.squad;
+    [sq[natSwapIdx], sq[idx]] = [sq[idx], sq[natSwapIdx]];
+    natSwapIdx = null;
+    saveGame();
+  }
+  renderCurrentTab();
+}
+
+function natAutoBestXI() {
+  const nat = ensureNatState();
+  if (!nat || !nat.active || !nat.team) return;
+  const t = nat.team, req = FORMATIONS[t.formation] || FORMATIONS['4-2-3-1'];
+  const pool = [...t.squad].sort((a, b) => b.str - a.str);
+  const picked = [];
+  for (const pos of ['TW','ABW','MF','ST']) {
+    let need = req[pos] || 0;
+    for (let i = 0; i < pool.length && need > 0; i++) {
+      if (pool[i].pos === pos) { picked.push(pool.splice(i, 1)[0]); i--; need--; }
+    }
+  }
+  while (picked.length < 11 && pool.length) picked.push(pool.shift());
+  t.squad = [...picked, ...pool];
+  natSwapIdx = null;
+  saveGame(); showToast(`${t.flag} Beste Startelf (${t.formation}) aufgestellt!`); renderCurrentTab();
+}
+
+function nominateClubPlayerToNat(clubId, playerId) {
+  const nat = ensureNatState();
+  if (!nat || !nat.active || !nat.team) return;
+  const c = state.clubs[clubId];
+  const p = c && c.squad.find(x => x.id === playerId);
+  if (!p) return;
+  if (nat.team.squad.some(x => x.name === p.name)) { showToast(`${p.name} steht bereits im Nationalkader!`); return; }
+  const sq = nat.team.squad;
+  let repIdx = -1;
+  for (let i = 11; i < sq.length; i++) {
+    if (sq[i].pos === p.pos && (repIdx === -1 || sq[i].str < sq[repIdx].str)) repIdx = i;
+  }
+  if (repIdx === -1) repIdx = sq.length - 1;
+  const dropped = sq[repIdx];
+  sq[repIdx] = {
+    id: `${nat.natId}_nom_${Date.now()}`, name: p.name, pos: p.pos, str: p.str, age: p.age,
+    clubShort: c.short, fit: 97, morale: 85, goals: 0, assists: 0, apps: 0, yc: 0
+  };
+  saveGame();
+  showToast(`${nat.team.flag} ${p.name} (${c.short}, ⚡${p.str}) nominiert! (${dropped.name} gestrichen)`);
+  renderCurrentTab();
+}
+
+function renderNationalTeamView() {
+  const nat = ensureNatState(), uc = getUC();
+  if (!nat.active || !nat.team) {
+    const offers = NAT_TEAMS_RAW.filter(n => n.manageable);
+    return `
+      <div class="panel-nat">
+        <div class="retro-title text-gold" style="font-size:13px; margin-bottom:5px;">🇩🇪 NATIONALTRAINER-MODUS (DOPPELFUNKTION)</div>
+        <div class="mono" style="font-size:11px; color:#e2e8f0; line-height:1.5; margin-bottom:8px;">
+          Übernimm zusätzlich zu <strong>${uc.name}</strong> eine Top-Nationalmannschaft! Du spielst die <strong>UEFA Nations League</strong> in den echten FIFA-Pausen (Sep / Nov / Mär) sowie im Juni die großen Sommerturniere (<strong>Final Four, EM 2028 &amp; WM 2030</strong>) — inkl. eigener Kader-Nominierung aus der Bundesliga &amp; Live-2D-Spielen!
+        </div>
+        <div class="grid-2" style="gap:7px;">
+          ${offers.map(n => `
+            <div class="stat-box" style="border-color:rgba(250,204,21,0.35); cursor:pointer;" onclick="takeNationalCoachJob('${n.id}')">
+              <div class="flex-between">
+                <div class="flex-center" style="justify-content:flex-start; gap:7px;">
+                  <span style="font-size:22px;">${n.flag}</span>
+                  <div>
+                    <div style="font-weight:800; font-size:12px;">${n.name}</div>
+                    <div class="mono text-muted" style="font-size:10px;">⚡${n.str} • ${n.short}</div>
+                  </div>
+                </div>
+                <button class="btn btn-xs btn-gold">Übernehmen</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+  }
+
+  const t = nat.team, s = nat.season, uLg = state.leagues[getClubLid(uc)];
+  const nextNm = findNextUserNatMatch(uLg && uLg.md >= uLg.max);
+  const stRows = getNatGroupStandings(s);
+  const sumMeta = getSummerTournamentMeta(state.year || 2026);
+  const natStr = getNatTeamStr(t.id);
+
+  const header = `
+    <div class="panel-nat">
+      <div class="flex-between" style="margin-bottom:6px; flex-wrap:wrap; gap:5px;">
+        <div class="flex-center" style="justify-content:flex-start; gap:8px;">
+          <span style="font-size:26px;">${t.flag}</span>
+          <div>
+            <div class="retro-title text-gold" style="font-size:13px;">${t.name} (${t.short})</div>
+            <div class="mono text-muted" style="font-size:10px;">Nationaltrainer: ${state.managerName} • ⚡${natStr} • ${moraleEmoji(t.morale)} ${t.morale}% • Bilanz ${nat.stats.w}S-${nat.stats.d}U-${nat.stats.l}N</div>
+          </div>
+        </div>
+        <button class="btn btn-xs btn-red" onclick="resignNationalCoachJob()">Amt abgeben</button>
+      </div>
+      <div class="sub-tabs" style="margin-bottom:0;">
+        <button class="sub-tab ${natSub==='overview'?'active':''}" onclick="natSub='overview'; renderCurrentTab();">🏆 Wettbewerb</button>
+        <button class="sub-tab ${natSub==='squad'?'active':''}" onclick="natSub='squad'; natSwapIdx=null; renderCurrentTab();">👕 Kader (23)</button>
+        <button class="sub-tab ${natSub==='nominate'?'active':''}" onclick="natSub='nominate'; renderCurrentTab();">📋 Nominieren</button>
+      </div>
+    </div>`;
+
+  if (natSub === 'squad') {
+    const coords = FORMATION_COORDS[t.formation] || FORMATION_COORDS['4-2-3-1'];
+    return header + `
+      <div class="panel">
+        <div class="grid-3" style="margin-bottom:7px;">
+          <select onchange="state.nat.team.formation=this.value; saveGame(); renderCurrentTab();" style="font-size:11px;">
+            ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${t.formation===f?'selected':''}>${f}</option>`).join('')}
+          </select>
+          <select onchange="state.nat.team.tactic=this.value; saveGame(); renderCurrentTab();" style="font-size:11px;">
+            <option value="def" ${t.tactic==='def'?'selected':''}>🛡️ Defensiv</option>
+            <option value="bal" ${t.tactic==='bal'?'selected':''}>⚖️ Ausgew.</option>
+            <option value="off" ${t.tactic==='off'?'selected':''}>⚔️ Offensiv</option>
+            <option value="allout" ${t.tactic==='allout'?'selected':''}>🔥 Brechst.</option>
+          </select>
+          <button class="btn btn-xs btn-green" onclick="natAutoBestXI()">⚡ Beste 11</button>
+        </div>
+        <div class="mono text-muted" style="font-size:10px; margin-bottom:6px;">Tippe 2 Spieler an, um Startelf &amp; Bank zu tauschen.</div>
+        <div class="desktop-2col">
+          <div>
+            <div class="stat-label text-green" style="margin-bottom:4px;">Startelf (${t.formation} • ⚡${natStr})</div>
+            ${t.squad.slice(0, 11).map((p, i) => {
+              const slotPos = coords[i] ? coords[i].pos : p.pos;
+              const wrong = slotPos !== p.pos;
+              return `<div class="player-row starter ${natSwapIdx===i?'selected':''}" onclick="natTapSwap(${i})">
+                <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
+                  <span class="pos-badge pos-${p.pos}">${p.pos}</span>
+                  <div style="min-width:0;"><div style="font-weight:700; font-size:11.5px;">${p.name} ${wrong?`<span class="text-orange" style="font-size:9px;">(${slotPos})</span>`:''}</div><div class="mono text-muted" style="font-size:9.5px;">${p.clubShort} • ${p.age}J • ${p.apps} Sp / ${p.goals} T</div></div>
+                </div>
+                <strong class="mono text-gold">⚡${p.str}</strong>
+              </div>`;
+            }).join('')}
+          </div>
+          <div>
+            <div class="stat-label text-muted" style="margin-bottom:4px;">Ersatzbank (${t.squad.length - 11} Spieler)</div>
+            ${t.squad.slice(11).map((p, i) => {
+              const idx = i + 11;
+              return `<div class="player-row bench ${natSwapIdx===idx?'selected':''}" onclick="natTapSwap(${idx})">
+                <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
+                  <span class="pos-badge pos-${p.pos}">${p.pos}</span>
+                  <div style="min-width:0;"><div style="font-weight:700; font-size:11.5px;">${p.name}</div><div class="mono text-muted" style="font-size:9.5px;">${p.clubShort} • ${p.age}J • ${p.apps} Sp / ${p.goals} T</div></div>
+                </div>
+                <strong class="mono text-gold">⚡${p.str}</strong>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  if (natSub === 'nominate') {
+    const q = (natNomSearch || '').trim().toLowerCase();
+    const inSquad = new Set(t.squad.map(x => x.name));
+    const cands = [];
+    uc.squad.forEach(p => { if (!inSquad.has(p.name)) cands.push({ p, c: uc, own: true }); });
+    Object.values(state.clubs).filter(c => c.id !== uc.id && c.lg <= 2).forEach(c => {
+      c.squad.forEach(p => { if (p.str >= 74 && !inSquad.has(p.name)) cands.push({ p, c, own: false }); });
+    });
+    const filtered = cands.filter(x => !q || x.p.name.toLowerCase().includes(q) || x.c.name.toLowerCase().includes(q) || x.p.pos.toLowerCase() === q)
+      .sort((a, b) => (b.own - a.own) || (b.p.str - a.p.str)).slice(0, 45);
+    return header + `
+      <div class="panel">
+        <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:5px;">📋 Spieler aus deinem Verein &amp; der Bundesliga nominieren</div>
+        <input type="text" placeholder="🔍 Spieler, Verein oder Position (TW/ABW/MF/ST)..." value="${natNomSearch.replace(/"/g,'&quot;')}" oninput="natNomSearch=this.value; renderCurrentTab();" style="margin-bottom:7px; font-size:11.5px;">
+        <div style="max-height:52vh; overflow-y:auto;">
+          ${filtered.map(x => `
+            <div class="player-row" style="cursor:default; border-left:3px solid ${x.own?'var(--gold)':'var(--blue)'};">
+              <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
+                <span class="pos-badge pos-${x.p.pos}">${x.p.pos}</span>
+                <div style="min-width:0;">
+                  <div style="font-weight:700; font-size:11.5px;">${x.p.name} <span class="text-gold">(⚡${x.p.str})</span> ${x.own?'<span class="pill lp-5">DEIN KLUB</span>':''}</div>
+                  <div class="mono text-muted" style="font-size:9.5px;">${x.c.name} • ${x.p.age}J • ${x.p.lgGoals} Liga-Tore</div>
+                </div>
+              </div>
+              <button class="btn btn-xs btn-green" onclick="nominateClubPlayerToNat('${x.c.id}','${x.p.id}')">+ Nominieren</button>
+            </div>
+          `).join('') || '<div class="text-muted mono" style="padding:14px; text-align:center;">Keine passenden Spieler gefunden.</div>'}
+        </div>
+      </div>`;
+  }
+
+  const friendlyOpps = NAT_TEAMS_RAW.filter(n => n.id !== t.id).slice(0, 8);
+  const sum = s.summer;
+  return header + `
+    <div class="desktop-2col">
+      <div>
+        <div class="panel" style="border-color:var(--gold);">
+          <div class="flex-between" style="margin-bottom:6px;">
+            <span class="retro-title text-gold" style="font-size:11.5px;">📅 Nächstes Länderspiel</span>
+            <span class="mono text-muted" style="font-size:10px;">Sommer ${state.year+1}: ${sumMeta.short}</span>
+          </div>
+          ${nextNm ? `
+            <div class="stat-box" style="margin-bottom:7px; border-color:var(--gold);">
+              <div class="mono text-gold" style="font-size:10.5px; margin-bottom:4px;">${nextNm.label} • ${fmtDateShortDe(nextNm.dateIso)}</div>
+              <div class="flex-between" style="font-weight:800; font-size:13px;">
+                <span>${getClubInfo(nextNm.h).flag||''} ${getClubInfo(nextNm.h).name}</span>
+                <span class="text-muted">vs</span>
+                <span>${getClubInfo(nextNm.a).flag||''} ${getClubInfo(nextNm.a).name}</span>
+              </div>
+            </div>
+            <div class="grid-2">
+              <button class="btn btn-sm btn-gold retro-title" onclick="startNatLiveMatch()">${t.flag} LIVE SPIELEN ▶</button>
+              <button class="btn btn-sm btn-blue" onclick="simNatRoundQuick(false)">⏭ Schnell sim.</button>
+            </div>
+          ` : `
+            <div class="stat-box mono text-muted" style="font-size:10.5px; margin-bottom:7px;">
+              Alle 6 Nations-League-Spiele dieser Saison sind absolviert! Nach Saisonende im Juni startet <strong>${sumMeta.name}</strong>.
+            </div>
+          `}
+        </div>
+
+        <div class="panel">
+          <div class="retro-title text-blue" style="font-size:11.5px; margin-bottom:5px;">🤝 Sofort-Testländerspiel (jederzeit spielbar)</div>
+          <div class="flex-between" style="gap:5px;">
+            <select id="nat-friendly-opp" style="font-size:11px; flex:1;">
+              ${friendlyOpps.map(o => `<option value="${o.id}">${o.flag} ${o.name} (⚡${o.str})</option>`).join('')}
+            </select>
+            <button class="btn btn-sm btn-green" onclick="startNatLiveMatch(document.getElementById('nat-friendly-opp').value)">⚽ Anpfiff ▶</button>
+          </div>
+        </div>
+
+        ${nat.history.length ? `
+          <div class="panel">
+            <div class="retro-title text-gold" style="font-size:11px; margin-bottom:5px;">📜 Turnier-Chronik</div>
+            ${nat.history.slice(0, 6).map(h => `<div class="fin-line mono"><span>${h.comp} (${h.team})</span><strong class="text-gold">${h.result}</strong></div>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="flex-between" style="margin-bottom:5px;">
+            <span class="retro-title text-gold" style="font-size:11.5px;">🌐 Nations League Gruppe (SpT ${s.nlStep}/6)</span>
+            <span class="mono text-muted" style="font-size:9.5px;">Sep • Nov • Mär</span>
+          </div>
+          <table class="league-table mono">
+            <thead><tr><th>#</th><th>Nation</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+            <tbody>${stRows.map((r, i) => {
+              const info = getClubInfo(r.id), d = r.gf - r.ga;
+              return `<tr class="${r.id===t.id?'user-row':''}">
+                <td class="${i===0?'zone-cl':i===3?'zone-down':''}" style="padding-left:4px;">${i+1}</td>
+                <td style="font-family:sans-serif; font-weight:${r.id===t.id?800:600};">${info.flag||''} ${info.name}</td>
+                <td>${r.p}</td><td>${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900;">${r.pts}</td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>
+        </div>
+
+        ${sum ? `
+          <div class="panel" style="border-color:var(--blue);">
+            <div class="retro-title text-blue" style="font-size:11.5px; margin-bottom:5px;">🏆 ${sum.name}</div>
+            ${sum.gTab ? `
+              <table class="league-table mono" style="margin-bottom:6px;">
+                <thead><tr><th>#</th><th>Gruppe</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+                <tbody>${Object.values(sum.gTab).sort((a,b)=>(b.pts-a.pts)||((b.gf-b.ga)-(a.gf-a.ga))).map((r,i)=>{
+                  const info = getClubInfo(r.id), d = r.gf - r.ga;
+                  return `<tr class="${r.id===t.id?'user-row':''}"><td class="${i<2?'zone-cl':'zone-down'}" style="padding-left:4px;">${i+1}</td><td style="font-family:sans-serif;">${info.flag||''} ${info.name}</td><td>${r.p}</td><td>${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900;">${r.pts}</td></tr>`;
+                }).join('')}</tbody>
+              </table>
+            ` : ''}
+            <div class="mono" style="font-size:10.5px; line-height:1.5;">
+              ${sum.qf ? `VF: ${getClubInfo(sum.qf.h).short} <strong>${sum.qf.hg!==null?sum.qf.hg+':'+sum.qf.ag:'vs'}</strong> ${getClubInfo(sum.qf.a).short}<br>` : ''}
+              ${sum.sf && !Array.isArray(sum.sf) ? `HF: ${getClubInfo(sum.sf.h).short} <strong>${sum.sf.hg!==null?sum.sf.hg+':'+sum.sf.ag:'vs'}</strong> ${getClubInfo(sum.sf.a).short}<br>` : ''}
+              ${sum.final ? `🏆 Finale: ${getClubInfo(sum.final.h).short} <strong>${sum.final.hg!==null?sum.final.hg+':'+sum.final.ag:'vs'}</strong> ${getClubInfo(sum.final.a).short}` : ''}
+              ${sum.winner ? `<div class="text-gold" style="margin-top:4px; font-weight:900;">🏆 Sieger: ${getClubInfo(sum.winner).flag||''} ${getClubInfo(sum.winner).name}</div>` : ''}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    </div>`;
 }
 
 function buildSupercupSeason(champId, pokalWinnerId, runnerUpId, seasonYear) {
@@ -3742,10 +4553,12 @@ function getNextMatchScheduleInfo() {
   // Nach Ende der Liga (z.B. nach 22.05.): Relegation (Hin-/Rückspiel), Pokal- & UEFA-Finale chronologisch ausspielen!
   if (lgDone) {
     const relMatch = findUserRelegationMatch();
+    const natSumMatch = findNextUserNatMatch(true);
     const cands = [];
     if (relMatch) cands.push({ type:'relegation', date:relMatch.dateIso, prio:0 });
     if (nextPkDate && findUserPokalMatch()) cands.push({ type:'pokal', date:nextPkDate, prio:1 });
     if (nextEuDate && ck && findUserUefaMatch(ck)) cands.push({ type:'euro', date:nextEuDate, prio:2 });
+    if (natSumMatch) cands.push({ type:'nat', date:natSumMatch.dateIso, prio:3 });
     if (cands.length) {
       cands.sort((a, b) => a.date.localeCompare(b.date) || (a.prio - b.prio));
       return { nextType:cands[0].type, currentDate:cands[0].date, lgDates, pkDates, euDates, relDates };
@@ -3759,6 +4572,8 @@ function getNextMatchScheduleInfo() {
   if (sc && !sc.played && (sc.h === uc.id || sc.a === uc.id)) {
     cands.push({ type:'supercup', date:sc.dateIso, prio:-1 });
   }
+  const nextNatMatch = findNextUserNatMatch(false);
+  if (nextNatMatch) cands.push({ type:'nat', date:nextNatMatch.dateIso, prio:-0.5 });
   if (nextPkDate) cands.push({ type:'pokal', date:nextPkDate, prio:0 });
   if (nextEuDate) cands.push({ type:'euro',  date:nextEuDate, prio:1 });
   if (nextLgDate) cands.push({ type:'league', date:nextLgDate, prio:2 });
@@ -3786,7 +4601,7 @@ const MANAGER_STATE_FIELDS = [
   'userClubId','managerName','sponsor','sponsors','staff','staffMeta',
   'autoTraining','trainedThisWeek','lastTrainReport','subCfg',
   'uefaEarnings','offers','lastReport','fin','mkt','training',
-  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime'
+  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth'
 ];
 
 const AUTO_MODULES_DEF = [
@@ -6171,6 +6986,9 @@ function renderTrophyPosterSvg(t) {
     liga_cup:      { bg1:'#071d14', bg2:'#14532d', accent:'#facc15', glow:'rgba(34,197,94,0.45)',  badge:'LIGA-MEISTER' },
     dfb_pokal:     { bg1:'#1b092b', bg2:'#3b0764', accent:'#facc15', glow:'rgba(192,132,252,0.5)', badge:'DFB-POKAL BERLIN' },
     supercup:      { bg1:'#181203', bg2:'#0c2a4d', accent:'#facc15', glow:'rgba(250,204,21,0.58)', badge:'DFL-SUPERCUP' },
+    em_cup:        { bg1:'#08142b', bg2:'#1e3a8a', accent:'#38bdf8', glow:'rgba(56,189,248,0.58)', badge:'UEFA EUROPA-MEISTERSCHAFT' },
+    wm_cup:        { bg1:'#1e1604', bg2:'#78350f', accent:'#facc15', glow:'rgba(250,204,21,0.65)', badge:'FIFA WELTMEISTERSCHAFT' },
+    nations_cup:   { bg1:'#111827', bg2:'#312e81', accent:'#a78bfa', glow:'rgba(167,139,250,0.55)',badge:'UEFA NATIONS LEAGUE' },
     ucl:           { bg1:'#050d26', bg2:'#1d4ed8', accent:'#38bdf8', glow:'rgba(56,189,248,0.55)', badge:'UEFA CHAMPIONS LEAGUE' },
     uel:           { bg1:'#230e04', bg2:'#9a3412', accent:'#fb923c', glow:'rgba(251,146,60,0.55)', badge:'UEFA EUROPA LEAGUE' },
     uecl:          { bg1:'#041f12', bg2:'#15803d', accent:'#4ade80', glow:'rgba(74,222,128,0.50)', badge:'UEFA CONFERENCE LEAGUE' }
@@ -7408,6 +8226,39 @@ function buildSeasonCalendar() {
     });
   });
 
+  // 3c. Nationalteam-Länderspiele in den FIFA-Pausen & Juni-Turnier
+  const natCal = ensureNatState();
+  if (natCal && natCal.active && natCal.team && natCal.season) {
+    const nd = getNatDates(y), ns = natCal.season, nt = natCal.team;
+    for (let i = 0; i < 6; i++) {
+      const rnd = ns.nlRounds[i] || [];
+      const m = rnd.find(x => x.h === nt.id || x.a === nt.id);
+      if (!m) continue;
+      const isH = m.h === nt.id, opp = getClubInfo(isH ? m.a : m.h);
+      const done = m.hg !== null;
+      let res = null;
+      if (done) {
+        const ug = isH ? m.hg : m.ag, og = isH ? m.ag : m.hg;
+        res = { txt: `${m.hg}:${m.ag}`, cls: ug > og ? 'w' : ug < og ? 'l' : 'd' };
+      }
+      items.push({
+        iso: nd.nl[i], type: 'nat', date: fmtDateShortDe(nd.nl[i]), kickoff: '20:45 Uhr',
+        shortTag: `${nt.flag} ${opp.short}`,
+        title: `${nt.flag} Nations League SpT ${i+1}: ${isH?'vs':'@'} ${opp.name}`,
+        sub: `${nt.name} (${isH?'Heim':'Auswärts'}) • ⚡${getNatTeamStr(opp.id)} • 20:45 Uhr`,
+        oppId: opp.id, done, isNext: schedInfo.nextType === 'nat' && ns.nlStep === i, res, statAction: ''
+      });
+    }
+    const smMeta = getSummerTournamentMeta(y);
+    items.push({
+      iso: nd.summer[0], type: 'nat', date: fmtDateShortDe(nd.summer[0]), kickoff: '21:00 Uhr',
+      shortTag: `🏆 ${smMeta.type.toUpperCase()}`,
+      title: `🏆 Start: ${smMeta.name}`,
+      sub: `Sommer-Großturnier mit ${nt.flag} ${nt.name} nach Saisonende!`,
+      oppId: null, done: !!ns.summerDone, isNext: false, res: null, statAction: ''
+    });
+  }
+
   // 4b. Transferfenster-Termine & Deadline Days im Tageskalender
   if (isTransferWindowsEnabled()) {
     const twD = getTransferWindowDates(y);
@@ -7437,7 +8288,7 @@ function buildSeasonCalendar() {
     oppId:null, done:!!fr.indoorPlayed, isNext:false, res:null
   });
 
-  const prio = { supercup:-1, rel:0, pokal:1, uefa:2, liga:3, transfer:4, free:5 };
+  const prio = { supercup:-1, nat:-0.5, rel:0, pokal:1, uefa:2, liga:3, transfer:4, free:5 };
   items.sort((a, b) => a.iso.localeCompare(b.iso) || ((prio[a.type]||9) - (prio[b.type]||9)));
   return items;
 }
@@ -7561,7 +8412,7 @@ function renderCalendarView() {
       const iso = `${my}-${String(mm).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
       const dow = (startOffset + d - 1) % 7; // 5=Sa, 6=So
       const dayEvs = evByDay[iso] || [];
-      const matchEv = dayEvs.find(e => e.type === 'supercup' || e.type === 'rel' || e.type === 'pokal' || e.type === 'uefa' || e.type === 'liga' || e.type === 'transfer') || dayEvs[0] || null;
+      const matchEv = dayEvs.find(e => e.type === 'supercup' || e.type === 'nat' || e.type === 'rel' || e.type === 'pokal' || e.type === 'uefa' || e.type === 'liga' || e.type === 'transfer') || dayEvs[0] || null;
       const brk = getBreakForDay(iso);
 
       let cls = 'cal-day' + (dow >= 5 ? ' wknd' : '');
@@ -7572,7 +8423,7 @@ function renderCalendarView() {
 
       let tagHtml = '';
       if (matchEv && matchEv.type !== 'free') {
-        const col = matchEv.type === 'supercup' ? 'var(--gold)' : matchEv.type === 'transfer' ? 'var(--red)' : matchEv.type === 'rel' ? 'var(--orange)' : matchEv.type === 'liga' ? 'var(--green)' : matchEv.type === 'pokal' ? 'var(--purple)' : 'var(--blue)';
+        const col = (matchEv.type === 'supercup' || matchEv.type === 'nat') ? 'var(--gold)' : matchEv.type === 'transfer' ? 'var(--red)' : matchEv.type === 'rel' ? 'var(--orange)' : matchEv.type === 'liga' ? 'var(--green)' : matchEv.type === 'pokal' ? 'var(--purple)' : 'var(--blue)';
         tagHtml = `<div class="cal-day-tag" style="color:${col};">${matchEv.shortTag}</div>` +
           (matchEv.res ? `<span class="cal-day-res ${matchEv.res.cls}">${matchEv.res.txt}</span>` : (matchEv.isNext ? `<span class="cal-day-res d">▶</span>` : ''));
       } else if (matchEv && matchEv.shortTag === '🏟️ Halle') {
@@ -7598,10 +8449,10 @@ function renderCalendarView() {
           ${calSelectedDate === curIso ? '<span class="pill lp-5">AKTUELLER TERMIN</span>' : ''}
         </div>
         ${selEvs.length ? selEvs.map(ev => `
-          <div class="stat-box" style="margin-bottom:6px; border-color:${ev.type==='supercup'?'var(--gold)':ev.type==='transfer'?'var(--red)':ev.type==='rel'?'var(--orange)':ev.type==='liga'?'var(--green)':ev.type==='pokal'?'var(--purple)':ev.type==='uefa'?'var(--blue)':'var(--bl)'};">
+          <div class="stat-box" style="margin-bottom:6px; border-color:${(ev.type==='supercup'||ev.type==='nat')?'var(--gold)':ev.type==='transfer'?'var(--red)':ev.type==='rel'?'var(--orange)':ev.type==='liga'?'var(--green)':ev.type==='pokal'?'var(--purple)':ev.type==='uefa'?'var(--blue)':'var(--bl)'};">
             <div class="flex-between" style="gap:6px;">
               <div class="flex-center" style="justify-content:flex-start; gap:7px; min-width:0;">
-                ${ev.oppId ? renderClubLogo(ev.oppId, 28) : `<span style="font-size:20px;">${ev.type==='supercup'?'⚡':ev.type==='transfer'?'⏰':ev.type==='rel'?'🔥':ev.type==='pokal'?'🏆':ev.type==='uefa'?'🌍':'☕'}</span>`}
+                ${ev.oppId ? renderClubLogo(ev.oppId, 28) : `<span style="font-size:20px;">${ev.type==='nat'?'🇩🇪':ev.type==='supercup'?'⚡':ev.type==='transfer'?'⏰':ev.type==='rel'?'🔥':ev.type==='pokal'?'🏆':ev.type==='uefa'?'🌍':'☕'}</span>`}
                 <div style="min-width:0;">
                   <div style="font-weight:800; font-size:12px;">${ev.title}</div>
                   <div class="mono text-muted" style="font-size:10px;">${ev.sub}</div>
@@ -7669,7 +8520,7 @@ function renderCalendarView() {
       if (calFilter === 'pokal') return it.type === 'pokal';
       return it.type === 'free';
     });
-    const badge = { supercup:'⚡ SUPERCUP', rel:'🔥 RELEGATION', liga:'⚽ LIGA', uefa:'🌍 UEFA', pokal:'🏆 POKAL', transfer:'⏰ TRANSFER', free:'☕ PAUSE' };
+    const badge = { supercup:'⚡ SUPERCUP', nat:'🇩🇪 LÄNDERSPIEL', rel:'🔥 RELEGATION', liga:'⚽ LIGA', uefa:'🌍 UEFA', pokal:'🏆 POKAL', transfer:'⏰ TRANSFER', free:'☕ PAUSE' };
     bodyHtml = `
       <div class="sub-tabs" style="margin-bottom:7px;">
         <button class="sub-tab ${calFilter==='all'?'active':''}" onclick="calFilter='all'; renderCurrentTab();">Alle</button>
@@ -7716,13 +8567,41 @@ function renderOfficeOverview() {
   const schedInfo = getNextMatchScheduleInfo();
   const curDateLbl = fmtDateShortDe(schedInfo.currentDate);
   const isFinished = schedInfo.nextType === 'season_end';
+  const natNext = schedInfo.nextType === 'nat';
   const scNext = schedInfo.nextType === 'supercup';
   const relNext = schedInfo.nextType === 'relegation';
   const pokalNext = schedInfo.nextType === 'pokal';
   const euroNext = schedInfo.nextType === 'euro';
   let nextHtml = '';
 
-  if (scNext) {
+  if (natNext) {
+    const natOv = ensureNatState(), nm = findNextUserNatMatch(lg.md >= lg.max);
+    if (natOv.active && natOv.team && nm) {
+      const nt = natOv.team, isH = nm.h === nt.id;
+      const opp = getClubInfo(isH ? nm.a : nm.h);
+      nextHtml = `
+        <div class="panel-nat">
+          <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:4px;">
+            <span class="retro-title text-gold" style="font-size:11.5px;">${nt.flag} ${nm.label.toUpperCase()} <span class="mono text-blue">(${curDateLbl})</span></span>
+            <span class="pill lp-5">${nm.isKo?'K.O.-SPIEL':isH?'HEIM':'AUSWÄRTS'}</span>
+          </div>
+          <div class="grid-2" style="background:rgba(0,0,0,0.42); padding:8px; border-radius:4px; margin-bottom:8px;">
+            <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
+              <span style="font-size:26px;">${nt.flag}</span>
+              <div style="min-width:0;"><div style="font-weight:800; font-size:12px;">${nt.name}</div><div class="mono" style="font-size:10px;">⚡${getNatTeamStr(nt.id)} ${moraleEmoji(nt.morale)}${nt.morale}%</div></div>
+            </div>
+            <div class="flex-center" style="justify-content:flex-end; gap:6px; min-width:0;">
+              <div style="min-width:0; text-align:right;"><div style="font-weight:800; font-size:12px;">${opp.name}</div><div class="mono" style="font-size:10px;">⚡${getNatTeamStr(opp.id)}</div></div>
+              <span style="font-size:26px;">${opp.flag||'🏳️'}</span>
+            </div>
+          </div>
+          <div class="grid-2">
+            <button class="btn btn-gold retro-title" style="padding:11px; font-size:12.5px;" onclick="startNatLiveMatch()">${nt.flag} LIVE SPIELEN ▶</button>
+            <button class="btn btn-blue retro-title" style="padding:11px; font-size:11.5px;" onclick="simNatRoundQuick(false)">⏭ SCHNELL SIM.</button>
+          </div>
+        </div>`;
+    }
+  } else if (scNext) {
     const sc = ensureSupercup();
     const isHome = sc.h === uc.id;
     const oppId = isHome ? sc.a : sc.h, opp = getClubInfo(oppId);
@@ -8612,6 +9491,488 @@ function playIndoorCup() {
 /* ==========================================================================
    TAB 2: KADER, WECHSEL-AUTOMATIK & 6-KÖPFIGER TRAINERSTAB
    ========================================================================== */
+
+/* ==========================================================================
+   JUGENDAKADEMIE / U19-MANNSCHAFT (NLZ & DFB-NACHWUCHSLIGA)
+   ========================================================================== */
+const YOUTH_BUDGET_TIERS = [
+  { lvl:0, label:'Minimal',   cost1:0,      growth:0.75, potBonus:0 },
+  { lvl:1, label:'Basis',     cost1:18000,  growth:1.00, potBonus:2 },
+  { lvl:2, label:'NLZ Gut',   cost1:45000,  growth:1.25, potBonus:4 },
+  { lvl:3, label:'NLZ Elite', cost1:95000,  growth:1.55, potBonus:6 },
+  { lvl:4, label:'Weltklasse',cost1:180000, growth:1.90, potBonus:9 }
+];
+
+const YOUTH_FOCUS_OPTS = [
+  { key:'balanced', label:'⚖️ Ausgewogen',   desc:'Alle Positionen entwickeln sich gleichmäßig' },
+  { key:'attack',   label:'⚽ Offensive',    desc:'ST & MF +45% Wachstum' },
+  { key:'defense',  label:'🛡️ Defensive',   desc:'ABW & TW +45% Wachstum' },
+  { key:'gk',       label:'🧤 Torwartschule',desc:'TW +85% Wachstum' },
+  { key:'mental',   label:'💎 Potenzial',    desc:'Chance auf +1 Potenzial-Sprung bei Top-Talenten' }
+];
+
+const U19_RIVALS = [
+  { id:'u19_fcb', name:'FC Bayern U19', short:'FCB U19', str:74 },
+  { id:'u19_bvb', name:'BVB Dortmund U19', short:'BVB U19', str:75 },
+  { id:'u19_vfb', name:'VfB Stuttgart U19', short:'VFB U19', str:73 },
+  { id:'u19_s04', name:'Schalke 04 U19', short:'S04 U19', str:72 },
+  { id:'u19_bsc', name:'Hertha BSC U19', short:'BSC U19', str:71 },
+  { id:'u19_koe', name:'1. FC Köln U19', short:'KOE U19', str:70 },
+  { id:'u19_scf', name:'SC Freiburg U19', short:'SCF U19', str:71 }
+];
+
+function getYouthBudgetCost(lvl, lg) {
+  const cfg = YOUTH_BUDGET_TIERS[lvl] || YOUTH_BUDGET_TIERS[0];
+  if (!cfg.cost1) return 0;
+  const raw = cfg.cost1 * getLgMoneyMult(lg);
+  const step = raw < 4000 ? 250 : 1000;
+  return Math.max(500, Math.round(raw / step) * step);
+}
+
+function getYouthMaxSlots(uc) {
+  const nlz = (uc && uc.infra && uc.infra.jugend) ? uc.infra.jugend : 1;
+  return 8 + nlz * 2; // Stufe 1 = 10, Stufe 5 = 18
+}
+
+function createYouthProspect(uc, posOpt = null, bonusQuality = 0) {
+  const nlz = (uc && uc.infra && uc.infra.jugend) ? uc.infra.jugend : 1;
+  const jugS = (state && state.staff && state.staff.jug) ? state.staff.jug.stars : 0;
+  const budLvl = (state && state.youth) ? (state.youth.budgetLvl || 1) : 1;
+  const budCfg = YOUTH_BUDGET_TIERS[budLvl] || YOUTH_BUDGET_TIERS[1];
+
+  const posPool = ['TW','ABW','ABW','ABW','MF','MF','MF','ST','ST'];
+  const pos = posOpt || posPool[Math.floor(Math.random() * posPool.length)];
+  const age = 16 + Math.floor(Math.random() * 3); // 16-18
+  const baseByLg = { 1:61, 2:56, 3:52, 4:48, 5:45 }[uc.lg] || 52;
+  const strRaw = baseByLg + Math.floor(nlz * 1.4) + Math.floor(jugS * 1.2) + Math.floor(Math.random() * 7) - 3 + (age - 16) * 2 + bonusQuality;
+  const str = Math.max(42, Math.min(77, strRaw));
+
+  // Talent-Sterne (1-5) & Potenzial
+  const r = Math.random() + nlz * 0.04 + jugS * 0.04 + budLvl * 0.03 + bonusQuality * 0.02;
+  const talent = r > 1.18 ? 5 : r > 0.92 ? 4 : r > 0.62 ? 3 : r > 0.30 ? 2 : 1;
+  const potSpan = talent === 5 ? (15 + Math.floor(Math.random() * 8))
+    : talent === 4 ? (11 + Math.floor(Math.random() * 6))
+    : talent === 3 ? (7 + Math.floor(Math.random() * 5))
+    : talent === 2 ? (4 + Math.floor(Math.random() * 4))
+    : (2 + Math.floor(Math.random() * 3));
+  const pot = Math.max(str + 2, Math.min(94, str + potSpan + Math.floor(budCfg.potBonus * 0.5)));
+
+  const used = new Set((uc.squad || []).map(p => p.name));
+  if (state && state.youth && Array.isArray(state.youth.players)) state.youth.players.forEach(p => used.add(p.name));
+  let nm = '';
+  for (let t = 0; t < 12; t++) {
+    nm = `${REGEN_FNAMES[Math.floor(Math.random() * REGEN_FNAMES.length)]} ${REGEN_LNAMES[Math.floor(Math.random() * REGEN_LNAMES.length)]}`;
+    if (!used.has(nm)) break;
+  }
+
+  return {
+    id: `u19_${uc.id}_${Date.now()}_${Math.floor(Math.random()*99999)}`,
+    name: nm, pos, age, str, pot, talent,
+    progress: Math.floor(Math.random() * 45),
+    goals: 0, apps: 0, fit: 98
+  };
+}
+
+function buildU19League(uc) {
+  const rivalScale = { 1:0, 2:-4, 3:-9, 4:-13, 5:-17 }[uc.lg] || -6;
+  const teams = [
+    { id:'user_u19', name:`${uc.short} U19`, short:`${uc.short} U19`, isUser:true, str:62, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 },
+    ...U19_RIVALS.filter(r => !r.short.startsWith(uc.short)).slice(0, 7).map(r => ({
+      ...r, isUser:false, str: Math.max(46, r.str + rivalScale), p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0
+    }))
+  ];
+  while (teams.length < 8) {
+    teams.push({ id:`u19_x_${teams.length}`, name:'RB Leipzig U19', short:'RBL U19', isUser:false, str:Math.max(48, 72 + rivalScale), p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 });
+  }
+  return { md: 0, max: 14, teams, lastMatch: null, champAwarded: false };
+}
+
+function ensureYouthAcademy() {
+  if (!state) return null;
+  const uc = getUC();
+  if (!state.youth || typeof state.youth !== 'object') {
+    const startPos = ['TW','ABW','ABW','ABW','MF','MF','MF','ST','ST'];
+    const players = startPos.map(pos => createYouthProspect(uc, pos, 0));
+    state.youth = {
+      players,
+      budgetLvl: 1,
+      focus: 'balanced',
+      lastScoutMd: -5,
+      lastIndivMd: -5,
+      trials: [],
+      league: buildU19League(uc),
+      promotedCount: 0
+    };
+  }
+  const y = state.youth;
+  if (!Array.isArray(y.players)) y.players = [];
+  if (!Array.isArray(y.trials)) y.trials = [];
+  if (!y.league || !Array.isArray(y.league.teams)) y.league = buildU19League(uc);
+  return y;
+}
+
+function getU19TeamStr(y) {
+  if (!y || !y.players.length) return 50;
+  const top = [...y.players].sort((a, b) => b.str - a.str).slice(0, 11);
+  const avg = top.reduce((s, p) => s + p.str, 0) / top.length;
+  const jugS = (state && state.staff && state.staff.jug) ? state.staff.jug.stars : 0;
+  return Math.round(avg + jugS * 0.8 + (y.budgetLvl || 0) * 0.6);
+}
+
+function getU19Standings(y) {
+  if (!y || !y.league) return [];
+  return [...y.league.teams].sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+}
+
+function tickWeeklyYouthAcademy(mdNow) {
+  if (!state) return { cost: 0, ups: [], u19Msg: '' };
+  const uc = getUC(), y = ensureYouthAcademy(), fin = ensureFinances();
+  const nlz = (uc.infra && uc.infra.jugend) ? uc.infra.jugend : 1;
+  const jugS = (state.staff && state.staff.jug) ? state.staff.jug.stars : 0;
+  const budCfg = YOUTH_BUDGET_TIERS[y.budgetLvl || 0] || YOUTH_BUDGET_TIERS[0];
+  const cost = getYouthBudgetCost(y.budgetLvl || 0, uc.lg);
+  if (cost > 0) {
+    uc.budget -= cost;
+    fin.season.otherExp += cost;
+    fin.season.exp += cost;
+  }
+
+  // 1. Wöchentliche Entwicklung aller U19-Talente
+  const ups = [];
+  y.players.forEach(p => {
+    let gain = (5 + p.talent * 3.0 + nlz * 1.4 + jugS * 1.6) * budCfg.growth * getDiffCfg().trainMult;
+    if (y.focus === 'attack' && (p.pos === 'ST' || p.pos === 'MF')) gain *= 1.45;
+    else if (y.focus === 'defense' && (p.pos === 'ABW' || p.pos === 'TW')) gain *= 1.45;
+    else if (y.focus === 'gk' && p.pos === 'TW') gain *= 1.85;
+    else if (y.focus === 'mental' && p.talent >= 3 && p.pot < 94 && Math.random() < 0.04) {
+      p.pot++;
+    }
+    if (p.str < p.pot) {
+      p.progress = (p.progress || 0) + Math.round(gain * (0.85 + Math.random() * 0.3));
+      while (p.progress >= 100 && p.str < p.pot) {
+        p.progress -= 100;
+        p.str++;
+        ups.push(`${p.name} (⚡${p.str})`);
+      }
+      if (p.str >= p.pot) p.progress = 100;
+    }
+  });
+
+  // 2. U19-DFB-Nachwuchsliga: Alle 2 Liga-Spieltage eine Runde (14 Runden total)
+  let u19Msg = '';
+  const ulg = y.league;
+  if (ulg && ulg.md < ulg.max && mdNow % 2 === 0) {
+    const userT = ulg.teams.find(t => t.isUser);
+    if (userT) userT.str = getU19TeamStr(y);
+    const sh = shuffleArr(ulg.teams);
+    for (let i = 0; i < sh.length; i += 2) {
+      const h = sh[i], a = sh[i + 1];
+      if (!h || !a) continue;
+      const diff = (h.str + 2) - a.str;
+      const lamH = Math.max(0.3, Math.min(4.0, 1.45 * Math.exp(diff * 0.055)));
+      const lamA = Math.max(0.25, Math.min(3.8, 1.20 * Math.exp(-diff * 0.055)));
+      const pois = (l) => { let L = Math.exp(-l), k = 0, pr = 1; do { k++; pr *= Math.random(); } while (pr > L && k < 8); return k - 1; };
+      const hg = pois(lamH), ag = pois(lamA);
+      h.p++; a.p++; h.gf += hg; h.ga += ag; a.gf += ag; a.ga += hg;
+      if (hg > ag) { h.w++; h.pts += 3; a.l++; }
+      else if (hg < ag) { a.w++; a.pts += 3; h.l++; }
+      else { h.d++; a.d++; h.pts++; a.pts++; }
+
+      if (h.isUser || a.isUser) {
+        const myG = h.isUser ? hg : ag;
+        const opp = h.isUser ? a : h;
+        ulg.lastMatch = { h: h.short, a: a.short, hg, ag, won: (h.isUser && hg > ag) || (a.isUser && ag > hg), draw: hg === ag };
+        // U19-Einsätze & Tore verteilen
+        const active = [...y.players].sort((a1, b1) => b1.str - a1.str).slice(0, 11);
+        active.forEach(p => { p.apps = (p.apps || 0) + 1; });
+        const scorersPool = active.filter(p => p.pos === 'ST' || p.pos === 'MF');
+        for (let g = 0; g < myG; g++) {
+          const sc = (scorersPool.length ? scorersPool : active)[Math.floor(Math.random() * (scorersPool.length || active.length))];
+          if (sc) { sc.goals = (sc.goals || 0) + 1; sc.progress = Math.min(99, (sc.progress || 0) + 8); }
+        }
+        u19Msg = `🌱 U19-Liga: ${h.short} ${hg}:${ag} ${a.short}`;
+      }
+    }
+    ulg.md++;
+    if (ulg.md >= ulg.max && !ulg.champAwarded) {
+      ulg.champAwarded = true;
+      const st = getU19Standings(y);
+      if (st[0] && st[0].isUser) {
+        const bonus = Math.max(25000, Math.round(350000 * getLgMoneyMult(uc.lg) / 5000) * 5000);
+        uc.budget += bonus;
+        fin.season.prizes += bonus; fin.season.inc += bonus;
+        addLedgerEntry('🌱 Deutscher U19-Meister Prämie', bonus);
+        y.players.forEach(p => { if (p.str < p.pot) p.str = Math.min(p.pot, p.str + 1); });
+        addNews('squad', '🌱', `DEUTSCHER U19-MEISTER! ${uc.short} U19 holt den Titel!`, `Deine A-Jugend gewinnt die DFB-Nachwuchsliga! Alle U19-Talente erhalten +1 Stärke & der Verein ${fmtShort(bonus)} Prämie!`);
+        showToast(`🌱 DEUTSCHER U19-MEISTER! +1 Stärke für alle Talente & +${fmtShort(bonus)}!`);
+      }
+    }
+  }
+
+  return { cost, ups, u19Msg };
+}
+
+function scoutYouthCandidates() {
+  const uc = getUC(), y = ensureYouthAcademy();
+  const curMd = state.leagues[getClubLid(uc)].md;
+  const jugS = (state.staff && state.staff.jug) ? state.staff.jug.stars : 0;
+  const cdTotal = Math.max(2, 4 - Math.floor(jugS / 2));
+  if (curMd - (y.lastScoutMd || -10) < cdTotal) {
+    showToast(`Jugend-Scouts sind noch unterwegs (noch ${cdTotal - (curMd - y.lastScoutMd)} SpT)!`);
+    return;
+  }
+  y.lastScoutMd = curMd;
+  y.trials = [
+    createYouthProspect(uc, null, 1),
+    createYouthProspect(uc, null, 0),
+    createYouthProspect(uc, null, jugS >= 3 ? 2 : 0)
+  ].sort((a, b) => (b.pot - a.pot) || (b.str - a.str));
+  saveGame();
+  showToast('🔍 3 neue Nachwuchstalente zum Probetraining eingeladen!');
+  renderCurrentTab();
+}
+
+function signYouthTrialist(idx) {
+  const uc = getUC(), y = ensureYouthAcademy();
+  const maxSlots = getYouthMaxSlots(uc);
+  if (y.players.length >= maxSlots) { showToast(`U19-Kader voll (${maxSlots}/${maxSlots})! Ziehe erst jemanden hoch oder sortiere aus.`); return; }
+  const p = y.trials[idx];
+  if (!p) return;
+  y.trials.splice(idx, 1);
+  y.players.push(p);
+  saveGame();
+  showToast(`🌱 ${p.name} (${p.pos}, ⚡${p.str} → Pot ${p.pot}) ins NLZ aufgenommen!`);
+  renderCurrentTab();
+}
+
+function promoteYouthPlayer(pid) {
+  const uc = getUC(), y = ensureYouthAcademy();
+  if (uc.squad.length >= 30) { showToast('Profi-Kader voll (30/30)! Verkaufe erst einen Spieler.'); return; }
+  const idx = y.players.findIndex(p => p.id === pid);
+  if (idx < 0) return;
+  const yp = y.players.splice(idx, 1)[0];
+  const proSal = Math.max(500, Math.round((calcSalary(yp.str, uc.lg) * 0.72) / 200) * 200);
+  uc.squad.push({
+    id: `${uc.id}_nlz_${Date.now()}_${Math.floor(Math.random()*999)}`,
+    name: yp.name, pos: yp.pos, str: yp.str, age: yp.age,
+    pot: yp.pot, youthGrad: true,
+    fit: 98, morale: 86, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0,
+    listed: null, contract: 3, inj: 0, injName: '', injIcon: '', ban: 0, negLockMd: -10,
+    val: calcValue(yp.str, yp.age), sal: proSal
+  });
+  y.promotedCount = (y.promotedCount || 0) + 1;
+  addNews('squad', '🌱', `NLZ-Durchbruch: ${yp.name} rückt zu den Profis auf!`, `Eigengewächs ${yp.name} (${yp.pos}, ${yp.age}J, ⚡${yp.str}, Potenzial ${yp.pot}) unterschreibt seinen ersten 3-Jahres-Profivertrag!`);
+  saveGame();
+  showToast(`⬆️ ${yp.name} (${yp.pos}, ⚡${yp.str}) zu den Profis hochgezogen!`);
+  renderCurrentTab();
+}
+
+function trainYouthPlayerIndiv(pid) {
+  const uc = getUC(), y = ensureYouthAcademy();
+  const curMd = state.leagues[getClubLid(uc)].md;
+  if (curMd - (y.lastIndivMd || -10) < 2) { showToast('Sonderförderung alle 2 Spieltage möglich!'); return; }
+  const p = y.players.find(x => x.id === pid);
+  if (!p) return;
+  if (p.str >= p.pot) { showToast(`${p.name} hat sein maximales U19-Potenzial (⚡${p.pot}) bereits erreicht — hochziehen!`); return; }
+  y.lastIndivMd = curMd;
+  const boost = 38 + ((state.staff && state.staff.jug) ? state.staff.jug.stars * 6 : 0);
+  p.progress = (p.progress || 0) + boost;
+  let up = false;
+  while (p.progress >= 100 && p.str < p.pot) { p.progress -= 100; p.str++; up = true; }
+  if (p.str >= p.pot) p.progress = 100;
+  saveGame();
+  showToast(up ? `🔥 ${p.name} macht einen Sprung auf ⚡${p.str}!` : `🎓 ${p.name} absolviert Sondertraining (+${boost}% Fortschritt)!`);
+  renderCurrentTab();
+}
+
+function releaseYouthPlayer(pid) {
+  const y = ensureYouthAcademy();
+  const idx = y.players.findIndex(p => p.id === pid);
+  if (idx < 0) return;
+  const rem = y.players.splice(idx, 1)[0];
+  saveGame(); showToast(`${rem.name} aus der U19 verabschiedet.`); renderCurrentTab();
+}
+
+function resetYouthForNewSeason() {
+  const uc = getUC(), y = ensureYouthAcademy();
+  const maxSlots = getYouthMaxSlots(uc);
+  const kept = [], grads = [];
+  y.players.forEach(p => {
+    p.age++; p.goals = 0; p.apps = 0;
+    if (p.str < p.pot) {
+      const jump = Math.min(p.pot - p.str, p.talent >= 4 ? 2 : 1);
+      p.str += jump;
+    }
+    if (p.age >= 20) grads.push(p);
+    else kept.push(p);
+  });
+  // Ausscheidende Top-Talente (20J) automatisch hochziehen falls Kader Platz hat
+  const autoPromoted = [];
+  grads.sort((a, b) => b.str - a.str).forEach(p => {
+    if (uc.squad.length < 28 && p.str >= getTeamStr(uc.id) - 10) {
+      const proSal = Math.max(500, Math.round((calcSalary(p.str, uc.lg) * 0.72) / 200) * 200);
+      uc.squad.push({
+        id: `${uc.id}_nlz_${Date.now()}_${Math.floor(Math.random()*999)}`,
+        name: p.name, pos: p.pos, str: p.str, age: p.age, pot: p.pot, youthGrad: true,
+        fit: 98, morale: 85, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0,
+        listed: null, contract: 3, inj: 0, injName: '', injIcon: '', ban: 0, negLockMd: -10,
+        val: calcValue(p.str, p.age), sal: proSal
+      });
+      autoPromoted.push(p.name);
+    }
+  });
+  // Neuen U19-Jahrgang (16-17J) auffüllen
+  while (kept.length < Math.min(maxSlots, 9)) {
+    const np = createYouthProspect(uc, null, 0);
+    np.age = 16 + Math.floor(Math.random() * 2);
+    kept.push(np);
+  }
+  y.players = kept;
+  y.trials = [];
+  y.lastScoutMd = -5;
+  y.lastIndivMd = -5;
+  y.league = buildU19League(uc);
+  if (autoPromoted.length) {
+    addNews('squad', '🌱', `U19-Jahrgangswechsel: ${autoPromoted.length} Talent(e) aufgerückt`, `Aus der U19 wurden automatisch zu den Profis übernommen: ${autoPromoted.join(', ')}.`);
+  }
+}
+
+function renderYouthAcademyView() {
+  const uc = getUC(), y = ensureYouthAcademy();
+  const nlz = (uc.infra && uc.infra.jugend) ? uc.infra.jugend : 1;
+  const jug = (state.staff && state.staff.jug) ? state.staff.jug : null;
+  const curMd = state.leagues[getClubLid(uc)].md;
+  const cdTotal = Math.max(2, 4 - Math.floor((jug ? jug.stars : 0) / 2));
+  const scoutWait = Math.max(0, cdTotal - (curMd - (y.lastScoutMd || -10)));
+  const indivWait = Math.max(0, 2 - (curMd - (y.lastIndivMd || -10)));
+  const maxSlots = getYouthMaxSlots(uc);
+  const u19Str = getU19TeamStr(y);
+  const u19St = getU19Standings(y);
+  const myU19Rank = u19St.findIndex(t => t.isUser) + 1;
+  const budCost = getYouthBudgetCost(y.budgetLvl || 0, uc.lg);
+  const sorted = [...y.players].sort((a, b) => (b.talent - a.talent) || (b.pot - a.pot) || (b.str - a.str));
+
+  return `
+    <div class="panel" style="border-color:var(--green);">
+      <div class="flex-between" style="margin-bottom:6px; flex-wrap:wrap; gap:4px;">
+        <span class="retro-title text-green" style="font-size:12px;">🌱 Nachwuchsleistungszentrum (NLZ) &amp; U19</span>
+        <span class="pill lp-3">NLZ Stufe ${nlz}/5 • ${jug ? `🎓 ${'★'.repeat(jug.stars)}` : 'Kein Jugendtrainer'}</span>
+      </div>
+      <div class="grid-4" style="margin-bottom:7px;">
+        <div class="stat-box"><div class="stat-label">U19-Kader</div><div class="stat-val mono text-gold">${y.players.length}/${maxSlots}</div></div>
+        <div class="stat-box"><div class="stat-label">U19-Stärke</div><div class="stat-val mono text-green">⚡${u19Str}</div></div>
+        <div class="stat-box"><div class="stat-label">U19-Liga</div><div class="stat-val mono text-blue">#${myU19Rank}/8</div></div>
+        <div class="stat-box"><div class="stat-label">NLZ-Budget/W</div><div class="stat-val mono text-red">-${fmtShort(budCost)}</div></div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:6px;">
+        <button class="btn btn-sm btn-green" ${scoutWait>0?'disabled':''} onclick="scoutYouthCandidates()">
+          ${scoutWait>0 ? `🔍 Scouts unterwegs (${scoutWait} SpT)` : '🔍 3 Talente sichten (Probetraining)'}
+        </button>
+        <button class="btn btn-sm btn-blue" onclick="switchTab('stadium'); stadSub='infra'; renderCurrentTab();">🏗️ NLZ ausbauen (St.${nlz}/5)</button>
+      </div>
+
+      <div class="stat-box" style="margin-bottom:6px;">
+        <div class="flex-between mono" style="font-size:10px; margin-bottom:4px;">
+          <span>💰 NLZ-Förderbudget (Wachstum &amp; Potenzial):</span>
+          <strong class="text-gold">${YOUTH_BUDGET_TIERS[y.budgetLvl||0].label} (-${fmtShort(budCost)}/SpT)</strong>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:4px;">
+          ${YOUTH_BUDGET_TIERS.map(t => `<button class="btn btn-xs ${(y.budgetLvl||0)===t.lvl?'btn-gold':''}" onclick="ensureYouthAcademy().budgetLvl=${t.lvl}; saveGame(); renderCurrentTab();">${t.label}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="stat-box">
+        <div class="flex-between mono" style="font-size:10px; margin-bottom:4px;">
+          <span>🎯 Ausbildungsfokus:</span>
+          <span class="text-muted">${(YOUTH_FOCUS_OPTS.find(f=>f.key===y.focus)||YOUTH_FOCUS_OPTS[0]).desc}</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:4px;">
+          ${YOUTH_FOCUS_OPTS.map(f => `<button class="btn btn-xs ${y.focus===f.key?'btn-green':''}" onclick="ensureYouthAcademy().focus='${f.key}'; saveGame(); renderCurrentTab();">${f.label}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    ${y.trials.length ? `
+      <div class="panel" style="border-color:var(--gold);">
+        <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">⭐ Probetraining — wähle Talente für deine U19 (${y.players.length}/${maxSlots})</div>
+        <div class="flex-col">
+          ${y.trials.map((t, i) => `
+            <div class="stat-box flex-between" style="border-color:${t.talent>=4?'var(--gold)':'var(--bl)'};">
+              <div class="flex-center" style="justify-content:flex-start; gap:7px; min-width:0;">
+                <span class="pos-badge pos-${t.pos}">${t.pos}</span>
+                <div style="min-width:0;">
+                  <div style="font-weight:800; font-size:12px;">${t.name} <span class="text-gold">${'★'.repeat(t.talent)}</span></div>
+                  <div class="mono text-muted" style="font-size:10px;">${t.age}J • Aktuell <strong class="text-green">⚡${t.str}</strong> → Potenzial <strong class="text-gold">⚡${t.pot}</strong></div>
+                </div>
+              </div>
+              <button class="btn btn-xs btn-green" ${y.players.length>=maxSlots?'disabled':''} onclick="signYouthTrialist(${i})">Verpflichten ✓</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="desktop-2col">
+      <div>
+        <div class="panel">
+          <div class="flex-between" style="margin-bottom:6px;">
+            <span class="retro-title text-gold" style="font-size:11.5px;">👕 U19-Talente (${sorted.length}/${maxSlots})</span>
+            <span class="mono text-muted" style="font-size:9.5px;">${indivWait>0?`Sondertraining in ${indivWait} SpT`:'🎓 Sondertraining bereit ✓'}</span>
+          </div>
+          ${sorted.length ? sorted.map(p => {
+            const isGem = p.talent >= 4;
+            const isGrad = p.age >= 19;
+            return `
+              <div class="youth-card ${isGem?'gem':isGrad?'grad':''}">
+                <div class="flex-between" style="margin-bottom:4px;">
+                  <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
+                    <span class="pos-badge pos-${p.pos}">${p.pos}</span>
+                    <div style="min-width:0;">
+                      <div style="font-weight:800; font-size:12px;">${p.name} <span class="text-gold" style="font-size:10.5px;">${'★'.repeat(p.talent)}</span> ${isGrad?'<span class="pill lp-5">19J</span>':''}</div>
+                      <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • ⚡<strong class="text-green">${p.str}</strong> → Pot <strong class="text-gold">⚡${p.pot}</strong> • ${p.apps||0} Sp / ${p.goals||0} T</div>
+                    </div>
+                  </div>
+                  <div class="mono text-muted" style="font-size:9.5px; text-align:right; flex-shrink:0;">
+                    ${p.str >= p.pot ? '<span class="text-gold">MAX ✓</span>' : `${p.progress||0}%`}
+                  </div>
+                </div>
+                <div class="nlz-prog-bg"><div class="nlz-prog-fill" style="width:${p.str>=p.pot?100:(p.progress||0)}%;"></div></div>
+                <div class="flex-between" style="margin-top:6px; gap:4px;">
+                  <button class="btn btn-xs btn-green" style="flex:1;" ${uc.squad.length>=30?'disabled':''} onclick="promoteYouthPlayer('${p.id}')">⬆️ Zu Profis</button>
+                  <button class="btn btn-xs btn-blue" ${indivWait>0||p.str>=p.pot?'disabled':''} onclick="trainYouthPlayerIndiv('${p.id}')">🎓 Fördern</button>
+                  <button class="btn btn-xs btn-red" onclick="releaseYouthPlayer('${p.id}')">✕</button>
+                </div>
+              </div>`;
+          }).join('') : '<div class="text-muted mono" style="padding:14px; text-align:center;">Keine Talente in der U19 — lade per Scouting neue Spieler ein!</div>'}
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="flex-between" style="margin-bottom:5px;">
+            <span class="retro-title text-blue" style="font-size:11.5px;">🏆 U19-DFB-Nachwuchsliga (SpT ${y.league.md}/${y.league.max})</span>
+            <span class="mono text-muted" style="font-size:9.5px;">alle 2 Liga-SpT</span>
+          </div>
+          ${y.league.lastMatch ? `<div class="stat-box mono" style="font-size:10.5px; margin-bottom:6px; border-color:${y.league.lastMatch.won?'var(--green)':y.league.lastMatch.draw?'var(--gold)':'var(--red)'};">Letztes U19-Spiel: <strong>${y.league.lastMatch.h} ${y.league.lastMatch.hg}:${y.league.lastMatch.ag} ${y.league.lastMatch.a}</strong></div>` : ''}
+          <table class="league-table mono">
+            <thead><tr><th>#</th><th>U19-Team</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+            <tbody>${u19St.map((t, i) => `
+              <tr class="${t.isUser?'user-row':''}">
+                <td class="${i===0?'zone-cl':''}" style="padding-left:4px;">${i+1}</td>
+                <td style="font-family:sans-serif; font-weight:${t.isUser?800:600};">${t.name}</td>
+                <td>${t.p}</td>
+                <td>${(t.gf-t.ga)>0?'+'+(t.gf-t.ga):(t.gf-t.ga)}</td>
+                <td class="text-gold" style="font-weight:900;">${t.pts}</td>
+              </tr>
+            `).join('')}</tbody>
+          </table>
+          <div class="mono text-muted" style="font-size:9.5px; margin-top:6px;">🥇 Platz 1 nach SpT 14 = <strong>Deutscher U19-Meister</strong> (+1 Stärke für alle U19-Talente + Prämie!).</div>
+        </div>
+      </div>
+    </div>`;
+}
+
 function renderSquadTab() {
   ensureSquadContracts();
   const uc = getUC();
@@ -8622,9 +9983,10 @@ function renderSquadTab() {
       <button class="sub-tab ${squadSub==='training'?'active':''}" onclick="squadSub='training'; renderCurrentTab();">🏋️ Training</button>
       <button class="sub-tab ${squadSub==='contracts'?'active':''}" onclick="squadSub='contracts'; renderCurrentTab();">📝 Verträge${expCount?` (${expCount}!)`:''}</button>
       <button class="sub-tab ${squadSub==='subs'?'active':''}" onclick="squadSub='subs'; renderCurrentTab();">🔄 Wechsel</button>
+      <button class="sub-tab ${squadSub==='youth'?'active':''}" onclick="squadSub='youth'; renderCurrentTab();">🌱 U19</button>
       <button class="sub-tab ${squadSub==='staff'?'active':''}" onclick="squadSub='staff'; renderCurrentTab();">🎓 Stab</button>
     </div>
-    ${squadSub==='lineup'?renderLineupView():squadSub==='training'?renderTrainingCampsView():squadSub==='contracts'?renderContractsView():squadSub==='subs'?renderSubCfgView():renderStaffView()}
+    ${squadSub==='lineup'?renderLineupView():squadSub==='training'?renderTrainingCampsView():squadSub==='contracts'?renderContractsView():squadSub==='subs'?renderSubCfgView():squadSub==='youth'?renderYouthAcademyView():renderStaffView()}
   `;
 }
 
@@ -10036,6 +11398,17 @@ function findUserUefaMatch(ck) {
 }
 
 function renderEuropaTab() {
+  if (euroComp === 'nat') {
+    const natFlag = (state.nat && state.nat.active && state.nat.team) ? state.nat.team.flag : '🇩🇪';
+    return `
+      <div class="sub-tabs">
+        <button class="sub-tab" onclick="euroComp='ucl'; renderCurrentTab();">⭐ CL</button>
+        <button class="sub-tab" onclick="euroComp='uel'; renderCurrentTab();">🟠 EL</button>
+        <button class="sub-tab" onclick="euroComp='uecl'; renderCurrentTab();">🟢 ECL</button>
+        <button class="sub-tab active" onclick="euroComp='nat'; renderCurrentTab();">${natFlag} National</button>
+      </div>
+      ${renderNationalTeamView()}`;
+  }
   const c = state.europa[euroComp], uefa = UEFA_CFG[euroComp], uid = state.userClubId;
   let body = '';
   if (euroSub === 'table') {
@@ -10088,9 +11461,10 @@ function renderEuropaTab() {
   }
   return `
     <div class="sub-tabs">
-      <button class="sub-tab ${euroComp==='ucl'?'active':''}" onclick="euroComp='ucl'; renderCurrentTab();">⭐ CL (36)</button>
-      <button class="sub-tab ${euroComp==='uel'?'active':''}" onclick="euroComp='uel'; renderCurrentTab();">🟠 EL (36)</button>
-      <button class="sub-tab ${euroComp==='uecl'?'active':''}" onclick="euroComp='uecl'; renderCurrentTab();">🟢 ECL (36)</button>
+      <button class="sub-tab ${euroComp==='ucl'?'active':''}" onclick="euroComp='ucl'; renderCurrentTab();">⭐ CL</button>
+      <button class="sub-tab ${euroComp==='uel'?'active':''}" onclick="euroComp='uel'; renderCurrentTab();">🟠 EL</button>
+      <button class="sub-tab ${euroComp==='uecl'?'active':''}" onclick="euroComp='uecl'; renderCurrentTab();">🟢 ECL</button>
+      <button class="sub-tab ${euroComp==='nat'?'active':''}" onclick="euroComp='nat'; renderCurrentTab();">${(state.nat&&state.nat.active&&state.nat.team)?state.nat.team.flag:'🇩🇪'} National</button>
     </div>
     <div class="panel-uefa flex-between" style="flex-wrap:wrap; gap:6px;">
       <div class="flex-center" style="justify-content:flex-start; gap:8px;">
@@ -11219,6 +12593,23 @@ function awardGoalToClub(clubId, isEuro) {
     const p = sc[Math.floor(Math.random() * sc.length)];
     p.euGoals++;
     return p;
+  } else if (typeof NAT_MAP !== 'undefined' && NAT_MAP[clubId]) {
+    if (state.nat && state.nat.active && state.nat.team && state.nat.team.id === clubId) {
+      const st = state.nat.team.squad.slice(0, 11);
+      const weights = st.map(p => (p.pos==='ST'?5.5:p.pos==='MF'?3.2:p.pos==='ABW'?0.9:0.05) * (p.str/70));
+      let r = Math.random() * weights.reduce((a,b)=>a+b, 0);
+      let scorer = st[st.length - 1];
+      for (let i = 0; i < st.length; i++) { r -= weights[i]; if (r <= 0) { scorer = st[i]; break; } }
+      scorer.goals = (scorer.goals || 0) + 1;
+      return scorer;
+    }
+    const defN = NAT_MAP[clubId];
+    if (defN.roster && defN.roster.length) {
+      const atk = defN.roster.filter(x => x[1] === 'ST' || x[1] === 'MF');
+      const pick = (atk.length ? atk : defN.roster)[Math.floor(Math.random() * (atk.length || defN.roster.length))];
+      return { name: pick[0] };
+    }
+    return { name: `${defN.short} Stürmer` };
   }
   return { name: 'Stürmer' };
 }
@@ -11944,10 +13335,15 @@ function startEuroNight() {
   launchLiveMatch({ mode:'euro', ck, um, others:[], label:`${UEFA_CFG[ck].short} • ${getUefaStageLabel(ck)}`, isKoDecider:!!(um.isFinal || um.leg===2) });
 }
 
+function getLiveUserTeam() {
+  return (matchCtx && matchCtx.mode === 'nat' && state && state.nat && state.nat.active && state.nat.team) ? state.nat.team : getUC();
+}
+
 function launchLiveMatch(cfg) {
-  const uc = getUC(), hc = getClubInfo(cfg.um.h), ac = getClubInfo(cfg.um.a);
-  const cap = (cfg.mode==='pokal' && cfg.um.isFinal) ? 74475 : ((hc.st||15000)+(hc.si||35000)+(hc.vp||3000));
-  const att = (cfg.mode==='friendly' && cfg.um.attOverride) ? cfg.um.attOverride : ((cfg.mode==='pokal' && cfg.um.isFinal) ? Math.round(cap * 0.98) : calcExpectedHomeAttendance(hc.id, cfg.mode));
+  const uc = (cfg.mode === 'nat' && state && state.nat && state.nat.team) ? state.nat.team : getUC();
+  const hc = getClubInfo(cfg.um.h), ac = getClubInfo(cfg.um.a);
+  const cap = cfg.mode==='nat' ? 68000 : ((cfg.mode==='pokal' && cfg.um.isFinal) ? 74475 : ((hc.st||15000)+(hc.si||35000)+(hc.vp||3000)));
+  const att = cfg.mode==='nat' ? Math.round(cap * (0.86 + Math.random()*0.13)) : ((cfg.mode==='friendly' && cfg.um.attOverride) ? cfg.um.attOverride : ((cfg.mode==='pokal' && cfg.um.isFinal) ? Math.round(cap * 0.98) : calcExpectedHomeAttendance(hc.id, cfg.mode)));
 
   matchCtx = {
     ...cfg, hc, ac, min:0, hg:0, ag:0, htH:0, htA:0, speed:1, paused:false, finished:false, htDone:false,
@@ -12023,7 +13419,7 @@ function toggleMatchPause() {
 }
 
 function changeLiveTactic(v) {
-  getUC().tactic = v;
+  getLiveUserTeam().tactic = v;
   if (matchCtx && matchCtx.isOnlineMirror) {
     onlineSend({ type:'live_cmd', cmd:'tactic', val:v });
     addTicker(`${matchCtx.min}' Deine Taktik live umgestellt (${v.toUpperCase()}).`, false);
@@ -12034,7 +13430,7 @@ function changeLiveTactic(v) {
 function toggleLiveSubBox() {
   const b = document.getElementById('live-sub-box');
   if (!b.classList.contains('hidden')) { b.classList.add('hidden'); return; }
-  const uc = getUC();
+  const uc = getLiveUserTeam();
   document.getElementById('sub-out-sel').innerHTML = uc.squad.slice(0,11).map((p,i)=>`<option value="${i}">${p.pos} ${p.name} (${p.fit}%)</option>`).join('');
   document.getElementById('sub-in-sel').innerHTML = uc.squad.slice(11).map((p,i)=>isPlayerUnavailable(p)?'':`<option value="${i+11}">${p.pos} ${p.name} (⚡${p.str})</option>`).join('');
   b.classList.remove('hidden');
@@ -12044,7 +13440,7 @@ function executeSub(outIdx, inIdx, isAuto = false) {
   const isHt = matchCtx.min === 45 && matchCtx.paused, sameW = matchCtx.lastSubMin === matchCtx.min;
   if (matchCtx.subsUsed >= ms) return false;
   if (!isHt && !sameW && matchCtx.windowsUsed >= mw) return false;
-  const uc = getUC(), pOut = uc.squad[outIdx], pIn = uc.squad[inIdx];
+  const uc = getLiveUserTeam(), pOut = uc.squad[outIdx], pIn = uc.squad[inIdx];
   uc.squad[outIdx] = pIn; uc.squad[inIdx] = pOut;
   matchCtx.subsUsed++;
   if (!isHt && !sameW) { matchCtx.windowsUsed++; matchCtx.lastSubMin = matchCtx.min; }
@@ -12096,7 +13492,7 @@ function tickMinute(instant = false) {
   document.getElementById('match-minute-label').textContent = `${matchCtx.min}'`;
   matchCtx.tx = 0.14 + Math.random() * 0.72; matchCtx.ty = 0.16 + Math.random() * 0.68;
 
-  const uc = getUC(), isHome = matchCtx.hc.id === uc.id;
+  const uc = getLiveUserTeam(), isHome = matchCtx.hc.id === uc.id;
   if (matchCtx.min % 10 === 0) {
     const effMod = uc.effort==='high'?1:uc.effort==='low'?-1:0;
     const dr = Math.max(1, getStaffEffects().matchFitDrain + effMod);
@@ -12220,6 +13616,10 @@ function getPenaltyTakers(clubId) {
     const sq = state.clubs[clubId].squad.slice(0, 11);
     return [...sq].sort((a, b) => ((b.pos==='TW'?0:b.str) - (a.pos==='TW'?0:a.str))).map(p => ({ name: p.name, str: p.str }));
   }
+  if (state.nat && state.nat.active && state.nat.team && state.nat.team.id === clubId) {
+    const sq = state.nat.team.squad.slice(0, 11);
+    return [...sq].sort((a, b) => ((b.pos==='TW'?0:b.str) - (a.pos==='TW'?0:a.str))).map(p => ({ name: p.name, str: p.str }));
+  }
   const ec = state.euroClubs[clubId];
   const base = ec ? ec.str : 76;
   return [1,2,3,4,5,6,7,8,9,10,11].map(n => ({ name: `${ec?ec.short:'Gegner'} Schütze #${n}`, str: base }));
@@ -12335,7 +13735,7 @@ function addTicker(txt, g = false, s = false) {
   d.className = g ? 'ticker-goal' : s ? 'ticker-line ticker-sub' : 'ticker-line';
   d.textContent = txt; b.prepend(d);
 }
-function htSpeech(t) { const uc = getUC(); if (t==='praise') { uc.morale=Math.min(100,uc.morale+4); showToast('Moral +4%'); } else { uc.squad.slice(0,11).forEach(p=>p.fit=Math.min(100,p.fit+6)); showToast('Kraft +6%'); } }
+function htSpeech(t) { const uc = getLiveUserTeam(); if (t==='praise') { uc.morale=Math.min(100,uc.morale+4); showToast('Moral +4%'); } else { uc.squad.slice(0,11).forEach(p=>p.fit=Math.min(100,p.fit+6)); showToast('Kraft +6%'); } }
 function resumeSecondHalf() { document.getElementById('halftime-box').classList.add('hidden'); matchCtx.paused = false; setMatchSpeed(matchCtx.speed); }
 function finishMatchInstant() {
   if (!matchCtx || matchCtx.finished) return;
@@ -12349,6 +13749,39 @@ function finishMatchInstant() {
 
 function concludeMatch() {
   matchCtx.finished = true; clearInterval(matchTimer); cancelAnimationFrame(animFrameId);
+  if (matchCtx.mode === 'nat') {
+    const nt = getLiveUserTeam(), isHomeNat = matchCtx.hc.id === nt.id;
+    const penWonNat = matchCtx.pen && matchCtx.penScore ? ((isHomeNat && matchCtx.penScore[0] > matchCtx.penScore[1]) || (!isHomeNat && matchCtx.penScore[1] > matchCtx.penScore[0])) : false;
+    const wonNat = matchCtx.pen ? penWonNat : ((isHomeNat && matchCtx.hg > matchCtx.ag) || (!isHomeNat && matchCtx.ag > matchCtx.hg));
+    const drawNat = !matchCtx.pen && matchCtx.hg === matchCtx.ag;
+    const morBeforeNat = nt.morale;
+    nt.squad.slice(0, 11).forEach(p => { p.apps = (p.apps || 0) + 1; });
+    const natInfo = matchCtx.um.natInfo;
+    const wonTrophyNat = settleNatMatchResult(natInfo, matchCtx.hg, matchCtx.ag, matchCtx.pen, matchCtx.penScore, wonNat);
+    const gradesNat = nt.squad.slice(0, 11).map(p => {
+      const base = wonNat ? 2.2 : drawNat ? 3.0 : 3.9;
+      return { name:p.name, pos:p.pos, grade:Math.max(1.0, Math.min(5.5, +(base + (Math.random()*1.4 - 0.7)).toFixed(1))) };
+    });
+    const motmNat = [...gradesNat].sort((a,b) => a.grade - b.grade)[0];
+    state.lastReport = {
+      mode: 'nat', ck: null, lid: null, roundIdx: natInfo.step || 0,
+      dateIso: natInfo.dateIso || getCurrentGameDateIso(),
+      natTeamId: nt.id, natFlag: nt.flag, natName: nt.name, natCompLabel: natInfo.label,
+      label: matchCtx.label,
+      hId: matchCtx.hc.id, aId: matchCtx.ac.id,
+      hName: `${matchCtx.hc.flag||''} ${matchCtx.hc.name}`, aName: `${matchCtx.ac.flag||''} ${matchCtx.ac.name}`,
+      hg: matchCtx.hg, ag: matchCtx.ag, htH: matchCtx.htH, htA: matchCtx.htA,
+      et: matchCtx.inExtraTime, pen: matchCtx.pen, penScore: matchCtx.penScore,
+      att: matchCtx.att, inc: 0, sal: 0, net: 0,
+      moraleDelta: nt.morale - morBeforeNat, moraleNow: nt.morale,
+      stats: matchCtx.stats, events: matchCtx.events, grades: gradesNat, motm: motmNat,
+      wonTrophy: wonTrophyNat, _paperShown: false
+    };
+    state.lastNewspaper = buildNewspaperEdition(state.lastReport);
+    saveGame();
+    document.getElementById('btn-to-report').classList.remove('hidden');
+    return;
+  }
   const uc = getUC(), isHome = matchCtx.hc.id === uc.id;
   const penWon = matchCtx.pen && matchCtx.penScore ? ((isHome && matchCtx.penScore[0] > matchCtx.penScore[1]) || (!isHome && matchCtx.penScore[1] > matchCtx.penScore[0])) : false;
   const won = matchCtx.pen ? penWon : ((isHome && matchCtx.hg > matchCtx.ag) || (!isHome && matchCtx.ag > matchCtx.hg));
@@ -12575,6 +14008,11 @@ function concludeMatch() {
     if (mktRes.soldOutNames.length) {
       matchCtx.events.push({ min:90, type:'sub', text:`🧣 Fanshop ausverkauft: ${mktRes.soldOutNames.join(', ')}` });
     }
+
+    // Jugendakademie / U19-Liga wöchentlich entwickeln
+    const yTick = tickWeeklyYouthAcademy(ulg.md);
+    if (yTick.u19Msg) matchCtx.events.push({ min:90, type:'sub', text:yTick.u19Msg });
+    if (yTick.ups.length) matchCtx.events.push({ min:90, type:'sub', text:`🌱 U19-Durchbruch: ${yTick.ups.slice(0,2).join(', ')}` });
 
     // Fußball-Toto für diesen Spieltag auswerten
     const totoRes = settleTotoForMatchday(uLid, ulg.md - 1);
@@ -12959,6 +14397,20 @@ function drawPitch() {
    MODERNER SPIELBERICHT NACH DEM SPIEL
    ========================================================================== */
 function buildReportTableHtml(r) {
+  if (r.mode === 'nat' && state.nat && state.nat.active && state.nat.season) {
+    const rowsN = getNatGroupStandings(state.nat.season);
+    return `
+      <div class="panel-navy" style="padding:9px; margin-bottom:0;">
+        <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🌐 Nations League Gruppe</div>
+        <table class="league-table mono">
+          <thead><tr><th>#</th><th>Nation</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+          <tbody>${rowsN.map((row, i) => {
+            const info = getClubInfo(row.id), d = row.gf - row.ga;
+            return `<tr class="${row.id===state.nat.natId?'user-row':''}"><td>${i+1}</td><td style="font-family:sans-serif;">${info.flag||''} ${info.name}</td><td>${row.p}</td><td>${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900;">${row.pts}</td></tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>`;
+  }
   const uc = getUC(), uid = uc.id;
   const oppId = r.hId === uid ? r.aId : r.hId;
   if (r.mode === 'euro' && r.ck && state.europa[r.ck]) {
@@ -13163,7 +14615,8 @@ function buildNewspaperEdition(r) {
   const repDates = r.mode === 'pokal' ? getPokalDates(state.year) : r.mode === 'euro' ? getUefaDates(state.year, r.ck || 'ucl') : getLeagueDatesForClub(uc.lg, (state.leagues[lid] ? state.leagues[lid].max : 34), state.year);
   const repDateStr = repDates[roundIdx] ? fmtDateShortDe(repDates[roundIdx]) : '';
   let issueLbl = `${repDateStr ? repDateStr + ' • ' : ''}SpT ${roundIdx + 1}`;
-  if (r.mode === 'supercup') { banner = `DFL-SUPERCUP SONDERAUSGABE • SAISONAUFTAKT ${state.year}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}DFL-Supercup`; }
+  if (r.mode === 'nat') { banner = `LÄNDERSPIEL-EXTRA • ${(r.natCompLabel||'NATIONALTEAM').toUpperCase()}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}Länderspiel`; }
+  else if (r.mode === 'supercup') { banner = `DFL-SUPERCUP SONDERAUSGABE • SAISONAUFTAKT ${state.year}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}DFL-Supercup`; }
   else if (r.mode === 'relegation') { banner = `RELEGATIONS-EXTRA • ${r.relLeg===2?'ENTSCHEIDUNG IM RÜCKSPIEL':'HINSPIEL-THRILLER'}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}Relegation ${r.relLeg===2?'Rückspiel':'Hinspiel'}`; }
   else if (r.mode === 'pokal') { banner = `DFB-POKAL SONDERAUSGABE • ${(POKAL_ROUND_NAMES[roundIdx]||'POKAL').toUpperCase()}`; issueLbl = `${repDateStr ? repDateStr + ' • ' : ''}${POKAL_ROUND_NAMES[roundIdx] || 'Pokal'}`; }
   else if (r.mode === 'euro') { banner = `${UEFA_CFG[r.ck].name.toUpperCase()} • FLUTLICHT-EXTRA`; issueLbl = `${UEFA_CFG[r.ck].short} Abend`; }
@@ -13173,7 +14626,19 @@ function buildNewspaperEdition(r) {
   const goalTexts = (r.events || []).filter(e => e.type === 'goal').slice(0, 3).map(e => `${e.min}' ${e.text.replace(/^⚽\s*TOR!\s*/,'')}`);
   const scorerNote = goalTexts.length ? ` Für die Highlights sorgten: ${goalTexts.join(', ')}.` : '';
 
-  if (r.mode === 'supercup') {
+  if (r.mode === 'nat') {
+    const ntHome = r.hId === r.natTeamId;
+    const ntPenW = r.pen && r.penScore ? ((ntHome && r.penScore[0] > r.penScore[1]) || (!ntHome && r.penScore[1] > r.penScore[0])) : false;
+    const ntWon = r.pen ? ntPenW : (ntHome ? r.hg > r.ag : r.ag > r.hg);
+    const ntDraw = !r.pen && r.hg === r.ag;
+    const ntOpp = ntHome ? r.aName : r.hName;
+    headline = ntWon
+      ? `LÄNDERSPIEL-JUBEL! ${(r.natName||'NATIONALTEAM').toUpperCase()} SCHLÄGT ${ntOpp.toUpperCase()} (${r.hg}:${r.ag})`
+      : ntDraw
+        ? `REMIS AUF INTERNATIONALER BÜHNE: ${(r.natName||'TEAM').toUpperCase()} ${r.hg}:${r.ag} ${ntOpp.toUpperCase()}`
+        : `DÄMPFER FÜR ${(r.natName||'NATIONALTEAM').toUpperCase()}: ${r.hg}:${r.ag} GEGEN ${ntOpp.toUpperCase()}`;
+    lead = `Vor ${r.att.toLocaleString('de-DE')} Fans zeigte die Auswahl von Nationaltrainer ${state.managerName} ein intensives Länderspiel. Bester Mann auf dem Platz: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
+  } else if (r.mode === 'supercup') {
     headline = won
       ? `ERSTER TITEL DER SAISON! ${uc.name.toUpperCase()} GEWINNT DEN DFL-SUPERCUP!`
       : `SUPERCUP-DRAMA: ${uc.name.toUpperCase()} UNTERLIEGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
@@ -13622,6 +15087,7 @@ function startNextSeason() {
   trNx.campsUsed = 0; trNx.lastCampMd = -10; trNx.indivDoneMd = -1;
   const frNx = ensureFriendliesData();
   frNx.countSeason = 0; frNx.lastMd = -1; frNx.indoorPlayed = false;
+  resetYouthForNewSeason();
 
   let userLeftNames = [], userRetiredNames = [];
   const humanClubIds = new Set(ensureManagers().map(m => m.userClubId));
@@ -13694,6 +15160,12 @@ function startNextSeason() {
   const seed = state.year * 1337 + Math.floor(Math.random() * 999);
   state.pokal = buildPokalSeason(state.clubs, state.userClubId, seed);
   state.supercup = buildSupercupSeason(n.supercupChamp || 'fcb', n.supercupPokal || 'vfb', n.supercupRunnerUp || 'lev', state.year);
+  if (state.nat && state.nat.active && state.nat.natId) {
+    state.nat.season = buildNatSeasonData(state.nat.natId, state.year);
+    if (state.nat.team) {
+      state.nat.team.squad.forEach(p => { p.age++; p.fit = 97; });
+    }
+  }
   state.europa = {
     ucl:  buildSwissUefaComp('ucl',  n.ucl,  state.euroClubs, seed + 1),
     uel:  buildSwissUefaComp('uel',  n.uel,  state.euroClubs, seed + 2),
@@ -13932,6 +15404,8 @@ function migrateStateIfNeeded() {
   if (!Array.isArray(state.history)) { state.history = []; dirty = true; }
   if (!state.clubAllTime) { state.clubAllTime = {}; dirty = true; }
   if (!state.careerStats) { state.careerStats = defaultCareerStats(); dirty = true; }
+  if (!state.youth) { ensureYouthAcademy(); dirty = true; }
+  if (!state.nat) { ensureNatState(); dirty = true; }
   ensureSquadContracts();
   if (!Array.isArray(state.trophies)) { state.trophies = []; dirty = true; }
   if (!state.marketVer || state.marketVer < 2 || !Array.isArray(state.intlMarket) || state.intlMarket.length < 150) {
