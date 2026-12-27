@@ -378,6 +378,14 @@
   .cap-progress-bg { width: 100%; height: 10px; background: #0f172a; border-radius: 99px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12); margin: 5px 0 8px 0; }
   .cap-progress-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #facc15); border-radius: 99px; transition: width 0.25s ease; }
 
+  /* BMH Punkt 4: Training, Camps, Verträge & Hallenturnier */
+  .camp-card { background: rgba(0,0,0,0.3); border: 1.5px solid var(--bl); border-radius: 5px; padding: 7px; margin-bottom: 6px; }
+  .camp-card:hover { border-color: var(--gold); }
+  .contract-expiring { border-left: 3px solid var(--red) !important; background: rgba(239, 68, 68, 0.12) !important; }
+  .contract-mid { border-left: 3px solid var(--gold) !important; }
+  .contract-safe { border-left: 3px solid var(--green) !important; }
+  .indoor-match { display: flex; justify-content: space-between; align-items: center; padding: 5px 7px; background: rgba(0,0,0,0.34); border-radius: 4px; margin-bottom: 4px; font-size: 11px; border-left: 3px solid var(--blue); }
+
   /* Trainer-Effekt-Chips */
   .effect-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 8px; }
   .effect-chip { background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.1); border-radius: 5px; padding: 5px 7px; font-size: 10.5px; }
@@ -1140,6 +1148,29 @@
   </div>
 </div>
 
+<!-- MODAL: VERTRAGSVERHANDLUNG -->
+<div id="modal-contract" class="modal-overlay" style="z-index:150;">
+  <div class="modal-box" style="border-color:var(--gold); max-width:500px;">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 id="contract-modal-title" class="retro-title text-gold" style="margin:0; font-size:15px;">📝 Vertragsverhandlung</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-contract')">✕</button>
+    </div>
+    <div id="contract-modal-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: HALLENTURNIER (BMH WINTER-CUP) -->
+<div id="modal-indoor" class="modal-overlay" style="z-index:155;">
+  <div class="modal-box" style="border-color:var(--blue); max-width:540px; background:linear-gradient(180deg,#0c1c2e 0%,#07140d 100%);">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-blue" style="margin:0; font-size:15px;">🏟️ RETRO-HALLENTURNIER (BMH-CUP)</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-indoor')">✕</button>
+    </div>
+    <div id="indoor-modal-body"></div>
+    <button class="btn btn-gold btn-block retro-title" style="margin-top:8px;" onclick="closeModal('modal-indoor'); renderCurrentTab();">WEITER ▶</button>
+  </div>
+</div>
+
 <!-- MODAL: BESTÄTIGUNG -->
 <div id="modal-confirm" class="modal-overlay">
   <div class="modal-box">
@@ -1486,10 +1517,14 @@ function buildSquad(id, lg, baseStr, isUserClub = false) {
   const bk = { TW:[], ABW:[], MF:[], ST:[] };
   const extras = [];
   let pid = 1;
-  const mkPlayer = (name, pos, str, age, morale) => ({
-    id:`${id}_${pid++}`, name, pos, str, age, fit:96, morale, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
-    val:calcValue(str, age), sal:calcSalary(str, lg)
-  });
+  const mkPlayer = (name, pos, str, age, morale) => {
+    const pId = `${id}_${pid++}`;
+    return {
+      id:pId, name, pos, str, age, fit:96, morale, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+      contract: 1 + (hashStr(pId + '_ct') % 4), inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
+      val:calcValue(str, age), sal:calcSalary(str, lg)
+    };
+  };
 
   // 1. Erst Positions-Mindestbedarf mit den stärksten echten Spielern füllen
   for (const [name, pos, str, age] of real) {
@@ -4084,6 +4119,63 @@ function buildSeasonCalendar() {
   return items;
 }
 
+function renderFriendliesAndIndoorPanel() {
+  const uc = getUC(), fr = ensureFriendliesData();
+  const curMd = state.leagues[getClubLid(uc)].md;
+  const canFr = fr.countSeason < 4 && fr.lastMd !== curMd;
+  const pReg = getFriendlyFinancePreview('regional');
+  const pPro = getFriendlyFinancePreview('pro');
+  const pGala = getFriendlyFinancePreview('gala');
+  const winOpen = isIndoorCupWindow();
+
+  return `
+    <div class="desktop-2col" style="margin-bottom:8px;">
+      <div class="panel" style="border-color:var(--green); margin-bottom:8px;">
+        <div class="flex-between" style="margin-bottom:5px;">
+          <span class="retro-title text-green" style="font-size:11.5px;">🤝 Freundschaftsspiele (${fr.countSeason}/4 Saison)</span>
+          <span class="mono text-muted" style="font-size:9.5px;">${canFr?'Verfügbar ✓':fr.countSeason>=4?'Limit voll':'1×/Woche'}</span>
+        </div>
+        <div class="flex-col" style="gap:5px;">
+          <div class="stat-box flex-between" style="padding:5px 7px;">
+            <div><strong>⚽ Regional-Test</strong><div class="mono text-muted" style="font-size:9.5px;">Gegner RL/OL • ~${fmtShort(pReg.netEst)} • Moral-Aufbau</div></div>
+            <div class="flex-center" style="gap:3px;">
+              <button class="btn btn-xs btn-green" ${canFr?'':'disabled'} onclick="startFriendlyMatch('regional', true)">Live</button>
+              <button class="btn btn-xs" ${canFr?'':'disabled'} onclick="startFriendlyMatch('regional', false)">Sim</button>
+            </div>
+          </div>
+          <div class="stat-box flex-between" style="padding:5px 7px;">
+            <div><strong>🔥 Liga-Härtetest</strong><div class="mono text-muted" style="font-size:9.5px;">Profi-Gegner • ~${fmtShort(pPro.netEst)} • gute Kasse</div></div>
+            <div class="flex-center" style="gap:3px;">
+              <button class="btn btn-xs btn-blue" ${canFr?'':'disabled'} onclick="startFriendlyMatch('pro', true)">Live</button>
+              <button class="btn btn-xs" ${canFr?'':'disabled'} onclick="startFriendlyMatch('pro', false)">Sim</button>
+            </div>
+          </div>
+          <div class="stat-box flex-between" style="padding:5px 7px;">
+            <div><strong>⭐ Internationale Top-Gala</strong><div class="mono text-muted" style="font-size:9.5px;">UCL-Star-Klub • Netto ~${fmtShort(pGala.netEst)} (Antritt ${fmtShort(pGala.fee)})</div></div>
+            <div class="flex-center" style="gap:3px;">
+              <button class="btn btn-xs btn-gold" ${canFr?'':'disabled'} onclick="startFriendlyMatch('gala', true)">Live</button>
+              <button class="btn btn-xs" ${canFr?'':'disabled'} onclick="startFriendlyMatch('gala', false)">Sim</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="border-color:var(--blue); margin-bottom:8px;">
+        <div class="flex-between" style="margin-bottom:5px;">
+          <span class="retro-title text-blue" style="font-size:11.5px;">🏟️ Retro-Hallenturnier (BMH-Cup)</span>
+          <span class="pill ${fr.indoorPlayed?'lp-5':winOpen?'lp-3':'lp-2'}">${fr.indoorPlayed?'Gespielt ✓':winOpen?'Jetzt offen!':'Vorber./Winter'}</span>
+        </div>
+        <div class="text-muted" style="font-size:10.5px; margin-bottom:7px;">
+          4-Team-K.-o.-Hallenturnier in der Vorbereitung (SpT 1–4) oder Winterpause (SpT 16–22). Hohe Prämien, Moral-Schub &amp; Pokal-Trophäe!
+        </div>
+        <button class="btn btn-blue btn-block retro-title" ${fr.indoorPlayed||!winOpen?'disabled':''} onclick="playIndoorCup()">
+          ${fr.indoorPlayed ? '✓ Hallenturnier diese Saison absolviert' : winOpen ? '🏟️ HALLENTURNIER STARTEN ▶' : '⏳ Erst ab Winterpause (SpT 16)'}
+        </button>
+        ${fr.lastIndoor ? `<div class="stat-box mono" style="margin-top:6px; font-size:10px;">Letzter Cup (${fr.lastIndoor.season}): <strong>Platz ${fr.lastIndoor.place}</strong> • Sieger: ${fr.lastIndoor.fin.winner} (+${fmtShort(fr.lastIndoor.prize)})</div>` : ''}
+      </div>
+    </div>`;
+}
+
 function renderCalendarView() {
   const items = buildSeasonCalendar();
   const filtered = items.filter(it => {
@@ -4093,7 +4185,7 @@ function renderCalendarView() {
     return it.type === 'pokal' || it.type === 'free';
   });
   const badge = { liga:'⚽ LIGA', uefa:'🌍 UEFA', pokal:'🏆 POKAL', free:'☕ FREI' };
-  return `
+  return renderFriendliesAndIndoorPanel() + `
     <div class="panel">
       <div class="flex-between" style="margin-bottom:6px;">
         <span class="retro-title text-gold" style="font-size:12px;">📅 Saison-Kalender ${state.year}/${(state.year+1)%100}</span>
@@ -4263,6 +4355,8 @@ function renderOfficeOverview() {
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='tax'; renderCurrentTab();">🏛️ Steuer ${fmtShort(tx.taxDue)}</button>
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='marketing'; mktSub='pr'; renderCurrentTab();">❤️ Beliebt. ${ensureMarketing().popularity}%</button>
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='marketing'; mktSub='season'; renderCurrentTab();">🎟️ DK ${ensureMarketing().seasonTickets.sold?'✓':'verkaufen!'}</button>
+            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="switchTab('squad'); squadSub='training'; renderCurrentTab();">🏕️ Camp ${ensureTrainingData().campsUsed}/3</button>
+            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='calendar'; renderCurrentTab();">🤝 Test/Halle</button>
           </div>`; })()}
           ${state.lastReport ? `<div class="mono text-muted" style="font-size:10px; margin-top:5px;">Letzter Spieltag: <span class="text-green">+${fmtShort(state.lastReport.inc)}</span> / <span class="text-red">-${fmtShort(state.lastReport.sal)}</span> = <strong class="${state.lastReport.net>=0?'text-green':'text-red'}">${state.lastReport.net>=0?'+':''}${fmtShort(state.lastReport.net)}</strong></div>` : ''}
         </div>
@@ -4307,17 +4401,742 @@ function takeLoan() { const uc = getUC(); if (uc.loan >= 25000000) { showToast('
 function repayLoan() { const uc = getUC(), a = Math.min(uc.loan, 5000000); if (uc.budget < a) { showToast('Zu wenig Geld!'); return; } uc.loan -= a; uc.budget -= a; saveGame(); showToast('Kredit getilgt!'); renderCurrentTab(); }
 
 /* ==========================================================================
+   BMH PUNKT 4: VERLETZUNGSARTEN, TRAININGSPLAN, CAMPS, VERTRÄGE & TESTSPIELE
+   ========================================================================== */
+const BMH_INJURIES = [
+  { name:'Grippaler Infekt',      icon:'🤧', min:1, max:1, w:20 },
+  { name:'Pferdekuss / Prellung', icon:'🤕', min:1, max:2, w:22 },
+  { name:'Muskelverhärtung',      icon:'🦵', min:1, max:2, w:18 },
+  { name:'Kapselreizung',         icon:'🦶', min:1, max:2, w:12 },
+  { name:'Oberschenkelzerrung',   icon:'🩹', min:2, max:3, w:12 },
+  { name:'Muskelfaserriss',       icon:'⚡', min:3, max:4, w:9 },
+  { name:'Außenbanddehnung',      icon:'🦶', min:3, max:4, w:5 },
+  { name:'Bänderriss',            icon:'🏥', min:5, max:7, w:2 },
+  { name:'Meniskusriss',          icon:'🚑', min:6, max:8, w:1 }
+];
+
+const BMH_CAMPS_DEF = [
+  { id:'schwarzwald', name:'Schwarzwald-Kur',  icon:'🌲', baseCost:120000, fit:14, morale:7, rolls:1, heal:0, desc:'Erholung, Teamgeist & sanfte Einheiten' },
+  { id:'alpen',       name:'Alpen-Höhencamp',  icon:'⛰️', baseCost:260000, fit:18, morale:4, rolls:2, heal:0, desc:'Max. Kondition, Ausdauer & Laktat-Power' },
+  { id:'mallorca',    name:'Mallorca-Camp',    icon:'☀️', baseCost:420000, fit:9,  morale:6, rolls:3, heal:0, desc:'Technik, Spielzüge & Abschluss-Feinschliff' },
+  { id:'dubai',       name:'Dubai Luxus-Camp', icon:'🌴', baseCost:780000, fit:16, morale:10,rolls:4, heal:1, desc:'Top-Anlagen: Stärke-Boost, Moral & -1 SpT Reha' }
+];
+
+function rollSpecificInjury(hardMode = false) {
+  const pool = BMH_INJURIES.map(x => ({ ...x, w: hardMode && x.min >= 3 ? x.w * 1.4 : x.w }));
+  let r = Math.random() * pool.reduce((s, x) => s + x.w, 0);
+  let pick = pool[0];
+  for (const x of pool) { r -= x.w; if (r <= 0) { pick = x; break; } }
+  const dur = pick.min + Math.floor(Math.random() * (pick.max - pick.min + 1));
+  return { name: pick.name, icon: pick.icon, dur };
+}
+
+function assignInjuryToPlayer(p, hardMode = false) {
+  const inj = rollSpecificInjury(hardMode);
+  p.inj = inj.dur;
+  p.injName = inj.name;
+  p.injIcon = inj.icon;
+  p.injRehabDone = false;
+  return inj;
+}
+
+function ensureSquadContracts() {
+  if (!state || !state.clubs) return;
+  Object.values(state.clubs).forEach(c => {
+    if (!Array.isArray(c.squad)) return;
+    c.squad.forEach(p => {
+      if (typeof p.contract !== 'number' || p.contract < 1) {
+        p.contract = 1 + (hashStr(p.id + '_ct') % 4);
+      }
+      if (typeof p.inj !== 'number') p.inj = 0;
+      if (p.inj > 0 && !p.injName) { p.injName = 'Muskelverletzung'; p.injIcon = '🏥'; }
+      if (p.inj <= 0) { p.injName = ''; p.injIcon = ''; p.injRehabDone = false; }
+      if (typeof p.negLockMd !== 'number') p.negLockMd = -10;
+    });
+  });
+}
+
+function ensureTrainingData() {
+  if (!state) return null;
+  if (!state.training) {
+    state.training = {
+      plan: { cond: 2, tech: 3, tact: 2, regen: 2 }, // max 10 Einheiten/Woche
+      intensity: 'norm', // low | norm | high
+      indivDoneMd: -1,
+      indivPid: '',
+      indivFocus: 'str', // str | fit | morale | rehab
+      campsUsed: 0,
+      lastCampMd: -10
+    };
+  }
+  const t = state.training;
+  if (!t.plan) t.plan = { cond:2, tech:3, tact:2, regen:2 };
+  if (!t.intensity) t.intensity = 'norm';
+  if (typeof t.campsUsed !== 'number') t.campsUsed = 0;
+  if (typeof t.lastCampMd !== 'number') t.lastCampMd = -10;
+  return t;
+}
+
+function ensureFriendliesData() {
+  if (!state) return null;
+  if (!state.friendlies) {
+    state.friendlies = {
+      countSeason: 0,
+      lastMd: -1,
+      indoorPlayed: false,
+      indoorTitles: 0,
+      lastIndoor: null,
+      history: []
+    };
+  }
+  return state.friendlies;
+}
+
+function getCampCost(campId) {
+  const uc = getUC();
+  const c = BMH_CAMPS_DEF.find(x => x.id === campId);
+  if (!c) return 0;
+  const raw = c.baseCost * (0.28 + getLgMoneyMult(uc.lg) * 0.85);
+  const step = raw < 50000 ? 2500 : 10000;
+  return Math.max(5000, Math.round(raw / step) * step);
+}
+
+function adjTrainPlan(key, delta) {
+  const tr = ensureTrainingData();
+  const cur = tr.plan[key] || 0;
+  const sum = (tr.plan.cond||0) + (tr.plan.tech||0) + (tr.plan.tact||0) + (tr.plan.regen||0);
+  if (delta > 0 && (cur >= 5 || sum >= 10)) { showToast('Max. 10 Trainingseinheiten pro Woche (5 je Bereich)!'); return; }
+  if (delta < 0 && cur <= 0) return;
+  tr.plan[key] = cur + delta;
+  saveGame(); renderCurrentTab();
+}
+
+function setTrainIntensity(val) {
+  ensureTrainingData().intensity = val;
+  saveGame(); renderCurrentTab();
+}
+
+function runWeeklyTrainingPlan() {
+  if (state.trainedThisWeek) { showToast('Diese Woche bereits trainiert!'); return; }
+  state.trainedThisWeek = true;
+  applyDetailedTrainingPlan();
+  saveGame(); renderCurrentTab();
+}
+
+function applyDetailedTrainingPlan() {
+  const uc = getUC(), tr = ensureTrainingData(), eff = getStaffEffects(), boost = getStaffBoostPct(), diff = getDiffCfg();
+  const p = tr.plan;
+  const totalU = (p.cond||0) + (p.tech||0) + (p.tact||0) + (p.regen||0);
+  if (totalU === 0) {
+    state.lastTrainReport = 'Trainingsfrei: Alle Spieler ruhen sich aus (+12% Frische).';
+    uc.squad.forEach(pl => pl.fit = Math.min(100, pl.fit + 12));
+    return;
+  }
+
+  const intMult = tr.intensity === 'high' ? 1.28 : tr.intensity === 'low' ? 0.72 : 1.0;
+  const intFitPen = tr.intensity === 'high' ? -4 : tr.intensity === 'low' ? 3 : 0;
+
+  // Fitness- & Moral-Wirkung aus dem Wochenplan
+  const fitDelta = Math.round((p.regen * 4.2 + p.cond * 1.4 - (p.tech + p.tact) * 1.4) + intFitPen + eff.regenBonus * 0.35);
+  const morDelta = Math.round((p.tact >= 2 ? 1 : 0) + (p.regen >= 3 ? 1 : 0) - (tr.intensity === 'high' && p.regen === 0 ? 2 : 0));
+
+  uc.squad.forEach(pl => {
+    pl.fit = Math.max(40, Math.min(100, pl.fit + fitDelta));
+    if (morDelta !== 0) pl.morale = Math.max(25, Math.min(100, pl.morale + morDelta));
+  });
+  uc.morale = Math.max(25, Math.min(100, uc.morale + morDelta));
+
+  // Stärke-Entwicklung anhand der Schwerpunkte Technik + Taktik + Kondition
+  const workUnits = (p.tech || 0) * 1.35 + (p.tact || 0) * 1.15 + (p.cond || 0) * 0.55;
+  const rolls = workUnits >= 7.5 ? 2 : workUnits >= 2 ? 1 : 0;
+  const up = [];
+  for (let i = 0; i < rolls; i++) {
+    let pool = uc.squad.filter(pl => pl.str < 94 && !isPlayerUnavailable(pl));
+    if (p.tech > p.tact && Math.random() < 0.45) pool = pool.filter(pl => pl.pos === 'MF' || pl.pos === 'ST');
+    else if (p.tact > p.tech && Math.random() < 0.45) pool = pool.filter(pl => pl.pos === 'TW' || pl.pos === 'ABW');
+    else if (state.staff.jug && Math.random() < 0.35) pool = pool.filter(pl => pl.age <= 22);
+    if (!pool.length) pool = uc.squad.filter(pl => pl.str < 94 && !isPlayerUnavailable(pl));
+    if (!pool.length) continue;
+    const pl = pool[Math.floor(Math.random() * pool.length)];
+    const strFactor = pl.str >= 90 ? 0.06 : pl.str >= 85 ? 0.18 : pl.str >= 80 ? 0.38 : pl.str >= 75 ? 0.62 : 1.0;
+    const ageFactor = pl.age <= 22 ? eff.youthDevMult : pl.age >= 31 ? 0.15 : pl.age >= 28 ? 0.50 : 1.0;
+    const baseChance = (0.14 + Math.min(0.28, boost / 620) + Math.min(0.14, workUnits * 0.015)) * intMult;
+    const chance = Math.min(0.68, baseChance * strFactor * ageFactor * diff.trainMult);
+    if (Math.random() < chance) {
+      pl.str++;
+      pl.val = calcValue(pl.str, pl.age);
+      pl.sal = Math.max(pl.sal, calcSalary(pl.str, uc.lg));
+      up.push(`${pl.name} (→${pl.str})`);
+    }
+  }
+
+  // Kleines Verletzungsrisiko bei Harter Intensität ohne Regeneration
+  let injNote = '';
+  if (isInjuriesEnabled() && tr.intensity === 'high' && p.regen === 0 && Math.random() < 0.08 * diff.injMult) {
+    const cands = uc.squad.filter(pl => !isPlayerUnavailable(pl));
+    if (cands.length) {
+      const vic = cands[Math.floor(Math.random() * cands.length)];
+      const inj = assignInjuryToPlayer(vic, false);
+      injNote = ` • ${inj.icon} Trainingsverletzung: ${vic.name} (${inj.name}, ${inj.dur} SpT)`;
+      showToast(`${inj.icon} Trainingsverletzung: ${vic.name} (${inj.name})!`);
+    }
+  }
+
+  const fitTxt = `${fitDelta >= 0 ? '+' : ''}${fitDelta}% Frische`;
+  state.lastTrainReport = (up.length ? `Wochenplan (${fitTxt}): Aufwertung ${up.join(', ')}!` : `Wochenplan absolviert (${fitTxt}, Moral ${uc.morale}%).`) + injNote;
+}
+
+function runIndividualTraining() {
+  const uc = getUC(), tr = ensureTrainingData(), eff = getStaffEffects(), diff = getDiffCfg();
+  const curMd = state.leagues[getClubLid(uc)].md;
+  if (tr.indivDoneMd === curMd) { showToast('Einzeltraining diese Woche bereits absolviert!'); return; }
+  const pid = tr.indivPid || (uc.squad[0] ? uc.squad[0].id : '');
+  const p = uc.squad.find(x => x.id === pid);
+  if (!p) return;
+
+  const focus = tr.indivFocus || 'str';
+  if (focus === 'rehab') {
+    if ((p.inj || 0) <= 0) { showToast(`${p.name} ist gar nicht verletzt!`); return; }
+    if (p.injRehabDone) { showToast(`Reha für ${p.name} wurde bei dieser Verletzung schon genutzt!`); return; }
+    p.inj = Math.max(0, p.inj - 1);
+    p.injRehabDone = true;
+    if (p.inj === 0) { p.injName = ''; p.injIcon = ''; }
+    tr.indivDoneMd = curMd;
+    saveGame();
+    showToast(p.inj === 0 ? `🩺 Reha-Erfolg: ${p.name} ist wieder fit!` : `🩺 Reha: ${p.name} fehlt nur noch ${p.inj} SpT!`);
+    renderCurrentTab();
+    return;
+  }
+
+  if (isPlayerUnavailable(p)) { showToast(`${p.name} ist verletzt/gesperrt — wähle Reha-Training!`); return; }
+  tr.indivDoneMd = curMd;
+
+  if (focus === 'fit') {
+    const g = 12 + Math.round(eff.regenBonus * 0.5);
+    p.fit = Math.min(100, p.fit + g);
+    showToast(`🏃 Einzel-Fitness: ${p.name} +${g}% Frische (jetzt ${p.fit}%)!`);
+  } else if (focus === 'morale') {
+    p.morale = Math.min(100, p.morale + 9);
+    uc.morale = Math.min(100, uc.morale + 1);
+    showToast(`🔥 Einzelgespräch: ${p.name} top motiviert (${p.morale}%)!`);
+  } else {
+    const strFactor = p.str >= 90 ? 0.08 : p.str >= 85 ? 0.22 : p.str >= 80 ? 0.42 : p.str >= 75 ? 0.65 : 1.0;
+    const ageFactor = p.age <= 22 ? eff.youthDevMult : p.age >= 31 ? 0.22 : 1.0;
+    const chance = Math.min(0.70, (0.28 + getStaffBoostPct() / 700) * strFactor * ageFactor * diff.trainMult);
+    p.fit = Math.max(40, p.fit - 4);
+    if (p.str < 94 && Math.random() < chance) {
+      p.str++;
+      p.val = calcValue(p.str, p.age);
+      p.sal = Math.max(p.sal, calcSalary(p.str, uc.lg));
+      showToast(`⚡ Einzeltraining Volltreffer: ${p.name} steigt auf ⚡${p.str}!`);
+    } else {
+      p.morale = Math.min(100, p.morale + 2);
+      showToast(`⚽ ${p.name} hat stark gearbeitet (noch kein Stärkesprung).`);
+    }
+  }
+  saveGame(); renderCurrentTab();
+}
+
+function bookTrainingCamp(campId) {
+  const uc = getUC(), tr = ensureTrainingData(), fin = ensureFinances(), eff = getStaffEffects(), diff = getDiffCfg();
+  const c = BMH_CAMPS_DEF.find(x => x.id === campId);
+  const curMd = state.leagues[getClubLid(uc)].md;
+  if (!c) return;
+  if (tr.campsUsed >= 3) { showToast('Max. 3 Trainingslager pro Saison erreicht!'); return; }
+  if (curMd - tr.lastCampMd < 6) { showToast(`Nächstes Trainingslager erst in ${6 - (curMd - tr.lastCampMd)} SpT möglich!`); return; }
+  const cost = getCampCost(campId);
+  if (uc.budget < cost) { showToast(`Zu wenig Guthaben (${fmtShort(cost)} benötigt)!`); return; }
+
+  uc.budget -= cost;
+  tr.campsUsed++;
+  tr.lastCampMd = curMd;
+  fin.season.exp += cost;
+  addLedgerEntry(`${c.icon} Trainingslager: ${c.name}`, -cost);
+
+  const up = [];
+  uc.squad.forEach(p => {
+    p.fit = Math.min(100, p.fit + c.fit);
+    p.morale = Math.min(100, p.morale + c.morale);
+    if (c.heal > 0 && (p.inj || 0) > 0) {
+      p.inj = Math.max(0, p.inj - c.heal);
+      if (p.inj === 0) { p.injName = ''; p.injIcon = ''; }
+    }
+  });
+  uc.morale = Math.min(100, uc.morale + c.morale);
+
+  for (let i = 0; i < c.rolls; i++) {
+    const pool = uc.squad.filter(p => p.str < 93 && !isPlayerUnavailable(p));
+    if (!pool.length) break;
+    const p = pool[Math.floor(Math.random() * pool.length)];
+    const strFactor = p.str >= 88 ? 0.14 : p.str >= 82 ? 0.35 : 0.72;
+    const ageFactor = p.age <= 23 ? eff.youthDevMult : p.age >= 32 ? 0.25 : 1.0;
+    if (Math.random() < Math.min(0.75, 0.45 * strFactor * ageFactor * diff.trainMult)) {
+      p.str++;
+      p.val = calcValue(p.str, p.age);
+      p.sal = Math.max(p.sal, calcSalary(p.str, uc.lg));
+      up.push(`${p.name} (→${p.str})`);
+    }
+  }
+
+  state.lastTrainReport = `${c.icon} ${c.name}: +${c.fit}% Frische, +${c.morale}% Moral${up.length ? ` • Aufwertung: ${up.join(', ')}` : ''}!`;
+  saveGame();
+  showToast(`${c.icon} ${c.name} abgeschlossen! ${up.length ? up.length + ' Aufwertung(en)!' : '+Frische & Moral!'}`);
+  renderCurrentTab();
+}
+
+/* ---------- VERTRÄGE & VERHANDLUNGEN ---------- */
+let contractDraft = null;
+
+function getPlayerDesiredSalary(p, lg) {
+  const base = calcSalary(p.str, lg);
+  const ageMod = p.age <= 23 ? 1.08 : p.age >= 33 ? 0.85 : 1.0;
+  const perfMod = (p.lgGoals + p.euGoals) >= 10 ? 1.12 : 1.0;
+  return Math.max(500, Math.round((Math.max(p.sal * 0.92, base * ageMod * perfMod)) / 200) * 200);
+}
+
+function calcContractAcceptChance(p, offerSal, addYears, bonus) {
+  const uc = getUC();
+  const desired = getPlayerDesiredSalary(p, uc.lg);
+  const ratio = offerSal / Math.max(500, desired);
+  let chance = 52 + (ratio - 1.0) * 190;
+  chance += (p.morale - 70) * 0.6;
+  chance += (uc.morale - 70) * 0.25;
+  if (bonus > 0) chance += Math.min(22, (bonus / Math.max(5000, desired * 6)) * 22);
+  if (addYears >= 3 && p.age <= 24) chance -= 6;
+  if (addYears >= 3 && p.age >= 31) chance += 8;
+  return Math.max(5, Math.min(98, Math.round(chance)));
+}
+
+function openContractModal(pid) {
+  const uc = getUC(), p = uc.squad.find(x => x.id === pid);
+  if (!p) return;
+  const curMd = state.leagues[getClubLid(uc)].md;
+  if (curMd < (p.negLockMd || -10)) {
+    showToast(`⏳ ${p.name} will erst in ${(p.negLockMd - curMd)} Spieltag(en) wieder verhandeln!`);
+    return;
+  }
+  const desired = getPlayerDesiredSalary(p, uc.lg);
+  const maxAdd = Math.max(1, 5 - (p.contract || 1));
+  contractDraft = {
+    pid, desired, addYears: Math.min(2, maxAdd),
+    offerSal: desired,
+    bonus: 0,
+    counterMsg: ''
+  };
+  renderContractModalBody();
+  document.getElementById('modal-contract').classList.add('open');
+}
+
+function renderContractModalBody() {
+  if (!contractDraft) return;
+  const uc = getUC(), p = uc.squad.find(x => x.id === contractDraft.pid);
+  if (!p) { closeModal('modal-contract'); return; }
+  const d = contractDraft;
+  const maxAdd = Math.max(1, 5 - (p.contract || 1));
+  const minSal = Math.max(500, Math.round((d.desired * 0.78) / 200) * 200);
+  const maxSal = Math.max(minSal + 600, Math.round((d.desired * 1.40) / 200) * 200);
+  const bonusOpts = [0, d.desired * 4, d.desired * 10];
+  const chance = calcContractAcceptChance(p, d.offerSal, d.addYears, d.bonus);
+  const chCol = chance >= 75 ? 'var(--green)' : chance >= 48 ? 'var(--gold)' : 'var(--red)';
+
+  document.getElementById('contract-modal-title').textContent = `📝 Vertrag: ${p.name}`;
+  document.getElementById('contract-modal-body').innerHTML = `
+    <div class="stat-box" style="margin-bottom:8px;">
+      <div class="flex-between">
+        <div><span class="pos-badge pos-${p.pos}">${p.pos}</span> <strong>${p.name}</strong> (${p.age}J • ⚡${p.str})</div>
+        <span class="pill ${(p.contract||1)<=1?'lp-1':'lp-3'}">Aktuell ${p.contract||1}J</span>
+      </div>
+      <div class="mono text-muted" style="font-size:10px; margin-top:4px;">
+        Aktuelles Gehalt: <strong>${fmtEuro(p.sal)}/W</strong> • Wunschgehalt: <strong class="text-gold">${fmtEuro(d.desired)}/W</strong> • Moral: ${p.morale}%
+      </div>
+    </div>
+
+    ${d.counterMsg ? `<div class="stat-box" style="margin-bottom:8px; border-color:var(--orange); font-size:11px;">💬 <strong>Berater:</strong> ${d.counterMsg}</div>` : ''}
+
+    <div class="stat-label" style="margin-bottom:4px;">Verlängerung um:</div>
+    <div style="display:grid; grid-template-columns:repeat(${maxAdd},1fr); gap:5px; margin-bottom:8px;">
+      ${Array.from({length:maxAdd}, (_, i) => i + 1).map(y => `<button class="btn btn-xs ${d.addYears===y?'btn-gold':''}" onclick="contractDraft.addYears=${y}; renderContractModalBody();">+${y} Jahr${y>1?'e':''} (→${(p.contract||1)+y}J)</button>`).join('')}
+    </div>
+
+    <div class="flex-between mono" style="font-size:11px; margin-bottom:2px;">
+      <span>Dein Gehaltsangebot:</span>
+      <strong class="text-gold">${fmtEuro(d.offerSal)}/W</strong>
+    </div>
+    <input type="range" min="${minSal}" max="${maxSal}" step="200" value="${d.offerSal}" oninput="contractDraft.offerSal=Number(this.value); renderContractModalBody();" style="margin-bottom:8px;">
+
+    <div class="stat-label" style="margin-bottom:4px;">Handgeld (einmalig):</div>
+    <div class="grid-3" style="margin-bottom:9px;">
+      ${bonusOpts.map(b => `<button class="btn btn-xs ${d.bonus===b?'btn-blue':''}" onclick="contractDraft.bonus=${b}; renderContractModalBody();">${b===0?'Keins (0 €)':fmtShort(b)}</button>`).join('')}
+    </div>
+
+    <div class="stat-box flex-between" style="margin-bottom:9px; border-color:${chCol};">
+      <span class="mono" style="font-size:11px;">Einigungs-Chance:</span>
+      <strong class="mono" style="font-size:14px; color:${chCol};">${chance}%</strong>
+    </div>
+
+    <div class="grid-2">
+      <button class="btn" onclick="closeModal('modal-contract')">Abbrechen</button>
+      <button class="btn btn-green" ${d.bonus>uc.budget?'disabled':''} onclick="submitContractOffer()">Angebot vorlegen ✍️</button>
+    </div>
+  `;
+}
+
+function submitContractOffer() {
+  if (!contractDraft) return;
+  const uc = getUC(), p = uc.squad.find(x => x.id === contractDraft.pid);
+  if (!p) return;
+  const d = contractDraft;
+  if (d.bonus > uc.budget) { showToast('Zu wenig Guthaben fürs Handgeld!'); return; }
+  const chance = calcContractAcceptChance(p, d.offerSal, d.addYears, d.bonus);
+  const roll = Math.random() * 100;
+
+  if (roll < chance) {
+    p.contract = Math.min(5, (p.contract || 1) + d.addYears);
+    p.sal = d.offerSal;
+    p.morale = Math.min(100, p.morale + 5);
+    if (d.bonus > 0) {
+      uc.budget -= d.bonus;
+      ensureFinances().season.exp += d.bonus;
+      addLedgerEntry(`✍️ Handgeld ${p.name}`, -d.bonus);
+    }
+    closeModal('modal-contract');
+    saveGame();
+    showToast(`✍️ ${p.name} verlängert auf ${p.contract} Jahre (${fmtShort(p.sal)}/W)!`);
+    renderCurrentTab();
+  } else if (chance >= 32 && !d.counterMsg) {
+    // Gegenangebot des Beraters
+    const counterSal = Math.round((d.desired * 1.07) / 200) * 200;
+    d.offerSal = counterSal;
+    d.counterMsg = `„Das ist uns noch zu wenig. Bei ${fmtEuro(counterSal)}/W unterschreibt ${p.name} sofort!“`;
+    renderContractModalBody();
+  } else {
+    const curMd = state.leagues[getClubLid(uc)].md;
+    p.negLockMd = curMd + 4;
+    p.morale = Math.max(30, p.morale - 5);
+    closeModal('modal-contract');
+    saveGame();
+    showToast(`❌ ${p.name} bricht Verhandlungen ab (4 SpT Pause)!`);
+    renderCurrentTab();
+  }
+}
+
+/* ---------- FREUNDSCHAFTSSPIELE & HALLENTURNIER ---------- */
+function pickFriendlyOpponent(tierType) {
+  const uc = getUC();
+  if (tierType === 'regional') {
+    const pool = Object.values(state.clubs).filter(c => c.id !== uc.id && c.lg >= 4);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  if (tierType === 'pro') {
+    const target = Math.max(1, Math.min(3, uc.lg === 1 ? 2 : uc.lg));
+    const pool = Object.values(state.clubs).filter(c => c.id !== uc.id && c.lg === target);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  const euPool = Object.values(state.euroClubs).filter(c => c.comp === 'ucl');
+  return euPool[Math.floor(Math.random() * euPool.length)];
+}
+
+function getFriendlyFinancePreview(tierType) {
+  const uc = getUC();
+  const cap = getActiveStadiumCap(uc).activeTotal;
+  const attMult = tierType === 'gala' ? 0.72 : tierType === 'pro' ? 0.42 : 0.25;
+  const att = Math.max(400, Math.round(cap * attMult));
+  const ticketPerFan = tierType === 'gala' ? 24 : tierType === 'pro' ? 15 : 10;
+  const fee = tierType === 'gala' ? Math.round(180000 * (0.35 + getLgMoneyMult(uc.lg) * 0.85)) : 0;
+  const gross = Math.round(att * ticketPerFan * getDiffCfg().finMult);
+  return { att, gross, fee, netEst: gross - fee };
+}
+
+function startFriendlyMatch(tierType, live = true) {
+  const uc = getUC(), fr = ensureFriendliesData();
+  const curMd = state.leagues[getClubLid(uc)].md;
+  if (fr.countSeason >= 4) { showToast('Max. 4 Freundschaftsspiele pro Saison!'); return; }
+  if (fr.lastMd === curMd) { showToast('In dieser Spielwoche wurde bereits ein Testspiel bestritten!'); return; }
+  if (live && !checkLineupAvailable()) return;
+
+  const opp = pickFriendlyOpponent(tierType);
+  if (!opp) return;
+  const prev = getFriendlyFinancePreview(tierType);
+  if (prev.fee > 0 && uc.budget < prev.fee) { showToast(`Antrittsgeld ${fmtShort(prev.fee)} nicht auf dem Konto!`); return; }
+
+  fr.countSeason++;
+  fr.lastMd = curMd;
+
+  if (live) {
+    if (prev.fee > 0) {
+      uc.budget -= prev.fee;
+      ensureFinances().season.exp += prev.fee;
+      addLedgerEntry(`🤝 Antrittsgeld ${opp.short}`, -prev.fee);
+    }
+    launchLiveMatch({
+      mode: 'friendly', ck: null,
+      um: { h: uc.id, a: opp.id, hg: null, ag: null, tierType, attOverride: prev.att, grossOverride: prev.gross },
+      others: [],
+      label: `🤝 TESTSPIEL • ${tierType==='gala'?'Top-Gala':tierType==='pro'?'Härtetest':'Regional-Test'}`,
+      isKoDecider: false
+    });
+  } else {
+    const r = simQuickMatch(uc.id, opp.id, true, false);
+    const won = r.hg > r.ag, draw = r.hg === r.ag;
+    const net = prev.gross - prev.fee;
+    uc.budget += net;
+    ensureFinances().season.tickets += prev.gross;
+    ensureFinances().season.inc += prev.gross;
+    if (prev.fee > 0) ensureFinances().season.exp += prev.fee;
+    addLedgerEntry(`🤝 Test vs ${opp.short} (${r.hg}:${r.ag})`, net);
+    uc.morale = Math.max(25, Math.min(100, uc.morale + (won ? 4 : draw ? 2 : -1)));
+    uc.squad.slice(0, 11).forEach(p => p.fit = Math.max(55, p.fit - 4));
+    uc.squad.slice(11).forEach(p => p.fit = Math.min(100, p.fit + 6));
+    fr.history.unshift({ md: curMd, oppName: opp.name, score: `${r.hg}:${r.ag}`, net });
+    saveGame();
+    showToast(`🤝 Testspiel: ${uc.short} ${r.hg}:${r.ag} ${opp.short} (${net>=0?'+':''}${fmtShort(net)}, Moral ${uc.morale}%)`);
+    renderCurrentTab();
+  }
+}
+
+function isIndoorCupWindow() {
+  const uc = getUC(), lo = state.leagues[getClubLid(uc)];
+  if (!lo) return false;
+  return lo.md <= 3 || (lo.md >= 15 && lo.md <= 21);
+}
+
+function playIndoorCup() {
+  const uc = getUC(), fr = ensureFriendliesData(), fin = ensureFinances();
+  if (fr.indoorPlayed) { showToast('Das Hallenturnier wurde diese Saison bereits gespielt!'); return; }
+  if (!isIndoorCupWindow()) { showToast('Hallenturnier nur in der Vorbereitung (SpT 1–4) oder Winterpause (SpT 16–22)!'); return; }
+
+  // 3 Gegner aus eigener Liga oder Nachbarliga wählen
+  const pool = Object.values(state.clubs).filter(c => c.id !== uc.id && Math.abs(c.lg - uc.lg) <= 1);
+  pool.sort(() => Math.random() - 0.5);
+  const rivals = pool.slice(0, 3);
+  if (rivals.length < 3) return;
+
+  const simIndoorGame = (cA, cB) => {
+    const sA = getTeamStr(cA.id), sB = getTeamStr(cB.id), d = (sA - sB) / 14;
+    let gA = Math.max(0, Math.round(2.4 + d + (Math.random() * 3.4 - 1.4)));
+    let gB = Math.max(0, Math.round(2.3 - d + (Math.random() * 3.4 - 1.4)));
+    let pen = false;
+    if (gA === gB) { pen = true; if (Math.random() < 0.5 + d * 0.1) gA++; else gB++; }
+    return { a: cA, b: cB, gA, gB, pen, winner: gA > gB ? cA : cB, loser: gA > gB ? cB : cA };
+  };
+
+  const sf1 = simIndoorGame(uc, rivals[0]);
+  const sf2 = simIndoorGame(rivals[1], rivals[2]);
+  const third = simIndoorGame(sf1.loser, sf2.loser);
+  const finM = simIndoorGame(sf1.winner, sf2.winner);
+
+  const userPlace = finM.winner.id === uc.id ? 1 : finM.loser.id === uc.id ? 2 : third.winner.id === uc.id ? 3 : 4;
+  const prizeBase = { 1:420000, 2:240000, 3:140000, 4:80000 }[userPlace];
+  const prize = Math.max(8000, Math.round((prizeBase * (0.28 + getLgMoneyMult(uc.lg) * 0.85)) / 1000) * 1000);
+
+  uc.budget += prize;
+  fin.season.prizes += prize;
+  fin.season.inc += prize;
+  addLedgerEntry(`🏟️ Hallenturnier Platz ${userPlace}`, prize);
+
+  const morGain = { 1:8, 2:4, 3:2, 4:0 }[userPlace];
+  uc.morale = Math.min(100, uc.morale + morGain);
+  uc.squad.slice(0, 11).forEach(p => p.fit = Math.max(55, p.fit - 5));
+  fr.indoorPlayed = true;
+  if (userPlace === 1) {
+    fr.indoorTitles = (fr.indoorTitles || 0) + 1;
+    awardUserTrophy('liga_cup', 'HALLENTURNIER-SIEGER!', 'BMH Retro-Winter-Cup');
+  }
+  fr.lastIndoor = {
+    season: `${state.year}/${(state.year+1)%100}`,
+    place: userPlace, prize, morGain,
+    sf1: { a:sf1.a.short, b:sf1.b.short, s:`${sf1.gA}:${sf1.gB}${sf1.pen?' n.9m':''}` },
+    sf2: { a:sf2.a.short, b:sf2.b.short, s:`${sf2.gA}:${sf2.gB}${sf2.pen?' n.9m':''}` },
+    third: { a:third.a.short, b:third.b.short, s:`${third.gA}:${third.gB}${third.pen?' n.9m':''}` },
+    fin: { a:finM.a.short, b:finM.b.short, s:`${finM.gA}:${finM.gB}${finM.pen?' n.9m':''}`, winner:finM.winner.name }
+  };
+  saveGame();
+
+  const li = fr.lastIndoor;
+  document.getElementById('indoor-modal-body').innerHTML = `
+    <div class="stat-box" style="margin-bottom:8px; border-color:${userPlace===1?'var(--gold)':'var(--blue)'}; text-align:center;">
+      <div class="retro-title ${userPlace===1?'text-gold':'text-blue'}" style="font-size:14px;">${userPlace===1?'🏆 TURNIERSIEGER!':`PLATZ ${userPlace} IM HALLEN-CUP`}</div>
+      <div class="mono" style="font-size:11.5px; margin-top:4px;">Sieger: <strong>${li.fin.winner}</strong> • Prämie: <strong class="text-green">+${fmtShort(prize)}</strong> • Moral +${morGain}%</div>
+    </div>
+    <div class="stat-label" style="margin-bottom:4px;">Halbfinale</div>
+    <div class="indoor-match mono"><span>${li.sf1.a} vs ${li.sf1.b}</span><strong class="text-gold">${li.sf1.s}</strong></div>
+    <div class="indoor-match mono"><span>${li.sf2.a} vs ${li.sf2.b}</span><strong class="text-gold">${li.sf2.s}</strong></div>
+    <div class="stat-label" style="margin:6px 0 4px 0;">Spiel um Platz 3 &amp; Finale</div>
+    <div class="indoor-match mono"><span>🥉 ${li.third.a} vs ${li.third.b}</span><strong class="text-blue">${li.third.s}</strong></div>
+    <div class="indoor-match mono" style="border-left-color:var(--gold);"><span>🏆 ${li.fin.a} vs ${li.fin.b}</span><strong class="text-gold">${li.fin.s}</strong></div>
+  `;
+  document.getElementById('modal-indoor').classList.add('open');
+}
+
+/* ==========================================================================
    TAB 2: KADER, WECHSEL-AUTOMATIK & 6-KÖPFIGER TRAINERSTAB
    ========================================================================== */
 function renderSquadTab() {
+  ensureSquadContracts();
+  const uc = getUC();
+  const expCount = uc.squad.filter(p => (p.contract || 1) <= 1).length;
   return `
     <div class="sub-tabs">
-      <button class="sub-tab ${squadSub==='lineup'?'active':''}" onclick="squadSub='lineup'; renderCurrentTab();">👕 Aufstellung</button>
-      <button class="sub-tab ${squadSub==='subs'?'active':''}" onclick="squadSub='subs'; renderCurrentTab();">🔄 Wechsel-Regeln</button>
-      <button class="sub-tab ${squadSub==='staff'?'active':''}" onclick="squadSub='staff'; renderCurrentTab();">🎓 Trainerstab</button>
+      <button class="sub-tab ${squadSub==='lineup'?'active':''}" onclick="squadSub='lineup'; renderCurrentTab();">👕 Aufstell.</button>
+      <button class="sub-tab ${squadSub==='training'?'active':''}" onclick="squadSub='training'; renderCurrentTab();">🏋️ Training</button>
+      <button class="sub-tab ${squadSub==='contracts'?'active':''}" onclick="squadSub='contracts'; renderCurrentTab();">📝 Verträge${expCount?` (${expCount}!)`:''}</button>
+      <button class="sub-tab ${squadSub==='subs'?'active':''}" onclick="squadSub='subs'; renderCurrentTab();">🔄 Wechsel</button>
+      <button class="sub-tab ${squadSub==='staff'?'active':''}" onclick="squadSub='staff'; renderCurrentTab();">🎓 Stab</button>
     </div>
-    ${squadSub==='lineup'?renderLineupView():squadSub==='subs'?renderSubCfgView():renderStaffView()}
+    ${squadSub==='lineup'?renderLineupView():squadSub==='training'?renderTrainingCampsView():squadSub==='contracts'?renderContractsView():squadSub==='subs'?renderSubCfgView():renderStaffView()}
   `;
+}
+
+function renderTrainingCampsView() {
+  const uc = getUC(), tr = ensureTrainingData(), eff = getStaffEffects();
+  const curMd = state.leagues[getClubLid(uc)].md;
+  const p = tr.plan;
+  const sumU = (p.cond||0) + (p.tech||0) + (p.tact||0) + (p.regen||0);
+  const injured = uc.squad.filter(x => (x.inj || 0) > 0);
+  const indivReady = tr.indivDoneMd !== curMd;
+  const campCd = Math.max(0, 6 - (curMd - tr.lastCampMd));
+  const selPid = tr.indivPid && uc.squad.some(x => x.id === tr.indivPid) ? tr.indivPid : (uc.squad[0] ? uc.squad[0].id : '');
+
+  const unitRow = (key, icon, title, desc) => `
+    <div class="flex-between" style="padding:5px 0; border-bottom:1px dashed rgba(255,255,255,0.08);">
+      <div style="min-width:0;">
+        <div style="font-weight:700; font-size:11.5px;">${icon} ${title}</div>
+        <div class="mono text-muted" style="font-size:9.5px;">${desc}</div>
+      </div>
+      <div class="flex-center" style="gap:5px; flex-shrink:0;">
+        <button class="btn btn-xs" onclick="adjTrainPlan('${key}', -1)">−</button>
+        <strong class="mono text-gold" style="width:20px; text-align:center;">${p[key]||0}</strong>
+        <button class="btn btn-xs btn-green" onclick="adjTrainPlan('${key}', 1)">+</button>
+      </div>
+    </div>`;
+
+  return `
+    <div class="desktop-2col">
+      <div>
+        <!-- DETAILLIERTER WOCHEN-TRAININGSPLAN -->
+        <div class="panel" style="border-color:var(--green);">
+          <div class="flex-between" style="margin-bottom:5px;">
+            <span class="retro-title text-green" style="font-size:12px;">📋 Wochen-Trainingsplan (${sumU}/10 Einh.)</span>
+            <span class="mono text-gold" style="font-size:10px;">Stab +${getStaffBoostPct()}%</span>
+          </div>
+          ${unitRow('cond',  '🏃', 'Kondition & Sprint',   'Fitness-Aufbau & Ausdauer')}
+          ${unitRow('tech',  '⚽', 'Technik & Abschluss',  'Stärke-Wachstum (MF/ST Fokus)')}
+          ${unitRow('tact',  '📐', 'Taktik & Abwehr',      'Moral + Stärke (TW/ABW Fokus)')}
+          ${unitRow('regen', '🛁', 'Regeneration & Physio','Frische-Erholung + Verletzungsschutz')}
+
+          <div class="stat-label" style="margin:7px 0 4px 0;">Trainings-Intensität:</div>
+          <div class="grid-3" style="margin-bottom:8px;">
+            <button class="btn btn-xs ${tr.intensity==='low'?'btn-green':''}" onclick="setTrainIntensity('low')">😌 Locker</button>
+            <button class="btn btn-xs ${tr.intensity==='norm'?'btn-gold':''}" onclick="setTrainIntensity('norm')">⚖️ Normal</button>
+            <button class="btn btn-xs ${tr.intensity==='high'?'btn-red':''}" onclick="setTrainIntensity('high')">🔥 Hart (+28%)</button>
+          </div>
+          <button class="btn btn-green btn-block retro-title" ${state.trainedThisWeek||state.autoTraining?'disabled':''} onclick="runWeeklyTrainingPlan()">
+            ${state.autoTraining ? '🤖 Auto-Training durch Cheftrainer aktiv' : state.trainedThisWeek ? '✓ Wochenplan absolviert' : '🏋️ WOCHENPLAN TRAINIEREN ▶'}
+          </button>
+          ${state.lastTrainReport ? `<div class="mono text-muted" style="font-size:10px; margin-top:5px;">Letzter Bericht: ${state.lastTrainReport}</div>` : ''}
+        </div>
+
+        <!-- EINZELTRAINING -->
+        <div class="panel" style="border-color:var(--blue);">
+          <div class="flex-between" style="margin-bottom:6px;">
+            <span class="retro-title text-blue" style="font-size:11.5px;">🎯 Einzeltraining (1 Spieler / Woche)</span>
+            <span class="pill ${indivReady?'lp-3':'lp-5'}">${indivReady?'Bereit ✓':'Absolviert'}</span>
+          </div>
+          <div class="grid-2" style="margin-bottom:6px;">
+            <select onchange="ensureTrainingData().indivPid=this.value; saveGame();" style="font-size:11px;">
+              ${uc.squad.map(pl => `<option value="${pl.id}" ${pl.id===selPid?'selected':''}>${pl.pos} ${pl.name} (⚡${pl.str}${pl.inj?` • ${pl.injIcon||'🏥'}${pl.inj}SpT`:''})</option>`).join('')}
+            </select>
+            <select onchange="ensureTrainingData().indivFocus=this.value; saveGame();" style="font-size:11px;">
+              <option value="str" ${tr.indivFocus==='str'?'selected':''}>⚡ Stärke-Schub</option>
+              <option value="fit" ${tr.indivFocus==='fit'?'selected':''}>🏃 Fitness (+12%)</option>
+              <option value="morale" ${tr.indivFocus==='morale'?'selected':''}>🔥 Einzelgespräch</option>
+              <option value="rehab" ${tr.indivFocus==='rehab'?'selected':''}>🩺 Reha (-1 SpT Ausfall)</option>
+            </select>
+          </div>
+          <button class="btn btn-blue btn-sm btn-block" ${indivReady?'':'disabled'} onclick="runIndividualTraining()">🎯 Einzeltraining durchführen</button>
+        </div>
+
+        <!-- LAZARETT (KONKRETE DIAGNOSEN) -->
+        <div class="panel" style="border-color:${injured.length?'var(--red)':'var(--bl)'};">
+          <div class="retro-title ${injured.length?'text-red':'text-green'}" style="font-size:11.5px; margin-bottom:5px;">🩺 Lazarett &amp; Diagnosen (${injured.length})</div>
+          ${injured.length ? injured.map(pl => `
+            <div class="flex-between mono" style="padding:4px 6px; background:rgba(239,68,68,0.12); border-radius:4px; margin-bottom:4px; font-size:10.5px;">
+              <span>${pl.injIcon||'🏥'} <strong>${pl.name}</strong> — ${pl.injName||'Verletzung'}</span>
+              <span class="pill lp-1">${pl.inj} SpT</span>
+            </div>
+          `).join('') : '<div class="mono text-muted" style="font-size:10.5px;">✅ Keine Verletzten im Kader!</div>'}
+        </div>
+      </div>
+
+      <div>
+        <!-- TRAININGSLAGER (BMH-KLASSIKER) -->
+        <div class="panel" style="border-color:var(--gold);">
+          <div class="flex-between" style="margin-bottom:6px;">
+            <span class="retro-title text-gold" style="font-size:12px;">🏕️ Trainingslager (${tr.campsUsed}/3 Saison)</span>
+            <span class="mono text-muted" style="font-size:10px;">${tr.campsUsed>=3?'Limit erreicht':campCd>0?`In ${campCd} SpT`:'Buchbar ✓'}</span>
+          </div>
+          <div class="text-muted" style="font-size:10.5px; margin-bottom:7px;">Fahr mit deinem Team ins Camp für schnelle Frische, Top-Moral und gezielte Stärkesprünge!</div>
+          ${BMH_CAMPS_DEF.map(c => {
+            const cost = getCampCost(c.id);
+            const dis = tr.campsUsed >= 3 || campCd > 0 || uc.budget < cost;
+            return `
+              <div class="camp-card">
+                <div class="flex-between" style="margin-bottom:3px;">
+                  <strong style="font-size:12px;">${c.icon} ${c.name}</strong>
+                  <strong class="mono text-gold">${fmtShort(cost)}</strong>
+                </div>
+                <div class="text-muted" style="font-size:10px; margin-bottom:5px;">${c.desc}</div>
+                <div class="flex-between">
+                  <span class="mono text-green" style="font-size:9.5px;">+${c.fit}% Fit • +${c.morale}% Moral • bis ${c.rolls}× ⚡${c.heal?' • 🩺 Reha':''}</span>
+                  <button class="btn btn-xs btn-gold" ${dis?'disabled':''} onclick="bookTrainingCamp('${c.id}')">Buchen ▶</button>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderContractsView() {
+  const uc = getUC(), curMd = state.leagues[getClubLid(uc)].md;
+  const sorted = [...uc.squad].sort((a, b) => ((a.contract || 1) - (b.contract || 1)) || (b.str - a.str));
+  const expList = sorted.filter(p => (p.contract || 1) <= 1);
+  const weeklySal = uc.squad.reduce((s, p) => s + p.sal, 0);
+
+  return `
+    <div class="panel" style="border-color:${expList.length?'var(--red)':'var(--green)'};">
+      <div class="flex-between" style="margin-bottom:5px; flex-wrap:wrap; gap:4px;">
+        <span class="retro-title text-gold" style="font-size:12px;">📝 Kader-Verträge &amp; Laufzeiten</span>
+        <span class="mono text-muted" style="font-size:10.5px;">Wochengehälter: <strong class="text-red">-${fmtShort(weeklySal)}</strong></span>
+      </div>
+      ${expList.length
+        ? `<div class="stat-box" style="border-color:var(--red); font-size:11px;">⚠️ <strong>${expList.length} Vertrag/Verträge laufen nach dieser Saison aus!</strong> Verlängere rechtzeitig, sonst verlassen dich diese Spieler am Saisonende ablösefrei.</div>`
+        : `<div class="mono text-green" style="font-size:11px;">✅ Alle Spieler haben noch mindestens 2 Jahre Vertrag.</div>`}
+    </div>
+
+    <div class="panel">
+      ${sorted.map(p => {
+        const y = p.contract || 1;
+        const cls = y <= 1 ? 'contract-expiring' : y === 2 ? 'contract-mid' : 'contract-safe';
+        const locked = curMd < (p.negLockMd || -10);
+        return `
+          <div class="player-row ${cls}" style="cursor:default;">
+            <div class="flex-center" style="gap:6px; min-width:0; flex:1;">
+              <span class="pos-badge pos-${p.pos}">${p.pos}</span>
+              <div style="min-width:0; flex:1;">
+                <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${p.name} <span class="text-gold">(⚡${p.str})</span>
+                  <span class="pill ${y<=1?'lp-1':y===2?'lp-5':'lp-3'}" style="margin-left:3px;">${y}J</span>
+                </div>
+                <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • Gehalt: ${fmtShort(p.sal)}/W • MW: ${fmtShort(p.val)} • ${moraleEmoji(p.morale)}${p.morale}%</div>
+              </div>
+            </div>
+            <button class="btn btn-xs ${y<=1?'btn-gold':'btn-blue'}" style="flex-shrink:0;" ${y>=5||locked?'disabled':''} onclick="openContractModal('${p.id}')">
+              ${y>=5?'MAX 5J':locked?`⏳ ${p.negLockMd-curMd} SpT`:'Verhandeln ✍️'}
+            </button>
+          </div>`;
+      }).join('')}
+    </div>`;
 }
 
 function renderLineupView() {
@@ -4343,7 +5162,7 @@ function renderLineupView() {
           ${effVal}
           <span class="pitch-pos-tag pos-${p.pos}">${p.pos}</span>
         </div>
-        <div class="pitch-name" title="${p.name}">${statusIcon}${lastName}</div>
+        <div class="pitch-name" title="${p.name}${p.inj?` (${p.injName||'Verletzt'}, ${p.inj} SpT)`:''}">${statusIcon}${lastName}</div>
         <div class="pitch-fit-bar"><div class="pitch-fit-fill" style="width:${p.fit}%; background:${fitCol};"></div></div>
       </div>`;
   }).join('');
@@ -4356,7 +5175,7 @@ function renderLineupView() {
       <div class="flex-center" style="gap:6px; min-width:0;">
         <span class="pos-badge pos-${p.pos}">${p.pos}</span>
         <div style="min-width:0;">
-          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name} ${(isInjuriesEnabled()&&(p.inj||0)>0)?`<span class="pill lp-1">🏥 ${p.inj} SpT</span>`:''}${(isInjuriesEnabled()&&(p.ban||0)>0)?`<span class="pill" style="background:#b91c1c;color:#fff;">🟥 Gesp.</span>`:''} ${mismatch?`<span class="text-orange" style="font-size:10px;">(auf ${slotPos})</span>`:''}</div>
+          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name} ${(isInjuriesEnabled()&&(p.inj||0)>0)?`<span class="pill lp-1">${p.injIcon||'🏥'} ${p.injName||'Verl.'} (${p.inj})</span>`:''}${(isInjuriesEnabled()&&(p.ban||0)>0)?`<span class="pill" style="background:#b91c1c;color:#fff;">🟥 Gesp.</span>`:''} ${mismatch?`<span class="text-orange" style="font-size:10px;">(auf ${slotPos})</span>`:''}</div>
           <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • ⚽${p.lgGoals+p.euGoals} • 🅰️${p.assists} • ${moraleEmoji(p.morale)}${p.morale}%</div>
         </div>
       </div>
@@ -4481,7 +5300,10 @@ function renderStaffView() {
 
       ${meta.coScoutMd === curMd && meta.coScoutOpp ? `<div class="stat-box" style="border-color:var(--blue); margin-bottom:7px; font-size:11px;">📋 <strong>Co-Trainer Analyse:</strong> ${meta.coScoutOpp}</div>` : ''}
 
-      <div class="stat-label" style="margin-bottom:4px;">Wochentraining</div>
+      <div class="flex-between" style="margin-bottom:4px;">
+        <span class="stat-label">Schnell-Training</span>
+        <button class="btn btn-xs btn-gold" onclick="squadSub='training'; renderCurrentTab();">🏋️ Wochenplan &amp; Camps →</button>
+      </div>
       <div class="grid-4">
         <button class="btn btn-xs" ${state.trainedThisWeek||state.autoTraining?'disabled':''} onclick="doManualTrain('cond')">🏃 Kondi</button>
         <button class="btn btn-xs" ${state.trainedThisWeek||state.autoTraining?'disabled':''} onclick="doManualTrain('tech')">⚽ Techn.</button>
@@ -4555,6 +5377,7 @@ function runYouthScout() {
   const talent = {
     id: `${uc.id}_y_${Date.now()}`, name: `${fn} ${ln}`, pos, str, age,
     fit: 100, morale: 85, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0, listed: null,
+    contract: 3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
     val: calcValue(str, age), sal: calcSalary(str, uc.lg)
   };
   uc.squad.push(talent);
@@ -4983,6 +5806,7 @@ function execBuy(intl, cid, pid, total) {
     id:`${uc.id}_b_${Date.now()}_${Math.floor(Math.random()*999)}`,
     name:p.name, pos:p.pos, str:p.str, age:p.age, fit:96, morale:80,
     lgGoals:p.lgGoals||0, euGoals:p.euGoals||0, assists:p.assists||0, apps:p.apps||0, yc:0, rc:0, listed:null,
+    contract: 3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
     val:calcValue(p.str, p.age), sal:calcSalary(p.str, uc.lg)
   };
   uc.squad.push(newPlayer);
@@ -6329,7 +7153,7 @@ function startEuroNight() {
 function launchLiveMatch(cfg) {
   const uc = getUC(), hc = getClubInfo(cfg.um.h), ac = getClubInfo(cfg.um.a);
   const cap = (cfg.mode==='pokal' && cfg.um.isFinal) ? 74475 : ((hc.st||15000)+(hc.si||35000)+(hc.vp||3000));
-  const att = (cfg.mode==='pokal' && cfg.um.isFinal) ? Math.round(cap * 0.98) : calcExpectedHomeAttendance(hc.id, cfg.mode);
+  const att = (cfg.mode==='friendly' && cfg.um.attOverride) ? cfg.um.attOverride : ((cfg.mode==='pokal' && cfg.um.isFinal) ? Math.round(cap * 0.98) : calcExpectedHomeAttendance(hc.id, cfg.mode));
 
   matchCtx = {
     ...cfg, hc, ac, min:0, hg:0, ag:0, htH:0, htA:0, speed:1, paused:false, finished:false, htDone:false,
@@ -6695,7 +7519,15 @@ function concludeMatch() {
   const fin = ensureFinances();
   let wonTrophyObj = null;
 
-  if (matchCtx.mode === 'pokal') {
+  if (matchCtx.mode === 'friendly') {
+    const gross = matchCtx.um.grossOverride || Math.round(matchCtx.att * 15 * getDiffCfg().finMult);
+    inc = gross;
+    uc.budget += inc;
+    fin.season.tickets += inc;
+    fin.season.inc += inc;
+    addLedgerEntry(`🤝 Testspiel vs ${matchCtx.ac.short} (${matchCtx.hg}:${matchCtx.ag})`, inc);
+    ensureFriendliesData().history.unshift({ md: state.leagues[getClubLid(uc)].md, oppName: matchCtx.ac.name, score: `${matchCtx.hg}:${matchCtx.ag}`, net: inc });
+  } else if (matchCtx.mode === 'pokal') {
     const pk = ensurePokal(), pm = matchCtx.um;
     pm.hg = matchCtx.hg; pm.ag = matchCtx.ag;
     pm.et = matchCtx.inExtraTime; pm.pen = matchCtx.pen; pm.penScore = matchCtx.penScore;
@@ -6824,35 +7656,39 @@ function concludeMatch() {
     }
   }
 
-  // Verletzungen & Gelbsperren abbauen und neu auswerten
-  uc.squad.forEach(p => {
-    if ((p.inj || 0) > 0) p.inj--;
-    if ((p.ban || 0) > 0) p.ban--;
-  });
-  if (isInjuriesEnabled()) {
-    const diff = getDiffCfg();
-    // 5., 10., 15. Gelbe Karte -> 1 Spieltag Sperre
-    if (matchCtx.mode === 'league') {
-      matchCtx.userYcIds.forEach(pid => {
-        const p = uc.squad.find(x => x.id === pid);
-        if (p && p.yc > 0 && p.yc % 5 === 0) {
-          p.ban = 1;
-          matchCtx.events.push({ min:90, type:'yc', text:`🟥 Gelbsperre: ${p.name} (${p.yc}. Gelbe → 1 SpT gesperrt)` });
+  // Verletzungen & Gelbsperren abbauen und neu auswerten (nicht bei Freundschaftsspielen!)
+  if (matchCtx.mode !== 'friendly') {
+    uc.squad.forEach(p => {
+      if ((p.inj || 0) > 0) {
+        p.inj--;
+        if (p.inj <= 0) { p.injName = ''; p.injIcon = ''; p.injRehabDone = false; }
+      }
+      if ((p.ban || 0) > 0) p.ban--;
+    });
+    if (isInjuriesEnabled()) {
+      const diff = getDiffCfg();
+      // 5., 10., 15. Gelbe Karte -> 1 Spieltag Sperre
+      if (matchCtx.mode === 'league') {
+        matchCtx.userYcIds.forEach(pid => {
+          const p = uc.squad.find(x => x.id === pid);
+          if (p && p.yc > 0 && p.yc % 5 === 0) {
+            p.ban = 1;
+            matchCtx.events.push({ min:90, type:'yc', text:`🟥 Gelbsperre: ${p.name} (${p.yc}. Gelbe → 1 SpT gesperrt)` });
+          }
+        });
+      }
+      // Verletzungsrisiko mit konkreter Diagnose (erhöht bei Vollgas, Acker-Rasen oder Müdigkeit)
+      const effortMult = uc.effort === 'high' ? 1.55 : uc.effort === 'low' ? 0.65 : 1.0;
+      const pitchMult = (isHome && ensureStadiumData(uc).pitch < 60) ? 1.55 : 1.0;
+      const baseInjChance = 0.08 * diff.injMult * effortMult * pitchMult;
+      if (Math.random() < baseInjChance) {
+        const cands = uc.squad.slice(0, 11).filter(p => (p.inj || 0) === 0);
+        if (cands.length) {
+          cands.sort((a, b) => a.fit - b.fit);
+          const victim = Math.random() < 0.6 ? cands[0] : cands[Math.floor(Math.random() * cands.length)];
+          const inj = assignInjuryToPlayer(victim, uc.effort === 'high' || pitchMult > 1);
+          matchCtx.events.push({ min:90, type:'yc', text:`${inj.icon} ${inj.name}: ${victim.name} fällt ${inj.dur} Spieltag${inj.dur>1?'e':''} aus!` });
         }
-      });
-    }
-    // Verletzungsrisiko (erhöht bei Vollgas oder niedriger Fitness)
-    const effortMult = uc.effort === 'high' ? 1.55 : uc.effort === 'low' ? 0.65 : 1.0;
-    const pitchMult = (isHome && ensureStadiumData(uc).pitch < 60) ? 1.55 : 1.0;
-    const baseInjChance = 0.08 * diff.injMult * effortMult * pitchMult;
-    if (Math.random() < baseInjChance) {
-      const cands = uc.squad.slice(0, 11).filter(p => (p.inj || 0) === 0);
-      if (cands.length) {
-        cands.sort((a, b) => a.fit - b.fit); // Müde Spieler zuerst gefährdet
-        const victim = Math.random() < 0.6 ? cands[0] : cands[Math.floor(Math.random() * cands.length)];
-        const dur = 1 + Math.floor(Math.random() * 3); // 1-3 SpT
-        victim.inj = dur;
-        matchCtx.events.push({ min:90, type:'yc', text:`🏥 Verletzung: ${victim.name} fällt ${dur} Spieltag${dur>1?'e':''} aus!` });
       }
     }
   }
@@ -6874,8 +7710,10 @@ function concludeMatch() {
   }
   uc.morale = Math.max(20, Math.min(100, moraleBefore + (won?5:draw?1:-5) + winBonusMorale));
   const bReg = 14 + getStaffEffects().regenBonus; uc.squad.slice(11).forEach(p => p.fit = Math.min(100, p.fit + bReg));
-  state.trainedThisWeek = false;
-  if (state.autoTraining) applyTrain(uc.squad.slice(0,11).reduce((s,p)=>s+p.fit,0)/11 < 72 ? 'regen' : 'tech');
+  if (matchCtx.mode !== 'friendly') {
+    state.trainedThisWeek = false;
+    if (state.autoTraining) applyDetailedTrainingPlan();
+  }
 
   // Modernen Spielbericht speichern
   const grades = uc.squad.slice(0,11).map(p => {
@@ -7370,6 +8208,7 @@ function openSeasonEnd() {
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--purple);"><div class="stat-label">DFB-Pokalsieger</div><div class="stat-val text-purple">🏆 ${ensurePokal().winner ? getClubInfo(ensurePokal().winner).name : '—'}</div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">UEFA-Sieger</div><div style="font-size:11.5px;">⭐ CL: <strong>${getClubInfo(state.europa.ucl.ko.winner).name}</strong><br>🟠 EL: <strong>${getClubInfo(state.europa.uel.ko.winner).name}</strong><br>🟢 ECL: <strong>${getClubInfo(state.europa.uecl.ko.winner).name}</strong></div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">Aufsteiger in 1., 2. &amp; 3. Liga</div><div style="font-size:11px;">2.BL Meister: <strong>${t2[0].name}</strong> • 3.L Meister: <strong>${t3[0].name}</strong><br>4× RL-Meister → 3. Liga: ${rlChamps.map(c=>c.short).join(', ')}</div></div>
+    ${(() => { const expP = getUC().squad.filter(p => (p.contract||1) <= 1); return expP.length ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--red);"><div class="stat-label text-red">📝 Auslaufende Verträge (${expP.length} Spieler gehen ablösefrei!)</div><div class="mono" style="font-size:10.5px; margin-top:3px;">${expP.map(p=>`${p.name} (${p.pos}, ⚡${p.str})`).join(', ')}<br><button class="btn btn-xs btn-gold" style="margin-top:5px;" onclick="closeModal('modal-season-end'); switchTab('squad'); squadSub='contracts'; renderCurrentTab();">📝 Jetzt noch verlängern</button></div></div>` : ''; })()}
     <div class="stat-box" style="margin-bottom:7px; border-color:${taxInfo.taxDue>0?'var(--orange)':'var(--green)'};">
       <div class="stat-label">🏛️ Finanzamt-Steuerbescheid &amp; Prämien</div>
       <div class="mono" style="font-size:11px; margin-top:3px;">
@@ -7424,18 +8263,46 @@ function startNextSeason() {
   const promotedIds = new Set(n.moves.filter(([id, newLg]) => state.clubs[id] && newLg < state.clubs[id]._oldLg).map(([id]) => id));
   const relegatedIds = new Set(n.moves.filter(([id, newLg]) => state.clubs[id] && newLg > state.clubs[id]._oldLg).map(([id]) => id));
 
+  const trNx = ensureTrainingData();
+  trNx.campsUsed = 0; trNx.lastCampMd = -10; trNx.indivDoneMd = -1;
+  const frNx = ensureFriendliesData();
+  frNx.countSeason = 0; frNx.lastMd = -1; frNx.indoorPlayed = false;
+
+  let userLeftNames = [];
   Object.values(state.clubs).forEach(c => {
     c.stats = {p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}; c.form = []; c.morale = 76;
     const isAi = c.id !== state.userClubId;
     c.squad.forEach(p => {
-      p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96; p.inj=0; p.ban=0;
+      p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96; p.inj=0; p.injName=''; p.injIcon=''; p.injRehabDone=false; p.ban=0; p.negLockMd=-10;
+      p.contract = Math.max(0, (p.contract || 2) - 1);
+      if (isAi && p.contract <= 0) p.contract = 2 + Math.floor(Math.random() * 3);
       if (p.age >= 35 && Math.random() < 0.80) p.str = Math.max(45, p.str - (Math.random() < 0.35 ? 2 : 1));
       else if (p.age >= 33 && Math.random() < 0.55) p.str = Math.max(45, p.str - 1);
       else if (p.age >= 31 && Math.random() < 0.25) p.str = Math.max(45, p.str - 1);
       else if (p.age <= 22 && p.str < 90 && Math.random() < (isAi ? 0.35 : 0.22)) p.str++;
       p.val = calcValue(p.str, p.age);
-      p.sal = calcSalary(p.str, c.lg);
+      if (isAi) p.sal = calcSalary(p.str, c.lg);
     });
+    if (!isAi) {
+      const leaving = c.squad.filter(p => p.contract <= 0);
+      if (leaving.length) {
+        userLeftNames = leaving.map(p => p.name);
+        c.squad = c.squad.filter(p => p.contract > 0);
+        // Notfall-Auffüllung aus eigener Jugend, damit Kader >= 14 und mind. 1 TW bleibt
+        const baseY = {1:66, 2:60, 3:55, 4:51, 5:47}[c.lg] || 55;
+        while (c.squad.length < 14 || !c.squad.some(x => x.pos === 'TW')) {
+          const rPos = !c.squad.some(x => x.pos === 'TW') ? 'TW' : ['ABW','MF','ST'][Math.floor(Math.random()*3)];
+          const fn = FNAMES[Math.floor(Math.random()*FNAMES.length)], ln = LNAMES[Math.floor(Math.random()*LNAMES.length)];
+          c.squad.push({
+            id:`${c.id}_em_${Date.now()}_${Math.floor(Math.random()*999)}`, name:`${fn} ${ln}`, pos:rPos, str:baseY, age:18,
+            fit:98, morale:78, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+            contract:3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
+            val:calcValue(baseY, 18), sal:calcSalary(baseY, c.lg)
+          });
+        }
+        addLedgerEntry(`📝 Ablösefreie Abgänge (${userLeftNames.length})`, 0);
+      }
+    }
     if (isAi && promotedIds.has(c.id)) {
       c.squad.slice(0, 6).forEach(p => { if (p.str < 88) { p.str += 2; p.val = calcValue(p.str, p.age); } });
     } else if (isAi && relegatedIds.has(c.id)) {
@@ -7467,7 +8334,7 @@ function startNextSeason() {
   delete state._next;
   closeModal('modal-season-end');
   statsFilter = getClubLid(getUC());
-  saveGame(); showToast(`Saison ${state.year}/${(state.year+1)%100} gestartet – neue Auslosung!`);
+  saveGame(); showToast(`Saison ${state.year}/${(state.year+1)%100} gestartet!${userLeftNames.length?` (${userLeftNames.length} Verträge ausgelaufen)`:''}`);
   renderCurrentTab(); if (!ensureSponsors().main) openSponsorModal();
 }
 
@@ -7639,6 +8506,9 @@ function migrateStateIfNeeded() {
   if (!state.fin || !state.fin.stockMarket || !state.fin.reMarket || !state.fin.toto || !state.fin.bonuses) { ensureFinances(); dirty = true; }
   if (!state.mkt || !state.mkt.items || !state.mkt.seasonTickets) { ensureMarketing(); dirty = true; }
   if (getUC() && (!getUC().stad || !getUC().stad.stands)) { ensureStadiumData(getUC()); dirty = true; }
+  if (!state.training || !state.training.plan) { ensureTrainingData(); dirty = true; }
+  if (!state.friendlies) { ensureFriendliesData(); dirty = true; }
+  ensureSquadContracts();
   if (!Array.isArray(state.trophies)) { state.trophies = []; dirty = true; }
   if (!state.marketVer || state.marketVer < 2 || !Array.isArray(state.intlMarket) || state.intlMarket.length < 150) {
     state.intlMarket = buildExtendedTransferMarket(state.year || 2026);
