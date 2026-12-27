@@ -373,6 +373,15 @@
   .cal-res.d { background: #ca8a04; color: #111; }
   .cal-res.l { background: #b91c1c; color: #fff; }
 
+  /* BMH Finanzen: Bonität, Börse, Immobilien & Toto */
+  .rating-badge { display: inline-block; padding: 2px 7px; border-radius: 3px; font-family: monospace; font-weight: 900; font-size: 11px; letter-spacing: 0.6px; border: 1px solid rgba(255,255,255,0.28); }
+  .spark-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 18px; vertical-align: middle; }
+  .spark-bar { width: 4px; border-radius: 1px; background: var(--blue); min-height: 3px; }
+  .toto-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 5px 6px; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; margin-bottom: 5px; font-size: 11px; }
+  .toto-btns { display: flex; gap: 3px; flex-shrink: 0; }
+  .toto-pick { min-width: 26px; padding: 3px 5px; font-family: monospace; font-weight: 900; font-size: 11px; border-radius: 3px; border: 1px solid var(--bl); background: #0a1610; color: var(--muted); cursor: pointer; }
+  .toto-pick.active { background: var(--gold); color: #111; border-color: var(--gold); }
+
   /* Finanzen & Kassenbuch */
   .fin-line { display: flex; justify-content: space-between; align-items: center; padding: 3.5px 0; border-bottom: 1px dashed rgba(255,255,255,0.08); font-size: 11px; }
   .fin-line:last-child { border-bottom: none; }
@@ -1306,7 +1315,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 // UI-Zustand
 let state = null, customLogos = {}, customSquads = {};
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true;
-let officeSub = 'overview', calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
+let officeSub = 'overview', finSub = 'bank', totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table';
 let selSwapIdx = null, buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
@@ -1776,11 +1785,12 @@ function getTeamStrBreakdown(id) {
     const eff = isUser ? getStaffEffects() : null;
     const aiLgStaff = {1:1.5, 2:0.9, 3:0.5, 4:0.2, 5:0}[c.lg] || 0;
     const staffMod = isUser ? (eff.tacticStrBonus + eff.coStrBonus) : (aiLgStaff + diff.aiStrBonus);
-    const total = Math.round(effAvg + moraleMod + staffMod);
-    return { rawAvg, effAvg, fitPosMod, moraleMod, staffMod, total };
+    const bonusMod = isUser ? getBonusStrengthMod().total : 0;
+    const total = Math.round(effAvg + moraleMod + staffMod + bonusMod);
+    return { rawAvg, effAvg, fitPosMod, moraleMod, staffMod, bonusMod, total };
   }
   const v = state && state.euroClubs[id] ? Math.round(state.euroClubs[id].str + 1.5 + diff.aiStrBonus) : 75;
-  return { rawAvg:v, effAvg:v, fitPosMod:0, moraleMod:0, staffMod:0, total:v };
+  return { rawAvg:v, effAvg:v, fitPosMod:0, moraleMod:0, staffMod:0, bonusMod:0, total:v };
 }
 
 function getTeamStr(id) {
@@ -2010,29 +2020,153 @@ function signSponsor(slotKey, offerIdx, fromModal = false) {
 /* ==========================================================================
    FINANZEN, BANK, GELDANLAGEN & TROPHÄEN-TITELBILDER
    ========================================================================== */
+const BMH_STOCKS_DEF = [
+  { id:'tele',  name:'RetroTel AG',        sector:'Telekom',  price:68,  vol:0.032, drift:0.0025, divRate:0.014 },
+  { id:'brau',  name:'MeisterBräu AG',     sector:'Konsum',   price:52,  vol:0.026, drift:0.0020, divRate:0.016 },
+  { id:'sport', name:'DreiStreifen Sport', sector:'Sport',    price:118, vol:0.048, drift:0.0035, divRate:0.008 },
+  { id:'auto',  name:'SüdMotor Werke',     sector:'Auto',     price:142, vol:0.055, drift:0.0030, divRate:0.010 },
+  { id:'tech',  name:'Chips & Byte SE',    sector:'Tech',     price:95,  vol:0.075, drift:0.0050, divRate:0.000 },
+  { id:'bio',   name:'MedVita BioTech',    sector:'BioTech',  price:38,  vol:0.105, drift:0.0065, divRate:0.000 }
+];
+
+const BMH_IMMO_DEF = [
+  { id:'garagen',     name:'Garagenhof',           icon:'🚗', price:250000,   rentRate:0.0048, vol:0.010, drift:0.0020, desc:'Günstiger Einstieg, stabile Miete' },
+  { id:'grundstueck', name:'Baugrundstück',        icon:'🌳', price:650000,   rentRate:0.0014, vol:0.018, drift:0.0055, desc:'Wenig Miete, starker Wertzuwachs' },
+  { id:'miethaus',    name:'Mehrfamilienhaus',     icon:'🏠', price:1500000,  rentRate:0.0052, vol:0.012, drift:0.0028, desc:'Solide laufende Mieteinnahmen' },
+  { id:'buero',       name:'Bürogebäude',          icon:'🏢', price:3800000,  rentRate:0.0056, vol:0.015, drift:0.0030, desc:'Gewerbemiete & Steuer-Abschreibung' },
+  { id:'hotel',       name:'Sporthotel am Stadion',icon:'🏨', price:7500000,  rentRate:0.0062, vol:0.016, drift:0.0035, desc:'Hohe Rendite an Spieltagen' },
+  { id:'center',      name:'Einkaufszentrum',      icon:'🏬', price:14000000, rentRate:0.0068, vol:0.018, drift:0.0040, desc:'Premium-Objekt für Top-Klubs' }
+];
+
+const WIN_BONUS_TIERS = [
+  { tier:0, label:'Aus (0 €)',  str:0,   morale:0, base1:0 },
+  { tier:1, label:'Klein',      str:1.0, morale:2, base1:150000 },
+  { tier:2, label:'Mittel',     str:2.0, morale:4, base1:400000 },
+  { tier:3, label:'Mega',       str:3.5, morale:6, base1:900000 }
+];
+
+const TITLE_BONUS_TIERS = [
+  { tier:0, label:'Standard (0 €)', str:0,   base1:0 },
+  { tier:1, label:'Motiviert',      str:0.6, base1:2500000 },
+  { tier:2, label:'All-In',         str:1.2, base1:6000000 }
+];
+
+function getLgMoneyMult(lg) {
+  return { 1:1.0, 2:0.38, 3:0.15, 4:0.06, 5:0.025 }[lg] || 0.15;
+}
+
+function getWinBonusCost(tier, lg) {
+  const cfg = WIN_BONUS_TIERS[tier] || WIN_BONUS_TIERS[0];
+  if (!cfg.base1) return 0;
+  const raw = cfg.base1 * getLgMoneyMult(lg);
+  const step = raw < 50000 ? 2500 : 25000;
+  return Math.max(2500, Math.round(raw / step) * step);
+}
+
+function getTitleBonusCost(tier, lg) {
+  const cfg = TITLE_BONUS_TIERS[tier] || TITLE_BONUS_TIERS[0];
+  if (!cfg.base1) return 0;
+  const raw = cfg.base1 * getLgMoneyMult(lg);
+  const step = raw < 200000 ? 10000 : 50000;
+  return Math.max(25000, Math.round(raw / step) * step);
+}
+
+function defaultSeasonFinObj() {
+  return {
+    inc:0, exp:0, tickets:0, tv:0, spon:0, prizes:0, interestInc:0, rentInc:0,
+    wages:0, staff:0, interestExp:0, maint:0, bonusExp:0,
+    transfersNet:0, totoNet:0, realizedGain:0, investDeduct:0, taxPaid:0
+  };
+}
+
+function initStockMarket() {
+  return BMH_STOCKS_DEF.map(s => ({
+    ...s, prevPrice: s.price, hist: [s.price, s.price, s.price, s.price, s.price, s.price]
+  }));
+}
+
+function initImmoMarket() {
+  return BMH_IMMO_DEF.map(m => ({ ...m, prevPrice: m.price }));
+}
+
 function ensureFinances() {
   if (!state) return null;
+  const uc = getUC();
   if (!state.fin) {
-    const uc = getUC();
     state.fin = {
       loans: [],
       tagesgeld: 0,
       festgeld: [],
       stocks: 0,
       lastStockPct: 0,
+      stockMarket: initStockMarket(),
+      portfolio: {},
+      reMarket: initImmoMarket(),
+      properties: [],
+      toto: { active: null, lastResult: null },
+      bonuses: { nextWinTier: 0, keepWinBonus: false, seasonTitleTier: 0 },
+      taxLossCarry: 0,
       fanBond: null,
-      season: { inc:0, exp:0, tickets:0, tv:0, spon:0, prizes:0, interestInc:0, wages:0, staff:0, interestExp:0, maint:0, transfersNet:0 },
+      season: defaultSeasonFinObj(),
       ledger: []
     };
     if (uc && uc.loan > 0) {
       state.fin.loans.push({ id:'mig_loan', name:'Bestandskredit', amount:uc.loan, orig:uc.loan, rate:0.0028, weeklyPay:Math.round(uc.loan/25), weeksLeft:25 });
     }
   }
-  if (!Array.isArray(state.fin.loans)) state.fin.loans = [];
-  if (!Array.isArray(state.fin.festgeld)) state.fin.festgeld = [];
-  if (!Array.isArray(state.fin.ledger)) state.fin.ledger = [];
-  if (!state.fin.season) state.fin.season = { inc:0, exp:0, tickets:0, tv:0, spon:0, prizes:0, interestInc:0, wages:0, staff:0, interestExp:0, maint:0, transfersNet:0 };
-  return state.fin;
+  const f = state.fin;
+  if (!Array.isArray(f.loans)) f.loans = [];
+  if (!Array.isArray(f.festgeld)) f.festgeld = [];
+  if (!Array.isArray(f.ledger)) f.ledger = [];
+  if (!Array.isArray(f.stockMarket) || !f.stockMarket.length) f.stockMarket = initStockMarket();
+  if (!f.portfolio || typeof f.portfolio !== 'object') f.portfolio = {};
+  if (!Array.isArray(f.reMarket) || !f.reMarket.length) f.reMarket = initImmoMarket();
+  if (!Array.isArray(f.properties)) f.properties = [];
+  if (!f.toto) f.toto = { active: null, lastResult: null };
+  if (!f.bonuses) f.bonuses = { nextWinTier: 0, keepWinBonus: false, seasonTitleTier: 0 };
+  if (typeof f.taxLossCarry !== 'number') f.taxLossCarry = 0;
+
+  // Migration alter pauschaler Aktienfonds (fin.stocks) in Einzelaktien ohne Wertverlust
+  if (typeof f.stocks === 'number' && f.stocks > 0 && Object.keys(f.portfolio).length === 0) {
+    const sp = f.stockMarket.find(x => x.id === 'sport') || f.stockMarket[0];
+    const qty = Math.floor(f.stocks / sp.price);
+    const rem = f.stocks - qty * sp.price;
+    if (qty > 0) f.portfolio[sp.id] = { qty, avgPrice: sp.price };
+    if (rem > 0 && uc) uc.budget += rem;
+    f.stocks = 0;
+  }
+
+  f.season = { ...defaultSeasonFinObj(), ...(f.season || {}) };
+  return f;
+}
+
+function getBonusStrengthMod() {
+  if (!state) return { winStr:0, titleStr:0, total:0 };
+  const fin = ensureFinances();
+  const wCfg = WIN_BONUS_TIERS[fin.bonuses.nextWinTier || 0] || WIN_BONUS_TIERS[0];
+  const tCfg = TITLE_BONUS_TIERS[fin.bonuses.seasonTitleTier || 0] || TITLE_BONUS_TIERS[0];
+  return { winStr: wCfg.str, titleStr: tCfg.str, total: +(wCfg.str + tCfg.str).toFixed(1) };
+}
+
+function getStocksTotalValue() {
+  const fin = ensureFinances();
+  let sum = 0;
+  for (const [sid, hold] of Object.entries(fin.portfolio || {})) {
+    if (!hold || hold.qty <= 0) continue;
+    const st = fin.stockMarket.find(x => x.id === sid);
+    if (st) sum += hold.qty * st.price;
+  }
+  return Math.round(sum);
+}
+
+function getImmoTotalValue() {
+  const fin = ensureFinances();
+  return Math.round((fin.properties || []).reduce((s, p) => s + (p.value || 0), 0));
+}
+
+function getWeeklyRentIncome() {
+  const fin = ensureFinances();
+  return Math.round((fin.properties || []).reduce((s, p) => s + Math.round(p.value * p.rentRate), 0));
 }
 
 function syncClubLoanTotal() {
@@ -2044,17 +2178,46 @@ function syncClubLoanTotal() {
   return uc.loan;
 }
 
-function getCreditLimit() {
-  const uc = getUC();
-  const baseByLg = { 1:45000000, 2:18000000, 3:6000000, 4:2500000, 5:1000000 }[uc.lg] || 5000000;
-  const cap = uc.st + uc.si + uc.vp;
-  return baseByLg + Math.round(cap * 120);
-}
-
 function getTotalInvestments() {
   const fin = ensureFinances();
   const fg = fin.festgeld.reduce((s, f) => s + f.amount, 0);
-  return Math.round((fin.tagesgeld || 0) + fg + (fin.stocks || 0));
+  return Math.round((fin.tagesgeld || 0) + fg + getStocksTotalValue() + getImmoTotalValue());
+}
+
+function getBankRating() {
+  const uc = getUC();
+  const totalInv = getTotalInvestments();
+  const totalDebt = syncClubLoanTotal();
+  const cap = uc.st + uc.si + uc.vp;
+  const stadAsset = cap * 180;
+  const assets = Math.max(100000, Math.max(0, uc.budget) + totalInv + stadAsset);
+  const debtRatio = (totalDebt + Math.max(0, -uc.budget)) / assets;
+
+  let score = 78 - debtRatio * 72;
+  if (uc.budget > 0) score += 8;
+  if (uc.budget < 0) score -= 12;
+  if (uc.lg === 1) score += 8;
+  else if (uc.lg === 2) score += 4;
+  else if (uc.lg >= 4) score -= 5;
+  if (getImmoTotalValue() > 0) score += 5;
+
+  const baseLimit = ({ 1:45000000, 2:18000000, 3:6000000, 4:2500000, 5:1000000 }[uc.lg] || 5000000) + Math.round(cap * 120) + Math.round(getImmoTotalValue() * 0.55);
+
+  let code, color, label, rateMult, limMult, dispoPct;
+  if (score >= 82)      { code='AAA'; color='#22c55e'; label='Erstklassig'; rateMult=0.85; limMult=1.25; dispoPct=0.22; }
+  else if (score >= 68) { code='AA';  color='#4ade80'; label='Sehr gut';    rateMult=0.92; limMult=1.12; dispoPct=0.18; }
+  else if (score >= 54) { code='A';   color='#38bdf8'; label='Solide';      rateMult=1.00; limMult=1.00; dispoPct=0.15; }
+  else if (score >= 38) { code='BBB'; color='#facc15'; label='Normal';      rateMult=1.10; limMult=0.85; dispoPct=0.12; }
+  else if (score >= 22) { code='BB';  color='#fb923c'; label='Angespannt';  rateMult=1.22; limMult=0.68; dispoPct=0.08; }
+  else                  { code='C';   color='#ef4444'; label='Kritisch';    rateMult=1.35; limMult=0.50; dispoPct=0.05; }
+
+  const creditLimit = Math.round((baseLimit * limMult) / 50000) * 50000;
+  const dispoLimit = Math.max(50000, Math.round((creditLimit * dispoPct) / 25000) * 25000);
+  return { code, color, label, rateMult, creditLimit, dispoLimit };
+}
+
+function getCreditLimit() {
+  return getBankRating().creditLimit;
 }
 
 function addLedgerEntry(label, amount) {
@@ -2063,7 +2226,30 @@ function addLedgerEntry(label, amount) {
   const lo = state.leagues[getClubLid(uc)];
   const md = lo ? lo.md : 0;
   fin.ledger.unshift({ label, amount: Math.round(amount), bal: Math.round(uc.budget), md, year: state.year });
-  if (fin.ledger.length > 25) fin.ledger.length = 25;
+  if (fin.ledger.length > 30) fin.ledger.length = 30;
+}
+
+function calcTaxPreview() {
+  const uc = getUC(), fin = ensureFinances(), s = fin.season;
+  const freibetrag = { 1:2000000, 2:750000, 3:250000, 4:100000, 5:40000 }[uc.lg] || 200000;
+  const opProfit = s.inc - s.exp;
+  const transferProfit = Math.max(0, s.transfersNet);
+  const transferInvestDeduct = Math.round(Math.max(0, -s.transfersNet) * 0.50);
+  const totalDeduct = Math.round((s.investDeduct || 0) + transferInvestDeduct + (fin.taxLossCarry || 0));
+  const rawProfit = opProfit + transferProfit + Math.max(0, s.realizedGain || 0) + Math.max(0, s.totoNet || 0);
+  const taxable = Math.max(0, rawProfit - totalDeduct);
+  const aboveFree = Math.max(0, taxable - freibetrag);
+
+  let taxDue = 0;
+  const highThresh = freibetrag * 3;
+  if (aboveFree > 0) {
+    const normalPart = Math.min(aboveFree, highThresh);
+    const topPart = Math.max(0, aboveFree - highThresh);
+    taxDue = Math.round(normalPart * 0.25 + topPart * 0.38);
+  }
+  const nextLossCarry = rawProfit < 0 ? Math.min(freibetrag * 2, Math.abs(Math.round(rawProfit * 0.5))) : 0;
+  const investNeededForZero = aboveFree > 0 ? Math.ceil(aboveFree / 0.60) : 0;
+  return { freibetrag, rawProfit, totalDeduct, taxable, aboveFree, taxDue, nextLossCarry, investNeededForZero };
 }
 
 function calcWeeklyFinanceBreakdown() {
@@ -2071,6 +2257,7 @@ function calcWeeklyFinanceBreakdown() {
   const cap = uc.st + uc.si + uc.vp;
   const estAtt = Math.round(cap * 0.78);
   const infraLvl = uc.infra.imbiss + uc.infra.fanshop + uc.infra.parkhaus + uc.infra.jugend;
+  const rating = getBankRating();
 
   const tvRaw = {1:680000, 2:215000, 3:65000, 4:20000, 5:7500}[uc.lg] || 20000;
   const ticketsRaw = Math.round(estAtt * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(estAtt * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0));
@@ -2082,37 +2269,41 @@ function calcWeeklyFinanceBreakdown() {
   const sponHome = Math.round(sponHomeRaw * diff.finMult);
   const sponAway = Math.round(sponAwayRaw * diff.finMult);
   const interestInc = Math.round((fin.tagesgeld || 0) * 0.0012 + fin.festgeld.reduce((s, f) => s + f.amount * f.rate, 0));
+  const rentInc = getWeeklyRentIncome();
 
   const wages = uc.squad.reduce((s, p) => s + p.sal, 0);
   const staff = getStaffWeeklySalary();
   const loanInterest = Math.round(fin.loans.reduce((s, l) => s + l.amount * l.rate, 0) + (fin.fanBond ? fin.fanBond.amount * fin.fanBond.rate : 0));
+  const dispoInterest = uc.budget < 0 ? Math.round(Math.abs(uc.budget) * (Math.abs(uc.budget) > rating.dispoLimit ? 0.0085 : 0.0045)) : 0;
   const loanRepay = Math.round(fin.loans.reduce((s, l) => s + Math.min(l.amount, l.weeklyPay), 0));
   const maintHome = Math.round(cap * 3.5 + infraLvl * 18000);
 
-  const incHome = tv + ticketsHome + sponHome + interestInc;
-  const incAway = tv + sponAway + interestInc;
-  const expHome = wages + staff + loanInterest + loanRepay + maintHome;
-  const expAway = wages + staff + loanInterest + loanRepay;
+  const incHome = tv + ticketsHome + sponHome + interestInc + rentInc;
+  const incAway = tv + sponAway + interestInc + rentInc;
+  const expHome = wages + staff + loanInterest + dispoInterest + loanRepay + maintHome;
+  const expAway = wages + staff + loanInterest + dispoInterest + loanRepay;
 
   return {
-    tv, ticketsHome, sponHome, sponAway, interestInc,
-    wages, staff, loanInterest, loanRepay, maintHome,
+    tv, ticketsHome, sponHome, sponAway, interestInc, rentInc,
+    wages, staff, loanInterest, dispoInterest, loanRepay, maintHome,
     incHome, incAway, expHome, expAway,
     netHome: incHome - expHome, netAway: incAway - expAway
   };
 }
 
 function processWeeklyBankTick() {
-  const uc = getUC(), fin = ensureFinances();
-  let bankInc = 0, bankExp = 0, stockDelta = 0;
+  const uc = getUC(), fin = ensureFinances(), rating = getBankRating();
+  const lo = state.leagues[getClubLid(uc)];
+  const mdNow = lo ? lo.md : 0;
+  let tgInterest = 0, cashBankInc = 0, bankExp = 0, rentPaid = 0, divPaid = 0;
 
-  // 1. Tagesgeld-Zinsen (+0,12% pro Spieltag)
+  // 1. Tagesgeld-Zinsen (+0,12% pro Spieltag direkt aufs Tagesgeld)
   if (fin.tagesgeld > 0) {
     const z = Math.round(fin.tagesgeld * 0.0012);
     if (z > 0) {
       fin.tagesgeld += z;
       fin.season.interestInc += z;
-      bankInc += z;
+      tgInterest += z;
     }
   }
 
@@ -2134,19 +2325,44 @@ function processWeeklyBankTick() {
   }
   fin.festgeld = remainFg;
 
-  // 3. Aktien- & Sportfonds-Depot (Kursänderung -2.0% bis +2.8%, Ø +0.4%)
-  if (fin.stocks > 0) {
-    const pct = -0.020 + Math.random() * 0.048;
-    stockDelta = Math.round(fin.stocks * pct);
-    fin.stocks = Math.max(0, fin.stocks + stockDelta);
-    fin.lastStockPct = +(pct * 100).toFixed(2);
-    if (stockDelta >= 0) fin.season.interestInc += stockDelta;
-    else fin.season.interestExp += Math.abs(stockDelta);
-  } else {
-    fin.lastStockPct = 0;
+  // 3. Einzelaktien-Kurse bewegen & alle 10 Spieltage Dividende zahlen
+  fin.stockMarket.forEach(st => {
+    st.prevPrice = st.price;
+    const chg = st.drift + (Math.random() * 2 - 1) * st.vol;
+    st.price = Math.max(8, Math.round(st.price * (1 + chg) * 10) / 10);
+    if (!Array.isArray(st.hist)) st.hist = [st.prevPrice];
+    st.hist.push(st.price);
+    if (st.hist.length > 8) st.hist.shift();
+    const hold = fin.portfolio[st.id];
+    if (hold && hold.qty > 0 && st.divRate > 0 && mdNow > 0 && mdNow % 10 === 0) {
+      divPaid += Math.round(hold.qty * st.price * st.divRate);
+    }
+  });
+  if (divPaid > 0) {
+    cashBankInc += divPaid;
+    fin.season.interestInc += divPaid;
+    addLedgerEntry('📈 Aktien-Dividende', divPaid);
   }
 
-  // 4. Bankkredite: Zinsen + planmäßige Tilgung
+  // 4. Immobilienmarkt & Mieteinnahmen
+  const reChgById = {};
+  fin.reMarket.forEach(m => {
+    m.prevPrice = m.price;
+    const chg = m.drift + (Math.random() * 2 - 1) * m.vol;
+    reChgById[m.id] = chg;
+    m.price = Math.max(100000, Math.round((m.price * (1 + chg)) / 5000) * 5000);
+  });
+  fin.properties.forEach(p => {
+    const chg = reChgById[p.typeId] !== undefined ? reChgById[p.typeId] : 0.002;
+    p.value = Math.max(80000, Math.round((p.value * (1 + chg)) / 5000) * 5000);
+    rentPaid += Math.round(p.value * p.rentRate);
+  });
+  if (rentPaid > 0) {
+    cashBankInc += rentPaid;
+    fin.season.rentInc += rentPaid;
+  }
+
+  // 5. Bankkredite: Zinsen + planmäßige Tilgung
   const remLoans = [];
   for (const l of fin.loans) {
     const zins = Math.round(l.amount * l.rate);
@@ -2160,7 +2376,16 @@ function processWeeklyBankTick() {
   }
   fin.loans = remLoans;
 
-  // 5. Fan-Anleihe
+  // 6. Dispo-Zinsen bei negativem Girokonto
+  if (uc.budget < 0) {
+    const overLimit = Math.abs(uc.budget) > rating.dispoLimit;
+    const dz = Math.round(Math.abs(uc.budget) * (overLimit ? 0.0085 : 0.0045));
+    bankExp += dz;
+    fin.season.interestExp += dz;
+    if (overLimit) showToast(`⚠️ Dispo-Limit (${fmtShort(rating.dispoLimit)}) überzogen! Strafzins aktiv!`);
+  }
+
+  // 7. Fan-Anleihe
   if (fin.fanBond) {
     const bz = Math.round(fin.fanBond.amount * fin.fanBond.rate);
     bankExp += bz;
@@ -2176,17 +2401,18 @@ function processWeeklyBankTick() {
   }
 
   syncClubLoanTotal();
-  return { bankInc, bankExp, stockDelta };
+  return { tgInterest, cashBankInc, rentPaid, divPaid, bankExp };
 }
 
 function getLoanOffers() {
-  const uc = getUC();
+  const uc = getUC(), rating = getBankRating();
   const m = {1:1, 2:0.40, 3:0.15, 4:0.06, 5:0.025}[uc.lg] || 0.2;
   const r = v => Math.max(50000, Math.round((v * m) / 50000) * 50000);
+  const rt = base => +(base * rating.rateMult).toFixed(4);
   return [
-    { id:'short', name:'Kurzzeit-Kredit', amount:r(2500000), weeks:12, rate:0.0024, desc:'Schnelle Liquidität, kurze Laufzeit' },
-    { id:'inv',   name:'Investitions-Kredit', amount:r(6000000), weeks:24, rate:0.0030, desc:'Für Transfers & Kader-Ausbau' },
-    { id:'stad',  name:'Stadion-Großkredit', amount:r(15000000), weeks:36, rate:0.0036, desc:'Langfristig für Mega-Arena' }
+    { id:'short', name:'Kurzzeit-Kredit', amount:r(2500000), weeks:12, rate:rt(0.0024), desc:'Schnelle Liquidität, kurze Laufzeit' },
+    { id:'inv',   name:'Investitions-Kredit', amount:r(6000000), weeks:24, rate:rt(0.0030), desc:'Für Transfers & Kader-Ausbau' },
+    { id:'stad',  name:'Stadion-Großkredit', amount:r(15000000), weeks:36, rate:rt(0.0036), desc:'Langfristig für Mega-Arena' }
   ];
 }
 
@@ -2272,22 +2498,181 @@ function openFestgeld(amount, weeks, rate) {
   saveGame(); showToast(`🔒 ${fmtShort(amount)} für ${weeks} SpT angelegt!`); renderCurrentTab();
 }
 
-function moveStocks(delta) {
+/* ---------- EINZELAKTIEN HANDEL ---------- */
+function buyStock(sid, qty) {
   const uc = getUC(), fin = ensureFinances();
-  if (delta > 0) {
-    const amt = Math.min(delta, Math.max(0, uc.budget));
-    if (amt <= 0) { showToast('Kein verfügbares Guthaben!'); return; }
-    uc.budget -= amt; fin.stocks += amt;
-    addLedgerEntry('📈 Aktienfonds gekauft', -amt);
-    showToast(`📈 ${fmtShort(amt)} in Aktienfonds investiert!`);
-  } else {
-    const amt = Math.min(Math.abs(delta), fin.stocks);
-    if (amt <= 0) { showToast('Depot ist leer!'); return; }
-    fin.stocks -= amt; uc.budget += amt;
-    addLedgerEntry('📈 Aktienfonds verkauft', amt);
-    showToast(`📈 ${fmtShort(amt)} aus Depot verkauft!`);
+  const st = fin.stockMarket.find(x => x.id === sid);
+  if (!st || qty <= 0) return;
+  const maxAfford = Math.floor(Math.max(0, uc.budget) / st.price);
+  const actualQty = Math.min(qty, maxAfford);
+  if (actualQty <= 0) { showToast('Zu wenig Guthaben für diese Aktie!'); return; }
+  const cost = Math.round(actualQty * st.price);
+  uc.budget -= cost;
+  const cur = fin.portfolio[sid] || { qty: 0, avgPrice: st.price };
+  const newQty = cur.qty + actualQty;
+  const newAvg = (cur.qty * cur.avgPrice + actualQty * st.price) / newQty;
+  fin.portfolio[sid] = { qty: newQty, avgPrice: Math.round(newAvg * 10) / 10 };
+  addLedgerEntry(`📈 Kauf ${actualQty}× ${st.name}`, -cost);
+  saveGame(); showToast(`📈 ${actualQty}× ${st.name} für ${fmtShort(cost)} gekauft!`); renderCurrentTab();
+}
+
+function sellStock(sid, qty) {
+  const uc = getUC(), fin = ensureFinances();
+  const st = fin.stockMarket.find(x => x.id === sid);
+  const hold = fin.portfolio[sid];
+  if (!st || !hold || hold.qty <= 0) return;
+  const actualQty = qty < 0 ? hold.qty : Math.min(qty, hold.qty);
+  const rev = Math.round(actualQty * st.price);
+  const profit = Math.round((st.price - hold.avgPrice) * actualQty);
+  uc.budget += rev;
+  hold.qty -= actualQty;
+  if (hold.qty <= 0) delete fin.portfolio[sid];
+  fin.season.realizedGain += profit;
+  if (profit >= 0) fin.season.interestInc += profit;
+  else fin.season.interestExp += Math.abs(profit);
+  addLedgerEntry(`📉 Verkauf ${actualQty}× ${st.name}`, rev);
+  saveGame(); showToast(`📉 ${actualQty}× ${st.name} verkauft (${profit>=0?'+':''}${fmtShort(profit)})!`); renderCurrentTab();
+}
+
+/* ---------- IMMOBILIENHANDEL ---------- */
+function buyProperty(typeId) {
+  const uc = getUC(), fin = ensureFinances();
+  const m = fin.reMarket.find(x => x.id === typeId);
+  if (!m) return;
+  if (uc.budget < m.price) { showToast('Zu wenig Guthaben auf dem Girokonto!'); return; }
+  if (fin.properties.length >= 16) { showToast('Max. 16 Immobilien im Besitz!'); return; }
+  uc.budget -= m.price;
+  fin.properties.push({
+    uid: 'im_' + Date.now() + '_' + Math.floor(Math.random()*999),
+    typeId: m.id, name: m.name, icon: m.icon,
+    buyPrice: m.price, value: m.price, rentRate: m.rentRate
+  });
+  // BMH-Steuertrick: 60% sofort steuerlich absetzbar!
+  fin.season.investDeduct += Math.round(m.price * 0.60);
+  addLedgerEntry(`${m.icon} Kauf ${m.name}`, -m.price);
+  saveGame(); showToast(`${m.icon} ${m.name} gekauft! (60% steuermindernd)`); renderCurrentTab();
+}
+
+function sellProperty(uid) {
+  const uc = getUC(), fin = ensureFinances();
+  const idx = fin.properties.findIndex(p => p.uid === uid);
+  if (idx < 0) return;
+  const p = fin.properties.splice(idx, 1)[0];
+  const netSale = Math.round(p.value * 0.96); // 4% Maklergebühr
+  const profit = netSale - p.buyPrice;
+  uc.budget += netSale;
+  fin.season.realizedGain += profit;
+  addLedgerEntry(`${p.icon} Verkauf ${p.name}`, netSale);
+  saveGame(); showToast(`${p.icon} ${p.name} verkauft: ${fmtShort(netSale)} (${profit>=0?'+':''}${fmtShort(profit)})`); renderCurrentTab();
+}
+
+/* ---------- FUSSBALL-TOTO (6-SPIELE-WETTE) ---------- */
+function getTotoMatchesForNextMd() {
+  const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
+  if (!lg || lg.md >= lg.max) return { lid: uLid, md: -1, matches: [] };
+  const round = lg.sched[lg.md] || [];
+  return { lid: uLid, md: lg.md, matches: round.slice(0, 6) };
+}
+
+function getTotoStakes() {
+  const uc = getUC();
+  const base = { 1:100000, 2:40000, 3:15000, 4:7500, 5:3000 }[uc.lg] || 15000;
+  return [base, base * 3, base * 8, base * 20];
+}
+
+function setTotoPick(idx, val) {
+  const info = getTotoMatchesForNextMd();
+  if (totoDraft.md !== info.md || totoDraft.lid !== info.lid) {
+    totoDraft = { md: info.md, lid: info.lid, picks: {}, stakeIdx: totoDraft.stakeIdx || 0 };
   }
+  totoDraft.picks[idx] = val;
+  renderCurrentTab();
+}
+
+function quickFillToto() {
+  const info = getTotoMatchesForNextMd();
+  totoDraft = { md: info.md, lid: info.lid, picks: {}, stakeIdx: totoDraft.stakeIdx || 0 };
+  info.matches.forEach((m, i) => {
+    const hs = getTeamStr(m.h) + 3, as = getTeamStr(m.a);
+    const r = Math.random();
+    if (hs > as + 3) totoDraft.picks[i] = r < 0.65 ? '1' : r < 0.85 ? '0' : '2';
+    else if (as > hs + 3) totoDraft.picks[i] = r < 0.60 ? '2' : r < 0.82 ? '0' : '1';
+    else totoDraft.picks[i] = r < 0.42 ? '1' : r < 0.72 ? '0' : '2';
+  });
+  renderCurrentTab();
+}
+
+function placeTotoTicket() {
+  const uc = getUC(), fin = ensureFinances();
+  if (fin.toto.active) { showToast('Es läuft bereits ein Toto-Schein für diesen Spieltag!'); return; }
+  const info = getTotoMatchesForNextMd();
+  if (!info.matches.length) { showToast('Keine Spiele mehr in dieser Saison!'); return; }
+  if (totoDraft.md !== info.md || totoDraft.lid !== info.lid) { showToast('Bitte erst alle 6 Tipps auswählen!'); return; }
+  const picks = [];
+  for (let i = 0; i < info.matches.length; i++) {
+    const p = totoDraft.picks[i];
+    if (!['1','0','2'].includes(p)) { showToast(`Bitte Spiel #${i+1} noch tippen!`); return; }
+    picks.push({ h: info.matches[i].h, a: info.matches[i].a, pick: p });
+  }
+  const stakes = getTotoStakes();
+  const stake = stakes[totoDraft.stakeIdx || 0] || stakes[0];
+  if (uc.budget < stake) { showToast('Zu wenig Guthaben für diesen Einsatz!'); return; }
+  uc.budget -= stake;
+  fin.season.totoNet -= stake;
+  fin.toto.active = { md: info.md, lid: info.lid, stake, picks };
+  addLedgerEntry(`🎰 Fußball-Toto Einsatz (SpT ${info.md+1})`, -stake);
+  saveGame(); showToast(`🎰 Toto-Schein für SpT ${info.md+1} abgegeben (${fmtShort(stake)})!`); renderCurrentTab();
+}
+
+function settleTotoForMatchday(lid, playedMd) {
+  const uc = getUC(), fin = ensureFinances();
+  const t = fin.toto && fin.toto.active;
+  if (!t || t.lid !== lid || t.md !== playedMd) return null;
+  const round = state.leagues[lid].sched[playedMd] || [];
+  let hits = 0;
+  const details = t.picks.map(pk => {
+    const m = round.find(x => x.h === pk.h && x.a === pk.a);
+    const actual = !m || m.hg === null ? '?' : (m.hg > m.ag ? '1' : m.hg < m.ag ? '2' : '0');
+    const ok = actual === pk.pick;
+    if (ok) hits++;
+    return { h: pk.h, a: pk.a, pick: pk.pick, actual, score: m ? `${m.hg}:${m.ag}` : '-:-', ok };
+  });
+  const mult = hits === 6 ? 18 : hits === 5 ? 6 : hits === 4 ? 2 : 0;
+  const payout = Math.round(t.stake * mult);
+  if (payout > 0) {
+    uc.budget += payout;
+    fin.season.totoNet += payout;
+    addLedgerEntry(`🎰 Toto-Gewinn (${hits}/6 Richtige!)`, payout);
+  }
+  fin.toto.lastResult = { md: playedMd, hits, total: t.picks.length, stake: t.stake, payout, details };
+  fin.toto.active = null;
+  totoDraft = { md: -1, lid: '', picks: {}, stakeIdx: totoDraft.stakeIdx || 0 };
+  return fin.toto.lastResult;
+}
+
+/* ---------- MANNSCHAFTSPRÄMIEN ---------- */
+function setWinBonusTier(tier) {
+  const fin = ensureFinances();
+  fin.bonuses.nextWinTier = tier;
+  saveGame();
+  const cfg = WIN_BONUS_TIERS[tier] || WIN_BONUS_TIERS[0];
+  showToast(tier > 0 ? `🏅 Siegprämie aktiviert: +${cfg.str} Stärke fürs nächste Spiel!` : 'Siegprämie deaktiviert.');
+  renderCurrentTab();
+}
+
+function toggleKeepWinBonus() {
+  const fin = ensureFinances();
+  fin.bonuses.keepWinBonus = !fin.bonuses.keepWinBonus;
   saveGame(); renderCurrentTab();
+}
+
+function setTitleBonusTier(tier) {
+  const fin = ensureFinances();
+  fin.bonuses.seasonTitleTier = tier;
+  saveGame();
+  const cfg = TITLE_BONUS_TIERS[tier] || TITLE_BONUS_TIERS[0];
+  showToast(tier > 0 ? `🏆 Saisonziel-Prämie gesetzt: +${cfg.str} Stärke dauerhaft!` : 'Saisonziel-Prämie auf Standard gesetzt.');
+  renderCurrentTab();
 }
 
 /* ---------- TROPHÄEN & TITELBILDER (SVG-SIEGERPOSTER) ---------- */
@@ -2452,11 +2837,53 @@ function renderOffice() {
 }
 
 function renderFinancesView() {
-  const uc = getUC(), fin = ensureFinances(), wk = calcWeeklyFinanceBreakdown();
+  const uc = getUC(), fin = ensureFinances();
   const totalDebt = syncClubLoanTotal();
-  const creditLim = getCreditLimit();
+  const rating = getBankRating();
   const totalInv = getTotalInvestments();
   const netWorth = Math.round(uc.budget + totalInv - totalDebt);
+  const tax = calcTaxPreview();
+
+  const headerPanel = `
+    <div class="panel" style="border-color:var(--gold);">
+      <div class="flex-between" style="margin-bottom:6px; flex-wrap:wrap; gap:4px;">
+        <span class="retro-title text-gold" style="font-size:12px;">🏦 Vereinsbank &amp; Vermögen</span>
+        <span class="rating-badge" style="background:rgba(0,0,0,0.55); color:${rating.color}; border-color:${rating.color};">Bonität ${rating.code} (${rating.label})</span>
+      </div>
+      <div class="grid-4" style="margin-bottom:6px;">
+        <div class="stat-box"><div class="stat-label">Girokonto</div><div class="stat-val mono ${uc.budget<0?'text-red':'text-gold'}" style="font-size:11.5px;">${fmtShort(uc.budget)}</div></div>
+        <div class="stat-box"><div class="stat-label">Anlagen/Immo</div><div class="stat-val mono text-green" style="font-size:11.5px;">${fmtShort(totalInv)}</div></div>
+        <div class="stat-box"><div class="stat-label">Schulden</div><div class="stat-val mono text-red" style="font-size:11.5px;">${fmtShort(totalDebt)}</div></div>
+        <div class="stat-box"><div class="stat-label">Eigenkap.</div><div class="stat-val mono ${netWorth<0?'text-red':'text-blue'}" style="font-size:11.5px;">${fmtShort(netWorth)}</div></div>
+      </div>
+      <div class="mono text-muted flex-between" style="font-size:10px; flex-wrap:wrap; gap:4px;">
+        <span>Kreditrahmen: <strong class="text-gold">${fmtShort(rating.creditLimit)}</strong> • Dispo: <strong class="text-blue">-${fmtShort(rating.dispoLimit)}</strong></span>
+        <span>Steuer-Vorschau: <strong class="${tax.taxDue>0?'text-orange':'text-green'}">${fmtShort(tax.taxDue)}</strong></span>
+      </div>
+    </div>
+
+    <div class="sub-tabs" style="margin-bottom:8px;">
+      <button class="sub-tab ${finSub==='bank'?'active':''}" onclick="finSub='bank'; renderCurrentTab();">💳 Bank</button>
+      <button class="sub-tab ${finSub==='stocks'?'active':''}" onclick="finSub='stocks'; renderCurrentTab();">📈 Börse</button>
+      <button class="sub-tab ${finSub==='immo'?'active':''}" onclick="finSub='immo'; renderCurrentTab();">🏢 Immo (${fin.properties.length})</button>
+      <button class="sub-tab ${finSub==='toto'?'active':''}" onclick="finSub='toto'; renderCurrentTab();">🎰 Toto ${fin.toto.active?'✓':''}</button>
+      <button class="sub-tab ${finSub==='tax'?'active':''}" onclick="finSub='tax'; renderCurrentTab();">🏛️ Steuer &amp; Präm.</button>
+    </div>
+  `;
+
+  let body = '';
+  if (finSub === 'bank') body = renderFinBankSub();
+  else if (finSub === 'stocks') body = renderFinStocksSub();
+  else if (finSub === 'immo') body = renderFinImmoSub();
+  else if (finSub === 'toto') body = renderFinTotoSub();
+  else body = renderFinTaxBonusSub();
+
+  return headerPanel + body;
+}
+
+function renderFinBankSub() {
+  const uc = getUC(), fin = ensureFinances(), rating = getBankRating();
+  const totalDebt = syncClubLoanTotal();
   const offers = getLoanOffers();
   const stepUnit = {1:1000000, 2:500000, 3:200000, 4:100000, 5:50000}[uc.lg] || 250000;
   const fgAmt1 = stepUnit, fgAmt2 = stepUnit * 3;
@@ -2464,22 +2891,14 @@ function renderFinancesView() {
   const s = fin.season;
 
   return `
-    <div class="panel" style="border-color:var(--gold);">
-      <div class="retro-title text-gold" style="font-size:12px; margin-bottom:7px;">🏦 Vereinsbank &amp; Vermögensstatus</div>
-      <div class="grid-4" style="margin-bottom:7px;">
-        <div class="stat-box"><div class="stat-label">Girokonto</div><div class="stat-val mono ${uc.budget<0?'text-red':'text-gold'}" style="font-size:12px;">${fmtShort(uc.budget)}</div></div>
-        <div class="stat-box"><div class="stat-label">Anlagen</div><div class="stat-val mono text-green" style="font-size:12px;">${fmtShort(totalInv)}</div></div>
-        <div class="stat-box"><div class="stat-label">Schulden</div><div class="stat-val mono text-red" style="font-size:12px;">${fmtShort(totalDebt)}</div></div>
-        <div class="stat-box"><div class="stat-label">Eigenkap.</div><div class="stat-val mono ${netWorth<0?'text-red':'text-blue'}" style="font-size:12px;">${fmtShort(netWorth)}</div></div>
-      </div>
-      <div class="mono text-muted" style="font-size:10px;">Kreditrahmen (${LEAGUE_SHORT[uc.lg]} + Stadion): <strong class="text-gold">${fmtShort(creditLim)}</strong> • frei: <strong class="text-green">${fmtShort(Math.max(0, creditLim - totalDebt))}</strong></div>
-    </div>
-
     <div class="desktop-2col">
-      <!-- LINKE SPALTE: BANKKREDITE & FAN-ANLEIHE -->
       <div>
         <div class="panel">
-          <div class="retro-title text-blue" style="font-size:11.5px; margin-bottom:6px;">💳 Bankkredite &amp; Tilgung</div>
+          <div class="flex-between" style="margin-bottom:6px;">
+            <span class="retro-title text-blue" style="font-size:11.5px;">💳 Kredite &amp; Hausbank (${rating.code})</span>
+            <span class="mono text-muted" style="font-size:10px;">Zinsfaktor ×${rating.rateMult.toFixed(2)}</span>
+          </div>
+          ${uc.budget < 0 ? `<div class="stat-box" style="margin-bottom:6px; border-color:var(--red); font-size:10.5px;">⚠️ <strong>Dispo aktiv (${fmtShort(uc.budget)}):</strong> Dispozins ${Math.abs(uc.budget)>rating.dispoLimit?'0,85% (ÜBER LIMIT!)':'0,45%'}/SpT. Limit: -${fmtShort(rating.dispoLimit)}</div>` : ''}
           ${fin.loans.length ? fin.loans.map(l => `
             <div class="stat-box" style="margin-bottom:6px; border-color:var(--orange);">
               <div class="flex-between">
@@ -2496,7 +2915,7 @@ function renderFinancesView() {
             </div>
           `).join('') : '<div class="text-muted mono" style="font-size:10.5px; margin-bottom:7px;">✅ Schuldenfrei bei den Banken!</div>'}
 
-          <div class="stat-label" style="margin-bottom:4px;">Neue Kredite aufnehmen:</div>
+          <div class="stat-label" style="margin-bottom:4px;">Neue Kredite (frei: ${fmtShort(Math.max(0, rating.creditLimit - totalDebt))}):</div>
           <div class="flex-col" style="margin-bottom:8px;">
             ${offers.map(o => `
               <div class="flex-between" style="background:rgba(0,0,0,0.28); padding:6px 7px; border-radius:4px; border:1px solid rgba(255,255,255,0.08);">
@@ -2504,7 +2923,7 @@ function renderFinancesView() {
                   <div style="font-weight:700; font-size:11.5px;">${o.name} <span class="mono text-gold">${fmtShort(o.amount)}</span></div>
                   <div class="mono text-muted" style="font-size:9.5px;">${o.weeks} SpT • ${(o.rate*100).toFixed(2)}%/SpT Zins • ${o.desc}</div>
                 </div>
-                <button class="btn btn-xs btn-blue" ${totalDebt+o.amount>creditLim?'disabled':''} onclick="takeBankLoan('${o.id}')">Aufnehmen</button>
+                <button class="btn btn-xs btn-blue" ${totalDebt+o.amount>rating.creditLimit?'disabled':''} onclick="takeBankLoan('${o.id}')">Aufnehmen</button>
               </div>
             `).join('')}
           </div>
@@ -2522,37 +2941,14 @@ function renderFinancesView() {
           </div>
         </div>
 
-        <!-- SAISON-BILANZ (GuV) -->
         <div class="panel">
-          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">📊 Saison-Bilanz ${state.year}/${(state.year+1)%100} (GuV)</div>
-          <div class="mono">
-            <div class="fin-line"><span>🎟️ Ticketing &amp; Umfeld</span><span class="text-green">+${fmtShort(s.tickets)}</span></div>
-            <div class="fin-line"><span>📺 TV-Gelder</span><span class="text-green">+${fmtShort(s.tv)}</span></div>
-            <div class="fin-line"><span>💼 Sponsoren</span><span class="text-green">+${fmtShort(s.spon)}</span></div>
-            <div class="fin-line"><span>🏆 Pokal- &amp; UEFA-Prämien</span><span class="text-blue">+${fmtShort(s.prizes)}</span></div>
-            <div class="fin-line"><span>📈 Zinsen &amp; Kapitalerträge</span><span class="text-green">+${fmtShort(s.interestInc)}</span></div>
-            <div class="fin-line"><span>👕 Spielergehälter</span><span class="text-red">-${fmtShort(s.wages)}</span></div>
-            <div class="fin-line"><span>🎓 Trainerstab</span><span class="text-red">-${fmtShort(s.staff)}</span></div>
-            <div class="fin-line"><span>🏟️ Stadionunterhalt</span><span class="text-red">-${fmtShort(s.maint)}</span></div>
-            <div class="fin-line"><span>💳 Kreditzinsen / Kursverlust</span><span class="text-red">-${fmtShort(s.interestExp)}</span></div>
-            <div class="fin-line"><span>🤝 Transfer-Saldo</span><span class="${s.transfersNet>=0?'text-green':'text-red'}">${s.transfersNet>=0?'+':''}${fmtShort(s.transfersNet)}</span></div>
-            <div class="fin-line fin-total"><span>Saison-Gesamtsaldo</span><span class="${(s.inc-s.exp+s.transfersNet)>=0?'text-green':'text-red'}">${(s.inc-s.exp+s.transfersNet)>=0?'+':''}${fmtShort(s.inc - s.exp + s.transfersNet)}</span></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- RECHTE SPALTE: GELDANLAGEN & KASSENBUCH -->
-      <div>
-        <div class="panel">
-          <div class="retro-title text-green" style="font-size:11.5px; margin-bottom:7px;">📈 Geldanlagen &amp; Vermögensaufbau</div>
-
-          <!-- 1. TAGESGELD -->
+          <div class="retro-title text-green" style="font-size:11.5px; margin-bottom:7px;">💰 Sichere Geldanlagen (Tages- &amp; Festgeld)</div>
           <div class="stat-box" style="margin-bottom:7px; border-color:var(--green);">
             <div class="flex-between" style="margin-bottom:4px;">
               <div><strong>💳 Tagesgeld</strong> <span class="pill lp-3">+0,12%/SpT</span></div>
               <strong class="mono text-green">${fmtShort(fin.tagesgeld)}</strong>
             </div>
-            <div class="mono text-muted" style="font-size:9.5px; margin-bottom:5px;">Jederzeit verfügbar • Zinsgutschrift jeden Spieltag (~4,1% p.a.)</div>
+            <div class="mono text-muted" style="font-size:9.5px; margin-bottom:5px;">Jederzeit verfügbar • Zinsgutschrift jeden Spieltag</div>
             <div class="grid-4">
               <button class="btn btn-xs btn-green" onclick="moveTagesgeld(${stepUnit})">+${fmtShort(stepUnit)}</button>
               <button class="btn btn-xs btn-green" onclick="moveTagesgeld(${stepUnit*4})">+${fmtShort(stepUnit*4)}</button>
@@ -2561,8 +2957,7 @@ function renderFinancesView() {
             </div>
           </div>
 
-          <!-- 2. FESTGELD -->
-          <div class="stat-box" style="margin-bottom:7px; border-color:var(--gold);">
+          <div class="stat-box" style="border-color:var(--gold);">
             <div class="flex-between" style="margin-bottom:4px;">
               <div><strong>🔒 Festgeld-Sparbriefe</strong> <span class="pill lp-5">bis 0,50%/SpT</span></div>
               <strong class="mono text-gold">${fmtShort(fin.festgeld.reduce((a,f)=>a+f.amount,0))}</strong>
@@ -2578,31 +2973,34 @@ function renderFinancesView() {
               <button class="btn btn-xs btn-gold" onclick="openFestgeld(${fgAmt2}, 20, 0.0050)">${fmtShort(fgAmt2)} • 20 SpT (0,50%)</button>
             </div>
           </div>
+        </div>
+      </div>
 
-          <!-- 3. AKTIENFONDS -->
-          <div class="stat-box" style="border-color:var(--blue);">
-            <div class="flex-between" style="margin-bottom:4px;">
-              <div><strong>📊 Sport- &amp; Tech-Aktienfonds</strong></div>
-              <strong class="mono text-blue">${fmtShort(fin.stocks)}</strong>
-            </div>
-            <div class="mono text-muted" style="font-size:9.5px; margin-bottom:5px;">
-              Chance &amp; Risiko (-2,0% bis +2,8%/SpT) • Letzter SpT:
-              <strong class="${fin.lastStockPct>=0?'text-green':'text-red'}">${fin.lastStockPct>=0?'+':''}${fin.lastStockPct}%</strong>
-            </div>
-            <div class="grid-4">
-              <button class="btn btn-xs btn-blue" onclick="moveStocks(${stepUnit})">+${fmtShort(stepUnit)}</button>
-              <button class="btn btn-xs btn-blue" onclick="moveStocks(${stepUnit*4})">+${fmtShort(stepUnit*4)}</button>
-              <button class="btn btn-xs btn-red" ${fin.stocks<=0?'disabled':''} onclick="moveStocks(${-stepUnit})">-${fmtShort(stepUnit)}</button>
-              <button class="btn btn-xs" ${fin.stocks<=0?'disabled':''} onclick="moveStocks(${-fin.stocks})">Verkaufen</button>
-            </div>
+      <div>
+        <div class="panel">
+          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">📊 Saison-Bilanz ${state.year}/${(state.year+1)%100} (GuV)</div>
+          <div class="mono">
+            <div class="fin-line"><span>🎟️ Ticketing &amp; Umfeld</span><span class="text-green">+${fmtShort(s.tickets)}</span></div>
+            <div class="fin-line"><span>📺 TV-Gelder</span><span class="text-green">+${fmtShort(s.tv)}</span></div>
+            <div class="fin-line"><span>💼 Sponsoren</span><span class="text-green">+${fmtShort(s.spon)}</span></div>
+            <div class="fin-line"><span>🏢 Immobilien-Mieten</span><span class="text-green">+${fmtShort(s.rentInc||0)}</span></div>
+            <div class="fin-line"><span>🏆 Pokal- &amp; UEFA-Prämien</span><span class="text-blue">+${fmtShort(s.prizes)}</span></div>
+            <div class="fin-line"><span>📈 Zinsen &amp; Kapitalerträge</span><span class="text-green">+${fmtShort(s.interestInc)}</span></div>
+            <div class="fin-line"><span>👕 Spielergehälter</span><span class="text-red">-${fmtShort(s.wages)}</span></div>
+            <div class="fin-line"><span>🎓 Trainerstab</span><span class="text-red">-${fmtShort(s.staff)}</span></div>
+            <div class="fin-line"><span>🏟️ Stadionunterhalt</span><span class="text-red">-${fmtShort(s.maint)}</span></div>
+            <div class="fin-line"><span>🏅 Mannschaftsprämien</span><span class="text-red">-${fmtShort(s.bonusExp||0)}</span></div>
+            <div class="fin-line"><span>💳 Kreditzinsen / Dispo</span><span class="text-red">-${fmtShort(s.interestExp)}</span></div>
+            <div class="fin-line"><span>🤝 Transfer-Saldo</span><span class="${s.transfersNet>=0?'text-green':'text-red'}">${s.transfersNet>=0?'+':''}${fmtShort(s.transfersNet)}</span></div>
+            <div class="fin-line"><span>🎰 Fußball-Toto Saldo</span><span class="${(s.totoNet||0)>=0?'text-green':'text-red'}">${(s.totoNet||0)>=0?'+':''}${fmtShort(s.totoNet||0)}</span></div>
+            <div class="fin-line fin-total"><span>Saison-Gesamtsaldo</span><span class="${(s.inc-s.exp+s.transfersNet+(s.totoNet||0))>=0?'text-green':'text-red'}">${(s.inc-s.exp+s.transfersNet+(s.totoNet||0))>=0?'+':''}${fmtShort(s.inc - s.exp + s.transfersNet + (s.totoNet||0))}</span></div>
           </div>
         </div>
 
-        <!-- KASSENBUCH -->
         <div class="panel">
           <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🧾 Kassenbuch (letzte Buchungen)</div>
           <div style="max-height:240px; overflow-y:auto;">
-            ${fin.ledger.length ? fin.ledger.slice(0, 15).map(e => `
+            ${fin.ledger.length ? fin.ledger.slice(0, 18).map(e => `
               <div class="fin-line mono">
                 <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65%;">${e.label}</span>
                 <span class="${e.amount>=0?'text-green':'text-red'}" style="font-weight:800;">${e.amount>=0?'+':''}${fmtShort(e.amount)}</span>
@@ -2611,8 +3009,285 @@ function renderFinancesView() {
           </div>
         </div>
       </div>
+    </div>`;
+}
+
+function renderFinStocksSub() {
+  const uc = getUC(), fin = ensureFinances();
+  const depotVal = getStocksTotalValue();
+  const buyLotSmall = { 1:250, 2:100, 3:50, 4:25, 5:10 }[uc.lg] || 50;
+  const buyLotBig = buyLotSmall * 5;
+
+  const spark = (hist) => {
+    const arr = (hist && hist.length) ? hist : [50];
+    const mn = Math.min(...arr), mx = Math.max(...arr), rng = Math.max(0.5, mx - mn);
+    return `<span class="spark-bars">${arr.map((v, i) => {
+      const h = Math.max(3, Math.round(((v - mn) / rng) * 15) + 3);
+      const col = i > 0 && v < arr[i-1] ? '#ef4444' : '#22c55e';
+      return `<span class="spark-bar" style="height:${h}px; background:${col};"></span>`;
+    }).join('')}</span>`;
+  };
+
+  return `
+    <div class="panel" style="border-color:var(--blue);">
+      <div class="flex-between" style="margin-bottom:5px;">
+        <span class="retro-title text-blue" style="font-size:12px;">📈 Wertpapier-Börse (6 Einzelaktien)</span>
+        <strong class="mono text-gold">Depot: ${fmtShort(depotVal)}</strong>
+      </div>
+      <div class="mono text-muted" style="font-size:10px;">Kurse aktualisieren sich jeden Liga-Spieltag. Dividendenwerte zahlen alle 10 SpT aus. Realisierte Gewinne zählen zur Jahressteuer!</div>
     </div>
-  `;
+
+    <div class="desktop-2col">
+      ${fin.stockMarket.map(st => {
+        const pct = st.prevPrice ? ((st.price - st.prevPrice) / st.prevPrice) * 100 : 0;
+        const hold = fin.portfolio[st.id] || { qty:0, avgPrice:st.price };
+        const holdVal = Math.round(hold.qty * st.price);
+        const pnl = hold.qty > 0 ? Math.round((st.price - hold.avgPrice) * hold.qty) : 0;
+        return `
+          <div class="panel" style="border-color:${hold.qty>0?'var(--blue)':'var(--bl)'};">
+            <div class="flex-between" style="margin-bottom:4px;">
+              <div>
+                <strong style="font-size:12.5px;">${st.name}</strong>
+                <span class="pill lp-2" style="margin-left:4px;">${st.sector}</span>
+                ${st.divRate>0?`<span class="pill lp-3">Div ${(st.divRate*100).toFixed(1)}%</span>`:''}
+              </div>
+              <div style="text-align:right;">
+                <strong class="mono text-gold" style="font-size:13px;">${st.price.toFixed(1).replace('.',',')} €</strong>
+                <span class="mono ${pct>=0?'text-green':'text-red'}" style="font-size:10px; margin-left:4px;">${pct>=0?'▲+':'▼'}${pct.toFixed(1).replace('.',',')}%</span>
+              </div>
+            </div>
+            <div class="flex-between" style="margin-bottom:6px;">
+              <span class="mono text-muted" style="font-size:10px;">Bestand: <strong class="text-gold">${hold.qty.toLocaleString('de-DE')} Stk</strong> (${fmtShort(holdVal)})${hold.qty>0?` • <span class="${pnl>=0?'text-green':'text-red'}">${pnl>=0?'+':''}${fmtShort(pnl)}</span>`:''}</span>
+              ${spark(st.hist)}
+            </div>
+            <div class="grid-4">
+              <button class="btn btn-xs btn-green" onclick="buyStock('${st.id}', ${buyLotSmall})">+${buyLotSmall}</button>
+              <button class="btn btn-xs btn-blue" onclick="buyStock('${st.id}', ${buyLotBig})">+${buyLotBig}</button>
+              <button class="btn btn-xs btn-red" ${hold.qty<=0?'disabled':''} onclick="sellStock('${st.id}', ${buyLotSmall})">-${buyLotSmall}</button>
+              <button class="btn btn-xs" ${hold.qty<=0?'disabled':''} onclick="sellStock('${st.id}', -1)">Alle raus</button>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderFinImmoSub() {
+  const uc = getUC(), fin = ensureFinances();
+  const totalVal = getImmoTotalValue();
+  const wkRent = getWeeklyRentIncome();
+
+  return `
+    <div class="panel" style="border-color:var(--green);">
+      <div class="flex-between" style="margin-bottom:5px; flex-wrap:wrap; gap:4px;">
+        <span class="retro-title text-green" style="font-size:12px;">🏢 BMH Immobilienhandel</span>
+        <span class="mono text-gold" style="font-size:11px;">Wert: <strong>${fmtShort(totalVal)}</strong> • Miete: <strong class="text-green">+${fmtShort(wkRent)}/SpT</strong></span>
+      </div>
+      <div class="mono text-muted" style="font-size:10px;">Immobilien bringen jeden Liga-Spieltag Mieteinnahmen, steigen langfristig im Wert und <strong>60% des Kaufpreises mindern deine Jahressteuer!</strong></div>
+    </div>
+
+    <div class="desktop-2col">
+      <div>
+        <div class="panel">
+          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🏗️ Immobilienmarkt (Kaufen)</div>
+          <div class="flex-col">
+            ${fin.reMarket.map(m => {
+              const pct = m.prevPrice ? ((m.price - m.prevPrice) / m.prevPrice) * 100 : 0;
+              const estRent = Math.round(m.price * m.rentRate);
+              return `
+                <div class="stat-box" style="padding:7px;">
+                  <div class="flex-between" style="margin-bottom:3px;">
+                    <strong style="font-size:12px;">${m.icon} ${m.name}</strong>
+                    <span class="mono text-gold" style="font-weight:900;">${fmtShort(m.price)}</span>
+                  </div>
+                  <div class="flex-between mono text-muted" style="font-size:9.5px; margin-bottom:5px;">
+                    <span>${m.desc}</span>
+                    <span class="${pct>=0?'text-green':'text-red'}">${pct>=0?'▲+':'▼'}${pct.toFixed(1).replace('.',',')}%</span>
+                  </div>
+                  <div class="flex-between">
+                    <span class="mono text-green" style="font-size:10px;">Miete: +${fmtShort(estRent)}/SpT (${(m.rentRate*100).toFixed(2)}%)</span>
+                    <button class="btn btn-xs btn-green" ${uc.budget<m.price?'disabled':''} onclick="buyProperty('${m.id}')">Kaufen ✓</button>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🔑 Eigene Immobilien (${fin.properties.length}/16)</div>
+          ${fin.properties.length ? `<div class="flex-col">
+            ${fin.properties.map(p => {
+              const rent = Math.round(p.value * p.rentRate);
+              const saleNet = Math.round(p.value * 0.96);
+              const diff = saleNet - p.buyPrice;
+              return `
+                <div class="stat-box" style="border-color:var(--green);">
+                  <div class="flex-between">
+                    <strong>${p.icon} ${p.name}</strong>
+                    <strong class="mono text-gold">${fmtShort(p.value)}</strong>
+                  </div>
+                  <div class="mono text-muted" style="font-size:9.5px; margin:3px 0 5px 0;">
+                    Kaufpreis: ${fmtShort(p.buyPrice)} • Miete: <strong class="text-green">+${fmtShort(rent)}/SpT</strong><br>
+                    Verkaufserlös (-4% Makler): <strong>${fmtShort(saleNet)}</strong> (<span class="${diff>=0?'text-green':'text-red'}">${diff>=0?'+':''}${fmtShort(diff)}</span>)
+                  </div>
+                  <button class="btn btn-xs btn-red btn-block" onclick="sellProperty('${p.uid}')">Verkaufen (${fmtShort(saleNet)})</button>
+                </div>`;
+            }).join('')}
+          </div>` : '<div class="text-muted mono" style="font-size:11px; padding:12px; text-align:center;">Noch keine Immobilien im Besitz. Starte z. B. mit einem Garagenhof oder Baugrundstück!</div>'}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderFinTotoSub() {
+  const uc = getUC(), fin = ensureFinances();
+  const info = getTotoMatchesForNextMd();
+  const stakes = getTotoStakes();
+  const active = fin.toto.active;
+  const last = fin.toto.lastResult;
+
+  if (totoDraft.md !== info.md || totoDraft.lid !== info.lid) {
+    totoDraft = { md: info.md, lid: info.lid, picks: {}, stakeIdx: totoDraft.stakeIdx || 0 };
+  }
+
+  return `
+    <div class="panel" style="border-color:var(--gold);">
+      <div class="flex-between" style="margin-bottom:4px;">
+        <span class="retro-title text-gold" style="font-size:12px;">🎰 Fußball-Toto (6er-Wette • ${getLeagueShort(info.lid)})</span>
+        <span class="mono text-muted" style="font-size:10px;">4/6: ×2 • 5/6: ×6 • 6/6: ×18</span>
+      </div>
+      <div class="mono text-muted" style="font-size:10px;">Tippe <strong>1</strong> (Heim), <strong>0</strong> (Remis) oder <strong>2</strong> (Gast) auf die nächsten 6 Spiele. Auswertung automatisch nach dem Spieltag!</div>
+    </div>
+
+    <div class="desktop-2col">
+      <div>
+        <div class="panel">
+          ${active ? `
+            <div class="flex-between" style="margin-bottom:6px;">
+              <span class="retro-title text-green" style="font-size:11.5px;">🎫 Aktiver Schein • SpT ${active.md+1}</span>
+              <span class="pill lp-3">Einsatz: ${fmtShort(active.stake)}</span>
+            </div>
+            ${active.picks.map(pk => `
+              <div class="toto-row mono">
+                <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${getClubInfo(pk.h).short} vs ${getClubInfo(pk.a).short}</span>
+                <span class="pill lp-5">Tipp: ${pk.pick}</span>
+              </div>
+            `).join('')}
+            <div class="mono text-muted" style="font-size:10px; margin-top:6px;">Möglicher Jackpot (6/6): <strong class="text-gold">${fmtShort(active.stake * 18)}</strong></div>
+          ` : info.matches.length ? `
+            <div class="flex-between" style="margin-bottom:6px;">
+              <span class="retro-title text-gold" style="font-size:11.5px;">📝 Neuer Schein • SpT ${info.md+1}</span>
+              <button class="btn btn-xs btn-blue" onclick="quickFillToto()">🎲 Quick-Tipp</button>
+            </div>
+            ${info.matches.map((m, i) => {
+              const p = totoDraft.picks[i];
+              return `
+                <div class="toto-row">
+                  <div class="mono" style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                    ${getClubInfo(m.h).short} <span class="text-muted">vs</span> ${getClubInfo(m.a).short}
+                  </div>
+                  <div class="toto-btns">
+                    <button class="toto-pick ${p==='1'?'active':''}" onclick="setTotoPick(${i},'1')">1</button>
+                    <button class="toto-pick ${p==='0'?'active':''}" onclick="setTotoPick(${i},'0')">0</button>
+                    <button class="toto-pick ${p==='2'?'active':''}" onclick="setTotoPick(${i},'2')">2</button>
+                  </div>
+                </div>`;
+            }).join('')}
+            <div class="stat-label" style="margin:7px 0 4px 0;">Einsatz wählen:</div>
+            <div class="grid-4" style="margin-bottom:8px;">
+              ${stakes.map((st, idx) => `<button class="btn btn-xs ${totoDraft.stakeIdx===idx?'btn-gold':''}" onclick="totoDraft.stakeIdx=${idx}; renderCurrentTab();">${fmtShort(st)}</button>`).join('')}
+            </div>
+            <button class="btn btn-green btn-block retro-title" onclick="placeTotoTicket()">🎫 SCHEIN ABGEBEN (${fmtShort(stakes[totoDraft.stakeIdx||0])})</button>
+          ` : '<div class="text-muted mono" style="padding:12px; text-align:center;">Saison beendet – neuer Toto-Schein ab nächster Saison!</div>'}
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🏆 Letzte Toto-Auswertung</div>
+          ${last ? `
+            <div class="stat-box" style="margin-bottom:7px; border-color:${last.payout>0?'var(--green)':'var(--red)'};">
+              <div class="flex-between">
+                <strong>SpT ${last.md+1}: ${last.hits}/${last.total} Richtige</strong>
+                <strong class="mono ${last.payout>0?'text-green':'text-red'}">${last.payout>0?'+'+fmtShort(last.payout):'Leider nichts'}</strong>
+              </div>
+              <div class="mono text-muted" style="font-size:10px;">Einsatz: ${fmtShort(last.stake)} • Gewinn: ${fmtShort(last.payout)}</div>
+            </div>
+            ${last.details.map(d => `
+              <div class="toto-row mono" style="border-left:3px solid ${d.ok?'var(--green)':'var(--red)'};">
+                <span>${getClubInfo(d.h).short} ${d.score} ${getClubInfo(d.a).short}</span>
+                <span>Tipp <strong>${d.pick}</strong> ${d.ok?'✅':'❌'}</span>
+              </div>
+            `).join('')}
+          ` : '<div class="text-muted mono" style="font-size:10.5px; padding:12px; text-align:center;">Noch kein Toto-Schein ausgewertet.</div>'}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderFinTaxBonusSub() {
+  const uc = getUC(), fin = ensureFinances(), tax = calcTaxPreview();
+  const b = fin.bonuses;
+
+  return `
+    <div class="desktop-2col">
+      <!-- FINANZAMT & STEUERN -->
+      <div>
+        <div class="panel" style="border-color:${tax.taxDue>0?'var(--orange)':'var(--green)'};">
+          <div class="retro-title text-gold" style="font-size:12px; margin-bottom:6px;">🏛️ Finanzamt &amp; Jahressteuer</div>
+          <div class="mono">
+            <div class="fin-line"><span>Steuerpflichtige Erträge</span><span class="${tax.rawProfit>=0?'text-green':'text-red'}">${tax.rawProfit>=0?'+':''}${fmtShort(tax.rawProfit)}</span></div>
+            <div class="fin-line"><span>− Abschreibungen &amp; Verlustvortrag</span><span class="text-blue">-${fmtShort(tax.totalDeduct)}</span></div>
+            <div class="fin-line"><span>− Steuerfreibetrag (${LEAGUE_SHORT[uc.lg]})</span><span class="text-muted">-${fmtShort(tax.freibetrag)}</span></div>
+            <div class="fin-line"><span>Zu versteuernder Gewinn</span><span class="text-gold">${fmtShort(tax.aboveFree)}</span></div>
+            <div class="fin-line fin-total"><span>Vorauss. Steuer am Saisonende</span><span class="${tax.taxDue>0?'text-red':'text-green'}">${fmtShort(tax.taxDue)}</span></div>
+          </div>
+          <div class="stat-box" style="margin-top:8px; border-color:var(--blue); font-size:10.5px;">
+            💡 <strong>Steuerberater-Tipp (BMH-Trick):</strong>
+            ${tax.taxDue > 0
+              ? `Aktuell droht eine Steuernachzahlung von <strong class="text-orange">${fmtShort(tax.taxDue)}</strong> (25% / 38% Satz). Investiere noch ca. <strong class="text-gold">${fmtShort(tax.investNeededForZero)}</strong> in <strong>Stadion, Umfeld, Immobilien oder Spieler</strong> (60% sofort absetzbar), um die Steuer auf 0 € zu drücken!`
+              : `Perfekt gewirtschaftet! Aktuell fällt <strong class="text-green">keine Jahressteuer</strong> an.${tax.nextLossCarry>0?` Verlustvortrag fürs nächste Jahr: ${fmtShort(tax.nextLossCarry)}.`:''}`}
+          </div>
+        </div>
+      </div>
+
+      <!-- MANNSCHAFTSPRÄMIEN -->
+      <div>
+        <div class="panel" style="border-color:var(--gold);">
+          <div class="retro-title text-gold" style="font-size:12px; margin-bottom:5px;">🏅 Mannschaftsprämien (BMH-Push)</div>
+          <div class="text-muted" style="font-size:10.5px; margin-bottom:7px;">Setze gezielt Prämien vor Spitzenspielen, Pokalkrachern oder im Aufstiegskampf aus. Zahlung <strong>nur bei Erfolg!</strong></div>
+
+          <div class="stat-box" style="margin-bottom:8px; border-color:var(--green);">
+            <div class="flex-between" style="margin-bottom:5px;">
+              <strong style="font-size:11.5px;">⚡ Siegprämie (nächstes Spiel)</strong>
+              <button class="switch-btn ${b.keepWinBonus?'switch-on':'switch-off'}" style="padding:2px 8px; font-size:9.5px;" onclick="toggleKeepWinBonus()">Dauerhaft: ${b.keepWinBonus?'AN':'AUS'}</button>
+            </div>
+            <div class="grid-2">
+              ${WIN_BONUS_TIERS.map(t => {
+                const cost = getWinBonusCost(t.tier, uc.lg);
+                return `<button class="btn btn-xs ${b.nextWinTier===t.tier?'btn-gold':''}" onclick="setWinBonusTier(${t.tier})">
+                  ${t.label}${t.str>0?` (+${t.str}⚡)`:''}<br><span class="mono">${cost>0?fmtShort(cost):'0 €'}</span>
+                </button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="stat-box" style="border-color:var(--purple);">
+            <div style="font-weight:800; font-size:11.5px; margin-bottom:5px;">🏆 Meisterschafts- / Aufstiegsprämie</div>
+            <div class="mono text-muted" style="font-size:9.5px; margin-bottom:5px;">Wirkt dauerhaft die ganze Saison! Auszahlung am Saisonende nur bei Meisterschaft oder Aufstieg.</div>
+            <div class="grid-3">
+              ${TITLE_BONUS_TIERS.map(t => {
+                const cost = getTitleBonusCost(t.tier, uc.lg);
+                return `<button class="btn btn-xs ${b.seasonTitleTier===t.tier?'btn-gold':''}" onclick="setTitleBonusTier(${t.tier})">
+                  ${t.label}${t.str>0?`<br>+${t.str}⚡`:''}<br><span class="mono">${cost>0?fmtShort(cost):'0 €'}</span>
+                </button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
 }
 
 function renderSponsorsView() {
@@ -2898,7 +3573,7 @@ function renderOfficeOverview() {
   const formStr = uc.form.slice(-5).map(r => `<span style="display:inline-block; width:18px; text-align:center; font-weight:800; border-radius:3px; margin-right:2px; background:${r==='S'?'#15803d':r==='U'?'#ca8a04':'#b91c1c'}; color:#fff;">${r}</span>`).join('') || '—';
 
   const fmtSign = v => (v >= 0 ? '+' : '') + v.toFixed(1).replace('.', ',');
-  const strExplain = `Ø Startelf ${strBd.rawAvg.toFixed(1).replace('.',',')} ${strBd.fitPosMod<-0.1?`• Fit/Pos ${fmtSign(strBd.fitPosMod)}`:''} • Moral ${fmtSign(strBd.moraleMod)} • Stab ${fmtSign(strBd.staffMod)} = ⚡${strBd.total}`;
+  const strExplain = `Ø Startelf ${strBd.rawAvg.toFixed(1).replace('.',',')} ${strBd.fitPosMod<-0.1?`• Fit/Pos ${fmtSign(strBd.fitPosMod)}`:''} • Moral ${fmtSign(strBd.moraleMod)} • Stab ${fmtSign(strBd.staffMod)}${strBd.bonusMod>0?` • Prämie ${fmtSign(strBd.bonusMod)}`:''} = ⚡${strBd.total}`;
 
   return `
     <div class="desktop-2col">
@@ -2919,7 +3594,7 @@ function renderOfficeOverview() {
                 <div class="fin-line"><span>📺 TV-Geld</span><span class="text-green">+${fmtShort(wk.tv)}</span></div>
                 <div class="fin-line"><span>💼 Sponsor (H/A)</span><span class="text-green">${fmtShort(wk.sponHome)}/${fmtShort(wk.sponAway)}</span></div>
                 <div class="fin-line"><span>🎟️ Tickets (Heim Ø)</span><span class="text-green">+${fmtShort(wk.ticketsHome)}</span></div>
-                <div class="fin-line"><span>📈 Anlagen-Zins</span><span class="text-green">+${fmtShort(wk.interestInc)}</span></div>
+                <div class="fin-line"><span>🏢 Mieten &amp; Zinsen</span><span class="text-green">+${fmtShort(wk.rentInc + wk.interestInc)}</span></div>
               </div>
             </div>
             <div class="stat-box">
@@ -2927,7 +3602,7 @@ function renderOfficeOverview() {
               <div class="mono">
                 <div class="fin-line"><span>👕 Spielergehälter</span><span class="text-red">-${fmtShort(wk.wages)}</span></div>
                 <div class="fin-line"><span>🎓 Trainerstab</span><span class="text-red">-${fmtShort(wk.staff)}</span></div>
-                <div class="fin-line"><span>💳 Kredit &amp; Zins</span><span class="text-red">-${fmtShort(wk.loanInterest + wk.loanRepay)}</span></div>
+                <div class="fin-line"><span>💳 Kredit/Dispo</span><span class="text-red">-${fmtShort(wk.loanInterest + wk.dispoInterest + wk.loanRepay)}</span></div>
                 <div class="fin-line"><span>🏟️ Stadion (Heim)</span><span class="text-red">-${fmtShort(wk.maintHome)}</span></div>
               </div>
             </div>
@@ -2936,6 +3611,12 @@ function renderOfficeOverview() {
             <div class="stat-box flex-between"><span>🏠 Heim-Saldo:</span><strong class="${wk.netHome>=0?'text-green':'text-red'}">${wk.netHome>=0?'+':''}${fmtShort(wk.netHome)}</strong></div>
             <div class="stat-box flex-between"><span>🚌 Ausw.-Saldo:</span><strong class="${wk.netAway>=0?'text-green':'text-red'}">${wk.netAway>=0?'+':''}${fmtShort(wk.netAway)}</strong></div>
           </div>
+          ${(() => { const rt = getBankRating(), tx = calcTaxPreview(), fn = ensureFinances(); return `<div class="flex-center mono" style="justify-content:flex-start; flex-wrap:wrap; gap:4px; margin-top:6px; font-size:9.5px;">
+            <span class="pill" style="background:rgba(0,0,0,0.5); color:${rt.color}; border:1px solid ${rt.color};">Bank ${rt.code}</span>
+            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='toto'; renderCurrentTab();">🎰 Toto ${fn.toto.active?'(Aktiv ✓)':'tippen'}</button>
+            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='tax'; renderCurrentTab();">🏅 Prämie ${fn.bonuses.nextWinTier>0?'+'+WIN_BONUS_TIERS[fn.bonuses.nextWinTier].str+'⚡':'Aus'}</button>
+            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='tax'; renderCurrentTab();">🏛️ Steuer ${fmtShort(tx.taxDue)}</button>
+          </div>`; })()}
           ${state.lastReport ? `<div class="mono text-muted" style="font-size:10px; margin-top:5px;">Letzter Spieltag: <span class="text-green">+${fmtShort(state.lastReport.inc)}</span> / <span class="text-red">-${fmtShort(state.lastReport.sal)}</span> = <strong class="${state.lastReport.net>=0?'text-green':'text-red'}">${state.lastReport.net>=0?'+':''}${fmtShort(state.lastReport.net)}</strong></div>` : ''}
         </div>
       </div>
@@ -3055,7 +3736,7 @@ function renderLineupView() {
             <div class="pitch-box-bot"></div>
             ${pitchNodes}
           </div>
-          ${(() => { const bd = getTeamStrBreakdown(uc.id); const fs = v => (v>=0?'+':'')+v.toFixed(1).replace('.',','); return `<div class="mono text-muted" style="font-size:10px; text-align:center; margin-top:2px;">⚡ <strong class="text-gold">${bd.total}</strong> = Ø Startelf ${bd.rawAvg.toFixed(1).replace('.',',')} • Fit/Pos ${fs(bd.fitPosMod)} • Moral ${fs(bd.moraleMod)} • Stab ${fs(bd.staffMod)}</div>`; })()}
+          ${(() => { const bd = getTeamStrBreakdown(uc.id); const fs = v => (v>=0?'+':'')+v.toFixed(1).replace('.',','); return `<div class="mono text-muted" style="font-size:10px; text-align:center; margin-top:2px;">⚡ <strong class="text-gold">${bd.total}</strong> = Ø Startelf ${bd.rawAvg.toFixed(1).replace('.',',')} • Fit/Pos ${fs(bd.fitPosMod)} • Moral ${fs(bd.moraleMod)} • Stab ${fs(bd.staffMod)}${bd.bonusMod>0?` • Prämie ${fs(bd.bonusMod)}`:''}</div>`; })()}
         </div>
       </div>
 
@@ -4032,11 +4713,11 @@ function expandStad(k, seats, cost) {
   const actualSeats = Math.min(seats, rem);
   const actualCost = Math.round(cost * (actualSeats / seats));
   if (uc.budget < actualCost) { showToast('Zu wenig Geld!'); return; }
-  uc.budget -= actualCost; uc[k] += actualSeats; ensureFinances().season.exp += actualCost; addLedgerEntry(`🏟️ Stadionausbau (+${actualSeats})`, -actualCost);
+  uc.budget -= actualCost; uc[k] += actualSeats; ensureFinances().season.investDeduct += Math.round(actualCost * 0.60); addLedgerEntry(`🏟️ Stadionausbau (+${actualSeats})`, -actualCost);
   saveGame(); showToast(`+${actualSeats.toLocaleString('de-DE')} Plätze ausgebaut (${(cap+actualSeats).toLocaleString('de-DE')} gesamt)!`);
   renderCurrentTab();
 }
-function upgradeInfra(k, cost) { const uc = getUC(); if (uc.infra[k]>=5 || uc.budget<cost) { showToast('Zu wenig Geld!'); return; } uc.budget -= cost; uc.infra[k]++; ensureFinances().season.exp += cost; addLedgerEntry(`🏗️ Umfeld (${k})`, -cost); saveGame(); showToast('Umfeld ausgebaut!'); renderCurrentTab(); }
+function upgradeInfra(k, cost) { const uc = getUC(); if (uc.infra[k]>=5 || uc.budget<cost) { showToast('Zu wenig Geld!'); return; } uc.budget -= cost; uc.infra[k]++; ensureFinances().season.investDeduct += Math.round(cost * 0.60); addLedgerEntry(`🏗️ Umfeld (${k})`, -cost); saveGame(); showToast('Umfeld ausgebaut!'); renderCurrentTab(); }
 
 /* ==========================================================================
    SIMULATION & TORSCHÜTZEN-GUTSCHRIFT (100% ZUVERLÄSSIG!)
@@ -4676,9 +5357,10 @@ function concludeMatch() {
     const staffCost = getStaffWeeklySalary();
     const bankRes = processWeeklyBankTick();
 
-    inc = tickFinal + tvFinal + sponFinal + bankRes.bankInc;
+    inc = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + bankRes.tgInterest;
     sal = wagesCost + staffCost + bankRes.bankExp + stadMaint;
-    uc.budget += (inc - sal - bankRes.bankInc); // Tagesgeld-Zins bereits auf Tagesgeld addiert, rest aufs Girokonto
+    const giroNet = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc - sal;
+    uc.budget += giroNet; // Tagesgeld-Zins bereits auf Tagesgeld addiert, Mieten & Dividenden aufs Girokonto!
 
     fin.season.tickets += tickFinal;
     fin.season.tv += tvFinal;
@@ -4688,7 +5370,18 @@ function concludeMatch() {
     fin.season.maint += stadMaint;
     fin.season.inc += inc;
     fin.season.exp += sal;
-    addLedgerEntry(`⚽ SpT ${ulg.md} (${isHome?'Heim':'Ausw.'})`, inc - sal - bankRes.bankInc);
+    addLedgerEntry(`⚽ SpT ${ulg.md} (${isHome?'Heim':'Ausw.'})`, giroNet);
+
+    // Fußball-Toto für diesen Spieltag auswerten
+    const totoRes = settleTotoForMatchday(uLid, ulg.md - 1);
+    if (totoRes) {
+      if (totoRes.payout > 0) {
+        matchCtx.events.push({ min:90, type:'goal', text:`🎰 Toto-Gewinn: ${totoRes.hits}/${totoRes.total} Richtige (+${fmtShort(totoRes.payout)})!` });
+        showToast(`🎰 TOTO-GEWINN: ${totoRes.hits}/6 Richtige → +${fmtShort(totoRes.payout)}!`);
+      } else {
+        matchCtx.events.push({ min:90, type:'sub', text:`🎰 Toto-Schein: ${totoRes.hits}/${totoRes.total} Richtige (kein Gewinn)` });
+      }
+    }
 
     // Alle 8 Spieltage: KI-Kader entwickeln sich leicht mit
     if (ulg.md % 8 === 0) {
@@ -4734,7 +5427,22 @@ function concludeMatch() {
     }
   }
 
-  uc.morale = Math.max(20, Math.min(100, moraleBefore + (won?5:draw?1:-5)));
+  let winBonusMorale = 0;
+  if (fin.bonuses && fin.bonuses.nextWinTier > 0) {
+    const bCfg = WIN_BONUS_TIERS[fin.bonuses.nextWinTier];
+    const bCost = getWinBonusCost(fin.bonuses.nextWinTier, uc.lg);
+    if (won && bCost > 0) {
+      uc.budget -= bCost;
+      sal += bCost;
+      fin.season.bonusExp += bCost;
+      fin.season.exp += bCost;
+      winBonusMorale = bCfg.morale;
+      addLedgerEntry(`🏅 Siegprämie (${bCfg.label})`, -bCost);
+      matchCtx.events.push({ min:90, type:'sub', text:`🏅 Siegprämie ausgezahlt: -${fmtShort(bCost)} (Moral +${bCfg.morale}%)` });
+    }
+    if (!fin.bonuses.keepWinBonus) fin.bonuses.nextWinTier = 0;
+  }
+  uc.morale = Math.max(20, Math.min(100, moraleBefore + (won?5:draw?1:-5) + winBonusMorale));
   const bReg = 14 + getStaffEffects().regenBonus; uc.squad.slice(11).forEach(p => p.fit = Math.min(100, p.fit + bReg));
   state.trainedThisWeek = false;
   if (state.autoTraining) applyTrain(uc.squad.slice(0,11).reduce((s,p)=>s+p.fit,0)/11 < 72 ? 'regen' : 'tech');
@@ -5190,8 +5898,18 @@ function openSeasonEnd() {
     });
   });
 
+  const ucTax = getUC(), uLidTax = getClubLid(ucTax), uStandTax = getStandings(uLidTax);
+  const userPromoted = moves.some(([id, newLg]) => id === ucTax.id && newLg < ucTax.lg);
+  const userChampion = !!(uStandTax[0] && uStandTax[0].id === ucTax.id);
+  const finSe = ensureFinances();
+  const titleBonusDue = (userChampion || userPromoted) ? getTitleBonusCost(finSe.bonuses.seasonTitleTier || 0, ucTax.lg) : 0;
+  const taxInfo = calcTaxPreview();
+
   state._next = {
     moves,
+    taxDue: taxInfo.taxDue,
+    nextLossCarry: taxInfo.nextLossCarry,
+    titleBonusDue,
     ucl:[t1[0].id,t1[1].id,t1[2].id,t1[3].id],
     uel:(() => { const pw = ensurePokal().winner; const base = [t1[4].id, t1[5].id]; return (pw && ![t1[0].id,t1[1].id,t1[2].id,t1[3].id,...base].includes(pw)) ? [pw, t1[4].id] : base; })(),
     uecl:[t1[6].id]
@@ -5222,6 +5940,14 @@ function openSeasonEnd() {
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--purple);"><div class="stat-label">DFB-Pokalsieger</div><div class="stat-val text-purple">🏆 ${ensurePokal().winner ? getClubInfo(ensurePokal().winner).name : '—'}</div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">UEFA-Sieger</div><div style="font-size:11.5px;">⭐ CL: <strong>${getClubInfo(state.europa.ucl.ko.winner).name}</strong><br>🟠 EL: <strong>${getClubInfo(state.europa.uel.ko.winner).name}</strong><br>🟢 ECL: <strong>${getClubInfo(state.europa.uecl.ko.winner).name}</strong></div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">Aufsteiger in 1., 2. &amp; 3. Liga</div><div style="font-size:11px;">2.BL Meister: <strong>${t2[0].name}</strong> • 3.L Meister: <strong>${t3[0].name}</strong><br>4× RL-Meister → 3. Liga: ${rlChamps.map(c=>c.short).join(', ')}</div></div>
+    <div class="stat-box" style="margin-bottom:7px; border-color:${taxInfo.taxDue>0?'var(--orange)':'var(--green)'};">
+      <div class="stat-label">🏛️ Finanzamt-Steuerbescheid &amp; Prämien</div>
+      <div class="mono" style="font-size:11px; margin-top:3px;">
+        Steuerpflichtiger Gewinn: ${fmtShort(taxInfo.aboveFree)}<br>
+        Jahressteuer: <strong class="${taxInfo.taxDue>0?'text-red':'text-green'}">${taxInfo.taxDue>0?'-'+fmtShort(taxInfo.taxDue):'0 € (Steuerfrei ✓)'}</strong>
+        ${titleBonusDue>0?`<br>🏅 Meister-/Aufstiegsprämie: <strong class="text-gold">-${fmtShort(titleBonusDue)}</strong>`:''}
+      </div>
+    </div>
   `;
   document.getElementById('modal-season-end').classList.add('open');
   if (seasonTrophies.length) {
@@ -5239,7 +5965,19 @@ function startNextSeason() {
     c.lid = newLid;
   });
   state.year++; state.euroStep = 0; state.uefaEarnings = 0; state.lastReport = null; state.staffMeta = { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 };
-  ensureFinances().season = { inc:0, exp:0, tickets:0, tv:0, spon:0, prizes:0, interestInc:0, wages:0, staff:0, interestExp:0, maint:0, transfersNet:0 };
+  const finNx = ensureFinances(), ucNx = getUC();
+  if (n.taxDue > 0) {
+    ucNx.budget -= n.taxDue;
+    addLedgerEntry(`🏛️ Finanzamt Jahressteuer ${state.year-1}/${state.year%100}`, -n.taxDue);
+  }
+  if (n.titleBonusDue > 0) {
+    ucNx.budget -= n.titleBonusDue;
+    addLedgerEntry('🏅 Meister-/Aufstiegsprämie Team', -n.titleBonusDue);
+  }
+  finNx.taxLossCarry = n.nextLossCarry || 0;
+  finNx.toto.active = null;
+  finNx.bonuses.nextWinTier = 0;
+  finNx.season = defaultSeasonFinObj();
   const spMap = ensureSponsors();
   SPONSOR_SLOTS.forEach(sl => {
     if (spMap[sl.key]) {
@@ -5464,7 +6202,7 @@ function migrateStateIfNeeded() {
   if (!state || !state.clubs) return;
   let dirty = false;
   if (!state.pokal) { state.pokal = buildPokalSeason(state.clubs, state.userClubId, state.year || 2026); dirty = true; }
-  if (!state.fin) { ensureFinances(); dirty = true; }
+  if (!state.fin || !state.fin.stockMarket || !state.fin.reMarket || !state.fin.toto || !state.fin.bonuses) { ensureFinances(); dirty = true; }
   if (!Array.isArray(state.trophies)) { state.trophies = []; dirty = true; }
   if (!state.marketVer || state.marketVer < 2 || !Array.isArray(state.intlMarket) || state.intlMarket.length < 150) {
     state.intlMarket = buildExtendedTransferMarket(state.year || 2026);
