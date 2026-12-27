@@ -373,6 +373,13 @@
   .cal-res.d { background: #ca8a04; color: #111; }
   .cal-res.l { background: #b91c1c; color: #fff; }
 
+  /* BMH Marketing: Fanartikel, Dauerkarten & PR */
+  .mkt-bar-bg { width: 100%; height: 8px; background: #0f172a; border-radius: 99px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12); margin-top: 3px; }
+  .mkt-bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+  .merch-card { background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 7px; margin-bottom: 6px; }
+  .merch-card.low-stock { border-color: var(--orange); }
+  .merch-card.out-stock { border-color: var(--red); }
+
   /* BMH Finanzen: Bonität, Börse, Immobilien & Toto */
   .rating-badge { display: inline-block; padding: 2px 7px; border-radius: 3px; font-family: monospace; font-weight: 900; font-size: 11px; letter-spacing: 0.6px; border: 1px solid rgba(255,255,255,0.28); }
   .spark-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 18px; vertical-align: middle; }
@@ -1269,7 +1276,13 @@ const SPONSOR_SLOTS = [
 
 function getSponsorOffersForSlot(slotKey, lg) {
   const mult = {1:1.0, 2:0.35, 3:0.13, 4:0.05, 5:0.02}[lg] || 0.1;
-  const r = v => Math.max(1000, Math.round((v * mult) / 1000) * 1000);
+  let prBonus = 1.0;
+  if (state && state.mkt) {
+    const pop = state.mkt.popularity ?? 65;
+    const prLvl = state.mkt.prLvl || 0;
+    prBonus = Math.max(0.85, Math.min(1.28, 1 + (pop - 65) * 0.004 + prLvl * 0.035));
+  }
+  const r = v => Math.max(1000, Math.round((v * mult * prBonus) / 1000) * 1000);
   if (slotKey === 'main') {
     return [
       { id:'m1', name:'Telekom Retro',    base:r(950000), bonus:r(280000), years:2, tag:'Sicher' },
@@ -1315,7 +1328,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 // UI-Zustand
 let state = null, customLogos = {}, customSquads = {};
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true;
-let officeSub = 'overview', finSub = 'bank', totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
+let officeSub = 'overview', finSub = 'bank', mktSub = 'merch', totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table';
 let selSwapIdx = null, buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
@@ -2074,7 +2087,8 @@ function getTitleBonusCost(tier, lg) {
 function defaultSeasonFinObj() {
   return {
     inc:0, exp:0, tickets:0, tv:0, spon:0, prizes:0, interestInc:0, rentInc:0,
-    wages:0, staff:0, interestExp:0, maint:0, bonusExp:0,
+    merchInc:0, seasonTickInc:0,
+    wages:0, staff:0, interestExp:0, maint:0, bonusExp:0, mktExp:0, merchExp:0,
     transfersNet:0, totoNet:0, realizedGain:0, investDeduct:0, taxPaid:0
   };
 }
@@ -2253,14 +2267,16 @@ function calcTaxPreview() {
 }
 
 function calcWeeklyFinanceBreakdown() {
-  const uc = getUC(), spMap = ensureSponsors(), diff = getDiffCfg(), fin = ensureFinances();
+  const uc = getUC(), spMap = ensureSponsors(), diff = getDiffCfg(), fin = ensureFinances(), mkt = ensureMarketing();
   const cap = uc.st + uc.si + uc.vp;
-  const estAtt = Math.round(cap * 0.78);
+  const estAtt = calcExpectedHomeAttendance(uc.id, 'league');
+  const dkAtt = (mkt.seasonTickets && mkt.seasonTickets.sold) ? Math.min(estAtt, mkt.seasonTickets.totalSold) : 0;
+  const dayFans = Math.max(0, estAtt - dkAtt);
   const infraLvl = uc.infra.imbiss + uc.infra.fanshop + uc.infra.parkhaus + uc.infra.jugend;
   const rating = getBankRating();
 
   const tvRaw = {1:680000, 2:215000, 3:65000, 4:20000, 5:7500}[uc.lg] || 20000;
-  const ticketsRaw = Math.round(estAtt * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(estAtt * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0));
+  const ticketsRaw = Math.round(dayFans * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(estAtt * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0));
   const sponAwayRaw = spMap.kit ? spMap.kit.base : 0;
   const sponHomeRaw = sponAwayRaw + (spMap.main ? spMap.main.base : 0) + (spMap.boards ? spMap.boards.base : 0) + (spMap.stadium ? spMap.stadium.base : 0);
 
@@ -2270,24 +2286,27 @@ function calcWeeklyFinanceBreakdown() {
   const sponAway = Math.round(sponAwayRaw * diff.finMult);
   const interestInc = Math.round((fin.tagesgeld || 0) * 0.0012 + fin.festgeld.reduce((s, f) => s + f.amount * f.rate, 0));
   const rentInc = getWeeklyRentIncome();
+  const merchHome = estimateWeeklyMerchSales(true).estRev;
+  const merchAway = estimateWeeklyMerchSales(false).estRev;
 
   const wages = uc.squad.reduce((s, p) => s + p.sal, 0);
   const staff = getStaffWeeklySalary();
+  const mktCost = getWeeklyMktBudgetCost();
   const loanInterest = Math.round(fin.loans.reduce((s, l) => s + l.amount * l.rate, 0) + (fin.fanBond ? fin.fanBond.amount * fin.fanBond.rate : 0));
   const dispoInterest = uc.budget < 0 ? Math.round(Math.abs(uc.budget) * (Math.abs(uc.budget) > rating.dispoLimit ? 0.0085 : 0.0045)) : 0;
   const loanRepay = Math.round(fin.loans.reduce((s, l) => s + Math.min(l.amount, l.weeklyPay), 0));
   const maintHome = Math.round(cap * 3.5 + infraLvl * 18000);
 
-  const incHome = tv + ticketsHome + sponHome + interestInc + rentInc;
-  const incAway = tv + sponAway + interestInc + rentInc;
-  const expHome = wages + staff + loanInterest + dispoInterest + loanRepay + maintHome;
-  const expAway = wages + staff + loanInterest + dispoInterest + loanRepay;
+  const incHome = tv + ticketsHome + sponHome + interestInc + rentInc + merchHome;
+  const incAway = tv + sponAway + interestInc + rentInc + merchAway;
+  const expHome = wages + staff + mktCost + loanInterest + dispoInterest + loanRepay + maintHome;
+  const expAway = wages + staff + mktCost + loanInterest + dispoInterest + loanRepay;
 
   return {
-    tv, ticketsHome, sponHome, sponAway, interestInc, rentInc,
-    wages, staff, loanInterest, dispoInterest, loanRepay, maintHome,
+    tv, ticketsHome, sponHome, sponAway, interestInc, rentInc, merchHome, merchAway,
+    wages, staff, mktCost, loanInterest, dispoInterest, loanRepay, maintHome,
     incHome, incAway, expHome, expAway,
-    netHome: incHome - expHome, netAway: incAway - expAway
+    netHome: incHome - expHome, netAway: incAway - expAway, estAtt
   };
 }
 
@@ -2675,6 +2694,314 @@ function setTitleBonusTier(tier) {
   renderCurrentTab();
 }
 
+/* ==========================================================================
+   MARKETING, FANARTIKEL-LAGER, DAUERKARTEN & PR-/WERBEBUDGETS (BMH-STIL)
+   ========================================================================== */
+const BMH_MERCH_DEF = [
+  { id:'schal',  name:'Fanschal',       icon:'🧣', cost:6,  recPrice:18, minP:10, maxP:35, baseShare:0.038 },
+  { id:'muetze', name:'Vereinsmütze',   icon:'🧢', cost:5,  recPrice:15, minP:8,  maxP:30, baseShare:0.030 },
+  { id:'fahne',  name:'Schwenkfahne',   icon:'🚩', cost:7,  recPrice:20, minP:12, maxP:40, baseShare:0.022 },
+  { id:'tasse',  name:'Kaffeetasse',    icon:'☕', cost:3,  recPrice:11, minP:6,  maxP:22, baseShare:0.035 },
+  { id:'trikot', name:'Original-Trikot',icon:'👕', cost:28, recPrice:75, minP:45, maxP:120,baseShare:0.015 },
+  { id:'ball',   name:'Retro-Fanball',  icon:'⚽', cost:12, recPrice:34, minP:20, maxP:65, baseShare:0.018 }
+];
+
+const MKT_BUDGET_TIERS = [
+  { lvl:0, label:'Aus',     cost1:0 },
+  { lvl:1, label:'Basis',   cost1:20000 },
+  { lvl:2, label:'Solide',  cost1:55000 },
+  { lvl:3, label:'Stark',   cost1:120000 },
+  { lvl:4, label:'Maximum', cost1:240000 }
+];
+
+function getMktTierCost(lvl, lg) {
+  const cfg = MKT_BUDGET_TIERS[lvl] || MKT_BUDGET_TIERS[0];
+  if (!cfg.cost1) return 0;
+  const raw = cfg.cost1 * getLgMoneyMult(lg);
+  const step = raw < 5000 ? 250 : 1000;
+  return Math.max(500, Math.round(raw / step) * step);
+}
+
+function getMerchWarehouseCap() {
+  const uc = getUC();
+  const fs = (uc && uc.infra && uc.infra.fanshop) ? uc.infra.fanshop : 1;
+  return [0, 4000, 10000, 22000, 45000, 90000][fs] || 4000;
+}
+
+function ensureMarketing() {
+  if (!state) return null;
+  const uc = getUC();
+  if (!state.mkt) {
+    const startMult = { 1:1.0, 2:0.55, 3:0.30, 4:0.15, 5:0.08 }[uc ? uc.lg : 1] || 0.3;
+    const items = {};
+    BMH_MERCH_DEF.forEach(d => {
+      const startStock = Math.max(25, Math.round((450 * startMult) / 25) * 25);
+      items[d.id] = { stock: startStock, price: d.recPrice, lastSold: 0, seasonSold: 0, seasonRev: 0 };
+    });
+    state.mkt = {
+      popularity: 66,
+      prLvl: 1,
+      fanLvl: 1,
+      adLvl: 1,
+      autoRestock: false,
+      promoCd: 0,
+      nextHomeAttBoost: 0,
+      nextMerchBoost: 0,
+      items,
+      seasonTickets: {
+        sold: false,
+        discPct: 18,
+        stSold: 0, siSold: 0, vpSold: 0,
+        totalSold: 0, revenue: 0
+      },
+      lastMerchReport: null
+    };
+  }
+  const m = state.mkt;
+  if (typeof m.popularity !== 'number') m.popularity = 66;
+  if (!m.items) m.items = {};
+  BMH_MERCH_DEF.forEach(d => {
+    if (!m.items[d.id]) m.items[d.id] = { stock: 50, price: d.recPrice, lastSold: 0, seasonSold: 0, seasonRev: 0 };
+  });
+  if (!m.seasonTickets) m.seasonTickets = { sold:false, discPct:18, stSold:0, siSold:0, vpSold:0, totalSold:0, revenue:0 };
+  return m;
+}
+
+function getMerchTotalStock() {
+  const m = ensureMarketing();
+  return Object.values(m.items).reduce((s, it) => s + (it.stock || 0), 0);
+}
+
+function getWeeklyMktBudgetCost() {
+  const uc = getUC(), m = ensureMarketing();
+  return getMktTierCost(m.prLvl || 0, uc.lg) + getMktTierCost(m.fanLvl || 0, uc.lg) + getMktTierCost(m.adLvl || 0, uc.lg);
+}
+
+function getSeasonTicketOfferPreview(discPct) {
+  const uc = getUC(), m = ensureMarketing();
+  const uLid = getClubLid(uc), lg = state.leagues[uLid];
+  const homeGames = Math.max(10, Math.round((lg ? lg.max : 34) / 2));
+  const mult = 1 - (discPct / 100);
+  const dkPSt = Math.max(30, Math.round(uc.pSt * homeGames * mult));
+  const dkPSi = Math.max(60, Math.round(uc.pSi * homeGames * mult));
+  const dkPVp = Math.max(180, Math.round(uc.pVp * homeGames * mult));
+
+  // Nachfrage-Quote abhängig von Liga, Beliebtheit, Fanbetreuung & Rabatt
+  const lgBase = { 1:0.46, 2:0.36, 3:0.27, 4:0.20, 5:0.15 }[uc.lg] || 0.25;
+  const popMod = (m.popularity - 60) * 0.0038;
+  const fanMod = (m.fanLvl || 0) * 0.018;
+  const discMod = (discPct - 15) * 0.011; // höherer Rabatt -> mehr DK-Käufer
+  const fillRate = Math.max(0.08, Math.min(0.68, lgBase + popMod + fanMod + discMod));
+
+  const stSold = Math.min(Math.round(uc.st * 0.72), Math.round(uc.st * fillRate * 1.12));
+  const siSold = Math.min(Math.round(uc.si * 0.68), Math.round(uc.si * fillRate * 0.96));
+  const vpSold = Math.min(Math.round(uc.vp * 0.60), Math.round(uc.vp * fillRate * 0.85));
+  const totalSold = stSold + siSold + vpSold;
+  const revenue = stSold * dkPSt + siSold * dkPSi + vpSold * dkPVp;
+  return { homeGames, dkPSt, dkPSi, dkPVp, stSold, siSold, vpSold, totalSold, revenue, fillPct: Math.round((totalSold / Math.max(1, uc.st + uc.si + uc.vp)) * 100) };
+}
+
+function executeSeasonTicketSale() {
+  const uc = getUC(), m = ensureMarketing(), fin = ensureFinances();
+  if (m.seasonTickets.sold) { showToast('Dauerkarten wurden für diese Saison bereits verkauft!'); return; }
+  const lg = state.leagues[getClubLid(uc)];
+  if (lg && lg.md > 5) { showToast('Dauerkarten-Verkauf ist nur bis zum 5. Spieltag möglich!'); return; }
+  const prev = getSeasonTicketOfferPreview(m.seasonTickets.discPct || 18);
+  const rev = Math.round(prev.revenue * getDiffCfg().finMult);
+  m.seasonTickets = {
+    ...m.seasonTickets,
+    sold: true,
+    stSold: prev.stSold, siSold: prev.siSold, vpSold: prev.vpSold,
+    totalSold: prev.totalSold, revenue: rev
+  };
+  uc.budget += rev;
+  fin.season.seasonTickInc += rev;
+  fin.season.inc += rev;
+  addLedgerEntry(`🎟️ Dauerkarten-Verkauf (${prev.totalSold.toLocaleString('de-DE')} Stk)`, rev);
+  saveGame();
+  showToast(`🎟️ ${prev.totalSold.toLocaleString('de-DE')} Dauerkarten verkauft → +${fmtShort(rev)}!`);
+  renderCurrentTab();
+}
+
+function calcExpectedHomeAttendance(clubId, mode = 'league') {
+  const hc = getClubInfo(clubId);
+  const cap = (mode === 'pokal') ? ((hc.st||15000)+(hc.si||35000)+(hc.vp||3000)) : ((hc.st||15000)+(hc.si||35000)+(hc.vp||3000));
+  if (!state || clubId !== state.userClubId) {
+    return Math.round(cap * (mode === 'euro' || mode === 'pokal' ? 0.94 : 0.78));
+  }
+  const uc = getUC(), m = ensureMarketing();
+  const baseByLg = { 1:0.78, 2:0.72, 3:0.64, 4:0.56, 5:0.50 }[uc.lg] || 0.65;
+  const popMod = (m.popularity - 65) * 0.004;
+  const adMod = (m.adLvl || 0) * 0.032;
+  const fanMod = (m.fanLvl || 0) * 0.015;
+  const parkMod = ((uc.infra.parkhaus || 1) - 1) * 0.025;
+  const promoMod = m.nextHomeAttBoost || 0;
+
+  // Preis-Fairness-Faktor bezogen auf Liga-Standardpreise
+  const stdSt = {1:19,2:15,3:12,4:9,5:7}[uc.lg] || 12;
+  const stdSi = {1:48,2:34,3:24,4:17,5:12}[uc.lg] || 24;
+  const priceRatio = ((uc.pSt / stdSt) * 0.45 + (uc.pSi / stdSi) * 0.55);
+  const priceMod = Math.max(-0.26, Math.min(0.10, (1 - priceRatio) * 0.35));
+
+  const rank = getUserRank();
+  const rankMod = rank <= 3 ? 0.07 : rank <= 6 ? 0.03 : rank >= 15 ? -0.05 : 0;
+  const modeBonus = (mode === 'euro' || mode === 'pokal') ? 0.16 : 0;
+
+  const pct = Math.max(0.28, Math.min(1.0, baseByLg + popMod + adMod + fanMod + parkMod + promoMod + priceMod + rankMod + modeBonus));
+  const dkMin = (mode === 'league' && m.seasonTickets && m.seasonTickets.sold) ? m.seasonTickets.totalSold : 0;
+  return Math.min(cap, Math.max(dkMin, Math.round(cap * pct)));
+}
+
+function estimateWeeklyMerchSales(isHome = true) {
+  const uc = getUC(), m = ensureMarketing();
+  const baseFans = ({ 1:26000, 2:13000, 3:6000, 4:2400, 5:1000 }[uc.lg] || 6000);
+  const shopMult = 1 + ((uc.infra.fanshop || 1) - 1) * 0.28;
+  const popMult = 0.65 + (m.popularity / 100) * 0.75;
+  const adMult = 1 + (m.adLvl || 0) * 0.09 + (m.nextMerchBoost || 0);
+  const rank = getUserRank();
+  const rankMult = rank <= 2 ? 1.25 : rank <= 5 ? 1.12 : rank >= 15 ? 0.84 : 1.0;
+  const homeMult = isHome ? 1.25 : 0.72;
+  const totalDemandMult = shopMult * popMult * adMult * rankMult * homeMult;
+
+  let estRev = 0, estUnits = 0;
+  const byId = {};
+  BMH_MERCH_DEF.forEach(d => {
+    const it = m.items[d.id];
+    const ratio = it.price / d.recPrice;
+    // Preis-Elastizität: Zu teuer lässt Nachfrage stark einbrechen!
+    const priceElastic = ratio <= 1.0 ? (1 + (1 - ratio) * 0.75) : Math.max(0.08, Math.pow(1 / ratio, 2.2));
+    const demand = Math.max(1, Math.round(baseFans * d.baseShare * totalDemandMult * priceElastic));
+    const sellable = Math.min(it.stock, demand);
+    byId[d.id] = { demand, sellable, rev: sellable * it.price };
+    estRev += sellable * it.price;
+    estUnits += sellable;
+  });
+  return { estRev, estUnits, byId };
+}
+
+function orderMerchItem(itemId, qty) {
+  const uc = getUC(), m = ensureMarketing(), fin = ensureFinances();
+  const def = BMH_MERCH_DEF.find(d => d.id === itemId);
+  if (!def || qty <= 0) return;
+  const cap = getMerchWarehouseCap(), used = getMerchTotalStock();
+  const free = Math.max(0, cap - used);
+  const actualQty = Math.min(qty, free);
+  if (actualQty <= 0) { showToast(`Lager voll (${cap.toLocaleString('de-DE')} Stk)! Baue den Fanshop im Stadion aus.`); return; }
+  const bulkDisc = actualQty >= 500 ? 0.90 : 1.0;
+  const totalCost = Math.round(actualQty * def.cost * bulkDisc);
+  if (uc.budget < totalCost) { showToast('Zu wenig Guthaben auf dem Girokonto!'); return; }
+  uc.budget -= totalCost;
+  m.items[itemId].stock += actualQty;
+  fin.season.merchExp += totalCost;
+  fin.season.exp += totalCost;
+  addLedgerEntry(`${def.icon} Einkauf ${actualQty}× ${def.name}`, -totalCost);
+  saveGame();
+  showToast(`${def.icon} ${actualQty}× ${def.name} bestellt (-${fmtShort(totalCost)}${bulkDisc<1?' inkl. -10% Rabatt':''})`);
+  renderCurrentTab();
+}
+
+function setMerchPrice(itemId, val) {
+  const m = ensureMarketing();
+  if (!m.items[itemId]) return;
+  m.items[itemId].price = Number(val);
+  saveGame(); renderCurrentTab();
+}
+
+function setMktBudgetLvl(field, lvl) {
+  const m = ensureMarketing();
+  m[field] = Number(lvl);
+  saveGame(); renderCurrentTab();
+}
+
+function runMarketingPromo(type) {
+  const uc = getUC(), m = ensureMarketing(), fin = ensureFinances();
+  if ((m.promoCd || 0) > 0) { showToast(`Nächste Aktion erst in ${m.promoCd} SpT möglich!`); return; }
+  const mult = getLgMoneyMult(uc.lg);
+  const cfg = {
+    autograph: { name:'✍️ Autogrammstunde', cost:Math.max(3000, Math.round((45000*mult)/1000)*1000), pop:4, merch:0.40, att:0.04, msg:'Fanshop-Ansturm (+40% Absatz, +4% Beliebtheit)!' },
+    fantag:    { name:'🍻 Fan-Tag & Freibier', cost:Math.max(5000, Math.round((90000*mult)/1000)*1000), pop:6, merch:0.15, att:0.14, msg:'Volle Hütte beim nächsten Heimspiel (+14% Zuschauer, +6% Beliebtheit)!' },
+    tvspot:    { name:'🎙️ Image-TV-Kampagne', cost:Math.max(8000, Math.round((160000*mult)/1000)*1000), pop:9, merch:0.25, att:0.08, msg:'Top-Image (+9% Beliebtheit → bessere Sponsoren & Absatz)!' }
+  }[type];
+  if (!cfg) return;
+  if (uc.budget < cfg.cost) { showToast('Zu wenig Guthaben!'); return; }
+  uc.budget -= cfg.cost;
+  m.popularity = Math.min(100, m.popularity + cfg.pop);
+  m.nextHomeAttBoost = Math.max(m.nextHomeAttBoost || 0, cfg.att);
+  m.nextMerchBoost = Math.max(m.nextMerchBoost || 0, cfg.merch);
+  m.promoCd = 5;
+  fin.season.mktExp += cfg.cost;
+  fin.season.exp += cfg.cost;
+  addLedgerEntry(`${cfg.name}`, -cfg.cost);
+  saveGame(); showToast(`${cfg.name}: ${cfg.msg}`); renderCurrentTab();
+}
+
+function processWeeklyMarketingTick(isHome, won, draw) {
+  const uc = getUC(), m = ensureMarketing(), fin = ensureFinances();
+  const est = estimateWeeklyMerchSales(isHome);
+  let merchRev = 0, merchSoldTotal = 0, soldOutNames = [], restockCost = 0;
+
+  // 1. Fanartikel-Verkauf aus Lager
+  BMH_MERCH_DEF.forEach(d => {
+    const it = m.items[d.id];
+    const jitter = 0.88 + Math.random() * 0.24;
+    const realDemand = Math.max(1, Math.round(est.byId[d.id].demand * jitter));
+    const sold = Math.min(it.stock, realDemand);
+    it.stock -= sold;
+    it.lastSold = sold;
+    it.seasonSold += sold;
+    const rev = sold * it.price;
+    it.seasonRev += rev;
+    merchRev += rev;
+    merchSoldTotal += sold;
+    if (it.stock === 0 && realDemand > 5) soldOutNames.push(d.name);
+  });
+
+  // 2. Auto-Nachbestellen (falls aktiv & Budget reicht)
+  if (m.autoRestock) {
+    const cap = getMerchWarehouseCap();
+    const targetPerItem = Math.floor((cap * 0.72) / BMH_MERCH_DEF.length);
+    BMH_MERCH_DEF.forEach(d => {
+      const it = m.items[d.id];
+      if (it.stock < Math.max(30, targetPerItem * 0.25)) {
+        const free = Math.max(0, cap - getMerchTotalStock());
+        const need = Math.min(free, Math.max(50, Math.round((targetPerItem - it.stock) / 25) * 25));
+        if (need >= 25) {
+          const c = Math.round(need * d.cost * (need >= 500 ? 0.90 : 1.0));
+          if (uc.budget + merchRev - restockCost >= c) {
+            it.stock += need;
+            restockCost += c;
+          }
+        }
+      }
+    });
+  }
+
+  // 3. Wöchentliche PR / Fan / Werbebudgets
+  const mktBudgetCost = getWeeklyMktBudgetCost();
+
+  // 4. Beliebtheit aktualisieren (Ergebnis + PR/Fan-Budgets + Preis-Fairness)
+  const avgPriceRatio = BMH_MERCH_DEF.reduce((s, d) => s + (m.items[d.id].price / d.recPrice), 0) / BMH_MERCH_DEF.length;
+  const pricePop = avgPriceRatio > 1.25 ? -1.5 : avgPriceRatio < 0.90 ? 1.0 : 0;
+  const resPop = won ? 1.8 : draw ? 0.2 : -1.6;
+  const prFanPop = ((m.prLvl || 0) * 0.45) + ((m.fanLvl || 0) * 0.45) - 0.5;
+  m.popularity = Math.max(15, Math.min(100, Math.round(m.popularity + resPop + prFanPop + pricePop)));
+
+  // Cooldowns & Einmal-Boosts abbauen
+  if ((m.promoCd || 0) > 0) m.promoCd--;
+  if (isHome) m.nextHomeAttBoost = 0;
+  m.nextMerchBoost = 0;
+
+  m.lastMerchReport = {
+    sold: merchSoldTotal, rev: merchRev, restockCost, soldOut: soldOutNames
+  };
+
+  fin.season.merchInc += merchRev;
+  fin.season.mktExp += mktBudgetCost;
+  fin.season.merchExp += restockCost;
+
+  return { merchRev, merchSoldTotal, mktBudgetCost, restockCost, soldOutNames };
+}
+
 /* ---------- TROPHÄEN & TITELBILDER (SVG-SIEGERPOSTER) ---------- */
 function ensureTrophies() {
   if (!state) return [];
@@ -2827,13 +3154,236 @@ function renderOffice() {
   const activeSponCount = SPONSOR_SLOTS.filter(s => spMap[s.key]).length;
   return `
     <div class="sub-tabs">
-      <button class="sub-tab ${officeSub==='overview'?'active':''}" onclick="officeSub='overview'; renderCurrentTab();">🏠 Übersicht</button>
+      <button class="sub-tab ${officeSub==='overview'?'active':''}" onclick="officeSub='overview'; renderCurrentTab();">🏠 Büro</button>
       <button class="sub-tab ${officeSub==='finances'?'active':''}" onclick="officeSub='finances'; renderCurrentTab();">🏦 Finanzen</button>
+      <button class="sub-tab ${officeSub==='marketing'?'active':''}" onclick="officeSub='marketing'; renderCurrentTab();">📣 Marketing</button>
       <button class="sub-tab ${officeSub==='calendar'?'active':''}" onclick="officeSub='calendar'; renderCurrentTab();">📅 Kalender</button>
-      <button class="sub-tab ${officeSub==='sponsors'?'active':''}" onclick="officeSub='sponsors'; renderCurrentTab();">💼 Sponsoren (${activeSponCount}/4)</button>
+      <button class="sub-tab ${officeSub==='sponsors'?'active':''}" onclick="officeSub='sponsors'; renderCurrentTab();">💼 Spons. (${activeSponCount}/4)</button>
     </div>
-    ${officeSub==='overview' ? renderOfficeOverview() : officeSub==='finances' ? renderFinancesView() : officeSub==='calendar' ? renderCalendarView() : renderSponsorsView()}
+    ${officeSub==='overview' ? renderOfficeOverview() : officeSub==='finances' ? renderFinancesView() : officeSub==='marketing' ? renderMarketingView() : officeSub==='calendar' ? renderCalendarView() : renderSponsorsView()}
   `;
+}
+
+function renderMarketingView() {
+  const uc = getUC(), m = ensureMarketing();
+  const cap = getMerchWarehouseCap(), used = getMerchTotalStock();
+  const estAtt = calcExpectedHomeAttendance(uc.id, 'league');
+  const stadCap = uc.st + uc.si + uc.vp;
+  const popCol = m.popularity >= 80 ? 'var(--green)' : m.popularity >= 55 ? 'var(--gold)' : 'var(--orange)';
+
+  const header = `
+    <div class="panel" style="border-color:var(--gold);">
+      <div class="flex-between" style="margin-bottom:6px; flex-wrap:wrap; gap:4px;">
+        <span class="retro-title text-gold" style="font-size:12px;">📣 Marketing, Merchandising &amp; Fans</span>
+        <span class="pill" style="background:rgba(0,0,0,0.55); color:${popCol}; border:1px solid ${popCol};">❤️ Beliebtheit: ${m.popularity}%</span>
+      </div>
+      <div class="grid-4" style="margin-bottom:6px;">
+        <div class="stat-box"><div class="stat-label">Lagerbestand</div><div class="stat-val mono text-gold" style="font-size:11.5px;">${used.toLocaleString('de-DE')}/${cap.toLocaleString('de-DE')}</div></div>
+        <div class="stat-box"><div class="stat-label">Dauerkarten</div><div class="stat-val mono text-blue" style="font-size:11.5px;">${m.seasonTickets.sold ? m.seasonTickets.totalSold.toLocaleString('de-DE') : 'Offen!'}</div></div>
+        <div class="stat-box"><div class="stat-label">Ø Zuschauer</div><div class="stat-val mono text-green" style="font-size:11.5px;">${estAtt.toLocaleString('de-DE')} (${Math.round(estAtt/Math.max(1,stadCap)*100)}%)</div></div>
+        <div class="stat-box"><div class="stat-label">PR/Werbung/W</div><div class="stat-val mono text-red" style="font-size:11.5px;">-${fmtShort(getWeeklyMktBudgetCost())}</div></div>
+      </div>
+      <div class="mkt-bar-bg"><div class="mkt-bar-fill" style="width:${m.popularity}%; background:linear-gradient(90deg,#ef4444,#facc15,#22c55e);"></div></div>
+    </div>
+
+    <div class="sub-tabs" style="margin-bottom:8px;">
+      <button class="sub-tab ${mktSub==='merch'?'active':''}" onclick="mktSub='merch'; renderCurrentTab();">🧣 Fanartikel-Lager</button>
+      <button class="sub-tab ${mktSub==='season'?'active':''}" onclick="mktSub='season'; renderCurrentTab();">🎟️ Dauerkarten ${m.seasonTickets.sold?'✓':'(!)'}</button>
+      <button class="sub-tab ${mktSub==='pr'?'active':''}" onclick="mktSub='pr'; renderCurrentTab();">📢 PR &amp; Werbung</button>
+    </div>
+  `;
+
+  let body = '';
+  if (mktSub === 'merch') body = renderMktMerchSub();
+  else if (mktSub === 'season') body = renderMktSeasonTicketsSub();
+  else body = renderMktPrSub();
+
+  return header + body;
+}
+
+function renderMktMerchSub() {
+  const uc = getUC(), m = ensureMarketing();
+  const cap = getMerchWarehouseCap(), used = getMerchTotalStock();
+  const free = Math.max(0, cap - used);
+  const est = estimateWeeklyMerchSales(true);
+  const lotSmall = { 1:250, 2:150, 3:100, 4:50, 5:25 }[uc.lg] || 100;
+  const lotBig = lotSmall * 4;
+  const rep = m.lastMerchReport;
+
+  return `
+    <div class="panel" style="border-color:var(--green);">
+      <div class="flex-between" style="margin-bottom:5px; flex-wrap:wrap; gap:5px;">
+        <div>
+          <div class="retro-title text-green" style="font-size:11.5px;">🧣 Fanartikel-Lager (Fanshop St.${uc.infra.fanshop}/5)</div>
+          <div class="mono text-muted" style="font-size:10px;">Freier Lagerplatz: <strong>${free.toLocaleString('de-DE')} Stk</strong> • Heimspiel-Prognose: <strong class="text-green">+${fmtShort(est.estRev)}</strong> (${est.estUnits} Stk)</div>
+        </div>
+        <button class="switch-btn ${m.autoRestock?'switch-on':'switch-off'}" onclick="ensureMarketing().autoRestock=!ensureMarketing().autoRestock; saveGame(); renderCurrentTab();">🤖 Auto-Einkauf: ${m.autoRestock?'AN':'AUS'}</button>
+      </div>
+      ${rep ? `<div class="stat-box mono" style="font-size:10px; border-color:${rep.soldOut.length?'var(--orange)':'var(--green)'};">Letzter Spieltag: <strong>${rep.sold} Stk</strong> verkauft → <strong class="text-green">+${fmtShort(rep.rev)}</strong>${rep.restockCost>0?` • Auto-Einkauf: <span class="text-red">-${fmtShort(rep.restockCost)}</span>`:''}${rep.soldOut.length?`<br><span class="text-orange">⚠️ Ausverkauft: ${rep.soldOut.join(', ')}!</span>`:''}</div>` : ''}
+    </div>
+
+    <div class="desktop-2col">
+      ${BMH_MERCH_DEF.map(d => {
+        const it = m.items[d.id];
+        const info = est.byId[d.id];
+        const margin = it.price - d.cost;
+        const low = it.stock === 0 ? 'out-stock' : (it.stock < info.demand * 1.5 ? 'low-stock' : '');
+        const costSmall = Math.round(lotSmall * d.cost * (lotSmall >= 500 ? 0.9 : 1.0));
+        const costBig = Math.round(lotBig * d.cost * (lotBig >= 500 ? 0.9 : 1.0));
+        return `
+          <div class="merch-card ${low}">
+            <div class="flex-between" style="margin-bottom:4px;">
+              <div>
+                <strong style="font-size:12.5px;">${d.icon} ${d.name}</strong>
+                <span class="mono text-muted" style="font-size:9.5px; margin-left:4px;">EK ${d.cost} € • Marge +${margin} €</span>
+              </div>
+              <span class="pill ${it.stock===0?'lp-1':low?'lp-5':'lp-3'}">${it.stock.toLocaleString('de-DE')} Stk</span>
+            </div>
+            <div class="flex-between mono" style="font-size:10px; margin-bottom:2px;">
+              <span class="text-muted">Verkaufspreis (Empf. ${d.recPrice} €):</span>
+              <strong class="text-gold">${it.price} €</strong>
+            </div>
+            <input type="range" min="${d.minP}" max="${d.maxP}" value="${it.price}" onchange="setMerchPrice('${d.id}', this.value)">
+            <div class="flex-between mono text-muted" style="font-size:9.5px; margin:3px 0 6px 0;">
+              <span>Nachfrage/SpT: ~${info.demand} Stk</span>
+              <span>Saison: ${it.seasonSold.toLocaleString('de-DE')} Stk (<strong class="text-green">${fmtShort(it.seasonRev)}</strong>)</span>
+            </div>
+            <div class="grid-2">
+              <button class="btn btn-xs btn-blue" ${free<=0?'disabled':''} onclick="orderMerchItem('${d.id}', ${lotSmall})">+${lotSmall} Stk (${fmtShort(costSmall)})</button>
+              <button class="btn btn-xs btn-green" ${free<=0?'disabled':''} onclick="orderMerchItem('${d.id}', ${lotBig})">+${lotBig} Stk (${fmtShort(costBig)}${lotBig>=500?' -10%':''})</button>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderMktSeasonTicketsSub() {
+  const uc = getUC(), m = ensureMarketing(), dk = m.seasonTickets;
+  const lg = state.leagues[getClubLid(uc)];
+  const mdNow = lg ? lg.md : 0;
+  const prev = getSeasonTicketOfferPreview(dk.discPct || 18);
+  const netPreview = Math.round(prev.revenue * getDiffCfg().finMult);
+
+  return `
+    <div class="desktop-2col">
+      <div>
+        <div class="panel" style="border-color:${dk.sold?'var(--green)':'var(--gold)'};">
+          <div class="retro-title text-gold" style="font-size:12px; margin-bottom:6px;">🎟️ Dauerkarten-Verkauf ${state.year}/${(state.year+1)%100}</div>
+          ${dk.sold ? `
+            <div class="stat-box" style="border-color:var(--green); margin-bottom:7px;">
+              <div class="retro-title text-green" style="font-size:11.5px; margin-bottom:4px;">✅ Verkauf abgeschlossen!</div>
+              <div class="mono" style="font-size:11px; line-height:1.6;">
+                Stehplatz-DK: <strong>${dk.stSold.toLocaleString('de-DE')}</strong><br>
+                Sitzplatz-DK: <strong>${dk.siSold.toLocaleString('de-DE')}</strong><br>
+                VIP-DK: <strong>${dk.vpSold.toLocaleString('de-DE')}</strong><br>
+                Gesamt verkauft: <strong class="text-gold">${dk.totalSold.toLocaleString('de-DE')} Dauerkarten</strong><br>
+                Sofort-Einnahme verbucht: <strong class="text-green">+${fmtShort(dk.revenue)}</strong>
+              </div>
+            </div>
+            <div class="mono text-muted" style="font-size:10px;">Alle ${dk.totalSold.toLocaleString('de-DE')} Dauerkarten-Inhaber kommen zu jedem Liga-Heimspiel garantiert ins Stadion und konsumieren an Würstchenbuden &amp; im Fanshop. Neue Dauerkarten werden zum Start der nächsten Saison freigeschaltet!</div>
+          ` : `
+            <div class="text-muted" style="font-size:11px; margin-bottom:7px;">Verkaufe vorab Dauerkarten für alle <strong>${prev.homeGames} Liga-Heimspiele</strong> und sichere dir sofort frisches Kapital! (Möglich bis 5. Spieltag, aktuell SpT ${mdNow+1})</div>
+            <div class="flex-between mono" style="font-size:11px; margin-bottom:3px;">
+              <span>Dauerkarten-Rabatt vs. Einzelkauf:</span>
+              <strong class="text-gold">${dk.discPct}% Rabatt</strong>
+            </div>
+            <input type="range" min="5" max="35" step="1" value="${dk.discPct}" oninput="ensureMarketing().seasonTickets.discPct=Number(this.value); saveGame(); renderCurrentTab();" style="margin-bottom:8px;">
+
+            <div class="grid-3" style="margin-bottom:8px;">
+              <div class="stat-box"><div class="stat-label">Steh-DK</div><div class="stat-val mono text-gold" style="font-size:12px;">${prev.dkPSt} €</div><div class="mono text-muted" style="font-size:9.5px;">~${prev.stSold.toLocaleString('de-DE')} Stk</div></div>
+              <div class="stat-box"><div class="stat-label">Sitz-DK</div><div class="stat-val mono text-gold" style="font-size:12px;">${prev.dkPSi} €</div><div class="mono text-muted" style="font-size:9.5px;">~${prev.siSold.toLocaleString('de-DE')} Stk</div></div>
+              <div class="stat-box"><div class="stat-label">VIP-DK</div><div class="stat-val mono text-gold" style="font-size:12px;">${prev.dkPVp} €</div><div class="mono text-muted" style="font-size:9.5px;">~${prev.vpSold.toLocaleString('de-DE')} Stk</div></div>
+            </div>
+
+            <div class="stat-box flex-between" style="margin-bottom:8px; border-color:var(--gold);">
+              <div>
+                <div class="stat-label">Erwarteter Absatz</div>
+                <div class="mono" style="font-size:12px; font-weight:800;">${prev.totalSold.toLocaleString('de-DE')} Stk (${prev.fillPct}% Arena)</div>
+              </div>
+              <div style="text-align:right;">
+                <div class="stat-label">Sofort-Einnahme</div>
+                <div class="mono text-green" style="font-size:14px; font-weight:900;">+${fmtShort(netPreview)}</div>
+              </div>
+            </div>
+
+            <button class="btn btn-green btn-block retro-title" ${mdNow>5?'disabled':''} onclick="executeSeasonTicketSale()">
+              ${mdNow>5 ? '⏳ Verkaufsfenster geschlossen (ab neuer Saison)' : `🎟️ DAUERKARTEN VERKAUFEN (+${fmtShort(netPreview)})`}
+            </button>
+          `}
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="retro-title text-blue" style="font-size:11.5px; margin-bottom:6px;">ℹ️ So wirken Dauerkarten (BMH-Prinzip)</div>
+          <div class="mono text-muted" style="font-size:10.5px; line-height:1.55;">
+            • <strong>Sofort-Cash:</strong> Die gesamten Einnahmen landen sofort auf deinem Girokonto – perfekt für Transfers, Stadionbau oder Fanartikel-Einkauf.<br>
+            • <strong>Stamm-Zuschauer:</strong> Dauerkarten-Plätze sind bei jedem Liga-Heimspiel garantiert besetzt.<br>
+            • <strong>Kein Doppel-Abkassieren:</strong> An Heimspieltagen zahlen nur Tageskarten-Besucher erneut Eintritt, aber <strong>alle Zuschauer</strong> sorgen für Umsatz an Imbiss &amp; Fanshop.<br>
+            • <strong>Tipp:</strong> Erhöhe erst deine Beliebtheit &amp; prüfe die Ticketpreise im Tab <em>Stadion</em>, bevor du den Verkauf startest!
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderMktPrSub() {
+  const uc = getUC(), m = ensureMarketing();
+  const mult = getLgMoneyMult(uc.lg);
+  const cAuto = Math.max(3000, Math.round((45000*mult)/1000)*1000);
+  const cFan  = Math.max(5000, Math.round((90000*mult)/1000)*1000);
+  const cTv   = Math.max(8000, Math.round((160000*mult)/1000)*1000);
+  const sponMult = Math.round((Math.max(0.85, Math.min(1.28, 1 + (m.popularity - 65) * 0.004 + (m.prLvl || 0) * 0.035)) - 1) * 100);
+
+  const mkSlider = (field, icon, title, desc) => {
+    const cur = m[field] || 0;
+    return `
+      <div class="stat-box" style="margin-bottom:7px;">
+        <div class="flex-between" style="margin-bottom:4px;">
+          <div><strong>${icon} ${title}</strong></div>
+          <span class="mono text-gold">${MKT_BUDGET_TIERS[cur].label} (<strong class="text-red">-${fmtShort(getMktTierCost(cur, uc.lg))}/SpT</strong>)</span>
+        </div>
+        <div class="text-muted" style="font-size:9.5px; margin-bottom:5px;">${desc}</div>
+        <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:4px;">
+          ${MKT_BUDGET_TIERS.map(t => `<button class="btn btn-xs ${cur===t.lvl?'btn-gold':''}" onclick="setMktBudgetLvl('${field}', ${t.lvl})">${t.label}</button>`).join('')}
+        </div>
+      </div>`;
+  };
+
+  return `
+    <div class="desktop-2col">
+      <div>
+        <div class="panel">
+          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">📢 Laufende Budgets (pro Liga-Spieltag)</div>
+          ${mkSlider('prLvl', '📰', 'Presse- & PR-Arbeit', 'Steigert Beliebtheit & verbessert neue Sponsorenangebote (aktuell ' + (sponMult>=0?'+':'') + sponMult + '%).')}
+          ${mkSlider('fanLvl', '🎉', 'Fanbetreuung & Choreos', 'Steigert Beliebtheit, Dauerkarten-Absatz & Heim-Auslastung.')}
+          ${mkSlider('adLvl', '📺', 'Werbung & Plakate', 'Erhöht Zuschauerzahlen (+3,2%/Stufe) und Fanartikel-Nachfrage (+9%/Stufe).')}
+        </div>
+      </div>
+
+      <div>
+        <div class="panel" style="border-color:var(--blue);">
+          <div class="flex-between" style="margin-bottom:6px;">
+            <span class="retro-title text-blue" style="font-size:11.5px;">⚡ Sonder-Kampagnen</span>
+            <span class="mono text-muted" style="font-size:10px;">${m.promoCd>0 ? `Cooldown: ${m.promoCd} SpT` : 'Bereit ✓'}</span>
+          </div>
+          <div class="flex-col">
+            <div class="stat-box flex-between">
+              <div><strong>✍️ Autogrammstunde im Fanshop</strong><div class="mono text-muted" style="font-size:9.5px;">+4% Beliebtheit • +40% Fanartikel-Absatz (nächster SpT)</div></div>
+              <button class="btn btn-xs btn-green" ${m.promoCd>0||uc.budget<cAuto?'disabled':''} onclick="runMarketingPromo('autograph')">${fmtShort(cAuto)}</button>
+            </div>
+            <div class="stat-box flex-between">
+              <div><strong>🍻 Fan-Tag &amp; Freibier im Stadion</strong><div class="mono text-muted" style="font-size:9.5px;">+6% Beliebtheit • +14% Zuschauer beim nächsten Heimspiel</div></div>
+              <button class="btn btn-xs btn-gold" ${m.promoCd>0||uc.budget<cFan?'disabled':''} onclick="runMarketingPromo('fantag')">${fmtShort(cFan)}</button>
+            </div>
+            <div class="stat-box flex-between">
+              <div><strong>🎙️ TV- &amp; Image-Kampagne</strong><div class="mono text-muted" style="font-size:9.5px;">+9% Beliebtheit • +25% Merch • Top-Sponsoren-Attraktivität</div></div>
+              <button class="btn btn-xs btn-blue" ${m.promoCd>0||uc.budget<cTv?'disabled':''} onclick="runMarketingPromo('tvspot')">${fmtShort(cTv)}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
 }
 
 function renderFinancesView() {
@@ -2983,6 +3533,8 @@ function renderFinBankSub() {
             <div class="fin-line"><span>🎟️ Ticketing &amp; Umfeld</span><span class="text-green">+${fmtShort(s.tickets)}</span></div>
             <div class="fin-line"><span>📺 TV-Gelder</span><span class="text-green">+${fmtShort(s.tv)}</span></div>
             <div class="fin-line"><span>💼 Sponsoren</span><span class="text-green">+${fmtShort(s.spon)}</span></div>
+            <div class="fin-line"><span>🎟️ Dauerkarten (Einmalig)</span><span class="text-green">+${fmtShort(s.seasonTickInc||0)}</span></div>
+            <div class="fin-line"><span>🧣 Fanartikel-Verkauf</span><span class="text-green">+${fmtShort(s.merchInc||0)}</span></div>
             <div class="fin-line"><span>🏢 Immobilien-Mieten</span><span class="text-green">+${fmtShort(s.rentInc||0)}</span></div>
             <div class="fin-line"><span>🏆 Pokal- &amp; UEFA-Prämien</span><span class="text-blue">+${fmtShort(s.prizes)}</span></div>
             <div class="fin-line"><span>📈 Zinsen &amp; Kapitalerträge</span><span class="text-green">+${fmtShort(s.interestInc)}</span></div>
@@ -2990,6 +3542,7 @@ function renderFinBankSub() {
             <div class="fin-line"><span>🎓 Trainerstab</span><span class="text-red">-${fmtShort(s.staff)}</span></div>
             <div class="fin-line"><span>🏟️ Stadionunterhalt</span><span class="text-red">-${fmtShort(s.maint)}</span></div>
             <div class="fin-line"><span>🏅 Mannschaftsprämien</span><span class="text-red">-${fmtShort(s.bonusExp||0)}</span></div>
+            <div class="fin-line"><span>📣 PR, Werbung &amp; Wareneinkauf</span><span class="text-red">-${fmtShort((s.mktExp||0)+(s.merchExp||0))}</span></div>
             <div class="fin-line"><span>💳 Kreditzinsen / Dispo</span><span class="text-red">-${fmtShort(s.interestExp)}</span></div>
             <div class="fin-line"><span>🤝 Transfer-Saldo</span><span class="${s.transfersNet>=0?'text-green':'text-red'}">${s.transfersNet>=0?'+':''}${fmtShort(s.transfersNet)}</span></div>
             <div class="fin-line"><span>🎰 Fußball-Toto Saldo</span><span class="${(s.totoNet||0)>=0?'text-green':'text-red'}">${(s.totoNet||0)>=0?'+':''}${fmtShort(s.totoNet||0)}</span></div>
@@ -3300,7 +3853,10 @@ function renderSponsorsView() {
 
   return `
     <div class="panel" style="border-color:var(--gold);">
-      <div class="retro-title text-gold" style="font-size:12px; margin-bottom:6px;">💼 Sponsoring-Portfolio</div>
+      <div class="flex-between" style="margin-bottom:6px;">
+        <span class="retro-title text-gold" style="font-size:12px;">💼 Sponsoring-Portfolio</span>
+        <span class="mono text-blue" style="font-size:10px;">❤️ Beliebtheit ${ensureMarketing().popularity}% • PR St.${ensureMarketing().prLvl||0}</span>
+      </div>
       <div class="grid-2">
         <div class="stat-box"><div class="stat-label">Fix pro Heimspiel</div><div class="stat-val mono text-green">${fmtShort(estHomeFix + estMdFix)}</div></div>
         <div class="stat-box"><div class="stat-label">Fix pro Auswärtsspiel</div><div class="stat-val mono text-blue">${fmtShort(estMdFix)}</div></div>
@@ -3594,6 +4150,7 @@ function renderOfficeOverview() {
                 <div class="fin-line"><span>📺 TV-Geld</span><span class="text-green">+${fmtShort(wk.tv)}</span></div>
                 <div class="fin-line"><span>💼 Sponsor (H/A)</span><span class="text-green">${fmtShort(wk.sponHome)}/${fmtShort(wk.sponAway)}</span></div>
                 <div class="fin-line"><span>🎟️ Tickets (Heim Ø)</span><span class="text-green">+${fmtShort(wk.ticketsHome)}</span></div>
+                <div class="fin-line"><span>🧣 Fanartikel (H/A)</span><span class="text-green">${fmtShort(wk.merchHome)}/${fmtShort(wk.merchAway)}</span></div>
                 <div class="fin-line"><span>🏢 Mieten &amp; Zinsen</span><span class="text-green">+${fmtShort(wk.rentInc + wk.interestInc)}</span></div>
               </div>
             </div>
@@ -3602,6 +4159,7 @@ function renderOfficeOverview() {
               <div class="mono">
                 <div class="fin-line"><span>👕 Spielergehälter</span><span class="text-red">-${fmtShort(wk.wages)}</span></div>
                 <div class="fin-line"><span>🎓 Trainerstab</span><span class="text-red">-${fmtShort(wk.staff)}</span></div>
+                <div class="fin-line"><span>📣 PR &amp; Werbung</span><span class="text-red">-${fmtShort(wk.mktCost)}</span></div>
                 <div class="fin-line"><span>💳 Kredit/Dispo</span><span class="text-red">-${fmtShort(wk.loanInterest + wk.dispoInterest + wk.loanRepay)}</span></div>
                 <div class="fin-line"><span>🏟️ Stadion (Heim)</span><span class="text-red">-${fmtShort(wk.maintHome)}</span></div>
               </div>
@@ -3616,6 +4174,8 @@ function renderOfficeOverview() {
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='toto'; renderCurrentTab();">🎰 Toto ${fn.toto.active?'(Aktiv ✓)':'tippen'}</button>
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='tax'; renderCurrentTab();">🏅 Prämie ${fn.bonuses.nextWinTier>0?'+'+WIN_BONUS_TIERS[fn.bonuses.nextWinTier].str+'⚡':'Aus'}</button>
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='tax'; renderCurrentTab();">🏛️ Steuer ${fmtShort(tx.taxDue)}</button>
+            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='marketing'; mktSub='pr'; renderCurrentTab();">❤️ Beliebt. ${ensureMarketing().popularity}%</button>
+            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='marketing'; mktSub='season'; renderCurrentTab();">🎟️ DK ${ensureMarketing().seasonTickets.sold?'✓':'verkaufen!'}</button>
           </div>`; })()}
           ${state.lastReport ? `<div class="mono text-muted" style="font-size:10px; margin-top:5px;">Letzter Spieltag: <span class="text-green">+${fmtShort(state.lastReport.inc)}</span> / <span class="text-red">-${fmtShort(state.lastReport.sal)}</span> = <strong class="${state.lastReport.net>=0?'text-green':'text-red'}">${state.lastReport.net>=0?'+':''}${fmtShort(state.lastReport.net)}</strong></div>` : ''}
         </div>
@@ -4911,7 +5471,7 @@ function startEuroNight() {
 function launchLiveMatch(cfg) {
   const uc = getUC(), hc = getClubInfo(cfg.um.h), ac = getClubInfo(cfg.um.a);
   const cap = (cfg.mode==='pokal' && cfg.um.isFinal) ? 74475 : ((hc.st||15000)+(hc.si||35000)+(hc.vp||3000));
-  const att = Math.round(cap * (cfg.mode==='euro' || cfg.mode==='pokal' ? 0.96 : 0.78));
+  const att = (cfg.mode==='pokal' && cfg.um.isFinal) ? Math.round(cap * 0.98) : calcExpectedHomeAttendance(hc.id, cfg.mode);
 
   matchCtx = {
     ...cfg, hc, ac, min:0, hg:0, ag:0, htH:0, htA:0, speed:1, paused:false, finished:false, htDone:false,
@@ -5338,9 +5898,12 @@ function concludeMatch() {
     const userGoals = isHome ? matchCtx.hg : matchCtx.ag;
     const capNow = uc.st + uc.si + uc.vp;
     const infraLvl = uc.infra.imbiss + uc.infra.fanshop + uc.infra.parkhaus + uc.infra.jugend;
+    const mktObj = ensureMarketing();
     let tickRaw = 0, sponInc = 0, stadMaint = 0;
     if (isHome) {
-      tickRaw = Math.round(matchCtx.att * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(matchCtx.att * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0));
+      const dkAtt = (mktObj.seasonTickets && mktObj.seasonTickets.sold) ? Math.min(matchCtx.att, mktObj.seasonTickets.totalSold) : 0;
+      const dayFans = Math.max(0, matchCtx.att - dkAtt);
+      tickRaw = Math.round(dayFans * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(matchCtx.att * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0));
       if (spMap.main) sponInc += spMap.main.base;
       if (spMap.boards) { sponInc += spMap.boards.base; if (matchCtx.att >= capNow * 0.75) sponInc += spMap.boards.bonus; }
       if (spMap.stadium) { sponInc += spMap.stadium.base; if (won && getUserRank() <= 6) sponInc += spMap.stadium.bonus; }
@@ -5356,11 +5919,12 @@ function concludeMatch() {
     const wagesCost = uc.squad.reduce((s,p)=>s+p.sal, 0);
     const staffCost = getStaffWeeklySalary();
     const bankRes = processWeeklyBankTick();
+    const mktRes = processWeeklyMarketingTick(isHome, won, draw);
 
-    inc = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + bankRes.tgInterest;
-    sal = wagesCost + staffCost + bankRes.bankExp + stadMaint;
-    const giroNet = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc - sal;
-    uc.budget += giroNet; // Tagesgeld-Zins bereits auf Tagesgeld addiert, Mieten & Dividenden aufs Girokonto!
+    inc = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + bankRes.tgInterest + mktRes.merchRev;
+    sal = wagesCost + staffCost + bankRes.bankExp + stadMaint + mktRes.mktBudgetCost + mktRes.restockCost;
+    const giroNet = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + mktRes.merchRev - sal;
+    uc.budget += giroNet; // Tagesgeld-Zins bereits auf Tagesgeld addiert, Mieten, Dividenden & Merch aufs Girokonto!
 
     fin.season.tickets += tickFinal;
     fin.season.tv += tvFinal;
@@ -5371,6 +5935,9 @@ function concludeMatch() {
     fin.season.inc += inc;
     fin.season.exp += sal;
     addLedgerEntry(`⚽ SpT ${ulg.md} (${isHome?'Heim':'Ausw.'})`, giroNet);
+    if (mktRes.soldOutNames.length) {
+      matchCtx.events.push({ min:90, type:'sub', text:`🧣 Fanshop ausverkauft: ${mktRes.soldOutNames.join(', ')}` });
+    }
 
     // Fußball-Toto für diesen Spieltag auswerten
     const totoRes = settleTotoForMatchday(uLid, ulg.md - 1);
@@ -5978,6 +6545,10 @@ function startNextSeason() {
   finNx.toto.active = null;
   finNx.bonuses.nextWinTier = 0;
   finNx.season = defaultSeasonFinObj();
+  const mktNx = ensureMarketing();
+  mktNx.seasonTickets = { sold:false, discPct: mktNx.seasonTickets.discPct || 18, stSold:0, siSold:0, vpSold:0, totalSold:0, revenue:0 };
+  mktNx.promoCd = 0; mktNx.nextHomeAttBoost = 0; mktNx.nextMerchBoost = 0;
+  Object.values(mktNx.items).forEach(it => { it.seasonSold = 0; it.seasonRev = 0; it.lastSold = 0; });
   const spMap = ensureSponsors();
   SPONSOR_SLOTS.forEach(sl => {
     if (spMap[sl.key]) {
@@ -6203,6 +6774,7 @@ function migrateStateIfNeeded() {
   let dirty = false;
   if (!state.pokal) { state.pokal = buildPokalSeason(state.clubs, state.userClubId, state.year || 2026); dirty = true; }
   if (!state.fin || !state.fin.stockMarket || !state.fin.reMarket || !state.fin.toto || !state.fin.bonuses) { ensureFinances(); dirty = true; }
+  if (!state.mkt || !state.mkt.items || !state.mkt.seasonTickets) { ensureMarketing(); dirty = true; }
   if (!Array.isArray(state.trophies)) { state.trophies = []; dirty = true; }
   if (!state.marketVer || state.marketVer < 2 || !Array.isArray(state.intlMarket) || state.intlMarket.length < 150) {
     state.intlMarket = buildExtendedTransferMarket(state.year || 2026);
