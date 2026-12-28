@@ -1397,6 +1397,215 @@
     .logo-grid { grid-template-columns: repeat(6, 1fr); }
     .main-content { padding: 14px 26px 20px 26px; }
   }
+
+  /* ==========================================================================
+     RETRO-UX OVERHAUL (BMH 90er-KLASSIKER • AUFGERÄUMT & KONSISTENT)
+     ========================================================================== */
+  :root {
+    --bg: #07130d;
+    --panel: #0e2218;
+    --panel-hi: #143022;
+    --navy: #0b1322;
+    --slate: #162133;
+    --slate-l: #263449;
+    --bl: #2f5440;
+    --bd: #030906;
+  }
+
+  /* Dezenteres CRT-Overlay für ermüdungsfreies Lesen */
+  body::after {
+    opacity: 0.16;
+  }
+
+  /* Schlanke Retro-Scrollbars im gesamten Spiel */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-d) #06100b;
+  }
+  *::-webkit-scrollbar { width: 7px; height: 7px; }
+  *::-webkit-scrollbar-track { background: #06100b; }
+  *::-webkit-scrollbar-thumb { background: #2c4a39; border: 1px solid #040b07; border-radius: 2px; }
+  *::-webkit-scrollbar-thumb:hover { background: var(--gold-d); }
+
+  /* Aufgeräumte Top-Bar mit klarer LED-Anzeige */
+  .top-bar {
+    background: linear-gradient(180deg, #132f20 0%, #08160f 100%);
+    border-bottom: 2px solid var(--gold-d);
+    box-shadow: 0 3px 14px rgba(0,0,0,0.55);
+  }
+  #top-budget {
+    background: #020617;
+    border: 1px solid #334155;
+    border-radius: 3px;
+    padding: 1px 7px;
+    display: inline-block;
+    text-shadow: 0 0 6px rgba(250, 204, 21, 0.35);
+  }
+  .gear-btn {
+    border-radius: 3px;
+    border-top: 1.5px solid #475569;
+    border-left: 1.5px solid #475569;
+    border-right: 1.5px solid #020617;
+    border-bottom: 1.5px solid #020617;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+  .gear-btn:hover {
+    border-color: var(--gold);
+    background: rgba(250, 204, 21, 0.12);
+  }
+
+  /* Konsistente 90er-Bevel-Panels mit klarer visueller Ruhe */
+  .panel {
+    background: linear-gradient(180deg, #11281c 0%, #0c1d14 100%);
+    border-radius: 3px;
+    border-top: 2px solid #3f6a53;
+    border-left: 2px solid #3f6a53;
+    border-right: 2px solid #030906;
+    border-bottom: 2px solid #030906;
+    box-shadow: inset 1px 1px 0 rgba(255,255,255,0.05), 0 3px 8px rgba(0,0,0,0.38);
+  }
+  .panel-navy {
+    background: linear-gradient(180deg, #101a2d 0%, #0a111f 100%);
+    border-radius: 3px;
+    border-top: 2px solid #3c4d66;
+    border-left: 2px solid #3c4d66;
+    border-right: 2px solid #020617;
+    border-bottom: 2px solid #020617;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  }
+
+  /* Einheitliche Retro-Ordnerreiter (Sub-Tabs) */
+  .sub-tabs {
+    background: #050d09;
+    border: 1.5px solid #264434;
+    border-radius: 4px;
+    padding: 3px;
+    gap: 3px;
+    margin-bottom: 10px;
+  }
+  .sub-tab {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    color: #9fb3a8;
+    padding: 6px 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+  .sub-tab:hover:not(.active) {
+    background: rgba(255,255,255,0.06);
+    color: #f1f5f9;
+    border-color: rgba(250,204,21,0.3);
+  }
+  .sub-tab.active {
+    background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+    color: #0b1322;
+    border-color: #fef08a;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+  }
+
+  /* Griffige Retro-Buttons mit klarem Hover */
+  .btn {
+    border-radius: 3px;
+    transition: transform 0.06s ease, filter 0.12s ease, border-color 0.12s ease;
+  }
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.09);
+  }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 1px;
+  }
+
+  /* Einheitliche Retro-Inputs & Selects */
+  input[type="text"], select, textarea {
+    border-radius: 3px;
+    border: 1.5px solid #2f5440;
+    background: #06100b;
+    color: #f8fafc;
+    box-shadow: inset 0 1px 4px rgba(0,0,0,0.65);
+  }
+  input[type="text"]:focus, select:focus, textarea:focus {
+    border-color: var(--gold);
+  }
+
+  /* Tabellen: Zebra-Zeilen, Sticky-Header & klares Hover */
+  table.league-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #0b1626;
+    border-bottom: 2px solid var(--gold-d);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  table.league-table tbody tr:nth-child(even):not(.user-row) {
+    background: rgba(255,255,255,0.025);
+  }
+  table.league-table tbody tr:hover:not(.user-row) {
+    background: rgba(56, 189, 248, 0.09);
+  }
+  table.league-table tr.user-row {
+    background: rgba(250, 204, 21, 0.20) !important;
+    box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.35);
+  }
+
+  /* Spielerzeilen: aufgeräumter & besseres Feedback */
+  .player-row {
+    border-radius: 3px;
+    background: rgba(5, 13, 9, 0.55);
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: background 0.1s ease, border-color 0.1s ease;
+  }
+  .player-row:hover {
+    background: rgba(255,255,255,0.06);
+    border-color: rgba(250, 204, 21, 0.42);
+  }
+
+  /* Stat-Boxen ruhiger & einheitlicher */
+  .stat-box {
+    background: rgba(4, 11, 8, 0.52);
+    border-radius: 3px;
+    border: 1px solid rgba(255,255,255,0.09);
+  }
+
+  /* Modals: Klassischer Retro-Fensterrahmen + sanftes Einblenden */
+  .modal-overlay {
+    backdrop-filter: blur(2px);
+  }
+  .modal-box {
+    border: 2px solid var(--gold);
+    border-radius: 4px;
+    box-shadow: 0 0 0 2px #020617, 0 18px 42px rgba(0,0,0,0.92);
+    animation: retroModalIn 0.14s ease-out;
+  }
+  @keyframes retroModalIn {
+    from { opacity: 0; transform: translateY(6px) scale(0.99); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* Desktop-Sidebar verfeinert */
+  @media (min-width: 768px) {
+    .bottom-nav {
+      background: linear-gradient(180deg, #0b1424 0%, #06100b 100%);
+      box-shadow: 3px 0 18px rgba(0,0,0,0.55);
+    }
+    .nav-item {
+      border: 1px solid transparent;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .nav-item:hover:not(.active) {
+      background: rgba(255,255,255,0.05);
+      color: #f1f5f9;
+      border-color: rgba(255,255,255,0.08);
+    }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(250,204,21,0.22) 0%, rgba(250,204,21,0.05) 100%);
+      border-color: rgba(250,204,21,0.3);
+      border-left: 3px solid var(--gold);
+    }
+  }
 </style>
 </head>
 <body>
