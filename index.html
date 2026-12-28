@@ -1706,7 +1706,7 @@
 <div id="modal-logos" class="modal-overlay">
   <div class="modal-box">
     <div class="flex-between" style="margin-bottom:8px;">
-      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">🛡️ Wappen-Manager (384 DE)</h2>
+      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">🛡️ Wappen-Manager (384 DE + 107 Intl.)</h2>
       <button class="btn btn-sm" onclick="closeLogoManager()">✕</button>
     </div>
     <div class="drop-zone">
@@ -1726,6 +1726,7 @@
       <button class="sub-tab" id="lm-3" onclick="setLogoFilter(3)">3.L</button>
       <button class="sub-tab" id="lm-4" onclick="setLogoFilter(4)">4×RL</button>
       <button class="sub-tab" id="lm-5" onclick="setLogoFilter(5)">16×OL</button>
+      <button class="sub-tab" id="lm-6" onclick="setLogoFilter(6)">🌍 Intl.</button>
     </div>
     <select id="logo-subleague-sel" class="hidden" onchange="logoLid=this.value; openLogoManager();" style="margin-bottom:6px; font-size:11.5px;"></select>
     <input type="file" id="hidden-logo-input" accept="image/*,.svg" class="hidden" onchange="handleLogoFileSelected(event)">
@@ -22221,13 +22222,18 @@ function normName(s) {
   return base.toLowerCase().replace(/\.[^/.]+$/,'').replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/[^a-z0-9]/g,'');
 }
 function matchClub(fn) {
+  const rawStem = String(fn || '').split('/').pop().replace(/\.[^.]+$/, '').toLowerCase().trim();
   const n = normName(fn);
-  if (!n) return null;
-  // 1. Exakte Treffer zuerst (verhindert z.B. dass vfb2 auf vfb gematcht wird)
-  for (const r of DE_CLUBS_RAW) if (n === r[0] || n === normName(r[3]) || n === normName(r[2])) return r[0];
+  if (!n && !rawStem) return null;
+  const intl = getIntlClubsForLogos();
+  // 1. Exakte ID-Treffer zuerst (inkl. eu_ucl_*, eu_uel_*, eu_uecl_*, cwc_*)
+  for (const c of intl) if (rawStem === c.id || n === normName(c.id)) return c.id;
+  for (const r of DE_CLUBS_RAW) if (rawStem === r[0] || n === r[0] || n === normName(r[3]) || n === normName(r[2])) return r[0];
+  for (const c of intl) if (n === normName(c.name)) return c.id;
   // 2. Teilstring-Treffer (längste Vereins-ID zuerst)
   const sorted = [...DE_CLUBS_RAW].sort((a, b) => b[0].length - a[0].length);
   for (const r of sorted) if (n.includes(r[0]) || n.includes(normName(r[3])) || n.includes(normName(r[2]))) return r[0];
+  for (const c of intl) if (rawStem.includes(c.id) || (normName(c.name).length >= 5 && n.includes(normName(c.name)))) return c.id;
   return null;
 }
 
@@ -22298,27 +22304,47 @@ function procLogo(file) {
     else { r.onload = e => { const img = new Image(); img.onload = () => { const sc = Math.min(1,128/Math.max(img.width,img.height)); const cv = document.createElement('canvas'); cv.width = Math.max(1,Math.round(img.width*sc)); cv.height = Math.max(1,Math.round(img.height*sc)); cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); res(cv.toDataURL('image/png',0.85)); }; img.onerror = rej; img.src = e.target.result; }; r.readAsDataURL(file); }
   });
 }
+function getIntlClubsForLogos() {
+  const out = [];
+  ['ucl', 'uel', 'uecl'].forEach(k => {
+    (EURO_RAW[k] || []).forEach((arr, idx) => {
+      out.push({ id: `eu_${k}_${idx}`, name: arr[0], short: arr[1], country: arr[2] || '' });
+    });
+  });
+  (CLUB_WC_TEAMS || []).forEach(t => {
+    out.push({ id: t.id, name: t.name, short: t.short, country: t.country || '' });
+  });
+  return out;
+}
 function setLogoFilter(f) {
   logoFilter = f;
-  [1,2,3,4,5].forEach(i => document.getElementById(`lm-${i}`).classList.toggle('active', i===f));
+  [1,2,3,4,5,6].forEach(i => { const el = document.getElementById(`lm-${i}`); if (el) el.classList.toggle('active', i===f); });
+  if (f === 6) { openLogoManager(); return; }
   const lgs = getLeaguesByTier(f);
   logoLid = (f === 4) ? 'rl_sw' : (f === 5 ? 'ol_bw' : lgs[0].id);
   openLogoManager();
 }
 function openLogoManager() {
-  if (!LEAGUE_MAP[logoLid] || getLeagueTier(logoLid) !== logoFilter) {
-    logoLid = getLeaguesByTier(logoFilter)[0].id;
+  const selEl = document.getElementById('logo-subleague-sel');
+  let items = [];
+  if (logoFilter === 6) {
+    if (selEl) selEl.classList.add('hidden');
+    items = getIntlClubsForLogos().map(c => ({ id: c.id, label: `${c.country} ${c.short}`, title: c.name }));
+  } else {
+    if (!LEAGUE_MAP[logoLid] || getLeagueTier(logoLid) !== logoFilter) {
+      logoLid = getLeaguesByTier(logoFilter)[0].id;
+    }
+    populateSubleagueSelect('logo-subleague-sel', logoFilter, logoLid);
+    items = DE_CLUBS_RAW.filter(r => r[12] === logoLid).map(r => ({ id: r[0], label: r[3], title: r[2] }));
   }
-  populateSubleagueSelect('logo-subleague-sel', logoFilter, logoLid);
-  const list = DE_CLUBS_RAW.filter(r => r[12] === logoLid);
-  document.getElementById('logo-manager-list').innerHTML = list.map(r => {
-    const has = !!customLogos[r[0]];
-    return `<div class="logo-grid-card ${has?'has-custom':''}">
-      <div style="cursor:pointer;" onclick="triggerLogoUpload('${r[0]}')">${renderClubLogo(r[0], 32)}</div>
-      <div style="font-weight:700; font-size:10px;">${r[3]}</div>
+  document.getElementById('logo-manager-list').innerHTML = items.map(it => {
+    const has = !!customLogos[it.id];
+    return `<div class="logo-grid-card ${has?'has-custom':''}" title="${escHtml(it.title)}">
+      <div style="cursor:pointer;" onclick="triggerLogoUpload('${it.id}')">${renderClubLogo(it.id, 32)}</div>
+      <div style="font-weight:700; font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;">${it.label}</div>
       <div class="flex-center" style="gap:3px; width:100%;">
-        <button class="btn btn-xs btn-blue" style="flex:1;" onclick="triggerLogoUpload('${r[0]}')">Upload</button>
-        ${has?`<button class="btn btn-xs btn-red" onclick="delete customLogos['${r[0]}']; saveLogos(); openLogoManager();">✕</button>`:''}
+        <button class="btn btn-xs btn-blue" style="flex:1;" onclick="triggerLogoUpload('${it.id}')">Upload</button>
+        ${has?`<button class="btn btn-xs btn-red" onclick="delete customLogos['${it.id}']; saveLogos(); openLogoManager();">✕</button>`:''}
       </div>
     </div>`;
   }).join('');
