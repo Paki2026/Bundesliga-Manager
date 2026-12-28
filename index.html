@@ -1363,17 +1363,19 @@
             </div>
             <input type="range" id="set-vol-slider" min="10" max="100" step="5" value="85" oninput="setSoundVolume(Number(this.value))" style="margin-bottom:6px;">
             <div class="flex-between" style="margin-bottom:5px;">
-              <span style="font-size:11px; font-weight:700;">🚨 Tor-Sound-Stil (eigenes Tor)</span>
-              <button type="button" class="btn btn-xs btn-gold" onclick="unlockRetroAudio(); playRetroSfx('goal_user', true);">▶ Tor testen</button>
+              <span style="font-size:11px; font-weight:700;">🚨 Tor-Sound (Standard / Unbekannte Klubs)</span>
+              <button type="button" class="btn btn-xs btn-gold" onclick="unlockRetroAudio(); playClubGoalHymnOrSfx(null, true, {force:true});">▶ Nächster Tor-Sound</button>
             </div>
-            <div class="grid-3" style="margin-bottom:6px;">
-              <button type="button" id="set-gh-horn" class="btn btn-xs btn-gold" onclick="setGoalHornStyle('horn')">📯 Torhorn</button>
-              <button type="button" id="set-gh-anthem" class="btn btn-xs" onclick="setGoalHornStyle('anthem')">🎵 Hymne</button>
+            <div class="grid-4" style="margin-bottom:6px;">
+              <button type="button" id="set-gh-mix" class="btn btn-xs btn-gold" onclick="setGoalHornStyle('mix')">🎲 Mix (5×)</button>
+              <button type="button" id="set-gh-stadium" class="btn btn-xs" onclick="setGoalHornStyle('stadium')">🏟️ Stadion</button>
+              <button type="button" id="set-gh-horn" class="btn btn-xs" onclick="setGoalHornStyle('horn')">📯 Horn</button>
               <button type="button" id="set-gh-retro" class="btn btn-xs" onclick="setGoalHornStyle('retro')">🕹️ Retro</button>
             </div>
-            <div class="grid-3">
+            <div class="grid-4">
               <button type="button" class="btn btn-xs btn-blue" onclick="unlockRetroAudio(); playRetroSfx('kickoff', true);">📣 Pfiff</button>
-              <button type="button" class="btn btn-xs btn-green" onclick="unlockRetroAudio(); playStadiumChantSnippet('ole', true);">🥁 Fangesang</button>
+              <button type="button" class="btn btn-xs btn-green" onclick="unlockRetroAudio(); playPenaltyGoalSfx(null, true, false, true);">🎯 Elfer-Tor</button>
+              <button type="button" class="btn btn-xs btn-red" onclick="unlockRetroAudio(); playPenaltyMissSfx('post', true, true);">🧤 Pfosten</button>
               <button type="button" class="btn btn-xs" onclick="unlockRetroAudio(); playRetroSfx('ht_fire', true);">🔥 Kabine</button>
             </div>
           </div>
@@ -1689,6 +1691,7 @@
       <button class="btn btn-xs btn-red" id="btn-stop-preview" onclick="stopAudioPreview()">⏹ Vorschau stoppen</button>
     </div>
     <div class="sub-tabs" style="margin-bottom:6px;">
+      <button class="sub-tab" id="cm-0" onclick="setChantMgrFilter(0)">🚨 Std-Tore</button>
       <button class="sub-tab active" id="cm-1" onclick="setChantMgrFilter(1)">1.BL</button>
       <button class="sub-tab" id="cm-2" onclick="setChantMgrFilter(2)">2.BL</button>
       <button class="sub-tab" id="cm-3" onclick="setChantMgrFilter(3)">3.L</button>
@@ -3714,7 +3717,7 @@ function createInitialState(mgrName, userClubId) {
   });
   return {
     year: 2026, marketVer: 2, _schedFixedV1: true, _uefaNatFixedV1: true, _retirePlanYear: 2026, managerName: mgrName || 'Manager', userClubId,
-    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, pkEnabled: true, soundEnabled: true, chantsEnabled: true, goalHornStyle: 'horn', pkState: null, clubRecords: {}, ewigeBl1: buildInitialEwigeBl1(), transferMeta: {}, pokal, supercup, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
+    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, pkEnabled: true, soundEnabled: true, chantsEnabled: true, goalHornStyle: 'mix', pkState: null, clubRecords: {}, ewigeBl1: buildInitialEwigeBl1(), transferMeta: {}, pokal, supercup, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
     autoTraining: false, trainedThisWeek: false, lastTrainReport: null,
@@ -5161,7 +5164,7 @@ function isChantsEnabled() {
 }
 
 function getGoalHornStyle() {
-  return (state && state.goalHornStyle) ? state.goalHornStyle : 'horn';
+  return (state && state.goalHornStyle) ? state.goalHornStyle : 'mix';
 }
 
 function getSoundVolume() {
@@ -5434,14 +5437,42 @@ function startStadiumAmbience(att = 35000, homeClubId = null, userClubId = null)
   if (!isChantsEnabled()) return;
   const hId = homeClubId || (matchCtx && matchCtx.hc ? matchCtx.hc.id : null);
   const uId = userClubId || (state ? state.userClubId : null);
+  const stdChantSlot = pickRandomStdAudioSlot('chant');
   const chosenCid = (hId && customAudioMeta[hId] && customAudioMeta[hId].chant)
     ? hId
-    : ((uId && customAudioMeta[uId] && customAudioMeta[uId].chant) ? uId : null);
+    : ((uId && customAudioMeta[uId] && customAudioMeta[uId].chant) ? uId : (stdChantSlot ? '_std' : null));
+  const chosenKind = chosenCid === '_std' ? stdChantSlot : 'chant';
 
-  // 1. Echter hochgeladener Vereins-Fangesang (aus IndexedDB) hat Vorrang!
+  // 1. Echter hochgeladener Vereins- oder Standard-Fangesang (aus IndexedDB) hat Vorrang!
   if (chosenCid) {
-    _customChantClubId = chosenCid;
+    _customChantClubId = chosenCid + ':' + chosenKind;
     _customChantMode = 'normal';
+    const expectedKey = _customChantClubId;
+    getClubAudioBlob(chosenCid, chosenKind).then(blob => {
+      if (!blob || !isChantsEnabled() || (matchCtx && matchCtx.finished) || _customChantClubId !== expectedKey) return;
+      try {
+        if (_customChantUrl) { try { URL.revokeObjectURL(_customChantUrl); } catch (e) {} }
+        _customChantUrl = URL.createObjectURL(blob);
+        const a = new Audio(_customChantUrl);
+        a.loop = true;
+        a.setAttribute('playsinline', '');
+        _customChantAudio = a;
+        applyCustomChantVolume();
+        const p = a.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (_customChantAudio === a) startSynthStadiumAmbience(att);
+          });
+        }
+      } catch (e) {
+        startSynthStadiumAmbience(att);
+      }
+    }).catch(() => startSynthStadiumAmbience(att));
+    return;
+  }
+
+  // (Unused legacy branch removed)
+  if (false) {
     getClubAudioBlob(chosenCid, 'chant').then(blob => {
       if (!blob || !isChantsEnabled() || (matchCtx && matchCtx.finished) || _customChantClubId !== chosenCid) return;
       try {
@@ -5580,38 +5611,381 @@ function stopStadiumAmbience() {
   stopSynthStadiumAmbience();
 }
 
-function playClubGoalHymnOrSfx(clubId, isUserGoal) {
-  if (!isSoundEnabled()) return;
-  if (clubId && customAudioMeta[clubId] && customAudioMeta[clubId].goal) {
-    stopCustomGoalAudio();
-    getClubAudioBlob(clubId, 'goal').then(blob => {
-      if (!blob) { playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp'); return; }
-      try {
-        _customGoalUrl = URL.createObjectURL(blob);
-        const a = new Audio(_customGoalUrl);
-        a.setAttribute('playsinline', '');
-        a.volume = Math.min(1, getSoundVolume() * 0.95);
-        _customGoalAudio = a;
-        withAudioCtx((ctx, out) => playCrowdBurst(ctx, out, 0.0, 1.4, 0.30, 420, 1450, 520));
-        const p = a.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(() => playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp'));
-        }
-        a.onended = () => {
-          stopCustomGoalAudio();
-          if (matchCtx && !matchCtx.paused && !matchCtx.finished && !matchCtx.goalAnim) setStadiumAmbienceMode('normal');
-        };
-        _customGoalTimer = setTimeout(() => {
-          stopCustomGoalAudio();
-          if (matchCtx && !matchCtx.paused && !matchCtx.finished && !matchCtx.goalAnim) setStadiumAmbienceMode('normal');
-        }, 10500);
-      } catch (e) {
-        playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp');
+let _lastGoalVariant = -1;
+let _lastOppVariant = -1;
+let _lastStdPick = {};
+
+const STD_AUDIO_SLOTS = [
+  { key:'std_goal_1',     group:'goal',     icon:'⚽', label:'Torjubel Stadion Explosion #1',    hint:'Unbekannte Klubs • eigenes Tor' },
+  { key:'std_goal_2',     group:'goal',     icon:'🥅', label:'Torjubel + Ball ins Netz #2',      hint:'Unbekannte Klubs • eigenes Tor' },
+  { key:'std_goal_3',     group:'goal',     icon:'🏟️', label:'Stadion-Torjubel Bundesliga #3',   hint:'Unbekannte Klubs • eigenes Tor' },
+  { key:'std_goal_4',     group:'goal',     icon:'📯', label:'Torhorn + Stadionjubel #4',        hint:'Unbekannte Klubs • eigenes Tor' },
+  { key:'std_goal_5',     group:'goal',     icon:'🔥', label:'Spätes Siegtor Ekstase #5',        hint:'Unbekannte Klubs • eigenes Tor' },
+  { key:'std_opp_1',      group:'opp',      icon:'😬', label:'Gegentor Raunen & Gästeblock #1',  hint:'Gegentor / Auswärtstor' },
+  { key:'std_opp_2',      group:'opp',      icon:'😮', label:'Gegentor Stöhnen & Pfiffe #2',     hint:'Gegentor / Auswärtstor' },
+  { key:'std_pen_hit_1',  group:'pen_hit',  icon:'🎯', label:'Elfmeter Treffer + Jubel #1',      hint:'Elfmeterschießen Treffer' },
+  { key:'std_pen_hit_2',  group:'pen_hit',  icon:'💥', label:'Elfmeter Einschlag + Ekstase #2',  hint:'Elfmeterschießen Treffer' },
+  { key:'std_pen_hit_3',  group:'pen_hit',  icon:'🏆', label:'Elfmeter Siegtor Jubel #3',        hint:'Elfmeterschießen Treffer' },
+  { key:'std_pen_miss_1', group:'pen_miss', icon:'🧤', label:'Elfmeter Gehalten / Parade #1',    hint:'Elfmeterschießen Parade' },
+  { key:'std_pen_miss_2', group:'pen_miss', icon:'🔩', label:'Elfmeter Pfosten / Vorbei #2',     hint:'Elfmeterschießen Fehlschuss' },
+  { key:'std_chant_1',    group:'chant',    icon:'📣', label:'Allgemeine Stadion-Fangesänge #1', hint:'Hintergrund-Fallback unbekannte Klubs' },
+  { key:'std_chant_2',    group:'chant',    icon:'🥁', label:'Allgemeine Kurven-Stimmung #2',    hint:'Hintergrund-Fallback unbekannte Klubs' }
+];
+
+function pickRandomStdAudioSlot(group) {
+  const stdMeta = customAudioMeta && customAudioMeta._std ? customAudioMeta._std : null;
+  if (!stdMeta) return null;
+  const avail = STD_AUDIO_SLOTS.filter(s => s.group === group && stdMeta[s.key]).map(s => s.key);
+  if (!avail.length) return null;
+  if (avail.length === 1) return avail[0];
+  const prev = _lastStdPick[group];
+  const pool = avail.filter(k => k !== prev);
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  _lastStdPick[group] = chosen;
+  return chosen;
+}
+
+function playBlobClipWithFallback(dbClubId, dbKind, maxMs, withNetHit, fallbackFn) {
+  stopCustomGoalAudio();
+  getClubAudioBlob(dbClubId, dbKind).then(blob => {
+    if (!blob) { fallbackFn(); return; }
+    try {
+      _customGoalUrl = URL.createObjectURL(blob);
+      const a = new Audio(_customGoalUrl);
+      a.setAttribute('playsinline', '');
+      a.volume = Math.min(1, getSoundVolume() * 0.96);
+      _customGoalAudio = a;
+      if (withNetHit) {
+        withAudioCtx((ctx, out) => {
+          playBallKickAndNet(ctx, out, 0.0, false);
+          playCrowdBurst(ctx, out, 0.06, 1.1, 0.24, 420, 1450, 520);
+        });
       }
-    }).catch(() => playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp'));
+      const p = a.play();
+      if (p && typeof p.catch === 'function') p.catch(() => fallbackFn());
+      a.onended = () => {
+        stopCustomGoalAudio();
+        if (matchCtx && !matchCtx.paused && !matchCtx.finished && !matchCtx.goalAnim) setStadiumAmbienceMode('normal');
+      };
+      _customGoalTimer = setTimeout(() => {
+        stopCustomGoalAudio();
+        if (matchCtx && !matchCtx.paused && !matchCtx.finished && !matchCtx.goalAnim) setStadiumAmbienceMode('normal');
+      }, maxMs);
+    } catch (e) {
+      fallbackFn();
+    }
+  }).catch(() => fallbackFn());
+}
+
+// Physikalisches Ball-Einschlag + Netz-Zappeln + optional Latten-Klong!
+function playBallKickAndNet(ctx, out, startOff = 0, withPostClang = false) {
+  const now = ctx.currentTime + startOff;
+  // 1. Satter Lederball-Kick (tiefer Druck-Impuls 155Hz -> 42Hz)
+  const kick = ctx.createOscillator(), kg = ctx.createGain();
+  kick.type = 'sine';
+  kick.frequency.setValueAtTime(155, now);
+  kick.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+  kg.gain.setValueAtTime(0.0001, now);
+  kg.gain.linearRampToValueAtTime(0.46, now + 0.006);
+  kg.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+  kick.connect(kg); kg.connect(out);
+  kick.start(now); kick.stop(now + 0.16);
+
+  // 2. Optional: Latten-Unterkante / Innenpfosten KLONG!
+  if (withPostClang) {
+    [435, 682, 1140].forEach((f, idx) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = idx === 0 ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(f, now + 0.04);
+      o.frequency.exponentialRampToValueAtTime(f * 0.96, now + 0.42);
+      g.gain.setValueAtTime(0.0001, now + 0.04);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.28 : 0.13, now + 0.048);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + (idx === 0 ? 0.44 : 0.28));
+      o.connect(g); g.connect(out);
+      o.start(now + 0.04); o.stop(now + 0.48);
+    });
+  }
+
+  // 3. Netz-Rascheln / Swish (hochfrequentes Bandpass-Rauschen)
+  const netOff = withPostClang ? 0.11 : 0.05;
+  const nSrc = ctx.createBufferSource();
+  nSrc.buffer = getSharedNoiseBuffer(ctx);
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'bandpass';
+  hp.frequency.setValueAtTime(2900, now + netOff);
+  hp.frequency.exponentialRampToValueAtTime(1250, now + netOff + 0.26);
+  hp.Q.setValueAtTime(1.4, now + netOff);
+  const ng = ctx.createGain();
+  ng.gain.setValueAtTime(0.0001, now + netOff);
+  ng.gain.linearRampToValueAtTime(0.32, now + netOff + 0.025);
+  ng.gain.exponentialRampToValueAtTime(0.0001, now + netOff + 0.30);
+  nSrc.connect(hp); hp.connect(ng); ng.connect(out);
+  nSrc.start(now + netOff); nSrc.stop(now + netOff + 0.34);
+}
+
+// 5 verschiedene realistische Stadion-Torgeräusche (+ 3 verschiedene Gegentor-Geräusche)
+function playRealisticGoalSfx(isUserGoal, opts = {}) {
+  const force = !!opts.force;
+  if (!force && !isSoundEnabled()) return;
+  const isPen = !!opts.isPenalty;
+  const isDecisive = !!opts.isDecisive;
+  const style = getGoalHornStyle();
+
+  withAudioCtx((ctx, out) => {
+    const now = ctx.currentTime;
+    const tone = (freq, startOff, dur, wave = 'triangle', vol = 0.22, endFreq = null) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = wave;
+      o.frequency.setValueAtTime(freq, now + startOff);
+      if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, now + startOff + dur);
+      g.gain.setValueAtTime(0.0001, now + startOff);
+      g.gain.linearRampToValueAtTime(vol, now + startOff + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + startOff + dur);
+      o.connect(g); g.connect(out);
+      o.start(now + startOff); o.stop(now + startOff + dur + 0.02);
+    };
+    const stadiumHorn = (baseFreq, startOff, dur, vol = 0.24) => {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.setValueAtTime(1400, now + startOff);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now + startOff);
+      g.gain.linearRampToValueAtTime(vol, now + startOff + 0.045);
+      g.gain.setValueAtTime(vol * 0.92, now + startOff + Math.max(0.06, dur - 0.12));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + startOff + dur);
+      lp.connect(g); g.connect(out);
+      // Nebelhorn / Stadionhorn: leicht verstimmte Obertöne + tiefer Subbass
+      [0.5, 1.0, 1.008, 1.498].forEach((m, idx) => {
+        const o = ctx.createOscillator();
+        o.type = idx === 0 ? 'triangle' : 'sawtooth';
+        o.frequency.setValueAtTime(baseFreq * m, now + startOff);
+        o.connect(lp);
+        o.start(now + startOff); o.stop(now + startOff + dur + 0.05);
+      });
+    };
+    const stadiumClaps = (startOff, count, step, vol = 0.19) => {
+      for (let k = 0; k < count; k++) {
+        const off = startOff + k * step;
+        const src = ctx.createBufferSource();
+        src.buffer = getSharedNoiseBuffer(ctx);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.setValueAtTime(1600 + (k % 3) * 140, now + off); bp.Q.setValueAtTime(1.5, now + off);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now + off);
+        g.gain.linearRampToValueAtTime(vol, now + off + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.11);
+        src.connect(bp); bp.connect(g); g.connect(out);
+        src.start(now + off); src.stop(now + off + 0.14);
+      }
+    };
+    const drumBeat = (off, vol = 0.30) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(135, now + off);
+      o.frequency.exponentialRampToValueAtTime(44, now + off + 0.16);
+      g.gain.setValueAtTime(0.0001, now + off);
+      g.gain.linearRampToValueAtTime(vol, now + off + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.18);
+      o.connect(g); g.connect(out);
+      o.start(now + off); o.stop(now + off + 0.20);
+    };
+    const crowdRoar = (off, dur, vol) => {
+      // Mehrschichtiger Stadion-Orkan (Tief-Wumms + Mitten-Schrei + Höhen-Jubel)
+      playCrowdBurst(ctx, out, off, dur, vol, 320, 920, 440);
+      playCrowdBurst(ctx, out, off + 0.06, dur * 0.92, vol * 0.80, 900, 2100, 820);
+      playCrowdBurst(ctx, out, off + 0.12, dur * 0.78, vol * 0.45, 2000, 3400, 1400);
+    };
+    const choirScream = (freq, off, dur, vol = 0.13) => {
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass'; filt.frequency.setValueAtTime(760, now + off); filt.Q.setValueAtTime(1.5, now + off);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now + off);
+      g.gain.linearRampToValueAtTime(vol, now + off + 0.07);
+      g.gain.setValueAtTime(vol * 0.85, now + off + Math.max(0.08, dur - 0.12));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + off + dur);
+      filt.connect(g); g.connect(out);
+      [-1.4, -0.4, 0.5, 1.5].forEach(det => {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(freq * (1 + det * 0.007), now + off);
+        o.connect(filt);
+        o.start(now + off); o.stop(now + off + dur + 0.04);
+      });
+    };
+
+    if (!isUserGoal) {
+      // 3 verschiedene realistische Gegentor-Geräusche (Ball im Netz + Stöhnen/Raunen + Gästeblock!)
+      let vOpp = Math.floor(Math.random() * 3);
+      if (vOpp === _lastOppVariant) vOpp = (vOpp + 1) % 3;
+      _lastOppVariant = vOpp;
+      playBallKickAndNet(ctx, out, 0.0, vOpp === 2);
+      const dur = isPen ? 1.15 : 1.75;
+      if (vOpp === 0) {
+        // Enttäuschtes Stadion-Aufstöhnen + ferner Gästeblock-Jubel
+        playCrowdBurst(ctx, out, 0.08, dur, 0.34, 760, 420, 210);
+        playCrowdBurst(ctx, out, 0.22, dur * 0.8, 0.16, 1300, 1850, 950);
+      } else if (vOpp === 1) {
+        // Tiefer Auswärts-Schock + einzelne Pfiffe aus der Heimkurve
+        playCrowdBurst(ctx, out, 0.06, dur, 0.32, 680, 380, 195);
+        tone(2250, 0.35, 0.32, 'sine', 0.08, 1980);
+        tone(2420, 0.52, 0.28, 'sine', 0.07, 2100);
+      } else {
+        // Innenpfosten-Tor des Gegners + schweres Raunen
+        playCrowdBurst(ctx, out, 0.14, dur, 0.34, 820, 460, 220);
+        stadiumHorn(130.8, 0.25, 0.55, 0.13);
+      }
+      return;
+    }
+
+    // EIGENES TOR / TREFFER:
+    if (style === 'retro' && !isPen) {
+      playBallKickAndNet(ctx, out, 0.0, false);
+      crowdRoar(0.05, 1.9, 0.36);
+      tone(523.25, 0.06, 0.13, 'square', 0.22);
+      tone(659.25, 0.18, 0.13, 'square', 0.22);
+      tone(783.99, 0.30, 0.15, 'square', 0.24);
+      tone(1046.5, 0.44, 0.46, 'sawtooth', 0.25);
+      return;
+    }
+
+    // Variante auswählen (Anti-Repeat!)
+    let v;
+    if (style === 'stadium') {
+      v = [0, 2, 3][Math.floor(Math.random() * 3)];
+      if (v === _lastGoalVariant) v = (v === 0 ? 2 : v === 2 ? 3 : 0);
+    } else if (style === 'horn') {
+      v = [1, 4][Math.floor(Math.random() * 2)];
+      if (v === _lastGoalVariant) v = (v === 1 ? 4 : 1);
+    } else {
+      v = Math.floor(Math.random() * 5);
+      if (v === _lastGoalVariant) v = (v + 1 + Math.floor(Math.random() * 4)) % 5;
+    }
+    _lastGoalVariant = v;
+
+    const dur = isDecisive ? 2.8 : (isPen ? 1.45 : 2.35);
+
+    if (v === 0) {
+      // 1. Netzzappeln + explodierender Stadion-Orkan + Jubel-Klatschen
+      playBallKickAndNet(ctx, out, 0.0, false);
+      crowdRoar(0.05, dur, isDecisive ? 0.48 : 0.42);
+      stadiumClaps(0.32, isPen ? 5 : 8, 0.20, 0.18);
+      choirScream(293.7, 0.20, isPen ? 0.65 : 1.05, 0.11);
+    } else if (v === 1) {
+      // 2. Ball ins Netz + sattes Stadion-Nebelhorn (Doppelstoß) + Südkurve
+      playBallKickAndNet(ctx, out, 0.0, false);
+      crowdRoar(0.06, dur, 0.40);
+      stadiumHorn(185.0, 0.10, isPen ? 0.42 : 0.58, 0.25);
+      if (!isPen || isDecisive) stadiumHorn(185.0, 0.78, 0.72, 0.26);
+      drumBeat(0.12, 0.28);
+      drumBeat(0.78, 0.28);
+    } else if (v === 2) {
+      // 3. Latten-Unterkante KLONG! + Netz + Jubelwelle + Kurven-Chor
+      playBallKickAndNet(ctx, out, 0.0, true);
+      crowdRoar(0.10, dur, 0.44);
+      choirScream(261.6, 0.24, 0.42, 0.12);
+      choirScream(329.6, 0.62, isPen ? 0.55 : 0.90, 0.13);
+      stadiumClaps(0.45, isPen ? 4 : 7, 0.22, 0.16);
+    } else if (v === 3) {
+      // 4. Harter Einschlag + Trommelwirbel + Nordkurven-Ekstase
+      playBallKickAndNet(ctx, out, 0.0, false);
+      crowdRoar(0.04, dur, 0.43);
+      const beats = isPen ? [0.15, 0.42, 0.69, 0.96] : [0.15, 0.42, 0.69, 0.96, 1.23, 1.50, 1.77];
+      beats.forEach(o => drumBeat(o, 0.26));
+      stadiumClaps(0.28, beats.length, 0.27, 0.20);
+    } else {
+      // 5. Flutlicht-Tor: Ball-Knall + gewaltiger Jubel + druckvolles Horn-Crescendo
+      playBallKickAndNet(ctx, out, 0.0, false);
+      crowdRoar(0.05, dur, 0.42);
+      stadiumHorn(220.0, 0.14, 0.36, 0.20);
+      stadiumHorn(261.6, 0.52, 0.36, 0.22);
+      stadiumHorn(329.6, 0.90, isPen ? 0.45 : 0.78, 0.24);
+    }
+  });
+}
+
+function playClubGoalHymnOrSfx(clubId, isUserGoal, opts = {}) {
+  const force = !!opts.force;
+  if (!force && !isSoundEnabled()) return;
+  // 1. Echte Vereins-Torhymne (wenn für diesen Klub hochgeladen)
+  if (clubId && customAudioMeta[clubId] && customAudioMeta[clubId].goal) {
+    playBlobClipWithFallback(clubId, 'goal', 10500, true, () => playRealisticGoalSfx(isUserGoal, opts));
     return;
   }
-  playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp');
+  // 2. Echter Standard-Torgeräusche-Pool (zufällig aus std_goal_1..5 bzw. std_opp_1..2!)
+  const stdSlot = pickRandomStdAudioSlot(isUserGoal ? 'goal' : 'opp');
+  if (stdSlot) {
+    playBlobClipWithFallback('_std', stdSlot, isUserGoal ? 8500 : 5800, false, () => playRealisticGoalSfx(isUserGoal, opts));
+    return;
+  }
+  // 3. Eingebaute, variierende realistische Stadion-Torgeräusche (5 Varianten!)
+  playRealisticGoalSfx(isUserGoal, opts);
+}
+
+function playPenaltyGoalSfx(clubId, isUserKick, isDecisive = false, force = false) {
+  if (!force && !isSoundEnabled()) return;
+  // Beim entscheidenden Siegtreffer: eigene Vereins-Torhymne abspielen, falls vorhanden!
+  if (isDecisive && isUserKick && clubId && customAudioMeta[clubId] && customAudioMeta[clubId].goal) {
+    playBlobClipWithFallback(clubId, 'goal', 9000, true, () => playRealisticGoalSfx(true, { isPenalty: true, isDecisive: true, force }));
+    return;
+  }
+  // Sonst: zufälliges echtes Elfmeter-Torgeräusch aus dem Standard-Pool (std_pen_hit_* oder std_goal_* / std_opp_*)
+  const stdSlot = isUserKick
+    ? (pickRandomStdAudioSlot('pen_hit') || pickRandomStdAudioSlot('goal'))
+    : (pickRandomStdAudioSlot('opp') || pickRandomStdAudioSlot('pen_hit'));
+  if (stdSlot) {
+    playBlobClipWithFallback('_std', stdSlot, isDecisive ? 6500 : 4200, false, () => playRealisticGoalSfx(isUserKick, { isPenalty: true, isDecisive, force }));
+    return;
+  }
+  playRealisticGoalSfx(isUserKick, { isPenalty: true, isDecisive, force });
+}
+
+function playPenaltyMissSfx(missKind, isUserKick, force = false) {
+  if (!force && !isSoundEnabled()) return;
+  const playSynthMiss = () => {
+    withAudioCtx((ctx, out) => {
+      const now = ctx.currentTime;
+      if (missKind === 'post' || missKind === 'wide') {
+        // Metallisches Pfosten-KLONG! + kollektives Stadion-OOOH!
+        [410, 645, 1080].forEach((f, idx) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = idx === 0 ? 'triangle' : 'sine';
+          o.frequency.setValueAtTime(f, now);
+          o.frequency.exponentialRampToValueAtTime(f * 0.94, now + 0.55);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(idx === 0 ? 0.34 : 0.16, now + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + (idx === 0 ? 0.58 : 0.34));
+          o.connect(g); g.connect(out);
+          o.start(now); o.stop(now + 0.62);
+        });
+        playCrowdBurst(ctx, out, 0.08, 1.15, 0.34, 880, 440, 220);
+      } else {
+        // Gehalten! Satter Handschuh-Klatscher + Jubel (wenn eigener Keeper hält!) oder Raunen
+        const src = ctx.createBufferSource();
+        src.buffer = getSharedNoiseBuffer(ctx);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.setValueAtTime(980, now); bp.Q.setValueAtTime(1.2, now);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.38, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        src.connect(bp); bp.connect(g); g.connect(out);
+        src.start(now); src.stop(now + 0.16);
+        if (!isUserKick) {
+          // Dein Torwart hat gehalten -> tosender Stadionjubel!
+          playCrowdBurst(ctx, out, 0.06, 1.35, 0.42, 420, 1650, 600);
+          playCrowdBurst(ctx, out, 0.10, 1.20, 0.28, 1200, 2600, 950);
+        } else {
+          // Gegner-Keeper hält -> enttäuschtes Stadion-Aufraunen
+          playCrowdBurst(ctx, out, 0.06, 1.10, 0.34, 780, 420, 210);
+        }
+      }
+    });
+  };
+  const stdSlot = pickRandomStdAudioSlot('pen_miss');
+  if (stdSlot) {
+    playBlobClipWithFallback('_std', stdSlot, 3800, false, playSynthMiss);
+    return;
+  }
+  playSynthMiss();
 }
 
 function playRetroSfx(type, force = false) {
@@ -5664,7 +6038,21 @@ function playRetroSfx(type, force = false) {
       o.stop(now + startOff + dur + 0.02); lfo.stop(now + startOff + dur + 0.02);
     };
 
-    if (type === 'kickoff' || type === 'whistle') {
+    if (type === 'kick_shot') {
+      const k = ctx.createOscillator(), kg = ctx.createGain();
+      k.type = 'sine';
+      k.frequency.setValueAtTime(165, now);
+      k.frequency.exponentialRampToValueAtTime(48, now + 0.09);
+      kg.gain.setValueAtTime(0.0001, now);
+      kg.gain.linearRampToValueAtTime(0.36, now + 0.005);
+      kg.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+      k.connect(kg); kg.connect(out);
+      k.start(now); k.stop(now + 0.13);
+      return;
+    } else if (type === 'goal_user' || type === 'goal_opp') {
+      playRealisticGoalSfx(type === 'goal_user', { force });
+      return;
+    } else if (type === 'kickoff' || type === 'whistle') {
       whistleBlast(0, 0.38);
     } else if (type === 'halftime') {
       whistleBlast(0, 0.20);
@@ -7477,7 +7865,7 @@ function refreshSettingsModal() {
     chBtn.textContent = chOn ? 'AN' : 'AUS';
   }
   const gh = getGoalHornStyle();
-  ['horn','anthem','retro'].forEach(k => {
+  ['mix','stadium','horn','retro'].forEach(k => {
     const b = document.getElementById('set-gh-' + k);
     if (b) b.classList.toggle('btn-gold', k === gh);
   });
@@ -7503,7 +7891,7 @@ function refreshSettingsModal() {
   if (tEl) tEl.textContent = `${Object.keys(customTrophyImgs || {}).length}/${TROPHY_IMG_SLOTS.length} • PNG/SVG`;
   const chCnt = countCustomAudios();
   const cEl = document.getElementById('set-cnt-chants');
-  if (cEl) cEl.textContent = `${chCnt.total} AUDIOS (${chCnt.chants}📣/${chCnt.goals}🚨)`;
+  if (cEl) cEl.textContent = `${chCnt.total} AUDIOS (${chCnt.std}🎲/${chCnt.chants}📣/${chCnt.goals}🚨)`;
   const hEl = document.getElementById('set-cnt-hotseat');
   if (hEl && state) {
     const mc = ensureManagers().length;
@@ -7563,11 +7951,11 @@ function toggleChantsSetting() {
   showToast('Stadion-Fangesänge: ' + (next ? 'AN 📣' : 'AUS 🔇'));
 }
 function setGoalHornStyle(style) {
-  if (!['horn','anthem','retro'].includes(style)) return;
+  if (!['mix','stadium','horn','retro'].includes(style)) return;
   if (state) state.goalHornStyle = style;
   saveGame(); refreshSettingsModal();
-  playRetroSfx('goal_user', true);
-  showToast('Tor-Sound: ' + (style==='horn'?'📯 Stadion-Torhorn':style==='anthem'?'🎵 Stadion-Hymne':'🕹️ Retro-Fanfare'));
+  playRealisticGoalSfx(true, { force: true });
+  showToast('Tor-Sound: ' + (style==='mix'?'🎲 Zufalls-Mix (5 Stadion-Torgeräusche)':style==='stadium'?'🏟️ Purer Stadion-Jubel + Netz':style==='horn'?'📯 Stadion-Torhorn + Kurve':'🕹️ Retro-Fanfare'));
 }
 function toggle2dOpt(key) {
   view2dOpts[key] = !view2dOpts[key];
@@ -16030,8 +16418,10 @@ function applyPenaltyKickOutcome(ps, kick, silent = false) {
   if (!silent) {
     const userId = getLiveUserTeam().id;
     const isUserKick = (kick.isHomeTurn && matchCtx.hc.id === userId) || (!kick.isHomeTurn && matchCtx.ac.id === userId);
-    if (kick.scored) playRetroSfx(isUserKick ? 'goal_user' : 'goal_opp');
-    else playRetroSfx('whistle');
+    const kickClubId = kick.isHomeTurn ? matchCtx.hc.id : matchCtx.ac.id;
+    const decidedNow = isPenaltyDecided(ps);
+    if (kick.scored) playPenaltyGoalSfx(kickClubId, isUserKick, decidedNow);
+    else playPenaltyMissSfx(kick.missType === 'wide' ? 'post' : 'save', isUserKick);
     addTicker(msg, kick.scored);
     document.getElementById('pen-status-txt').textContent = msg;
     renderPenaltyBox();
@@ -16082,6 +16472,11 @@ function startNextAnimatedPenaltyKick() {
     settled: false
   };
   document.getElementById('pen-status-txt').textContent = `🎯 ${kick.taker.name} (${kick.teamShort}) legt sich den Ball zurecht & läuft an...`;
+  setTimeout(() => {
+    if (matchCtx && matchCtx.penState && matchCtx.penState.anim && !matchCtx.penState.anim.settled && !matchCtx.finished) {
+      playRetroSfx('kick_shot');
+    }
+  }, runDur);
 
   penTimer = setTimeout(() => {
     if (!matchCtx || !matchCtx.penState || matchCtx.finished) return;
@@ -18270,7 +18665,7 @@ function migrateStateIfNeeded() {
   if (typeof state.pkEnabled !== 'boolean') { state.pkEnabled = true; dirty = true; }
   if (typeof state.soundEnabled !== 'boolean') { state.soundEnabled = true; dirty = true; }
   if (typeof state.chantsEnabled !== 'boolean') { state.chantsEnabled = true; dirty = true; }
-  if (!state.goalHornStyle) { state.goalHornStyle = 'horn'; dirty = true; }
+  if (!state.goalHornStyle) { state.goalHornStyle = 'mix'; dirty = true; }
   if (!state.ewigeBl1) { ensureEwigeBl1(); dirty = true; }
   if (!state.clubRecords) { ensureClubRecords(); dirty = true; }
   if (state.year === 2026 && state.supercup && !state.supercup.played && state.supercup.h === 'vfb' && state.supercup.a === 'fcb') {
@@ -19607,12 +20002,17 @@ function openChantsDb() {
 }
 
 function countCustomAudios() {
-  let chants = 0, goals = 0;
-  Object.values(customAudioMeta || {}).forEach(v => {
-    if (v && v.chant) chants++;
-    if (v && v.goal) goals++;
+  let chants = 0, goals = 0, std = 0;
+  Object.entries(customAudioMeta || {}).forEach(([cid, v]) => {
+    if (!v) return;
+    if (cid === '_std') {
+      std += Object.keys(v).length;
+    } else {
+      if (v.chant) chants++;
+      if (v.goal) goals++;
+    }
   });
-  return { chants, goals, total: chants + goals };
+  return { chants, goals, std, total: chants + goals + std };
 }
 
 function updateStartChantsBtn() {
@@ -19677,7 +20077,7 @@ async function deleteClubAudio(cid, kind) {
   } catch (e) {}
   if (customAudioMeta[cid]) {
     delete customAudioMeta[cid][kind];
-    if (!customAudioMeta[cid].chant && !customAudioMeta[cid].goal) delete customAudioMeta[cid];
+    if (Object.keys(customAudioMeta[cid]).length === 0) delete customAudioMeta[cid];
     saveCustomChantsMeta();
   }
   renderChantsManagerList();
@@ -19731,8 +20131,13 @@ async function previewClubAudio(cid, kind) {
     a.onended = () => stopAudioPreview();
     const p = a.play();
     if (p && typeof p.catch === 'function') p.catch(() => showToast('⚠️ Browser hat Wiedergabe blockiert.'));
-    const c = getClubInfo(cid);
-    showToast(`▶ ${c.short}: ${kind === 'goal' ? 'Torhymne' : 'Fangesang'} läuft...`);
+    if (cid === '_std') {
+      const slot = STD_AUDIO_SLOTS.find(s => s.key === kind);
+      showToast(`▶ ${slot ? slot.label : kind} läuft...`);
+    } else {
+      const c = getClubInfo(cid);
+      showToast(`▶ ${c.short}: ${kind === 'goal' ? 'Torhymne' : 'Fangesang'} läuft...`);
+    }
   } catch (e) {
     showToast('⚠️ Audio konnte nicht abgespielt werden.');
   }
@@ -19798,6 +20203,12 @@ async function extractAudioFromZip(zipFile) {
 function matchAudioFileToClub(fileName) {
   const stem = String(fileName || '').replace(/\.[^.]+$/, '');
   const low = stem.toLowerCase();
+  // 1. Standard-Torgeräusche & Elfmeter-SFX Pool (std_goal_1, std_pen_hit_1, ...)
+  for (const s of STD_AUDIO_SLOTS) {
+    if (low === s.key || low.startsWith(s.key + '_')) {
+      return { cid: '_std', kind: s.key };
+    }
+  }
   const isGoal = /(^|[_\-\s])(goal|tor|torhymne|tormusik|horn|jubel|hymne)($|[_\-\s])/.test(low)
     || low.endsWith('_goal') || low.endsWith('_tor');
   const kind = isGoal ? 'goal' : 'chant';
@@ -19824,21 +20235,24 @@ async function processBulkAudioFiles(fileList) {
       audioFiles.push(f);
     }
   }
-  let okC = 0, okG = 0, skipped = 0;
+  let okC = 0, okG = 0, okStd = 0, skipped = 0;
   for (const af of audioFiles) {
     const { cid, kind } = matchAudioFileToClub(af.name);
     if (!cid) { skipped++; continue; }
     try {
       await putClubAudioBlob(cid, kind, af, af.name);
-      if (kind === 'goal') okG++; else okC++;
+      if (cid === '_std') okStd++;
+      else if (kind === 'goal') okG++;
+      else okC++;
     } catch (e) { skipped++; }
   }
+  const totOk = okC + okG + okStd;
   if (st) {
-    st.style.borderColor = (okC + okG > 0) ? 'var(--green)' : 'var(--orange)';
-    st.innerHTML = `✅ Fertig! <strong>${okC} Fangesänge</strong> &amp; <strong>${okG} Torhymnen</strong> gespeichert${skipped ? ` (${skipped} nicht zugeordnet)` : ''}.`;
+    st.style.borderColor = totOk > 0 ? 'var(--green)' : 'var(--orange)';
+    st.innerHTML = `✅ Fertig! <strong>${okC} Fangesänge</strong>, <strong>${okG} Torhymnen</strong> &amp; <strong>${okStd} Standard-Torgeräusche</strong> gespeichert${skipped ? ` (${skipped} nicht zugeordnet)` : ''}.`;
   }
   renderChantsManagerList();
-  if (okC + okG > 0) showToast(`📣 ${okC} Fangesänge & ${okG} Torhymnen importiert!`);
+  if (totOk > 0) showToast(`📣 ${totOk} Audios importiert (${okStd} Standard-Tore, ${okC} Gesänge, ${okG} Hymnen)!`);
 }
 
 async function handleBulkChantsInput(ev) {
@@ -19871,7 +20285,12 @@ async function handleSingleChantFile(ev) {
   try {
     await putClubAudioBlob(cid, kind, f, f.name);
     renderChantsManagerList();
-    showToast(`✅ ${getClubInfo(cid).short}: ${kind === 'goal' ? 'Torhymne' : 'Fangesang'} gespeichert!`);
+    if (cid === '_std') {
+      const slot = STD_AUDIO_SLOTS.find(s => s.key === kind);
+      showToast(`✅ ${slot ? slot.label : kind} gespeichert!`);
+    } else {
+      showToast(`✅ ${getClubInfo(cid).short}: ${kind === 'goal' ? 'Torhymne' : 'Fangesang'} gespeichert!`);
+    }
   } catch (e) {
     showToast('⚠️ Fehler beim Speichern der Audiodatei.');
   }
@@ -19879,9 +20298,11 @@ async function handleSingleChantFile(ev) {
 
 function setChantMgrFilter(f) {
   chantMgrFilter = f;
-  [1,2,3,4,5].forEach(i => { const el = document.getElementById(`cm-${i}`); if (el) el.classList.toggle('active', i === f); });
-  const lgs = getLeaguesByTier(f);
-  chantMgrLid = f === 4 ? 'rl_sw' : (f === 5 ? 'ol_bw' : lgs[0].id);
+  [0,1,2,3,4,5].forEach(i => { const el = document.getElementById(`cm-${i}`); if (el) el.classList.toggle('active', i === f); });
+  if (f > 0) {
+    const lgs = getLeaguesByTier(f);
+    chantMgrLid = f === 4 ? 'rl_sw' : (f === 5 ? 'ol_bw' : lgs[0].id);
+  }
   renderChantsManagerList();
 }
 
@@ -19891,7 +20312,7 @@ function openChantsManager() {
     chantMgrFilter = uc.lg;
     chantMgrLid = getClubLid(uc);
   }
-  [1,2,3,4,5].forEach(i => { const el = document.getElementById(`cm-${i}`); if (el) el.classList.toggle('active', i === chantMgrFilter); });
+  [0,1,2,3,4,5].forEach(i => { const el = document.getElementById(`cm-${i}`); if (el) el.classList.toggle('active', i === chantMgrFilter); });
   renderChantsManagerList();
   document.getElementById('modal-chants').classList.add('open');
 }
@@ -19902,26 +20323,55 @@ function closeChantsManager() {
 }
 
 function renderChantsManagerList() {
+  const c = countCustomAudios();
+  const lbl = document.getElementById('chants-count-lbl');
+  if (lbl) lbl.textContent = `${c.std}/${STD_AUDIO_SLOTS.length} Std-Tore • ${c.chants} Gesänge • ${c.goals} Hymnen`;
+
+  const subSel = document.getElementById('chants-subleague-sel');
+  const srchInp = document.getElementById('chants-mgr-search');
+  const box = document.getElementById('chants-manager-list');
+  if (!box) return;
+
+  if (chantMgrFilter === 0) {
+    if (subSel) subSel.classList.add('hidden');
+    if (srchInp) { srchInp.style.gridColumn = 'span 2'; }
+    const stdMeta = (customAudioMeta && customAudioMeta._std) ? customAudioMeta._std : {};
+    box.innerHTML = `
+      <div class="stat-box mono" style="font-size:10px; border-color:var(--blue); margin-bottom:4px;">
+        🎲 Diese <strong>${STD_AUDIO_SLOTS.length} Standard-Torgeräusche &amp; Elfmeter-SFX</strong> werden zufällig abgespielt, wenn ein Verein keine eigene Torhymne hat oder beim <strong>Elfmeterschießen</strong>. Mit <code>python3 fangesaenge_downloader.py --standard</code> in ~30 Sek. automatisch laden!
+      </div>` + STD_AUDIO_SLOTS.map(s => {
+        const has = !!stdMeta[s.key];
+        return `
+          <div class="stat-box" style="padding:6px 8px; border-color:${has ? 'var(--green)' : 'rgba(255,255,255,0.08)'};">
+            <div class="flex-between" style="gap:6px; flex-wrap:wrap;">
+              <div style="min-width:0; flex:1;">
+                <div style="font-weight:800; font-size:11.5px;">${s.icon} ${s.label}</div>
+                <div class="mono text-muted" style="font-size:9.5px;">Datei: <code>${s.key}.mp3</code> • ${s.hint} • ${has ? '<span class="text-green">Echtes Audio ✓</span>' : 'Eingebauter Stadion-Sound'}</div>
+              </div>
+              <div class="flex-center" style="gap:4px;">
+                <button type="button" class="btn btn-xs ${has?'btn-green':'btn-gold'}" onclick="triggerSingleChantUpload('_std','${s.key}')">📁 ${has?'Ersetzen':'Upload'}</button>
+                ${has ? `<button type="button" class="btn btn-xs btn-blue" onclick="previewClubAudio('_std','${s.key}')">▶</button><button type="button" class="btn btn-xs btn-red" onclick="deleteClubAudio('_std','${s.key}')">✕</button>` : ''}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    return;
+  }
+
   if (!LEAGUE_MAP[chantMgrLid] || getLeagueTier(chantMgrLid) !== chantMgrFilter) {
     chantMgrLid = getLeaguesByTier(chantMgrFilter)[0].id;
   }
   populateSubleagueSelect('chants-subleague-sel', chantMgrFilter, chantMgrLid);
-  const srchInp = document.getElementById('chants-mgr-search');
   if (srchInp) {
     const hasSub = getLeaguesByTier(chantMgrFilter).length > 1;
     srchInp.style.gridColumn = hasSub ? 'span 1' : 'span 2';
   }
-  const c = countCustomAudios();
-  const lbl = document.getElementById('chants-count-lbl');
-  if (lbl) lbl.textContent = `${c.chants} Fangesänge • ${c.goals} Torhymnen gespeichert`;
 
   const q = (chantMgrSearch || '').trim().toLowerCase();
   const list = q
     ? DE_CLUBS_RAW.filter(r => r[2].toLowerCase().includes(q) || r[3].toLowerCase().includes(q) || r[0].toLowerCase().includes(q)).slice(0, 60)
     : DE_CLUBS_RAW.filter(r => r[12] === chantMgrLid);
 
-  const box = document.getElementById('chants-manager-list');
-  if (!box) return;
   box.innerHTML = list.map(r => {
     const cid = r[0], name = r[2], meta = customAudioMeta[cid] || {};
     const hasC = !!meta.chant, hasG = !!meta.goal;
