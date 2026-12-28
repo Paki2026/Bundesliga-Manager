@@ -195,7 +195,11 @@
   .top-row-2 {
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
     margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.1);
-    font-size: 11px;
+    font-size: 11px; flex-wrap: wrap;
+  }
+  .global-play-btn {
+    padding: 4px 9px !important; font-size: 10.5px !important;
+    white-space: nowrap; flex-shrink: 0; letter-spacing: 0.3px;
   }
   .gear-btn {
     width: 32px; height: 32px; border-radius: 6px;
@@ -1443,11 +1447,14 @@
         <button class="gear-btn" title="Spielstand speichern &amp; laden" onclick="openSaveManager()">💾</button>
         <button class="gear-btn" title="Einstellungen" onclick="openSettingsModal()">⚙️</button>
       </div>
-      <!-- Persistente Statusleiste: Teamstärke + Moral immer sichtbar -->
+      <!-- Persistente Statusleiste: Teamstärke, Moral & übergreifender Spieltag-Button -->
       <div class="top-row-2 mono">
-        <span>⚡ Stärke: <strong id="top-str" class="text-green">85</strong></span>
-        <span id="top-morale-wrap">🔥 Moral: <strong id="top-morale">76%</strong></span>
-        <span id="top-euro-pill"></span>
+        <div class="flex-center" style="gap:9px; flex-wrap:wrap; justify-content:flex-start;">
+          <span>⚡ Stärke: <strong id="top-str" class="text-green">85</strong></span>
+          <span id="top-morale-wrap">🔥 Moral: <strong id="top-morale">76%</strong></span>
+          <span id="top-euro-pill"></span>
+        </div>
+        <button type="button" id="global-play-btn" class="btn btn-xs btn-green retro-title global-play-btn" onclick="triggerGlobalNextMatch()">⚽ SpT 1 ▶</button>
       </div>
     </header>
 
@@ -6041,6 +6048,8 @@ function startStadiumAmbience(att = 35000, homeClubId = null, userClubId = null)
   if (!isChantsEnabled()) return;
   const hId = homeClubId || (matchCtx && matchCtx.hc ? matchCtx.hc.id : null);
   const uId = userClubId || (state ? state.userClubId : null);
+  // Fangesänge nur bei eigenen Heimspielen abspielen!
+  if (hId && uId && hId !== uId) return;
   const stdChantSlot = pickRandomStdAudioSlot('chant');
   const chosenCid = (hId && customAudioMeta[hId] && customAudioMeta[hId].chant)
     ? hId
@@ -8441,6 +8450,100 @@ function updateTopBar() {
     const redCnt = computeOfficeWarningLamps().filter(l => l.lvl === 'red').length;
     if (redCnt > 0) { ob.textContent = redCnt; ob.classList.remove('hidden'); } else ob.classList.add('hidden');
   }
+  updateGlobalPlayButton();
+}
+
+function getGlobalNextMatchMeta() {
+  const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
+  const info = getNextMatchScheduleInfo();
+  const dateLbl = fmtDateShortDe(info.currentDate);
+  const t = info.nextType;
+
+  if (typeof onlineCtx !== 'undefined' && onlineCtx.active && onlineCtx.role === 'guest') {
+    return {
+      label: onlineCtx.localReady ? '⏳ Warte Host' : '✅ Bereit!',
+      cls: onlineCtx.localReady ? 'btn-blue' : 'btn-gold',
+      title: 'Online-Modus: Zum Büro / Bereit-Status'
+    };
+  }
+  if (t === 'season_end') {
+    return { label: '🏆 Saisonende ▶', cls: 'btn-gold', title: 'Saisonabschluss & Neuauslosung starten' };
+  }
+  if (t === 'nat') {
+    const nat = ensureNatState(), nm = findNextUserNatMatch(lg.md >= lg.max);
+    const fl = (nat && nat.team && nat.team.flag) ? nat.team.flag : '🇩🇪';
+    return { label: `${fl} Länderspiel ▶`, cls: 'btn-gold', title: `${nm ? nm.label : 'Länderspiel'} (${dateLbl})` };
+  }
+  if (t === 'supercup') {
+    return { label: '⚡ Supercup ▶', cls: 'btn-gold', title: `DFL-Supercup (${dateLbl})` };
+  }
+  if (t === 'relegation') {
+    const rm = findUserRelegationMatch();
+    return { label: `🔥 Relegation ▶`, cls: 'btn-red', title: `${rm ? rm.label : 'Relegation'} (${dateLbl})` };
+  }
+  if (t === 'pokal') {
+    if (isPokalDrawDueNow()) return { label: '🎱 Pokal-Los ▶', cls: 'btn-gold', title: `DFB-Pokal Auslosung (${dateLbl})` };
+    const pm = findUserPokalMatch();
+    if (pm) {
+      const opp = getClubInfo(pm.h === uc.id ? pm.a : pm.h);
+      return { label: '🏆 Pokal ▶', cls: 'btn-gold', title: `DFB-Pokal ${pm.h===uc.id?'Heim':'Auswärts'} vs. ${opp.name} (${dateLbl})` };
+    }
+    return { label: '🏆 Pokal sim. ▶', cls: 'btn-blue', title: `DFB-Pokalrunde simulieren (${dateLbl})` };
+  }
+  if (t === 'euro') {
+    const ck = getUserUefaComp();
+    if (ck && isUefaDrawDueNow(ck)) return { label: '🎱 UEFA-Los ▶', cls: 'btn-gold', title: `${UEFA_CFG[ck].short} Auslosung` };
+    if (ck && findUserUefaMatch(ck)) {
+      const em = findUserUefaMatch(ck), opp = getClubInfo(em.h === uc.id ? em.a : em.h);
+      return { label: `🌍 ${UEFA_CFG[ck].short} ▶`, cls: 'btn-blue', title: `${UEFA_CFG[ck].short} ${em.h===uc.id?'Heim':'Auswärts'} vs. ${opp.name} (${dateLbl})` };
+    }
+    return { label: '🌍 Europa sim. ▶', cls: 'btn-blue', title: `Europapokalrunde simulieren (${dateLbl})` };
+  }
+  const mdNum = Math.min(lg.md + 1, lg.max);
+  const nxt = (lg.sched[lg.md] || []).find(m => m.h === uc.id || m.a === uc.id);
+  const opp = nxt ? getClubInfo(nxt.h === uc.id ? nxt.a : nxt.h) : null;
+  const venue = nxt ? (nxt.h === uc.id ? 'Heim' : 'Auswärts') : '';
+  return {
+    label: `⚽ SpT ${mdNum} ▶`,
+    cls: 'btn-green',
+    title: opp ? `Spieltag ${mdNum}/${lg.max}: ${venue} vs. ${opp.name} (${dateLbl})` : `Spieltag ${mdNum} starten`
+  };
+}
+
+function updateGlobalPlayButton() {
+  const btn = document.getElementById('global-play-btn');
+  if (!btn || !state || !state.clubs || !state.userClubId) return;
+  const meta = getGlobalNextMatchMeta();
+  btn.textContent = meta.label;
+  btn.title = meta.title;
+  btn.className = `btn btn-xs ${meta.cls} retro-title global-play-btn`;
+}
+
+function triggerGlobalNextMatch() {
+  if (!state || !state.clubs || !state.userClubId) return;
+  if (typeof onlineCtx !== 'undefined' && onlineCtx.active && onlineCtx.role === 'guest') {
+    officeSub = 'overview'; switchTab('office');
+    if (typeof onlineToggleReady === 'function' && !onlineCtx.localReady) onlineToggleReady();
+    return;
+  }
+  const info = getNextMatchScheduleInfo();
+  const t = info.nextType;
+  if (t === 'season_end') { openSeasonEnd(); return; }
+  if (t === 'nat') { startNatLiveMatch(); return; }
+  if (t === 'supercup') { startSupercupMatch(); return; }
+  if (t === 'relegation') { startRelegationMatch(); return; }
+  if (t === 'pokal') {
+    if (isPokalDrawDueNow()) { openPokalDraw(); return; }
+    if (findUserPokalMatch()) { startPokalNight(); return; }
+    simPokalRoundQuick(); return;
+  }
+  if (t === 'euro') {
+    const ck = getUserUefaComp();
+    if (ck && isUefaDrawDueNow(ck)) { openUefaDraw(ck); return; }
+    if (ck && findUserUefaMatch(ck)) { startEuroNight(); return; }
+    simEuroNightQuick(); return;
+  }
+  startLeagueMatchday();
 }
 
 function switchTab(tab) {
@@ -18848,9 +18951,14 @@ function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
   matchCtx.goalAnim = { side, start: performance.now() };
   const scoringClub = side === 'right' ? matchCtx.hc : matchCtx.ac;
   spawnGoalConfetti(side, scoringClub.c1, scoringClub.c2);
-  const isUserGoal = (side === 'right' && matchCtx.hc.id === getLiveUserTeam().id) || (side === 'left' && matchCtx.ac.id === getLiveUserTeam().id);
-  playClubGoalHymnOrSfx(scoringClub ? scoringClub.id : null, isUserGoal);
-  setStadiumAmbienceMode('goal');
+  const liveUserId = getLiveUserTeam().id;
+  const isUserHome = !!(matchCtx && matchCtx.hc && matchCtx.hc.id === liveUserId);
+  const isUserGoal = (side === 'right' && matchCtx.hc.id === liveUserId) || (side === 'left' && matchCtx.ac.id === liveUserId);
+  // Tor-Sound / Torhymne & Jubel nur bei Heimspielen abspielen!
+  if (isUserHome) {
+    playClubGoalHymnOrSfx(scoringClub ? scoringClub.id : null, isUserGoal);
+    setStadiumAmbienceMode('goal');
+  }
   document.getElementById('goal-banner-sub').textContent = `${matchCtx.min}' ${scorerName} (${teamShort})`;
   document.getElementById('goal-banner').classList.remove('hidden');
 
@@ -19224,7 +19332,7 @@ function applyPenaltyKickOutcome(ps, kick, silent = false) {
     const isUserKick = (kick.isHomeTurn && matchCtx.hc.id === userId) || (!kick.isHomeTurn && matchCtx.ac.id === userId);
     const kickClubId = kick.isHomeTurn ? matchCtx.hc.id : matchCtx.ac.id;
     const decidedNow = isPenaltyDecided(ps);
-    if (kick.scored) playPenaltyGoalSfx(kickClubId, isUserKick, decidedNow);
+    if (kick.scored && matchCtx && matchCtx.hc && matchCtx.hc.id === getLiveUserTeam().id) playPenaltyGoalSfx(kickClubId, isUserKick, decidedNow);
     else playPenaltyMissSfx(kick.missType === 'wide' ? 'post' : 'save', isUserKick);
     addTicker(msg, kick.scored);
     document.getElementById('pen-status-txt').textContent = msg;
@@ -20612,6 +20720,71 @@ function buildReportOtherResultsHtml(r) {
   return '';
 }
 
+function buildReportScorersHtml(r) {
+  if (!r || r.mode === 'friendly') return '';
+  const uc = getUC(), uid = uc.id;
+  let title = '';
+  let rows = [];
+
+  if (r.mode === 'nat' && state.nat && state.nat.active && state.nat.team) {
+    title = `${state.nat.team.flag} Torjäger (${state.nat.team.short})`;
+    rows = (state.nat.team.squad || [])
+      .filter(p => (p.goals || 0) > 0)
+      .sort((a, b) => ((b.goals || 0) - (a.goals || 0)) || ((b.assists || 0) - (a.assists || 0)) || (b.str - a.str))
+      .slice(0, 8)
+      .map(p => ({ name: p.name, clubShort: p.clubShort || state.nat.team.short, clubId: uid, goals: p.goals || 0, assists: p.assists || 0, isUser: true }));
+  } else if (r.mode === 'euro' && r.ck && state.europa && state.europa[r.ck]) {
+    const comp = state.europa[r.ck];
+    title = `⚽ ${UEFA_CFG[r.ck].short}-Torjäger (Top 10)`;
+    comp.teams.forEach(tid => {
+      if (state.clubs[tid]) {
+        const c = state.clubs[tid];
+        c.squad.forEach(p => {
+          if ((p.euGoals || 0) > 0) rows.push({ name: p.name, clubShort: c.short, clubId: c.id, goals: p.euGoals, assists: p.assists || 0, isUser: c.id === uid });
+        });
+      } else if (state.euroClubs[tid]) {
+        const ec = state.euroClubs[tid];
+        (ec.scorers || []).forEach(p => {
+          if ((p.euGoals || 0) > 0) rows.push({ name: p.name, clubShort: ec.short, clubId: ec.id, goals: p.euGoals, assists: p.assists || 0, isUser: false });
+        });
+      }
+    });
+    rows.sort((a, b) => (b.goals - a.goals) || (b.assists - a.assists));
+    rows = rows.slice(0, 10);
+  } else {
+    const uLid = getClubLid(uc);
+    title = `⚽ Torjägerliste — ${getLeagueShort(uLid)} (Top 10)`;
+    Object.values(state.clubs).filter(c => getClubLid(c) === uLid).forEach(c => {
+      c.squad.forEach(p => {
+        if ((p.lgGoals || 0) > 0) rows.push({ name: p.name, clubShort: c.short, clubId: c.id, goals: p.lgGoals, assists: p.assists || 0, str: p.str, isUser: c.id === uid });
+      });
+    });
+    rows.sort((a, b) => (b.goals - a.goals) || (b.assists - a.assists) || ((b.str || 0) - (a.str || 0)));
+    rows = rows.slice(0, 10);
+  }
+
+  return `
+    <div class="panel-navy" style="padding:9px; margin-top:9px; margin-bottom:0;">
+      <div class="retro-title text-gold" style="font-size:11px; margin-bottom:5px;">${title}</div>
+      ${rows.length ? `
+        <table class="league-table mono">
+          <thead><tr><th>#</th><th>Spieler</th><th>Klub</th><th style="text-align:right;">Tore</th><th style="text-align:right;">Vorl.</th></tr></thead>
+          <tbody>
+            ${rows.map((p, i) => `
+              <tr class="${p.isUser ? 'user-row' : ''}">
+                <td style="width:20px;">${i + 1}</td>
+                <td style="font-family:sans-serif; font-weight:${p.isUser?800:600}; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</td>
+                <td class="text-muted" style="white-space:nowrap;">${p.clubShort}</td>
+                <td class="text-gold" style="font-weight:900; text-align:right;">${p.goals}</td>
+                <td class="text-muted" style="text-align:right;">${p.assists}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      ` : '<div class="mono text-muted" style="font-size:10.5px; text-align:center; padding:8px;">Noch keine Torschützen in diesem Wettbewerb.</div>'}
+    </div>`;
+}
+
 function openMatchReport() {
   closeModal('modal-match');
   const r = state.lastReport; if (!r) return;
@@ -20639,6 +20812,7 @@ function openMatchReport() {
     ${(() => {
       const otherHtml = buildReportOtherResultsHtml(r);
       const tableHtml = buildReportTableHtml(r);
+      const scorersHtml = buildReportScorersHtml(r);
       const statsPanel = `
         <div class="panel-navy" style="padding:9px;">
           <div class="retro-title text-gold" style="font-size:11px; margin-bottom:6px;">📊 Spielstatistiken</div>
@@ -20677,10 +20851,10 @@ function openMatchReport() {
           <div class="stat-box"><div class="stat-label">Zuschauer &amp; Kasse</div><div class="mono" style="font-size:11px; margin-top:2px;">👥 ${r.att.toLocaleString('de-DE')}<br>Saldo: <strong class="${r.net>=0?'text-green':'text-red'}">${r.net>=0?'+':''}${fmtShort(r.net)}</strong></div></div>
           <div class="stat-box"><div class="stat-label">Team-Moral</div><div class="mono" style="font-size:12px; margin-top:2px;">${moraleEmoji(r.moraleNow)} <strong style="color:${moraleColor(r.moraleNow)}">${r.moraleNow}%</strong> (${r.moraleDelta>=0?'+':''}${r.moraleDelta}%)</div></div>
         </div>${recHtml}`;
-      if (otherHtml || tableHtml) {
+      if (otherHtml || tableHtml || scorersHtml) {
         return `<div class="desktop-report-grid">
           <div>${statsPanel}${eventsPanel}${gradesPanel}${metaPanel}</div>
-          <div>${otherHtml}${tableHtml ? `<div id="report-table-wrap">${tableHtml}</div>` : ''}</div>
+          <div>${otherHtml}${tableHtml ? `<div id="report-table-wrap">${tableHtml}</div>` : ''}${scorersHtml}</div>
         </div>`;
       }
       return `<div class="desktop-report-grid">
