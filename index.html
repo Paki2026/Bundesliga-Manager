@@ -470,6 +470,24 @@
   .ticker-goal { color: var(--gold); font-weight: 800; background: rgba(250, 204, 21, 0.14); padding: 4px 6px; border-radius: 4px; margin: 2px 0; }
   .ticker-sub { color: var(--blue); font-weight: 700; }
 
+  /* Spieler-Akte, Leihen & KI-Transfer-Ticker */
+  .info-dot-btn {
+    width: 24px; height: 24px; border-radius: 4px; flex-shrink: 0;
+    border: 1px solid var(--bl); background: rgba(15, 23, 42, 0.85);
+    color: var(--blue); font-size: 12px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0;
+  }
+  .info-dot-btn:hover { border-color: var(--gold); color: var(--gold); background: rgba(250,204,21,0.12); }
+  .pill-loan { background: #0284c7; color: #fff; border: 1px solid #7dd3fc; }
+  .ai-tr-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6.5px 8px; background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.08); border-left: 3px solid var(--blue);
+    border-radius: 5px; margin-bottom: 5px; font-size: 11px;
+  }
+  .ai-tr-row.big { border-left-color: var(--gold); background: rgba(250,204,21,0.08); }
+
   /* Co-Trainer Live-Wechsel-Badges & Hinweisbox */
   .co-reason-badge {
     display: inline-block; padding: 1px 6px; border-radius: 3px;
@@ -2296,6 +2314,13 @@
 <div id="modal-sacked" class="modal-overlay" style="z-index:195;">
   <div class="modal-box" style="border-color:var(--red); max-width:580px; background:linear-gradient(180deg,#2a0707 0%,#07140d 100%);">
     <div id="sacked-modal-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: SPIELER-AKTE (DETAIL-PROFIL & DIREKTAKTIONEN) -->
+<div id="modal-player" class="modal-overlay" style="z-index:160;">
+  <div class="modal-box" style="max-width:540px; border-color:var(--blue); background:linear-gradient(180deg,#0f172a 0%,#07140d 100%);">
+    <div id="player-modal-body"></div>
   </div>
 </div>
 
@@ -13258,6 +13283,7 @@ function calcContractAcceptChance(p, offerSal, addYears, bonus) {
 function openContractModal(pid) {
   const uc = getUC(), p = uc.squad.find(x => x.id === pid);
   if (!p) return;
+  if (p.loanIn) { exerciseLoanBuyOption(pid); return; }
   if (p.retiring) { showToast(`🏁 ${p.name} beendet nach dieser Saison seine Karriere.`); return; }
   const curMd = state.leagues[getClubLid(uc)].md;
   if (curMd < (p.negLockMd || -10)) {
@@ -14168,14 +14194,17 @@ function renderContractsView() {
               <div style="min-width:0; flex:1;">
                 <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                   ${p.name} <span class="text-gold">(⚡${p.str})</span>
-                  ${isRet ? `<span class="pill lp-4" style="margin-left:3px;">🏁 Karriereende</span>` : `<span class="pill ${y<=1?'lp-1':y===2?'lp-5':'lp-3'}" style="margin-left:3px;">${y}J</span>`}
+                  ${p.loanIn ? `<span class="pill pill-loan" style="margin-left:3px;">🔄 Leihe</span>` : isRet ? `<span class="pill lp-4" style="margin-left:3px;">🏁 Karriereende</span>` : `<span class="pill ${y<=1?'lp-1':y===2?'lp-5':'lp-3'}" style="margin-left:3px;">${y}J</span>`}
                 </div>
-                <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • Gehalt: ${fmtShort(p.sal)}/W • MW: ${fmtShort(p.val)} • ${moraleEmoji(p.morale)}${p.morale}%</div>
+                <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • Gehalt: ${fmtShort(p.sal)}/W • MW: ${fmtShort(p.val)} ${p.loanIn?`• KO: ${fmtShort(p.loanIn.buyOption)}`:`• ${moraleEmoji(p.morale)}${p.morale}%`}</div>
               </div>
             </div>
-            <button class="btn btn-xs ${isRet?'':y<=1?'btn-gold':'btn-blue'}" style="flex-shrink:0;" ${isRet||y>=5||locked?'disabled':''} onclick="openContractModal('${p.id}')">
-              ${isRet?'🏁 Rente':y>=5?'MAX 5J':locked?`⏳ ${p.negLockMd-curMd} SpT`:'Verhandeln ✍️'}
-            </button>
+            <div class="flex-center" style="gap:4px; flex-shrink:0;">
+              <button type="button" class="info-dot-btn" title="Spieler-Akte" onclick="openPlayerModal('${p.id}')">ℹ️</button>
+              ${p.loanIn
+                ? `<button class="btn btn-xs btn-green" onclick="exerciseLoanBuyOption('${p.id}')">💰 KO ziehen</button>`
+                : `<button class="btn btn-xs ${isRet?'':y<=1?'btn-gold':'btn-blue'}" ${isRet||y>=5||locked?'disabled':''} onclick="openContractModal('${p.id}')">${isRet?'🏁 Rente':y>=5?'MAX 5J':locked?`⏳ ${p.negLockMd-curMd} SpT`:'Verhandeln ✍️'}</button>`}
+            </div>
           </div>`;
       }).join('')}
     </div>`;
@@ -14215,16 +14244,19 @@ function renderLineupView() {
     const mismatch = slotPos && p.pos !== slotPos;
     return `
     <div class="player-row ${isSt?'starter':'bench'} ${selSwapIdx===idx?'selected':''}" onclick="tapSquad(${idx})">
-      <div class="flex-center" style="gap:6px; min-width:0;">
+      <div class="flex-center" style="gap:6px; min-width:0; flex:1;">
         <span class="pos-badge pos-${p.pos}">${p.pos}</span>
-        <div style="min-width:0;">
-          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name} ${(isInjuriesEnabled()&&(p.inj||0)>0)?`<span class="pill lp-1">${p.injIcon||'🏥'} ${p.injName||'Verl.'} (${p.inj})</span>`:''}${(isInjuriesEnabled()&&(p.ban||0)>0)?`<span class="pill" style="background:#b91c1c;color:#fff;">🟥 Gesp.</span>`:''}${p.retiring?` <span class="pill lp-4" title="Beendet nach dieser Saison die Karriere">🏁 Rente</span>`:''} ${mismatch?`<span class="text-orange" style="font-size:10px;">(auf ${slotPos})</span>`:''}</div>
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name} ${p.loanIn?`<span class="pill pill-loan" title="Ausgeliehen von ${p.loanIn.fromClubName}">🔄 Leihe</span>`:''}${(isInjuriesEnabled()&&(p.inj||0)>0)?`<span class="pill lp-1">${p.injIcon||'🏥'} ${p.injName||'Verl.'} (${p.inj})</span>`:''}${(isInjuriesEnabled()&&(p.ban||0)>0)?`<span class="pill" style="background:#b91c1c;color:#fff;">🟥 Gesp.</span>`:''}${p.retiring?` <span class="pill lp-4" title="Beendet nach dieser Saison die Karriere">🏁 Rente</span>`:''} ${mismatch?`<span class="text-orange" style="font-size:10px;">(auf ${slotPos})</span>`:''}</div>
           <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • ⚽${p.lgGoals+p.euGoals} • 🅰️${p.assists} • ${moraleEmoji(p.morale)}${p.morale}%</div>
         </div>
       </div>
-      <div style="text-align:right; flex-shrink:0;">
-        <div class="mono text-gold" style="font-weight:900; font-size:13px;">⚡${p.str}</div>
-        <div class="bar-bg"><div class="bar-fill" style="width:${p.fit}%; background:${p.fit>70?'#22c55e':p.fit>45?'#facc15':'#ef4444'};"></div></div>
+      <div class="flex-center" style="gap:6px; flex-shrink:0;">
+        <div style="text-align:right;">
+          <div class="mono text-gold" style="font-weight:900; font-size:13px;">⚡${p.str}</div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${p.fit}%; background:${p.fit>70?'#22c55e':p.fit>45?'#facc15':'#ef4444'};"></div></div>
+        </div>
+        <button type="button" class="info-dot-btn" title="Spieler-Akte öffnen" onclick="event.stopPropagation(); openPlayerModal('${p.id}');">ℹ️</button>
       </div>
     </div>`;
   };
@@ -14815,14 +14847,19 @@ function renderTransfersTab() {
     buySource = 'ALL'; buyPos = 'ALL'; buySearch = ''; buyAge = 'ALL';
     buyMinStr = lo; buyMaxStr = hi; buySort = 'str_desc'; buyAffordable = getUC().budget > 0; buyPage = 1;
   }
+  const uc = getUC();
+  const loanCnt = uc.squad.filter(p => p.loanIn).length + ensureClubLoans(uc).length;
+  const aiCnt = ensureAiTransfers().length;
   return `
     ${renderTransferWindowBanner()}
     <div class="sub-tabs">
-      <button class="sub-tab ${transSub==='buy'?'active':''}" onclick="transSub='buy'; renderCurrentTab();">🌍 Transfermarkt</button>
-      <button class="sub-tab ${transSub==='sell'?'active':''}" onclick="transSub='sell'; renderCurrentTab();">💰 Verkaufen</button>
-      <button class="sub-tab ${transSub==='offers'?'active':''}" onclick="transSub='offers'; renderCurrentTab();">📩 Angebote (${state.offers.length})</button>
+      <button class="sub-tab ${transSub==='buy'?'active':''}" onclick="transSub='buy'; renderCurrentTab();">🌍 Markt</button>
+      <button class="sub-tab ${transSub==='sell'?'active':''}" onclick="transSub='sell'; renderCurrentTab();">💰 Verkauf</button>
+      <button class="sub-tab ${transSub==='loans'?'active':''}" onclick="transSub='loans'; renderCurrentTab();">🔄 Leihen${loanCnt?` (${loanCnt})`:''}</button>
+      <button class="sub-tab ${transSub==='offers'?'active':''}" onclick="transSub='offers'; renderCurrentTab();">📩 Gebote (${state.offers.length})</button>
+      <button class="sub-tab ${transSub==='ticker'?'active':''}" onclick="transSub='ticker'; renderCurrentTab();">📰 KI (${aiCnt})</button>
     </div>
-    ${transSub==='buy'?renderBuyView():transSub==='sell'?renderSellView():renderOffersView()}
+    ${transSub==='buy'?renderBuyView():transSub==='sell'?renderSellView():transSub==='loans'?renderLoansTabView():transSub==='ticker'?renderAiTransfersTickerView():renderOffersView()}
   `;
 }
 
@@ -14959,7 +14996,13 @@ function openBuyDialog(intl, cid, pid, negPrice = null, negTried = false) {
     </div>
     ${uc.squad.length >= 30 ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--red); color:var(--red); font-size:11px;">⚠️ <strong>Kader voll (30/30):</strong> Verkaufe zuerst einen Spieler unter <em>💰 Verkaufen</em>, bevor du jemanden verpflichtest.</div>` : ''}
     ${total > 0 && uc.budget < total ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--orange); color:var(--orange); font-size:11px;">⚠️ <strong>Zu wenig Guthaben:</strong> Es fehlen ${fmtShort(total - uc.budget)}. Verhandle die Ablöse oder nimm im Büro unter <em>🏦 Finanzen</em> einen Kredit auf.</div>` : ''}
-    ${pCat !== 'free' && !negTried ? `<button class="btn btn-sm btn-blue btn-block" style="margin-bottom:7px;" onclick="negotiateBuyPrice()">💬 Ablöse verhandeln (-12% bieten)</button>` : ''}
+    ${pCat !== 'free' && !negTried ? `<button class="btn btn-sm btn-blue btn-block" style="margin-bottom:6px;" onclick="negotiateBuyPrice()">💬 Ablöse verhandeln (-12% bieten)</button>` : ''}
+    ${(() => {
+      if (pCat === 'free') return '';
+      const lt = calcLoanTerms(p);
+      const canLoan = uc.squad.length < 30 && uc.budget >= lt.fee;
+      return `<button class="btn btn-sm btn-gold btn-block" style="margin-bottom:7px;" ${canLoan?'':'disabled'} onclick="execLoanIn(${!!intl},'${String(cid||'').replace(/'/g,"\\'")}','${String(pid).replace(/'/g,"\\'")}')">🔄 1 Saison ausleihen (${fmtShort(lt.fee)} Gebühr • KO ${fmtShort(lt.buyOption)})</button>`;
+    })()}
     <div class="grid-2">
       <button class="btn" onclick="closeModal('modal-trade')">Abbrechen</button>
       <button class="btn btn-green" ${(total>0&&uc.budget<total)||uc.squad.length>=30?'disabled':''} onclick="execBuy(${!!intl},'${String(cid||'').replace(/'/g,"\\'")}','${String(pid).replace(/'/g,"\\'")}',${total})">${pCat==='free'?'Verpflichten (0 €) ✓':'Kaufen ✓'}</button>
@@ -15047,12 +15090,557 @@ function execBuy(intl, cid, pid, total) {
 }
 
 function renderSellView() {
-  const uc = getUC();
+  const uc = getUC(), twOpen = getTransferWindowStatus().open;
   return `<div class="panel"><div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">💰 Eigener Kader (${uc.squad.length} • min. 14)</div>
-    ${uc.squad.map(p => `<div class="player-row" style="cursor:default; flex-direction:column; align-items:stretch; gap:5px;">
-      <div class="flex-between"><div class="flex-center" style="gap:6px;"><span class="pos-badge pos-${p.pos}">${p.pos}</span><div><div style="font-weight:700; font-size:12px;">${p.name} (⚡${p.str}) ${p.retiring?`<span class="pill lp-4">🏁 Karriereende</span>`:p.listed?`<span class="pill lp-2">${p.listed}</span>`:''}</div><div class="mono text-muted" style="font-size:9.5px;">${p.age}J • MW: ${fmtShort(p.val)} • ${fmtShort(p.sal)}/W</div></div></div></div>
-      <div class="grid-2"><button class="btn btn-xs btn-blue" ${p.retiring||uc.squad.length<=14?'disabled':''} onclick="openListDialog('${p.id}')">📋 Transferliste</button><button class="btn btn-xs btn-gold" ${!getTransferWindowStatus().open||p.retiring||uc.squad.length<=14?'disabled':''} onclick="genOffers('${p.id}')">${getTransferWindowStatus().open?'⚡ Sofort Angebote':'🔒 Fenster zu'}</button></div>
-    </div>`).join('')}</div>`;
+    ${uc.squad.map(p => {
+      const blocked = p.retiring || !!p.loanIn || uc.squad.length <= 14;
+      return `<div class="player-row" style="cursor:default; flex-direction:column; align-items:stretch; gap:5px;">
+        <div class="flex-between">
+          <div class="flex-center" style="gap:6px; min-width:0; flex:1;">
+            <span class="pos-badge pos-${p.pos}">${p.pos}</span>
+            <div style="min-width:0;">
+              <div style="font-weight:700; font-size:12px;">${p.name} (⚡${p.str}) ${p.loanIn?`<span class="pill pill-loan">🔄 Leihe</span>`:p.retiring?`<span class="pill lp-4">🏁 Karriereende</span>`:p.listed?`<span class="pill lp-2">${p.listed}</span>`:''}</div>
+              <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • MW: ${fmtShort(p.val)} • ${fmtShort(p.sal)}/W</div>
+            </div>
+          </div>
+          <button type="button" class="info-dot-btn" title="Spieler-Akte" onclick="openPlayerModal('${p.id}')">ℹ️</button>
+        </div>
+        ${p.loanIn
+          ? `<div class="flex-between mono" style="font-size:10px;"><span class="text-blue">Ausgeliehen von ${p.loanIn.fromClubName}</span><button class="btn btn-xs btn-green" onclick="exerciseLoanBuyOption('${p.id}')">💰 KO ziehen (${fmtShort(p.loanIn.buyOption)})</button></div>`
+          : `<div class="grid-3">
+              <button class="btn btn-xs btn-blue" ${blocked?'disabled':''} onclick="openListDialog('${p.id}')">📋 Liste</button>
+              <button class="btn btn-xs btn-gold" ${!twOpen||blocked?'disabled':''} onclick="genOffers('${p.id}')">${twOpen?'⚡ Angebote':'🔒 Zu'}</button>
+              <button class="btn btn-xs btn-green" ${!twOpen||blocked?'disabled':''} onclick="openLoanOutModal('${p.id}')">${twOpen?'🔄 Verleihen':'🔒 Zu'}</button>
+            </div>`}
+      </div>`;
+    }).join('')}</div>`;
+}
+
+/* ==========================================================================
+   SPIELER-AKTE (DETAIL-MODAL), SPIELER-LEIHEN & KI-TRANSFER-TICKER
+   ========================================================================== */
+function ensureClubLoans(club) {
+  if (!club) return [];
+  if (!Array.isArray(club.loanedOut)) club.loanedOut = [];
+  return club.loanedOut;
+}
+
+function ensureAiTransfers() {
+  if (!state) return [];
+  if (!Array.isArray(state.aiTransfers)) state.aiTransfers = [];
+  return state.aiTransfers;
+}
+
+function calcLoanTerms(p) {
+  const val = p.val || calcValue(p.str, p.age);
+  const step = val < 200000 ? 5000 : 25000;
+  const fee = Math.max(10000, Math.round((val * 0.14) / step) * step);
+  const buyOption = Math.max(25000, Math.round((val * 1.02) / step) * step);
+  return { fee, buyOption };
+}
+
+function execLoanIn(intl, cid, pid) {
+  const uc = getUC();
+  const tw = getTransferWindowStatus();
+  if (!tw.open) { showToast(`🔒 Transferfenster geschlossen (öffnet am ${fmtDateShortDe(tw.nextOpenIso)})!`); return; }
+  if (uc.squad.length >= 30) { showToast('Kader voll (max. 30 Spieler)!'); return; }
+  if (!intl && typeof onlineCtx !== 'undefined' && onlineCtx.active) {
+    const partnerCid = onlineGetPartnerClubId();
+    if (partnerCid && cid === partnerCid) { showToast('⚠️ Dieser Spieler gehört deinem Online-Mitspieler!'); return; }
+  }
+  let p = null, fromName = 'Ausland', fromId = null;
+  if (intl) {
+    const idx = state.intlMarket.findIndex(x => x.id === pid);
+    if (idx < 0) return;
+    p = state.intlMarket[idx];
+    fromName = p.cl || p.lg || 'Ausland';
+    const lt = calcLoanTerms(p);
+    if (uc.budget < lt.fee) { showToast('Zu wenig Budget für die Leihgebühr!'); return; }
+    state.intlMarket.splice(idx, 1);
+    uc.budget -= lt.fee;
+    ensureFinances().season.transfersNet -= lt.fee;
+    addLedgerEntry(`🔄 Leihgebühr ${p.name} (${fromName})`, -lt.fee);
+  } else {
+    const fc = state.clubs[cid];
+    if (!fc) return;
+    const idx = fc.squad.findIndex(x => x.id === pid);
+    if (idx < 0) return;
+    p = fc.squad[idx];
+    if (fc.squad.length <= 13) { showToast(`${fc.name} hat einen zu kleinen Kader für eine Leihe!`); return; }
+    fromName = fc.name; fromId = fc.id;
+    const lt = calcLoanTerms(p);
+    if (uc.budget < lt.fee) { showToast('Zu wenig Budget für die Leihgebühr!'); return; }
+    fc.squad.splice(idx, 1);
+    fc.budget += lt.fee;
+    uc.budget -= lt.fee;
+    ensureFinances().season.transfersNet -= lt.fee;
+    addLedgerEntry(`🔄 Leihgebühr ${p.name} (${fromName})`, -lt.fee);
+  }
+  const lt = calcLoanTerms(p);
+  const loanPlayer = {
+    id: `${uc.id}_ln_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+    name: p.name, pos: p.pos, str: p.str, age: p.age,
+    fit: 96, morale: 80, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0, listed: null,
+    contract: 1, inj: 0, injName: '', injIcon: '', ban: 0, negLockMd: -10, retiring: false,
+    val: p.val || calcValue(p.str, p.age),
+    sal: Math.max(500, Math.round(calcSalary(p.str, uc.lg) * 0.85 / 200) * 200),
+    loanIn: { fromClubId: fromId, fromClubName: fromName, fee: lt.fee, buyOption: lt.buyOption, seasonsLeft: 1 }
+  };
+  uc.squad.push(loanPlayer);
+  playRetroSfx('cash');
+  addNews('squad', '🔄', `Leih-Neuzugang: ${loanPlayer.name} (${loanPlayer.pos}, ⚡${loanPlayer.str})`, `Für 1 Saison von ${fromName} ausgeliehen (Leihgebühr ${fmtShort(lt.fee)}, Kaufoption ${fmtShort(lt.buyOption)}).`);
+  saveGame();
+  closeModal('modal-trade');
+  showToast(`🔄 ${loanPlayer.name} für 1 Saison ausgeliehen!`);
+  renderCurrentTab();
+}
+
+function exerciseLoanBuyOption(pid) {
+  const uc = getUC(), p = uc.squad.find(x => x.id === pid);
+  if (!p || !p.loanIn) return;
+  const ko = p.loanIn.buyOption;
+  const fromClubName = p.loanIn.fromClubName;
+  const fromClubId = p.loanIn.fromClubId;
+  if (uc.budget < ko) { showToast(`Zu wenig Budget! Kaufoption kostet ${fmtEuro(ko)}.`); return; }
+  openConfirm(
+    `Kaufoption für ${p.name} ziehen?`,
+    `${p.name} (⚡${p.str}, ${p.age}J) fest von ${fromClubName} für ${fmtEuro(ko)} verpflichten (3-Jahres-Vertrag)?`,
+    () => {
+      uc.budget -= ko;
+      if (fromClubId && state.clubs[fromClubId]) state.clubs[fromClubId].budget += ko;
+      ensureFinances().season.transfersNet -= ko;
+      addLedgerEntry(`💰 Kaufoption ${p.name}`, -ko);
+      trackClubRecordTransfer('buy', p, ko, fromClubName);
+      delete p.loanIn;
+      p.contract = 3;
+      p.sal = calcSalary(p.str, uc.lg);
+      p.morale = Math.min(100, (p.morale || 76) + 8);
+      playRetroSfx('cash');
+      addNews('squad', '💰', `Kaufoption gezogen: ${p.name} bleibt fest!`, `${uc.name} verpflichtet ${p.name} fest von ${fromClubName} für ${fmtShort(ko)} (Vertrag 3 Jahre).`);
+      saveGame();
+      closeModal('modal-player');
+      showToast(`💰 ${p.name} fest verpflichtet (3J Vertrag)!`);
+      renderCurrentTab();
+    }
+  );
+}
+
+function openLoanOutModal(pid) {
+  const uc = getUC(), p = uc.squad.find(x => x.id === pid);
+  if (!p) return;
+  if (p.loanIn) { showToast('Ausgeliehene Spieler können nicht weiterverliehen werden!'); return; }
+  if (p.retiring) { showToast('Spieler beendet nach dieser Saison die Karriere!'); return; }
+  if (uc.squad.length <= 14) { showToast('Mindestkadergröße (14 Spieler) erreicht!'); return; }
+  const tw = getTransferWindowStatus();
+  if (!tw.open) { showToast(`🔒 Transferfenster geschlossen (öffnet am ${fmtDateShortDe(tw.nextOpenIso)})!`); return; }
+
+  const takenHuman = new Set(ensureManagers().map(m => m.userClubId));
+  const cands = Object.values(state.clubs).filter(c => {
+    if (!c || c.id === uc.id || takenHuman.has(c.id) || c.u23) return false;
+    if (c.lg < uc.lg) return false;
+    if (c.lg > Math.min(5, uc.lg + 2)) return false;
+    const cStr = getTeamStr(c.id);
+    return p.str >= cStr - 5 && p.str <= cStr + 10;
+  });
+  const picks = shuffleArr(cands).slice(0, 3);
+  if (!picks.length) { showToast(`Aktuell sucht kein Verein ein Leihgeschäft für ${p.name}.`); return; }
+
+  closeModal('modal-player');
+  document.getElementById('trade-modal-title').textContent = `🔄 ${p.name} verleihen (1 Saison)`;
+  document.getElementById('trade-modal-content').innerHTML = `
+    <div class="stat-box" style="margin-bottom:8px; font-size:11px;">
+      <strong>${p.name}</strong> (${p.pos}, ⚡${p.str}, ${p.age}J) wird für den Rest der Saison verliehen.<br>
+      <span class="text-green">✅ Der Leihverein zahlt 100% Gehalt (${fmtShort(p.sal)}/W) + Leihgebühr &amp; der Spieler sammelt Spielpraxis (+1 bis +3 ⚡ Entwicklungschance)!</span>
+    </div>
+    <div class="flex-col" style="margin-bottom:8px;">
+      ${picks.map(tc => {
+        const fee = Math.max(5000, Math.round((p.val * (0.05 + Math.random() * 0.04)) / 5000) * 5000);
+        const lShort = getLeagueShort(getClubLid(tc));
+        return `
+          <div class="stat-box flex-between" style="border-color:var(--green);">
+            <div class="flex-center" style="gap:7px; min-width:0;">
+              ${renderClubLogo(tc.id, 26)}
+              <div style="min-width:0;">
+                <div style="font-weight:800; font-size:12px;">${tc.name} <span class="pill lp-${tc.lg}">${lShort}</span></div>
+                <div class="mono text-muted" style="font-size:10px;">Team ⚡${getTeamStr(tc.id)} • Leihgebühr: <strong class="text-gold">+${fmtShort(fee)}</strong> • 100% Gehalt</div>
+              </div>
+            </div>
+            <button class="btn btn-xs btn-green" onclick="execLoanOut('${p.id}','${tc.id}',${fee})">Verleihen ✓</button>
+          </div>`;
+      }).join('')}
+    </div>
+    <button class="btn btn-block btn-sm" onclick="closeModal('modal-trade')">Abbrechen</button>
+  `;
+  document.getElementById('modal-trade').classList.add('open');
+}
+
+function execLoanOut(pid, targetClubId, fee) {
+  const uc = getUC(), tc = state.clubs[targetClubId];
+  const idx = uc.squad.findIndex(x => x.id === pid);
+  if (idx < 0 || !tc || uc.squad.length <= 14) return;
+  const p = uc.squad.splice(idx, 1)[0];
+  p.listed = null;
+  state.offers = (state.offers || []).filter(o => o.pid !== pid);
+  uc.budget += fee;
+  ensureFinances().season.transfersNet += fee;
+  addLedgerEntry(`🔄 Leihgebühr ${p.name} → ${tc.short}`, fee);
+  ensureClubLoans(uc).push({
+    player: p,
+    toClubId: tc.id,
+    toClubName: tc.name,
+    toLeagueShort: getLeagueShort(getClubLid(tc)),
+    fee,
+    apps: 0,
+    goals: 0,
+    strGain: 0,
+    startYear: state.year || 2026
+  });
+  playRetroSfx('cash');
+  addNews('squad', '🔄', `Verliehen: ${p.name} wechselt auf Leihbasis zu ${tc.name}`, `Leihgebühr +${fmtShort(fee)}, ${tc.short} übernimmt das Gehalt (${fmtShort(p.sal)}/W). Rückkehr automatisch im Sommer!`);
+  saveGame();
+  closeModal('modal-trade');
+  showToast(`🔄 ${p.name} an ${tc.name} verliehen (+${fmtShort(fee)})!`);
+  renderCurrentTab();
+}
+
+function recallLoanedOutPlayer(loanIdx) {
+  const uc = getUC(), list = ensureClubLoans(uc);
+  const entry = list[loanIdx];
+  if (!entry) return;
+  if (uc.squad.length >= 30) { showToast('Kader voll (30/30)! Erst Platz schaffen.'); return; }
+  const breakFee = Math.max(10000, Math.round((entry.fee || 20000) * 0.5 / 5000) * 5000);
+  openConfirm(
+    `${entry.player.name} vorzeitig zurückholen?`,
+    `Leihabbruch bei ${entry.toClubName} kostet ${fmtEuro(breakFee)} Entschädigung.`,
+    () => {
+      uc.budget -= breakFee;
+      addLedgerEntry(`↩️ Leihabbruch ${entry.player.name}`, -breakFee);
+      list.splice(loanIdx, 1);
+      entry.player.fit = 94;
+      uc.squad.push(entry.player);
+      saveGame();
+      showToast(`↩️ ${entry.player.name} ist zurück im Kader!`);
+      renderCurrentTab();
+    }
+  );
+}
+
+function progressLoanedOutPlayersAfterMatch(uc) {
+  const list = ensureClubLoans(uc);
+  if (!list.length) return;
+  list.forEach(entry => {
+    const p = entry.player;
+    if (!p) return;
+    if (Math.random() < 0.84) {
+      entry.apps++;
+      p.apps = (p.apps || 0) + 1;
+      const goalCh = p.pos === 'ST' ? 0.34 : p.pos === 'MF' ? 0.16 : p.pos === 'ABW' ? 0.05 : 0;
+      if (Math.random() < goalCh) {
+        entry.goals++;
+        p.lgGoals = (p.lgGoals || 0) + 1;
+      }
+      const devCh = p.age <= 21 ? 0.095 : p.age <= 24 ? 0.065 : 0.025;
+      if (entry.strGain < 3 && p.str < 88 && Math.random() < devCh) {
+        p.str++;
+        entry.strGain++;
+        p.val = calcValue(p.str, p.age);
+        addNews('squad', '📈', `Leih-Fortschritt: ${p.name} verbessert sich auf ⚡${p.str}!`, `Starke Auftritte bei ${entry.toClubName} (${entry.apps} Sp / ${entry.goals} T) zahlen sich aus!`);
+      }
+    }
+  });
+}
+
+function renderLoansTabView() {
+  const uc = getUC();
+  const loanIns = uc.squad.filter(p => p.loanIn);
+  const loanOuts = ensureClubLoans(uc);
+  const twOpen = getTransferWindowStatus().open;
+  const youngCands = uc.squad.slice(11).filter(p => !p.loanIn && !p.retiring && p.age <= 24).slice(0, 6);
+
+  return `
+    <div class="desktop-2col">
+      <div class="panel" style="border-color:var(--blue);">
+        <div class="flex-between" style="margin-bottom:6px;">
+          <span class="retro-title text-blue" style="font-size:11.5px;">📥 Ausgeliehene Spieler (${loanIns.length})</span>
+          <span class="mono text-muted" style="font-size:9.5px;">In deinem Kader</span>
+        </div>
+        ${loanIns.length ? loanIns.map(p => `
+          <div class="stat-box" style="margin-bottom:6px; border-color:var(--blue);">
+            <div class="flex-between" style="margin-bottom:4px;">
+              <div class="flex-center" style="gap:6px;">
+                <span class="pos-badge pos-${p.pos}">${p.pos}</span>
+                <div>
+                  <div style="font-weight:800; font-size:12px;">${p.name} <span class="text-gold">(⚡${p.str})</span></div>
+                  <div class="mono text-muted" style="font-size:9.5px;">Von ${p.loanIn.fromClubName} • ${p.age}J • ⚽${p.lgGoals+p.euGoals} • 🅰️${p.assists}</div>
+                </div>
+              </div>
+              <button type="button" class="info-dot-btn" onclick="openPlayerModal('${p.id}')">ℹ️</button>
+            </div>
+            <div class="flex-between mono" style="font-size:10px;">
+              <span>Kaufoption: <strong class="text-gold">${fmtShort(p.loanIn.buyOption)}</strong></span>
+              <button class="btn btn-xs btn-green" ${uc.budget < p.loanIn.buyOption ? 'disabled' : ''} onclick="exerciseLoanBuyOption('${p.id}')">💰 KO ziehen</button>
+            </div>
+          </div>
+        `).join('') : '<div class="mono text-muted" style="font-size:11px; padding:10px; text-align:center;">Keine Leihspieler im Kader. Wähle auf dem 🌍 Markt einen Spieler und tippe auf <strong>🔄 1 Saison ausleihen</strong>!</div>'}
+      </div>
+
+      <div class="panel" style="border-color:var(--green);">
+        <div class="flex-between" style="margin-bottom:6px;">
+          <span class="retro-title text-green" style="font-size:11.5px;">📤 Verliehene Spieler (${loanOuts.length})</span>
+          <span class="mono text-muted" style="font-size:9.5px;">Rückkehr im Sommer</span>
+        </div>
+        ${loanOuts.length ? loanOuts.map((e, idx) => `
+          <div class="stat-box" style="margin-bottom:6px; border-color:var(--green);">
+            <div class="flex-between" style="margin-bottom:4px;">
+              <div class="flex-center" style="gap:6px;">
+                <span class="pos-badge pos-${e.player.pos}">${e.player.pos}</span>
+                <div>
+                  <div style="font-weight:800; font-size:12px;">${e.player.name} <span class="text-gold">(⚡${e.player.str}${e.strGain>0?` <span class="text-green">+${e.strGain}</span>`:''})</span></div>
+                  <div class="mono text-muted" style="font-size:9.5px;">Bei ${e.toClubName} (${e.toLeagueShort}) • ${e.apps} Sp • ⚽${e.goals}</div>
+                </div>
+              </div>
+              <button class="btn btn-xs btn-blue" onclick="recallLoanedOutPlayer(${idx})">↩️ Zurück</button>
+            </div>
+          </div>
+        `).join('') : '<div class="mono text-muted" style="font-size:11px; padding:10px; text-align:center;">Aktuell ist kein Spieler verliehen.</div>'}
+
+        ${youngCands.length ? `
+          <div style="margin-top:8px; padding-top:7px; border-top:1px dashed rgba(255,255,255,0.12);">
+            <div class="stat-label" style="margin-bottom:5px;">🌱 Leih-Kandidaten von deiner Bank (≤24J)</div>
+            ${youngCands.map(p => `
+              <div class="flex-between" style="padding:4px 0; border-bottom:1px dashed rgba(255,255,255,0.06); font-size:11px;">
+                <span><span class="pos-badge pos-${p.pos}" style="width:28px;">${p.pos}</span> <strong>${p.name}</strong> (${p.age}J, ⚡${p.str})</span>
+                <button class="btn btn-xs btn-green" ${!twOpen||uc.squad.length<=14?'disabled':''} onclick="openLoanOutModal('${p.id}')">${twOpen?'🔄 Verleihen':'🔒'}</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    </div>`;
+}
+
+function runAiTransferTicker(maxMoves = 2, forceRun = false) {
+  if (!state || !state.clubs) return [];
+  const tw = getTransferWindowStatus();
+  if (!forceRun) {
+    if (tw.enabled && !tw.open) return [];
+    if (!tw.enabled && Math.random() > 0.28) return [];
+  }
+  const log = ensureAiTransfers();
+  const winKey = tw.windowKey || `open_${state.year}`;
+  if (!state.transferMeta) state.transferMeta = {};
+  const doneInWin = state.transferMeta['aiCnt_' + winKey] || 0;
+  const capPerWin = tw.phase === 'winter' ? 12 : 20;
+  if (!forceRun && doneInWin >= capPerWin) return [];
+
+  const humanIds = new Set(ensureManagers().map(m => m.userClubId));
+  if (typeof onlineCtx !== 'undefined' && onlineCtx.active && onlineGetPartnerClubId()) {
+    humanIds.add(onlineGetPartnerClubId());
+  }
+
+  const buyers = shuffleArr(Object.values(state.clubs).filter(c =>
+    c && !humanIds.has(c.id) && !c.u23 && c.lg <= 3 && c.budget >= (c.lg === 1 ? 6500000 : c.lg === 2 ? 1500000 : 450000) && c.squad.length < 24
+  ));
+
+  const created = [];
+  const targetCount = Math.min(maxMoves, capPerWin - doneInWin || maxMoves);
+
+  for (let m = 0; m < buyers.length && created.length < targetCount; m++) {
+    const buyer = buyers[m];
+    const maxSpend = getClubMaxTransferSpend(buyer);
+    const bStr = getTeamStr(buyer.id);
+
+    let deal = null;
+    if (Math.random() < 0.45 && Array.isArray(state.intlMarket) && state.intlMarket.length > 40) {
+      const iCands = state.intlMarket.filter(p =>
+        p.cat !== 'deadline' && p.val <= maxSpend && p.val >= (buyer.lg === 1 ? 3500000 : 400000) &&
+        p.str >= bStr - 3 && p.str <= bStr + 5
+      );
+      if (iCands.length) {
+        const pickP = iCands[Math.floor(Math.random() * iCands.length)];
+        const idx = state.intlMarket.indexOf(pickP);
+        if (idx >= 0) {
+          state.intlMarket.splice(idx, 1);
+          const fee = Math.round(pickP.val * (0.95 + Math.random() * 0.15) / 50000) * 50000;
+          buyer.budget = Math.max(0, buyer.budget - fee);
+          const np = {
+            id: `${buyer.id}_ait_${Date.now()}_${Math.floor(Math.random()*999)}`,
+            name: pickP.name, pos: pickP.pos, str: pickP.str, age: pickP.age,
+            fit: 96, morale: 78, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0, listed: null,
+            contract: 3, inj: 0, injName: '', injIcon: '', ban: 0, negLockMd: -10, retiring: false,
+            val: pickP.val, sal: calcSalary(pickP.str, buyer.lg)
+          };
+          buyer.squad.push(np);
+          optimizeAiStartingXI(buyer);
+          deal = {
+            dateIso: getCurrentGameDateIso(), year: state.year, window: tw.phase || 'open',
+            pName: np.name, pos: np.pos, str: np.str, age: np.age,
+            fromId: null, fromName: `${pickP.fl || '🌍'} ${pickP.cl || pickP.lg}`, fromShort: pickP.cl || 'INT',
+            toId: buyer.id, toName: buyer.name, toShort: buyer.short, toLg: buyer.lg, fee
+          };
+        }
+      }
+    }
+
+    if (!deal) {
+      const sellers = shuffleArr(Object.values(state.clubs).filter(sc =>
+        sc && sc.id !== buyer.id && !humanIds.has(sc.id) && !sc.u23 && sc.lg >= buyer.lg && sc.lg <= Math.min(4, buyer.lg + 1) && sc.squad.length >= 16
+      ));
+      for (const seller of sellers) {
+        const pCands = seller.squad.filter(p =>
+          !p.retiring && p.val <= maxSpend && p.val >= (buyer.lg === 1 ? 2500000 : 300000) &&
+          p.str >= bStr - 3 && p.str <= bStr + 5 &&
+          (p.pos !== 'TW' || seller.squad.filter(x => x.pos === 'TW').length >= 2)
+        );
+        if (!pCands.length) continue;
+        const pickP = pCands[Math.floor(Math.random() * pCands.length)];
+        const sIdx = seller.squad.indexOf(pickP);
+        if (sIdx < 0) continue;
+        seller.squad.splice(sIdx, 1);
+        const fee = Math.max(50000, Math.round(pickP.val * (0.95 + Math.random() * 0.18) / 50000) * 50000);
+        buyer.budget = Math.max(0, buyer.budget - fee);
+        seller.budget += fee;
+        pickP.sal = calcSalary(pickP.str, buyer.lg);
+        pickP.contract = 3;
+        buyer.squad.push(pickP);
+        optimizeAiStartingXI(buyer);
+        if (seller.squad.length < 15) seller.squad.push(makeAiReplacementPlayer(seller, pickP.pos, getClubTargetStr(seller), true));
+        optimizeAiStartingXI(seller);
+        deal = {
+          dateIso: getCurrentGameDateIso(), year: state.year, window: tw.phase || 'open',
+          pName: pickP.name, pos: pickP.pos, str: pickP.str, age: pickP.age,
+          fromId: seller.id, fromName: seller.name, fromShort: seller.short,
+          toId: buyer.id, toName: buyer.name, toShort: buyer.short, toLg: buyer.lg, fee
+        };
+        break;
+      }
+    }
+
+    if (deal) {
+      log.unshift(deal);
+      created.push(deal);
+      if (deal.toLg === 1 || deal.fee >= 5000000) {
+        addNews('club', '💸', `TRANSFER-COUP: ${deal.toShort} holt ${deal.pName} (${fmtShort(deal.fee)})!`, `${deal.toName} verpflichtet ${deal.pName} (${deal.pos}, ⚡${deal.str}, ${deal.age}J) von ${deal.fromName} für ${fmtEuro(deal.fee)}.`);
+      }
+    }
+  }
+
+  if (log.length > 45) state.aiTransfers = log.slice(0, 45);
+  state.transferMeta['aiCnt_' + winKey] = doneInWin + created.length;
+  return created;
+}
+
+function renderAiTransfersTickerView() {
+  const list = ensureAiTransfers();
+  const tw = getTransferWindowStatus();
+  return `
+    <div class="panel" style="border-color:var(--blue);">
+      <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:5px;">
+        <div>
+          <div class="retro-title text-blue" style="font-size:12px;">📰 KI-Transfer-Ticker (Liga-Bewegungen)</div>
+          <div class="mono text-muted" style="font-size:10px;">Echte Transfers zwischen KI-Vereinen in offenen Transferfenstern</div>
+        </div>
+        ${tw.open ? `<button class="btn btn-xs btn-gold" onclick="const n=runAiTransferTicker(2,true); saveGame(); showToast(n.length?n.length+' neue KI-Transfers gemeldet!':'Gerade keine neuen Abschlüsse.'); renderCurrentTab();">🔄 Markt prüfen</button>` : '<span class="pill lp-1">🔒 Fenster zu</span>'}
+      </div>
+      ${list.length ? list.map(t => `
+        <div class="ai-tr-row ${t.fee >= 10000000 ? 'big' : ''}">
+          <div class="flex-center" style="gap:7px; min-width:0; flex:1;">
+            ${t.toId ? renderClubLogo(t.toId, 24) : ''}
+            <span class="pos-badge pos-${t.pos}">${t.pos}</span>
+            <div style="min-width:0;">
+              <div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${t.pName} <span class="text-gold">(⚡${t.str})</span> <span class="text-muted" style="font-size:10px;">${t.age}J</span>
+              </div>
+              <div class="mono text-muted" style="font-size:9.5px;">${t.fromName} ➔ <strong style="color:#f8fafc;">${t.toName}</strong> • ${fmtDateShortDe(t.dateIso)}</div>
+            </div>
+          </div>
+          <div class="mono text-gold" style="font-weight:900; font-size:11.5px; flex-shrink:0;">${fmtShort(t.fee)}</div>
+        </div>
+      `).join('') : '<div class="mono text-muted" style="text-align:center; padding:16px; font-size:11px;">Noch keine KI-Transfers in dieser Saison. Während der Transferfenster handeln die KI-Klubs automatisch nach Spieltagen!</div>'}
+    </div>`;
+}
+
+function openPlayerModal(pid) {
+  const uc = getUC(), idx = uc.squad.findIndex(x => x.id === pid);
+  if (idx < 0) return;
+  const p = uc.squad[idx];
+  const isStarter = idx < 11;
+  const coords = FORMATION_COORDS[uc.formation] || FORMATION_COORDS['4-4-2'];
+  const slotPos = isStarter && coords[idx] ? coords[idx].pos : null;
+  const mismatch = slotPos && slotPos !== p.pos;
+  const twOpen = getTransferWindowStatus().open;
+  const curMd = state.leagues[getClubLid(uc)].md;
+  const locked = curMd < (p.negLockMd || -10);
+  const tr = ensureTrainingData();
+  const canIndiv = tr.indivDoneMd !== curMd;
+
+  const statusPills = [
+    `<span class="pill ${isStarter?'lp-3':'lp-5'}">${isStarter?'⭐ Startelf':'🪑 Bank'}</span>`,
+    p.loanIn ? `<span class="pill pill-loan">🔄 Leihe (${p.loanIn.fromClubName})</span>` : '',
+    p.retiring ? `<span class="pill lp-4">🏁 Karriereende im Sommer</span>` : '',
+    (isInjuriesEnabled() && (p.inj||0) > 0) ? `<span class="pill lp-1">${p.injIcon||'🏥'} ${p.injName||'Verletzt'} (${p.inj} SpT)</span>` : '',
+    (isInjuriesEnabled() && (p.ban||0) > 0) ? `<span class="pill" style="background:#b91c1c;color:#fff;">🟥 Gesperrt (${p.ban} SpT)</span>` : '',
+    p.listed ? `<span class="pill lp-2">📋 ${p.listed}</span>` : '',
+    mismatch ? `<span class="pill lp-5">⚠️ Spielt auf ${slotPos}</span>` : ''
+  ].filter(Boolean).join(' ');
+
+  document.getElementById('player-modal-body').innerHTML = `
+    <div class="flex-between" style="margin-bottom:8px;">
+      <div class="flex-center" style="gap:8px; min-width:0;">
+        <span class="pos-badge pos-${p.pos}" style="width:38px; padding:4px 0; font-size:11.5px;">${p.pos}</span>
+        <div style="min-width:0;">
+          <h2 class="retro-title text-gold" style="margin:0; font-size:15.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</h2>
+          <div class="mono text-muted" style="font-size:10px;">${uc.name} • ${p.age} Jahre • ${p.age<=22?'🌱 Talent':p.age>=32?'🎖️ Routinier':'Prime'}</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-sm" onclick="closeModal('modal-player')">✕</button>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:9px;">${statusPills}</div>
+
+    <div class="grid-3" style="margin-bottom:9px;">
+      <div class="stat-box" style="text-align:center;"><div class="stat-label">Stärke</div><div class="stat-val mono text-gold">⚡${p.str}</div></div>
+      <div class="stat-box" style="text-align:center;"><div class="stat-label">Kondition</div><div class="stat-val mono" style="color:${p.fit>70?'var(--green)':p.fit>45?'var(--gold)':'var(--red)'};">${p.fit}%</div></div>
+      <div class="stat-box" style="text-align:center;"><div class="stat-label">Moral</div><div class="stat-val mono" style="color:${moraleColor(p.morale)};">${moraleEmoji(p.morale)} ${p.morale}%</div></div>
+      <div class="stat-box" style="text-align:center;"><div class="stat-label">Marktwert</div><div class="stat-val mono text-blue" style="font-size:12px;">${fmtShort(p.val)}</div></div>
+      <div class="stat-box" style="text-align:center;"><div class="stat-label">Gehalt / W</div><div class="stat-val mono text-red" style="font-size:12px;">${fmtShort(p.sal)}</div></div>
+      <div class="stat-box" style="text-align:center;"><div class="stat-label">Vertrag</div><div class="stat-val mono ${(p.contract||1)<=1&&!p.loanIn?'text-red':'text-green'}" style="font-size:12px;">${p.loanIn ? '🔄 1J Leihe' : p.retiring ? '🏁 Ende' : `${p.contract||1} Jahr${(p.contract||1)>1?'e':''}`}</div></div>
+    </div>
+
+    <div class="panel-navy" style="margin-bottom:9px;">
+      <div class="stat-label text-gold" style="margin-bottom:5px;">📊 Saison-Statistik ${state.year}/${(state.year+1)%100}</div>
+      <div class="grid-4 mono" style="text-align:center; font-size:11px;">
+        <div class="stat-box"><div class="stat-label">Spiele</div><strong>${p.apps || 0}</strong></div>
+        <div class="stat-box"><div class="stat-label">Tore</div><strong class="text-gold">${(p.lgGoals||0)+(p.euGoals||0)}</strong></div>
+        <div class="stat-box"><div class="stat-label">Vorlagen</div><strong class="text-green">${p.assists || 0}</strong></div>
+        <div class="stat-box"><div class="stat-label">Karten</div><strong>🟨${p.yc||0} 🟥${p.rc||0}</strong></div>
+      </div>
+      <div class="mono text-muted" style="font-size:10px; margin-top:5px; text-align:center;">
+        Liga-Tore: ${p.lgGoals||0} • UEFA-Tore: ${p.euGoals||0}${(p.totwCount||0)>0?` • ⭐ ${p.totwCount}× Elf des Spieltags`:''}
+      </div>
+    </div>
+
+    ${p.loanIn ? `
+      <div class="stat-box" style="margin-bottom:9px; border-color:var(--blue); background:rgba(56,189,248,0.10);">
+        <div class="flex-between" style="gap:6px;">
+          <div class="mono" style="font-size:10.5px;">
+            <strong class="text-blue">🔄 Leihvertrag mit ${p.loanIn.fromClubName}</strong><br>
+            Kaufoption: <strong class="text-gold">${fmtEuro(p.loanIn.buyOption)}</strong>
+          </div>
+          <button class="btn btn-xs btn-green" ${uc.budget < p.loanIn.buyOption ? 'disabled' : ''} onclick="exerciseLoanBuyOption('${p.id}')">💰 KO ziehen</button>
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="grid-2" style="gap:6px; margin-bottom:7px;">
+      ${!p.loanIn ? `<button class="btn btn-sm btn-blue" ${p.retiring||(p.contract||1)>=5||locked?'disabled':''} onclick="closeModal('modal-player'); openContractModal('${p.id}');">📝 Vertrag verlängern</button>` : '<button class="btn btn-sm" disabled>📝 Leihspieler</button>'}
+      <button class="btn btn-sm btn-gold" ${!canIndiv?'disabled':''} onclick="closeModal('modal-player'); runIndividualTraining('${p.id}');">${canIndiv?'⭐ Einzeltraining (+⚡)':'⭐ Training erledigt'}</button>
+      <button class="btn btn-sm" ${p.retiring||p.loanIn||uc.squad.length<=14?'disabled':''} onclick="closeModal('modal-player'); openListDialog('${p.id}');">📋 Transferliste</button>
+      <button class="btn btn-sm btn-green" ${!twOpen||p.retiring||p.loanIn||uc.squad.length<=14?'disabled':''} onclick="openLoanOutModal('${p.id}');">${twOpen?'🔄 Verleihen (1J)':'🔒 Fenster zu'}</button>
+    </div>
+    <button type="button" class="btn btn-block btn-sm" onclick="closeModal('modal-player')">Schließen</button>
+  `;
+  document.getElementById('modal-player').classList.add('open');
 }
 function openListDialog(pid) {
   const p = getUC().squad.find(x=>x.id===pid); if (!p) return;
@@ -17745,6 +18333,8 @@ function launchLiveMatch(cfg) {
     ...cfg, playedDateIso, hc, ac, min:0, hg:0, ag:0, htH:0, htA:0, speed:1, paused:false, finished:false, htDone:false,
     att, subsUsed:0, windowsUsed:0, lastSubMin:-1, inExtraTime:false, pen:false, penScore:null, penState:null,
     userYcIds: new Set(), userRedIds: new Set(), yellowRisk: {}, knockIds: new Set(),
+    oppYcIndices: new Set(), oppRedIndices: new Set(), oppYellowRisk: {},
+    oppSubsUsed: 0, oppSubHighlightIdx: -1, oppSubHighlightUntil: 0,
     subbedOutIds: new Set(), subbedInIds: new Set(), subbedInMin: {},
     liveGrades: {}, dismissedSubUntil: {},
     events: [],
@@ -18364,9 +18954,10 @@ function tickMinute(instant = false) {
   const isNeutralVenue = !!(matchCtx.um && matchCtx.um.isFinal);
   const oppPen = -(matchCtx.oppFatiguePen || 0);
   const redPen = (matchCtx.userRedIds ? matchCtx.userRedIds.size : 0) * -7.5;
+  const oppRedPen = (matchCtx.oppRedIndices ? matchCtx.oppRedIndices.size : 0) * -7.5;
   const knockPen = (matchCtx.knockIds ? uc.squad.slice(0,11).filter(p => matchCtx.knockIds.has(p.id)).length : 0) * -1.4;
   const pkU = (matchCtx.pkUserMod || 0) + (matchCtx.min > 45 ? (matchCtx.htUserMod || 0) : 0) + redPen + knockPen;
-  const pkO = matchCtx.pkOppMod || 0;
+  const pkO = (matchCtx.pkOppMod || 0) + oppRedPen;
   const xgInfo = calcMatchExpectedGoals(matchCtx.hc.id, matchCtx.ac.id, isNeutralVenue, isHome ? pkU : (oppPen + pkO), isHome ? (oppPen + pkO) : pkU);
   const hs = xgInfo.sH, as = xgInfo.sA;
   matchCtx.stats.possH = Math.max(30, Math.min(72, Math.round(50 + (hs - as) * 1.15 + (isNeutralVenue ? 0 : 2) + (Math.random()*5 - 2.5))));
@@ -18427,6 +19018,80 @@ function tickMinute(instant = false) {
       kp.fit = Math.max(40, kp.fit - 12);
       adjustLiveGrade(kp.id, 0.45);
       addTicker(`${matchCtx.min}' 🩹 ${kp.name} hat einen Schlag abbekommen und wirkt angeschlagen!`, false, true);
+    }
+  }
+
+  // Gegner-Symmetrie: Gelbe Karten, Gelb-Rot-Platzverweise & Live-Wechsel des Gegners!
+  {
+    const oppClub = isHome ? matchCtx.ac : matchCtx.hc;
+    const oppTeamKey = isHome ? 'a' : 'h';
+    const getOppNm = (idx) => {
+      if (oppClub && Array.isArray(oppClub.squad) && oppClub.squad[idx]) return oppClub.squad[idx].name;
+      return `${oppClub ? oppClub.short : 'Gegner'} #${idx + 1}`;
+    };
+
+    // 1. Gegnerische Gelbe Karte / Gelb-Rot-Gefahr / Platzverweis
+    if (Math.random() < 0.023) {
+      const availIdx = [];
+      for (let oi = 1; oi <= 10; oi++) {
+        if (!matchCtx.oppRedIndices || !matchCtx.oppRedIndices.has(oi)) availIdx.push(oi);
+      }
+      if (availIdx.length) {
+        const oi = availIdx[Math.floor(Math.random() * availIdx.length)];
+        const oNm = getOppNm(oi);
+        if (!matchCtx.oppYcIndices.has(oi)) {
+          matchCtx.oppYcIndices.add(oi);
+          matchCtx.oppYellowRisk[oi] = 35;
+          matchCtx.events.push({ min: matchCtx.min, type: 'yc', team: oppTeamKey, text: `🟨 ${oNm} (${oppClub.short})` });
+          updateMatchTimeline(true);
+          addTicker(`${matchCtx.min}' 🟨 Gelbe Karte für ${oNm} (${oppClub.short})!`);
+        } else if ((matchCtx.oppYellowRisk[oi] || 0) < 65) {
+          matchCtx.oppYellowRisk[oi] = 75;
+          addTicker(`${matchCtx.min}' ⚠️ Schiri ermahnt ${oNm} (${oppClub.short}) — Gelb-Rot droht!`, false, true);
+        } else if (Math.random() < 0.56) {
+          matchCtx.oppRedIndices.add(oi);
+          matchCtx.events.push({ min: matchCtx.min, type: 'yc', team: oppTeamKey, text: `🟥 GELB-ROT für ${oNm} (${oppClub.short}) — Überzahl!` });
+          updateMatchTimeline(true);
+          playRetroSfx('whistle');
+          addTicker(`${matchCtx.min}' 🟥 GELB-ROT für ${oNm} (${oppClub.short})! Dein Team spielt in ÜBERZAHL!`, true);
+        }
+      }
+    }
+
+    // 2. Gegnerische Live-Wechsel (ab 56. Min, max. 4 Wechsel +1 VL, schützt akut gelb-rot-gefährdete Gegner)
+    const oppMaxSubs = matchCtx.inExtraTime ? 5 : 4;
+    if (matchCtx.oppSubsUsed < oppMaxSubs && matchCtx.min >= 56 && matchCtx.min <= (matchCtx.inExtraTime ? 116 : 87)) {
+      const hotOppIdx = Array.from(matchCtx.oppYcIndices || []).find(oi => !matchCtx.oppRedIndices.has(oi) && (matchCtx.oppYellowRisk[oi] || 0) >= 65);
+      const wantSub = (hotOppIdx !== undefined && Math.random() < 0.35) ||
+        (matchCtx.min >= 60 && matchCtx.oppSubsUsed === 0 && Math.random() < 0.16) ||
+        (matchCtx.min >= 70 && matchCtx.oppSubsUsed < 2 && Math.random() < 0.14) ||
+        (matchCtx.min >= 78 && matchCtx.oppSubsUsed < 3 && Math.random() < 0.14) ||
+        (matchCtx.min >= 84 && matchCtx.oppSubsUsed < 4 && Math.random() < 0.12);
+      if (wantSub) {
+        let outIdx = hotOppIdx;
+        if (outIdx === undefined) {
+          const pool = [];
+          for (let oi = 1; oi <= 10; oi++) if (!matchCtx.oppRedIndices.has(oi)) pool.push(oi);
+          outIdx = pool.length ? pool[Math.floor(Math.random() * pool.length)] : -1;
+        }
+        if (outIdx > 0) {
+          const outNm = getOppNm(outIdx);
+          const benchIdx = 11 + matchCtx.oppSubsUsed;
+          const inNm = (oppClub && Array.isArray(oppClub.squad) && oppClub.squad[benchIdx])
+            ? oppClub.squad[benchIdx].name
+            : `Joker #${12 + matchCtx.oppSubsUsed}`;
+          matchCtx.oppSubsUsed++;
+          matchCtx.oppYcIndices.delete(outIdx);
+          delete matchCtx.oppYellowRisk[outIdx];
+          matchCtx.oppFatiguePen = Math.max(0, (matchCtx.oppFatiguePen || 0) - 0.36);
+          matchCtx.oppSubHighlightIdx = outIdx;
+          matchCtx.oppSubHighlightUntil = performance.now() + 3500;
+          const subReason = hotOppIdx === outIdx ? 'Gelb-Rot-Schutz' : 'Frische Kräfte';
+          matchCtx.events.push({ min: matchCtx.min, type: 'sub', team: oppTeamKey, text: `🔄 ${inNm} für ${outNm} (${oppClub.short})` });
+          updateMatchTimeline(true);
+          addTicker(`${matchCtx.min}' 🔄 [${oppClub.short}] ${inNm} für ${outNm} (${subReason}).`, false, true);
+        }
+      }
     }
   }
 
@@ -19238,6 +19903,10 @@ function concludeMatch() {
   if (matchCtx.mode !== 'friendly') {
     const oppClubStr = getTeamStr(isHome ? matchCtx.ac.id : matchCtx.hc.id);
     updateBoardAfterMatch(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, oppClubStr);
+    if (matchCtx.mode === 'league') {
+      progressLoanedOutPlayersAfterMatch(uc);
+      runAiTransferTicker(2);
+    }
     generatePostMatchNews(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, oppDisp, getUserRank(), uLgPost ? uLgPost.md : 0, uLgPost ? uLgPost.max : 34);
     runModularAutoAssistants('post');
     // Prüfen ob Pokal-Auslosungstermin (2–3 Wochen vor Spiel) jetzt erreicht wurde
@@ -19695,14 +20364,19 @@ function drawPitch() {
       const pObj = sq && sq[i] ? sq[i] : null;
       const isCarrier = isPoss && i === matchCtx.carrierIdx && !matchCtx.pass && !matchCtx.goalAnim;
       const isFreshSub = isUserSide && i === matchCtx.subHighlightIdx && now < (matchCtx.subHighlightUntil || 0);
+      const isOppFreshSub = !isUserSide && i === matchCtx.oppSubHighlightIdx && now < (matchCtx.oppSubHighlightUntil || 0);
+      const isSentOff = (isUserSide && pObj && matchCtx.userRedIds && matchCtx.userRedIds.has(pObj.id)) ||
+                        (!isUserSide && matchCtx.oppRedIndices && matchCtx.oppRedIndices.has(i));
 
       // Spieler-Schatten
+      ctx.save();
+      if (isSentOff) ctx.globalAlpha = 0.28;
       ctx.fillStyle = 'rgba(0,0,0,0.32)';
       ctx.beginPath(); ctx.ellipse(px, py + r * 0.72, r * 0.9, r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Einwechsel-Aufleuchten
-      if (isFreshSub) {
-        ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.6;
+      // Einwechsel-Aufleuchten (eigenes Team grün, Gegner cyan)
+      if (isFreshSub || isOppFreshSub) {
+        ctx.strokeStyle = isFreshSub ? '#22c55e' : '#38bdf8'; ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.arc(px, py, r + 3.5, 0, Math.PI * 2); ctx.stroke();
       }
 
@@ -19743,7 +20417,17 @@ function drawPitch() {
           ctx.fillRect(px - r * 1.05 + 2, py - r * 1.15 + 0.8, 1.5, 3.9);
           ctx.fillRect(px - r * 1.05 + 0.8, py - r * 1.15 + 2, 3.9, 1.5);
         }
+      } else if (!isUserSide) {
+        if (matchCtx.oppRedIndices && matchCtx.oppRedIndices.has(i)) {
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(px + r * 0.52, py - r * 1.18, 4.5, 6);
+        } else if (matchCtx.oppYcIndices && matchCtx.oppYcIndices.has(i)) {
+          const isHotO = matchCtx.oppYellowRisk && (matchCtx.oppYellowRisk[i] || 0) >= 65;
+          ctx.fillStyle = isHotO && Math.floor(now / 350) % 2 === 0 ? '#ef4444' : '#facc15';
+          ctx.fillRect(px + r * 0.55, py - r * 1.15, isHotO ? 4.5 : 3.5, isHotO ? 6 : 5);
+        }
       }
+      ctx.restore();
 
       // Fitness-Balken unter eigenen Spielern (wenn aktiviert)
       if (view2dOpts.fit && isUserSide && pObj) {
@@ -20339,6 +21023,15 @@ function openNewspaperModal(fromMatchFlow = false) {
             ${np.facts.map(f => `<div>${f}</div>`).join('')}
           </div>
         ` : ''}
+        ${(() => {
+          const recentAi = ensureAiTransfers().slice(0, 3);
+          if (!recentAi.length) return '';
+          return `
+            <div class="paper-section-hdr">💸 Transfer-Ticker der Liga</div>
+            <div class="paper-box" style="font-family:'Courier New',monospace; font-size:10px; line-height:1.55;">
+              ${recentAi.map(t => `<div>▸ <strong>${t.toShort}</strong> holt ${t.pName} (${t.pos}, ⚡${t.str}) von ${t.fromShort} — <strong>${fmtShort(t.fee)}</strong></div>`).join('')}
+            </div>`;
+        })()}
       </div>
 
       <div>
@@ -20603,8 +21296,21 @@ function startNextSeason() {
       refreshAiClubOffseason(c, promotedIds.has(c.id), relegatedIds.has(c.id));
     } else {
       const retiredNow = [];
+      const loanInEnded = [];
       const keptHuman = [];
       c.squad.forEach(p => {
+        if (p.loanIn) {
+          loanInEnded.push(p.name);
+          const parentC = p.loanIn.fromClubId && state.clubs[p.loanIn.fromClubId];
+          if (parentC && parentC.id !== c.id && parentC.squad.length < 24) {
+            delete p.loanIn;
+            p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96; p.contract=2;
+            p.val = calcValue(p.str, p.age); p.sal = calcSalary(p.str, parentC.lg);
+            parentC.squad.push(p);
+            optimizeAiStartingXI(parentC);
+          }
+          return;
+        }
         p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96; p.inj=0; p.injName=''; p.injIcon=''; p.injRehabDone=false; p.ban=0; p.negLockMd=-10;
         p.contract = Math.max(0, (p.contract || 2) - 1);
         if (p.retiring || isHardRetireAge(p.age, p.pos)) {
@@ -20620,6 +21326,28 @@ function startNextSeason() {
         keptHuman.push(p);
       });
       c.squad = keptHuman;
+      if (loanInEnded.length && c.id === state.userClubId) {
+        addNews('squad', '🔄', `Leihende: ${loanInEnded.join(', ')}`, `Leihvertrag ausgelaufen — Rückkehr zum Stammverein.`);
+      }
+      const retLoans = ensureClubLoans(c);
+      if (retLoans.length) {
+        const retNames = [];
+        retLoans.forEach(entry => {
+          const lp = entry.player;
+          if (!lp) return;
+          lp.age++; lp.lgGoals=0; lp.euGoals=0; lp.assists=0; lp.apps=0; lp.yc=0; lp.fit=97;
+          lp.inj=0; lp.injName=''; lp.injIcon=''; lp.ban=0; lp.listed=null;
+          lp.contract = Math.max(1, (lp.contract || 2) - 1);
+          lp.val = calcValue(lp.str, lp.age);
+          lp.sal = calcSalary(lp.str, c.lg);
+          c.squad.push(lp);
+          retNames.push(`${lp.name} (⚡${lp.str}${entry.strGain>0?`, +${entry.strGain}`:''})`);
+        });
+        c.loanedOut = [];
+        if (retNames.length && c.id === state.userClubId) {
+          addNews('squad', '🎉', `Leih-Rückkehrer im Kader (${retNames.length})`, `Zurück von der Leihe: ${retNames.join(', ')}!`);
+        }
+      }
       if (retiredNow.length && c.id === state.userClubId) {
         userRetiredNames = retiredNow.map(p => p.name);
         addNews('squad', '💐', `Karriereende: ${userRetiredNames.join(', ')}`, `Vielen Dank für den Einsatz! ${retiredNow.map(p=>`${p.name} (${p.pos}, ${p.age-1}J)`).join(', ')} hängen die Schuhe an den Nagel.`);
@@ -20930,6 +21658,7 @@ function migrateStateIfNeeded() {
   if (!state.goalHornStyle) { state.goalHornStyle = 'mix'; dirty = true; }
   if (!state.ewigeBl1) { ensureEwigeBl1(); dirty = true; }
   if (!state.clubRecords) { ensureClubRecords(); dirty = true; }
+  if (!Array.isArray(state.aiTransfers)) { state.aiTransfers = []; dirty = true; }
   if (state.year === 2026 && state.supercup && !state.supercup.played && state.supercup.h === 'vfb' && state.supercup.a === 'fcb') {
     state.supercup = buildSupercupSeason('fcb', 'fcb', 'bvb', 2026);
     dirty = true;
