@@ -938,6 +938,41 @@
     border: 2px solid var(--gold-d);
   }
 
+  /* BMH-Kultfaktor: Dilemma-Events, Abwerbe-Angebote, Elf des Spieltags, Awards & Trikot-Designer */
+  .dilemma-opt-btn {
+    display: block; width: 100%; text-align: left; padding: 9px 10px; margin-bottom: 6px;
+    background: rgba(0,0,0,0.38); border: 1.5px solid var(--bl); border-radius: 4px;
+    color: var(--text); cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease;
+  }
+  .dilemma-opt-btn:hover { border-color: var(--gold); background: rgba(250,204,21,0.12); }
+  .paper-totw-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px 8px;
+    font-family: "Courier New", monospace; font-size: 10.5px; color: #111827;
+  }
+  @media (max-width: 440px) { .paper-totw-grid { grid-template-columns: 1fr; } }
+  .paper-totw-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    padding: 3px 5px; border-bottom: 1px dotted #9ca3af;
+  }
+  .paper-totw-row.is-user { background: rgba(250, 204, 21, 0.42); font-weight: 900; border-radius: 2px; }
+  .paper-grade-chip {
+    background: #15803d; color: #fff; padding: 0 4px; border-radius: 2px; font-weight: 900; font-size: 10px;
+  }
+  .kit-preview-stage {
+    background: radial-gradient(circle at 50% 40%, #163826 0%, #060f0a 100%);
+    border: 1.5px solid var(--gold-d); border-radius: 6px; padding: 10px; text-align: center;
+  }
+  .kit-swatch-btn {
+    width: 24px; height: 24px; border-radius: 4px; border: 2px solid rgba(255,255,255,0.28);
+    cursor: pointer; padding: 0; flex-shrink: 0;
+  }
+  .kit-swatch-btn.active { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(250,204,21,0.45); }
+  .award-card {
+    background: linear-gradient(135deg, rgba(250,204,21,0.12), rgba(15,23,42,0.85));
+    border: 1px solid var(--gold-d); border-left: 3px solid var(--gold);
+    border-radius: 4px; padding: 6px 8px; font-size: 10.5px;
+  }
+
   /* Standard (Mobile): 1 Spalte */
   .desktop-2col,
   .desktop-lineup-grid,
@@ -2096,6 +2131,20 @@
 <div id="modal-pk" class="modal-overlay" style="z-index:182;">
   <div class="modal-box" style="border-color:var(--blue); max-width:580px; background:linear-gradient(180deg,#0c1c2e 0%,#07140d 100%);">
     <div id="pk-modal-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: BMH DILEMMA-EVENT (SCHREIBTISCH-ENTSCHEIDUNG) -->
+<div id="modal-dilemma" class="modal-overlay" style="z-index:188;">
+  <div class="modal-box" style="border-color:var(--gold); max-width:560px; background:linear-gradient(180deg,#1a1407 0%,#07140d 100%);">
+    <div id="dilemma-modal-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: ROAD-TO-GLORY ABWERBE-ANGEBOT -->
+<div id="modal-poach" class="modal-overlay" style="z-index:189;">
+  <div class="modal-box" style="border-color:var(--blue); max-width:560px; background:linear-gradient(180deg,#0b1d33 0%,#07140d 100%);">
+    <div id="poach-modal-body"></div>
   </div>
 </div>
 
@@ -6761,7 +6810,7 @@ function recordMatchCareerStats(mode, isHome, won, draw, hg, ag, oppName) {
   }
 }
 
-function archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies) {
+function archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies, seasonAwards = null) {
   if (!state) return;
   const hist = ensureHistory();
   if (hist.some(h => h.year === state.year)) return; // Doppel-Archivierung verhindern
@@ -6839,6 +6888,7 @@ function archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies) {
     uelWinner: mkClubSnap(state.europa.uel.ko.winner),
     ueclWinner: mkClubSnap(state.europa.uecl.ko.winner),
     bl1TopScorer: bl1Top,
+    awards: seasonAwards,
     user: {
       clubId: uc.id, clubName: uc.name, clubShort: uc.short,
       lg: uc.lg, leagueName: getLeagueName(uLid), leagueShort: getLeagueShort(uLid),
@@ -6917,7 +6967,7 @@ const MANAGER_STATE_FIELDS = [
   'userClubId','managerName','sponsor','sponsors','staff','staffMeta',
   'autoTraining','trainedThisWeek','lastTrainReport','subCfg',
   'uefaEarnings','offers','lastReport','fin','mkt','training',
-  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState'
+  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState','bmhDyn'
 ];
 
 const AUTO_MODULES_DEF = [
@@ -9279,12 +9329,14 @@ function estimateWeeklyMerchSales(isHome = true) {
 
   let estRev = 0, estUnits = 0;
   const byId = {};
+  const kitNewSeasonMult = (uc.kit && uc.kit.designYear === state.year) ? 1.18 : 1.0;
   BMH_MERCH_DEF.forEach(d => {
     const it = m.items[d.id];
     const ratio = it.price / d.recPrice;
     // Preis-Elastizität: Zu teuer lässt Nachfrage stark einbrechen!
     const priceElastic = ratio <= 1.0 ? (1 + (1 - ratio) * 0.75) : Math.max(0.08, Math.pow(1 / ratio, 2.2));
-    const demand = Math.max(1, Math.round(baseFans * d.baseShare * totalDemandMult * priceElastic));
+    const kitBoost = d.id === 'trikot' ? kitNewSeasonMult : 1.0;
+    const demand = Math.max(1, Math.round(baseFans * d.baseShare * totalDemandMult * priceElastic * kitBoost));
     const sellable = Math.min(it.stock, demand);
     byId[d.id] = { demand, sellable, rev: sellable * it.price };
     estRev += sellable * it.price;
@@ -9759,7 +9811,8 @@ function renderMarketingView() {
     </div>
 
     <div class="sub-tabs" style="margin-bottom:8px;">
-      <button class="sub-tab ${mktSub==='merch'?'active':''}" onclick="mktSub='merch'; renderCurrentTab();">🧣 Fanartikel-Lager</button>
+      <button class="sub-tab ${mktSub==='merch'?'active':''}" onclick="mktSub='merch'; renderCurrentTab();">🧣 Fanartikel</button>
+      <button class="sub-tab ${mktSub==='kit'?'active':''}" onclick="mktSub='kit'; renderCurrentTab();">👕 Trikot ${ensureClubKit(uc).designYear===state.year?'✨':''}</button>
       <button class="sub-tab ${mktSub==='season'?'active':''}" onclick="mktSub='season'; renderCurrentTab();">🎟️ Dauerkarten ${m.seasonTickets.sold?'✓':'(!)'}</button>
       <button class="sub-tab ${mktSub==='pr'?'active':''}" onclick="mktSub='pr'; renderCurrentTab();">📢 PR &amp; Werbung</button>
     </div>
@@ -9767,6 +9820,7 @@ function renderMarketingView() {
 
   let body = '';
   if (mktSub === 'merch') body = renderMktMerchSub();
+  else if (mktSub === 'kit') body = renderMktKitDesignerSub();
   else if (mktSub === 'season') body = renderMktSeasonTicketsSub();
   else body = renderMktPrSub();
 
@@ -9954,6 +10008,850 @@ function renderMktPrSub() {
             </div>
           </div>
         </div>
+      </div>
+    </div>`;
+}
+
+
+/* ==========================================================================
+   BMH-KULTFAKTOR & KARRIERE-DYNAMIK
+   1. TRIKOT-DESIGNER (HEIM & AUSWÄRTS + 2D-RENDERING + MERCH-BOOST)
+   2. ZUFÄLLIGE BMH-DILEMMA-EVENTS
+   3. AKTIVE ABWERBE-ANGEBOTE (ROAD-TO-GLORY)
+   4. ELF DES SPIELTAGS & SAISON-AWARDS
+   ========================================================================== */
+
+/* ---------- 1. TRIKOT-DESIGNER ---------- */
+const KIT_PATTERNS = [
+  { id:'solid',    label:'Klassisch',     icon:'👕' },
+  { id:'vstripes', label:'Längsstreifen', icon:'🦓' },
+  { id:'hoops',    label:'Querstreifen',  icon:'〰️' },
+  { id:'sash',     label:'Schärpe',       icon:'🎗️' },
+  { id:'chest',    label:'Brustring',     icon:'➖' },
+  { id:'halves',   label:'Halb / Halb',   icon:'🌓' }
+];
+const KIT_SWATCHES = ['#dc052d','#ffffff','#111111','#005ca9','#fde100','#16a34a','#f97316','#7c3aed','#38bdf8','#8c0020','#623a23','#14b8a6'];
+
+function ensureClubKit(club) {
+  if (!club) return { home:{ pattern:'solid', c1:'#dc052d', c2:'#ffffff' }, away:{ pattern:'sash', c1:'#ffffff', c2:'#dc052d' }, designYear:0, editSide:'home' };
+  if (!club.kit || !club.kit.home || !club.kit.away) {
+    const h1 = club.c1 || '#dc052d', h2 = club.c2 || '#ffffff';
+    const awayBase = colorDist(h1, '#ffffff') >= 120 ? '#ffffff' : (colorDist(h1, '#111827') >= 120 ? '#111827' : '#38bdf8');
+    club.kit = {
+      home: { pattern:'solid', c1:h1, c2:h2 },
+      away: { pattern:'sash',  c1:awayBase, c2:h1 },
+      designYear: 0,
+      editSide: 'home'
+    };
+  }
+  return club.kit;
+}
+
+function getClubActiveKit(club, isHome, contrastAgainstC1 = null) {
+  if (!club) return { pattern:'solid', c1:'#334155', c2:'#ffffff' };
+  const k = club.kit ? (isHome ? club.kit.home : club.kit.away) : null;
+  if (k) {
+    if (contrastAgainstC1 && colorDist(contrastAgainstC1, k.c1) < 115) {
+      const alt = isHome ? club.kit.away : club.kit.home;
+      if (alt && colorDist(contrastAgainstC1, alt.c1) >= 115) return alt;
+      const fallbackC1 = getContrastKitColor(contrastAgainstC1, k.c1, k.c2);
+      return { pattern: k.pattern, c1: fallbackC1, c2: k.c1 };
+    }
+    return k;
+  }
+  const baseC1 = club.c1 || '#334155';
+  const baseC2 = club.c2 || '#ffffff';
+  if (contrastAgainstC1) {
+    const c1 = getContrastKitColor(contrastAgainstC1, baseC1, baseC2);
+    return { pattern:'solid', c1, c2: c1 === baseC1 ? baseC2 : baseC1 };
+  }
+  return { pattern:'solid', c1:baseC1, c2:baseC2 };
+}
+
+function getKitCssBackground(kitObj) {
+  if (!kitObj) return '#334155';
+  const c1 = kitObj.c1 || '#dc052d', c2 = kitObj.c2 || '#ffffff', p = kitObj.pattern || 'solid';
+  if (p === 'vstripes') return `repeating-linear-gradient(90deg, ${c1} 0px, ${c1} 6px, ${c2} 6px, ${c2} 12px)`;
+  if (p === 'hoops')    return `repeating-linear-gradient(180deg, ${c1} 0px, ${c1} 6px, ${c2} 6px, ${c2} 12px)`;
+  if (p === 'sash')     return `linear-gradient(135deg, ${c1} 0%, ${c1} 37%, ${c2} 37%, ${c2} 63%, ${c1} 63%, ${c1} 100%)`;
+  if (p === 'chest')    return `linear-gradient(180deg, ${c1} 0%, ${c1} 33%, ${c2} 33%, ${c2} 67%, ${c1} 67%, ${c1} 100%)`;
+  if (p === 'halves')   return `linear-gradient(90deg, ${c1} 0%, ${c1} 50%, ${c2} 50%, ${c2} 100%)`;
+  return c1;
+}
+
+function drawKitPatternOnCanvas(ctx, px, py, r, kitObj) {
+  const c1 = (kitObj && kitObj.c1) || '#334155';
+  const c2 = (kitObj && kitObj.c2) || '#ffffff';
+  const p = (kitObj && kitObj.pattern) || 'solid';
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(px, py, r, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = c1;
+  ctx.fillRect(px - r, py - r, r * 2, r * 2);
+  ctx.fillStyle = c2;
+  if (p === 'vstripes') {
+    const sw = Math.max(2, r * 0.44);
+    for (let x = px - r; x < px + r; x += sw * 2) ctx.fillRect(x, py - r, sw, r * 2);
+  } else if (p === 'hoops') {
+    const sh = Math.max(2, r * 0.44);
+    for (let y = py - r; y < py + r; y += sh * 2) ctx.fillRect(px - r, y, r * 2, sh);
+  } else if (p === 'sash') {
+    ctx.translate(px, py);
+    ctx.rotate(-Math.PI / 4);
+    ctx.fillRect(-r * 1.4, -r * 0.32, r * 2.8, r * 0.64);
+  } else if (p === 'chest') {
+    ctx.fillRect(px - r, py - r * 0.32, r * 2, r * 0.64);
+  } else if (p === 'halves') {
+    ctx.fillRect(px, py - r, r, r * 2);
+  }
+  ctx.restore();
+}
+
+function renderKitSvgPreview(kitObj, clubShort, sponName) {
+  const c1 = kitObj.c1 || '#dc052d', c2 = kitObj.c2 || '#ffffff', p = kitObj.pattern || 'solid';
+  const uid = 'kp_' + Math.random().toString(36).slice(2, 8);
+  let patSvg = '';
+  if (p === 'vstripes') {
+    patSvg = `<g clip-path="url(#${uid})">${[30,52,74,96,118].map(x=>`<rect x="${x}" y="12" width="11" height="125" fill="${c2}"/>`).join('')}</g>`;
+  } else if (p === 'hoops') {
+    patSvg = `<g clip-path="url(#${uid})">${[24,48,72,96,120].map(y=>`<rect x="10" y="${y}" width="140" height="12" fill="${c2}"/>`).join('')}</g>`;
+  } else if (p === 'sash') {
+    patSvg = `<g clip-path="url(#${uid})"><polygon points="22,12 52,12 138,136 108,136" fill="${c2}"/></g>`;
+  } else if (p === 'chest') {
+    patSvg = `<g clip-path="url(#${uid})"><rect x="10" y="54" width="140" height="28" fill="${c2}"/></g>`;
+  } else if (p === 'halves') {
+    patSvg = `<g clip-path="url(#${uid})"><rect x="80" y="12" width="70" height="125" fill="${c2}"/></g>`;
+  }
+  const sponTxt = (sponName || 'SPONSOR').slice(0, 14).toUpperCase();
+  const isLightC1 = (hex => {
+    const [r, g, b] = hexToRgb(hex);
+    return (r * 0.299 + g * 0.587 + b * 0.114) > 165;
+  })(p === 'chest' ? c2 : c1);
+  const txtCol = isLightC1 ? '#111827' : '#ffffff';
+  const jerseyPath = 'M52,18 L66,18 Q80,30 94,18 L108,18 L146,42 L132,68 L116,58 L116,132 L44,132 L44,58 L28,68 L14,42 Z';
+  return `
+    <svg viewBox="0 0 160 144" style="width:148px; height:134px; display:block; margin:0 auto; filter:drop-shadow(0 5px 10px rgba(0,0,0,0.7));">
+      <defs><clipPath id="${uid}"><path d="${jerseyPath}"/></clipPath></defs>
+      <path d="${jerseyPath}" fill="${c1}" stroke="#0f172a" stroke-width="3"/>
+      ${patSvg}
+      <!-- Ärmel- & Kragen-Akzente -->
+      <path d="M62,18 Q80,33 98,18" fill="none" stroke="${c2}" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="17" y1="44" x2="29" y2="65" stroke="${c2}" stroke-width="4"/>
+      <line x1="143" y1="44" x2="131" y2="65" stroke="${c2}" stroke-width="4"/>
+      <path d="${jerseyPath}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+      <!-- Brust-Wappen-Punkt & Sponsor -->
+      <circle cx="98" cy="44" r="7.5" fill="#0f172a" stroke="#facc15" stroke-width="1.5"/>
+      <text x="98" y="46.5" font-size="6.2" font-weight="900" fill="#facc15" text-anchor="middle" font-family="monospace">${(clubShort||'CLB').slice(0,3)}</text>
+      <rect x="49" y="61" width="62" height="15" rx="2.5" fill="rgba(2,6,23,0.45)"/>
+      <text x="80" y="71.5" font-size="6.8" font-weight="900" fill="#ffffff" text-anchor="middle" font-family="monospace">${sponTxt}</text>
+      <text x="80" y="114" font-size="18" font-weight="900" fill="${txtCol}" opacity="0.88" text-anchor="middle" font-family="monospace">10</text>
+    </svg>`;
+}
+
+function setKitDesignField(side, field, val) {
+  const uc = getUC(), k = ensureClubKit(uc);
+  if (!k[side]) return;
+  k[side][field] = val;
+  if (side === 'home' && (field === 'c1' || field === 'c2')) {
+    uc[field] = val;
+  }
+  saveGame();
+  renderCurrentTab();
+}
+
+function setKitEditSide(side) {
+  const uc = getUC(), k = ensureClubKit(uc);
+  k.editSide = side;
+  renderCurrentTab();
+}
+
+function applyKitPreset(side, pat, c1, c2) {
+  const uc = getUC(), k = ensureClubKit(uc);
+  k[side] = { pattern: pat, c1, c2 };
+  if (side === 'home') { uc.c1 = c1; uc.c2 = c2; }
+  saveGame();
+  showToast(`👕 ${side === 'home' ? 'Heim' : 'Auswärts'}-Trikot angepasst!`);
+  renderCurrentTab();
+}
+
+function launchSeasonKitDesign() {
+  const uc = getUC(), k = ensureClubKit(uc), m = ensureMarketing();
+  if (k.designYear === state.year) {
+    showToast('✨ Neues Saison-Trikot ist in dieser Spielzeit bereits aktiv (+18% Fanshop)!');
+    return;
+  }
+  const cost = { 1:180000, 2:75000, 3:28000, 4:10000, 5:3500 }[uc.lg] || 25000;
+  if (uc.budget < cost) { showToast(`Nicht genug Budget (${fmtShort(cost)} nötig)!`); return; }
+  uc.budget -= cost;
+  k.designYear = state.year;
+  m.popularity = Math.min(100, (m.popularity || 65) + 3);
+  addLedgerEntry(`👕 Trikot-Launch Saison ${state.year}/${(state.year+1)%100}`, -cost);
+  addNews('club', '👕', `Neues Saison-Trikot von ${uc.short} begeistert die Fans!`, `Die frisch designten Heim- & Auswärtstrikots sind ab sofort im Fanshop erhältlich (+18% Trikot-Nachfrage die ganze Saison & +3% Beliebtheit!).`);
+  playRetroSfx('cash');
+  saveGame();
+  showToast('✨ Neues Saison-Trikot vorgestellt! +18% Trikot-Verkauf & +3% Beliebtheit!');
+  renderCurrentTab();
+}
+
+function renderMktKitDesignerSub() {
+  const uc = getUC(), k = ensureClubKit(uc);
+  const side = k.editSide === 'away' ? 'away' : 'home';
+  const cur = k[side];
+  const spName = (ensureSponsors().main && ensureSponsors().main.name) ? ensureSponsors().main.name : uc.short;
+  const launched = k.designYear === state.year;
+  const launchCost = { 1:180000, 2:75000, 3:28000, 4:10000, 5:3500 }[uc.lg] || 25000;
+
+  return `
+    <div class="desktop-2col">
+      <div class="panel" style="border-color:var(--gold);">
+        <div class="flex-between" style="margin-bottom:7px;">
+          <span class="retro-title text-gold" style="font-size:11.5px;">👕 Trikot-Designer (2D-Live &amp; Taktik)</span>
+          <span class="pill ${launched?'lp-3':'lp-5'}">${launched ? '✨ +18% MERCH AKTIV' : 'SAISON-LAUNCH OFFEN'}</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button type="button" class="btn btn-sm ${side==='home'?'btn-gold':''}" onclick="setKitEditSide('home')">🏠 Heimtrikot</button>
+          <button type="button" class="btn btn-sm ${side==='away'?'btn-blue':''}" onclick="setKitEditSide('away')">✈️ Auswärtstrikot</button>
+        </div>
+        <div class="kit-preview-stage" style="margin-bottom:8px;">
+          <div class="mono text-muted" style="font-size:10px; margin-bottom:5px;">${side==='home'?'HEIMTRIKOT':'AUSWÄRTSTRIKOT'} • ${uc.name} (${state.year}/${(state.year+1)%100})</div>
+          ${renderKitSvgPreview(cur, uc.short, spName)}
+          <div class="flex-center" style="margin-top:8px; gap:10px;">
+            <div class="flex-center" style="gap:5px;">
+              <span class="mono text-muted" style="font-size:10px;">2D-Feld:</span>
+              <span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:${getKitCssBackground(cur)}; border:2px solid #fff; font-family:monospace; font-weight:900; font-size:11px; color:${colorDist(cur.c1,'#ffffff')<130?'#111':'#fff'};">10</span>
+            </div>
+            <span class="mono text-muted" style="font-size:10px;">Sofort sichtbar im Taktikfeld &amp; Live-Spiel!</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-green btn-block btn-sm retro-title" ${launched?'disabled':''} onclick="launchSeasonKitDesign()">
+          ${launched ? '✅ SAISON-TRIKOT PRÄSENTIERT (+18% VERKAUF)' : `✨ NEUES SAISON-TRIKOT PRÄSENTIEREN (${fmtShort(launchCost)})`}
+        </button>
+      </div>
+
+      <div class="panel">
+        <div class="stat-label" style="margin-bottom:5px;">1. Trikot-Muster wählen</div>
+        <div class="grid-3" style="margin-bottom:10px;">
+          ${KIT_PATTERNS.map(pt => `
+            <button type="button" class="btn btn-xs ${cur.pattern===pt.id?'btn-gold':''}" onclick="setKitDesignField('${side}','pattern','${pt.id}')">${pt.icon} ${pt.label}</button>
+          `).join('')}
+        </div>
+
+        <div class="stat-label" style="margin-bottom:5px;">2. Hauptfarbe (${cur.c1})</div>
+        <div class="flex-between" style="gap:6px; margin-bottom:9px; flex-wrap:wrap;">
+          <input type="color" class="ed-color-inp" value="${cur.c1}" onchange="setKitDesignField('${side}','c1',this.value)">
+          <div style="display:flex; flex-wrap:wrap; gap:4px; flex:1;">
+            ${KIT_SWATCHES.map(hex => `<button type="button" class="kit-swatch-btn ${cur.c1.toLowerCase()===hex?'active':''}" style="background:${hex};" onclick="setKitDesignField('${side}','c1','${hex}')"></button>`).join('')}
+          </div>
+        </div>
+
+        <div class="stat-label" style="margin-bottom:5px;">3. Zweit- / Musterfarbe (${cur.c2})</div>
+        <div class="flex-between" style="gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+          <input type="color" class="ed-color-inp" value="${cur.c2}" onchange="setKitDesignField('${side}','c2',this.value)">
+          <div style="display:flex; flex-wrap:wrap; gap:4px; flex:1;">
+            ${KIT_SWATCHES.map(hex => `<button type="button" class="kit-swatch-btn ${cur.c2.toLowerCase()===hex?'active':''}" style="background:${hex};" onclick="setKitDesignField('${side}','c2','${hex}')"></button>`).join('')}
+          </div>
+        </div>
+
+        <div class="stat-label" style="margin-bottom:5px;">4. Retro-Klassiker (1-Klick-Vorlagen)</div>
+        <div class="grid-3">
+          <button type="button" class="btn btn-xs" onclick="applyKitPreset('${side}','chest','#ffffff','#dc052d')">🔴 Brustring</button>
+          <button type="button" class="btn btn-xs" onclick="applyKitPreset('${side}','vstripes','#111111','#fde100')">🟡 Streifen</button>
+          <button type="button" class="btn btn-xs" onclick="applyKitPreset('${side}','sash','#111111','#38bdf8')">💎 Flutlicht</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ---------- 2. BMH-DILEMMA-EVENTS (SCHREIBTISCH-EREIGNISSE) ---------- */
+function ensureBmhDyn() {
+  if (!state) return null;
+  if (!state.bmhDyn || typeof state.bmhDyn !== 'object') {
+    state.bmhDyn = {
+      nextEventMd: 3,
+      lastEventId: null,
+      pendingEvent: null,
+      lastOfferMd: -10,
+      pendingOffer: null,
+      eventLog: []
+    };
+  }
+  return state.bmhDyn;
+}
+
+function buildBmhDilemmaPool(uc) {
+  const lgScale = { 1:1.0, 2:0.35, 3:0.12, 4:0.045, 5:0.018 }[uc.lg] || 0.1;
+  const rEuro = v => Math.max(2500, Math.round((v * lgScale) / 2500) * 2500);
+  const stars = [...(uc.squad || [])].sort((a, b) => b.str - a.str);
+  const topStar = stars[0] || { id:null, name:'dein Torjäger', pos:'ST', str:70 };
+  const secondStar = stars[1] || { id:null, name:'dein Spielmacher', pos:'MF', str:68 };
+  const youngStar = [...(uc.squad || [])].filter(p => p.age <= 22).sort((a, b) => b.str - a.str)[0] || stars[stars.length - 1] || topStar;
+
+  return [
+    {
+      id: 'nightclub', icon: '🪩', tag: 'BOULEVARD-SKANDAL',
+      title: `${topStar.name} nachts im Club fotografiert!`,
+      text: `Um 3:15 Uhr wurde dein Topstar ${topStar.name} (⚡${topStar.str}) kurz vor der Trainingswoche von Paparazzi vor einem Nachtclub erwischt. Die Presse wartet auf deine Reaktion!`,
+      opts: [
+        { label: '💸 Saftige Geldstrafe & Ansage', desc: `+${fmtShort(rEuro(95000))} Kasse • +4% Vorstand • -3 Moral`, fx: { cash: rEuro(95000), trust: 4, morale: -3, pop: 1 } },
+        { label: '🤫 Intern klären & öffentlich decken', desc: `+5 Moral • -3% Vorstand • -2% Beliebtheit`, fx: { morale: 5, trust: -3, pop: -2 } },
+        { label: '🚫 Für 1 Spiel suspendieren (Exempel)', desc: `+7% Vorstand • +3% Beliebtheit • ${topStar.name} 1 SpT gesperrt`, fx: { trust: 7, pop: 3, morale: -2, banPid: topStar.id } }
+      ]
+    },
+    {
+      id: 'investor', icon: '💼', tag: 'INVESTOREN-ANFRAGE',
+      title: 'Regionaler Unternehmer bietet Finanzspritze!',
+      text: `Ein vermögender Geschäftsmann will ${fmtShort(rEuro(4500000))} in ${uc.name} pumpen — fordert dafür aber mediale Präsenz und Mitspracherecht im Aufsichtsrat. Die Kurve ist skeptisch.`,
+      opts: [
+        { label: '💰 Groß-Deal annehmen', desc: `+${fmtShort(rEuro(4500000))} Kasse • -8% Beliebtheit • -4% Vorstand`, fx: { cash: rEuro(4500000), pop: -8, trust: -4 } },
+        { label: '🤝 Kleines Premium-Sponsoring ohne Mitsprache', desc: `+${fmtShort(rEuro(1300000))} Kasse • +3% Vorstand • +1% Beliebtheit`, fx: { cash: rEuro(1300000), trust: 3, pop: 1 } },
+        { label: '❤️ „Tradition ist unverkäuflich!“ (Ablehnen)', desc: `+7% Beliebtheit • +4 Moral • +2% Vorstand`, fx: { pop: 7, morale: 4, trust: 2 } }
+      ]
+    },
+    {
+      id: 'ultras_ticket', icon: '📣', tag: 'FANKURVE & TICKETS',
+      title: 'Ultras fordern Stehplatz-Rabatt!',
+      text: `Die aktive Fanszene beschwert sich über die Stehplatzpreise (${uc.pSt} €) und droht mit einem 20-minütigen Stimmungsboykott beim nächsten Heimspiel.`,
+      opts: [
+        { label: '🎟️ Stehplatz dauerhaft um 2 € senken', desc: `Stehplatz -2 € • +8% Beliebtheit • +10% Zuschauer nächstes Heimspiel`, fx: { stPriceDelta: -2, pop: 8, morale: 3, homeAttBoost: 0.10 } },
+        { label: '🍺 Freibier-Aktion beim nächsten Heimspiel', desc: `-${fmtShort(rEuro(140000))} Kasse • +6% Beliebtheit • +4 Moral`, fx: { cash: -rEuro(140000), pop: 6, morale: 4, homeAttBoost: 0.08 } },
+        { label: '🧱 Preispolitik konsequent durchziehen', desc: `+4% Vorstand • -6% Beliebtheit • -2 Moral`, fx: { trust: 4, pop: -6, morale: -2 } }
+      ]
+    },
+    {
+      id: 'tv_docu', icon: '🎥', tag: 'MEDIEN & TV-DOKU',
+      title: 'Streaming-Dienst will Kabinen-Doku drehen!',
+      text: `Ein großer Streaming-Anbieter will eine „All or Nothing“-Doku über deine Saison bei ${uc.name} produzieren — inklusive Kameras in der Halbzeitkabine.`,
+      opts: [
+        { label: '🎬 Vollzugriff inkl. Kabine gewähren', desc: `+${fmtShort(rEuro(2200000))} Kasse • +6% Beliebtheit • -4 Moral (Unruhe)`, fx: { cash: rEuro(2200000), pop: 6, morale: -4 } },
+        { label: '📹 Nur Training & Interviews erlauben', desc: `+${fmtShort(rEuro(850000))} Kasse • +3% Beliebtheit • +1% Vorstand`, fx: { cash: rEuro(850000), pop: 3, trust: 1 } },
+        { label: '🔒 Kabine bleibt heilig (Absagen)', desc: `+5 Moral • +2% Vorstand`, fx: { morale: 5, trust: 2 } }
+      ]
+    },
+    {
+      id: 'pitch_storm', icon: '🌧️', tag: 'STADION & RASEN',
+      title: 'Unwetter beschädigt den Stadionrasen!',
+      text: `Starkregen hat den Strafraum im heimischen Stadion ordentlich aufgeweicht. Bis zum nächsten Spieltag bleibt kaum Zeit.`,
+      opts: [
+        { label: '🌱 Profi-Rollrasen über Nacht verlegen', desc: `-${fmtShort(rEuro(240000))} Kasse • +5% Fitness Startelf • +3% Vorstand`, fx: { cash: -rEuro(240000), fitAll: 5, trust: 3 } },
+        { label: '🔧 Greenkeeper flickt mit Bordmitteln', desc: `0 € Kosten • -2 Moral • -2% Beliebtheit`, fx: { morale: -2, pop: -2 } }
+      ]
+    },
+    {
+      id: 'talent_offer', icon: '🌟', tag: 'TALENT-ALARM',
+      title: `Top-Klub umwirbt Talent ${youngStar.name}!`,
+      text: `Scouts haben ${youngStar.name} (${youngStar.age}J, ⚡${youngStar.str}) im Visier und locken mit einem lukrativen Handgeld. Dein Nachwuchsstar will ein klares Zeichen.`,
+      opts: [
+        { label: '💎 Perspektiv-Prämie zahlen & fördern', desc: `-${fmtShort(rEuro(320000))} Kasse • ${youngStar.name} +1 ⚡ Stärke! • +3 Moral`, fx: { cash: -rEuro(320000), boostPid: youngStar.id, morale: 3 } },
+        { label: '🗣️ Persönliches Vertrauensgespräch führen', desc: `0 € Kosten • +4 Moral • +2% Vorstand`, fx: { morale: 4, trust: 2 } }
+      ]
+    },
+    {
+      id: 'locker_clash', icon: '⚡', tag: 'KABINEN-KRACH',
+      title: `Zoff im Training: ${topStar.name} vs. ${secondStar.name}!`,
+      text: `Nach einem harten Zweikampf im Abschlussspiel geraten ${topStar.name} und ${secondStar.name} lautstark aneinander. Die Mitspieler schauen gespannt zu dir.`,
+      opts: [
+        { label: '🍽️ Mannschaftsabend auf Vereinskasse', desc: `-${fmtShort(rEuro(80000))} Kasse • +7 Moral • +2% Fitness`, fx: { cash: -rEuro(80000), morale: 7, fitAll: 2 } },
+        { label: '🔥 Knallharte Extra-Einheit für beide', desc: `+4% Vorstand • +3% Fitness • -3 Moral`, fx: { trust: 4, fitAll: 3, morale: -3 } },
+        { label: '🧘 Schlichten & Fokus aufs nächste Spiel', desc: `+2 Moral • +2% Vorstand`, fx: { morale: 2, trust: 2 } }
+      ]
+    },
+    {
+      id: 'retro_shirt', icon: '🧣', tag: 'FANSHOP-TREND',
+      title: 'Fans wünschen sich limitiertes Kult-Trikot!',
+      text: `Im Vereinsforum geht eine Petition für eine 90er-Retro-Sonderauflage viral. Der Fanshop-Leiter könnte sofort nachproduzieren lassen.`,
+      opts: [
+        { label: '👕 Sonderauflage sofort bestellen', desc: `-${fmtShort(rEuro(160000))} Kasse • +150 Trikots ins Lager • +6% Beliebtheit • +15% Merch`, fx: { cash: -rEuro(160000), trikotStock: 150, pop: 6, merchBoost: 0.15 } },
+        { label: '📊 Erst abwarten & Budget schonen', desc: `+2% Vorstand`, fx: { trust: 2 } }
+      ]
+    },
+    {
+      id: 'charity_cup', icon: '❤️', tag: 'VEREINS-IMAGE',
+      title: 'Große Benefiz-Aktion in der Stadt!',
+      text: `Die lokale Kinderklinik fragt an, ob ${uc.name} die Schirmherrschaft für ein großes Benefiz-Fest samt Autogrammstunde der Profis übernimmt.`,
+      opts: [
+        { label: '🏆 Großzügig spenden & ganzer Kader kommt', desc: `-${fmtShort(rEuro(120000))} Kasse • +9% Beliebtheit • +4% Vorstand • +3 Moral`, fx: { cash: -rEuro(120000), pop: 9, trust: 4, morale: 3 } },
+        { label: '✍️ Signierte Trikots & Delegation schicken', desc: `0 € Kosten • +4% Beliebtheit • +2 Moral`, fx: { pop: 4, morale: 2 } },
+        { label: '🏋️ Absagen & voll auf Regeneration setzen', desc: `+4% Fitness Startelf • -3% Beliebtheit`, fx: { fitAll: 4, pop: -3 } }
+      ]
+    },
+    {
+      id: 'choreo_support', icon: '🎆', tag: 'STADION-ATMOSPHÄRE',
+      title: 'Kurve plant Mega-Choreo fürs Heimspiel!',
+      text: `Die Fanclubs wollen eine komplette Block-Choreografie auf die Beine stellen und bitten den Verein um einen kleinen Zuschuss für Fahnen und Stoffbahnen.`,
+      opts: [
+        { label: '🎆 Choreo voll bezuschussen', desc: `-${fmtShort(rEuro(90000))} Kasse • +7% Beliebtheit • +4 Moral • +12% Heimzuschauer`, fx: { cash: -rEuro(90000), pop: 7, morale: 4, homeAttBoost: 0.12 } },
+        { label: '👍 Genehmigen ohne Geldzuschuss', desc: `+2% Beliebtheit • +2 Moral`, fx: { pop: 2, morale: 2 } }
+      ]
+    }
+  ];
+}
+
+function maybeTriggerDilemmaEvent() {
+  if (!state) return false;
+  if (typeof onlineCtx !== 'undefined' && onlineCtx.active) return false;
+  const uc = getUC(), lg = state.leagues[getClubLid(uc)];
+  if (!lg || lg.md < 2 || lg.md >= lg.max - 1) return false;
+  const dyn = ensureBmhDyn();
+  if (dyn.pendingEvent) return true;
+  if (lg.md < (dyn.nextEventMd || 3)) return false;
+
+  const pool = buildBmhDilemmaPool(uc).filter(ev => ev.id !== dyn.lastEventId);
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  if (!chosen) return false;
+  dyn.pendingEvent = chosen;
+  dyn.lastEventId = chosen.id;
+  dyn.nextEventMd = lg.md + 3 + Math.floor(Math.random() * 3); // Alle 3–5 Spieltage
+  saveGame();
+  return true;
+}
+
+function openDilemmaModal() {
+  const dyn = ensureBmhDyn();
+  const ev = dyn && dyn.pendingEvent;
+  if (!ev) return;
+  const uc = getUC();
+  document.getElementById('dilemma-modal-body').innerHTML = `
+    <div class="flex-between" style="margin-bottom:8px;">
+      <span class="mono text-gold" style="font-size:10px; font-weight:900;">🗞️ BMH SCHREIBTISCH-EREIGNIS • ${ev.tag}</span>
+      <button type="button" class="btn btn-xs" onclick="postponeDilemmaEvent()">Später</button>
+    </div>
+    <div class="stat-box" style="margin-bottom:9px; border-color:var(--gold-d); background:rgba(0,0,0,0.42);">
+      <div style="font-size:26px; text-align:center; margin-bottom:4px;">${ev.icon}</div>
+      <h2 class="retro-title text-gold" style="margin:0 0 6px 0; font-size:15px; text-align:center;">${ev.title}</h2>
+      <p style="margin:0; font-size:12px; color:#e2e8f0; line-height:1.45; text-align:center;">${ev.text}</p>
+      <div class="mono text-muted" style="font-size:10px; text-align:center; margin-top:6px;">
+        Kasse: <strong class="text-gold">${fmtShort(uc.budget)}</strong> • Moral: <strong>${uc.morale}%</strong> • Beliebtheit: <strong>${ensureMarketing().popularity}%</strong>
+      </div>
+    </div>
+    <div class="stat-label" style="margin-bottom:5px;">Deine Entscheidung als Manager:</div>
+    ${ev.opts.map((o, i) => `
+      <button type="button" class="dilemma-opt-btn" onclick="resolveDilemmaChoice(${i})">
+        <div style="font-weight:800; font-size:12.5px; color:#fff; margin-bottom:2px;">${o.label}</div>
+        <div class="mono text-gold" style="font-size:10px;">${o.desc}</div>
+      </button>
+    `).join('')}
+  `;
+  document.getElementById('modal-dilemma').classList.add('open');
+}
+
+function postponeDilemmaEvent() {
+  closeModal('modal-dilemma');
+  showToast('📌 Ereignis liegt weiter im Büro bereit!');
+  renderCurrentTab();
+}
+
+function resolveDilemmaChoice(optIdx) {
+  const dyn = ensureBmhDyn();
+  const ev = dyn && dyn.pendingEvent;
+  if (!ev || !ev.opts[optIdx]) return;
+  const opt = ev.opts[optIdx], fx = opt.fx || {};
+  const uc = getUC(), m = ensureMarketing(), b = ensureBoard();
+  const notes = [];
+
+  if (fx.cash) {
+    uc.budget += fx.cash;
+    addLedgerEntry(`${ev.icon} ${ev.title.slice(0, 34)}`, fx.cash);
+    notes.push(`${fx.cash > 0 ? '+' : ''}${fmtShort(fx.cash)}`);
+  }
+  if (fx.morale) {
+    uc.morale = Math.max(15, Math.min(100, uc.morale + fx.morale));
+    notes.push(`${fx.morale > 0 ? '+' : ''}${fx.morale} Moral`);
+  }
+  if (fx.pop) {
+    m.popularity = Math.max(10, Math.min(100, (m.popularity || 65) + fx.pop));
+    notes.push(`${fx.pop > 0 ? '+' : ''}${fx.pop}% Beliebt.`);
+  }
+  if (fx.trust) {
+    b.trust = Math.max(5, Math.min(100, b.trust + fx.trust));
+    notes.push(`${fx.trust > 0 ? '+' : ''}${fx.trust}% Vorstand`);
+  }
+  if (fx.stPriceDelta) {
+    uc.pSt = Math.max(4, (uc.pSt || 12) + fx.stPriceDelta);
+    notes.push(`Stehplatz jetzt ${uc.pSt} €`);
+  }
+  if (fx.homeAttBoost) {
+    m.nextHomeAttBoost = Math.min(0.25, (m.nextHomeAttBoost || 0) + fx.homeAttBoost);
+  }
+  if (fx.merchBoost) {
+    m.nextMerchBoost = Math.min(0.40, (m.nextMerchBoost || 0) + fx.merchBoost);
+  }
+  if (fx.trikotStock && m.items && m.items.trikot) {
+    m.items.trikot.stock += fx.trikotStock;
+    notes.push(`+${fx.trikotStock} Trikots`);
+  }
+  if (fx.fitAll) {
+    uc.squad.slice(0, 11).forEach(p => { p.fit = Math.min(100, Math.max(20, p.fit + fx.fitAll)); });
+    notes.push(`+${fx.fitAll}% Fitness`);
+  }
+  if (fx.banPid && isInjuriesEnabled()) {
+    const p = uc.squad.find(x => x.id === fx.banPid);
+    if (p) { p.ban = Math.max(p.ban || 0, 1); notes.push(`${p.name} 1 SpT gesperrt`); }
+  }
+  if (fx.boostPid) {
+    const p = uc.squad.find(x => x.id === fx.boostPid);
+    if (p && p.str < 94) { p.str++; p.val = calcValue(p.str, p.age); notes.push(`${p.name} jetzt ⚡${p.str}!`); }
+  }
+
+  dyn.eventLog = dyn.eventLog || [];
+  dyn.eventLog.unshift({ year: state.year, title: ev.title, choice: opt.label, summary: notes.join(' • ') });
+  if (dyn.eventLog.length > 20) dyn.eventLog.length = 20;
+  dyn.pendingEvent = null;
+
+  addNews('club', ev.icon, `Entscheidung: ${ev.title}`, `${opt.label} (${notes.join(' • ') || 'Umgesetzt'})`);
+  playRetroSfx(fx.cash > 0 ? 'cash' : 'pk');
+  saveGame();
+  closeModal('modal-dilemma');
+  showToast(`${ev.icon} ${notes.join(' • ') || 'Entscheidung umgesetzt!'}`);
+  renderCurrentTab();
+}
+
+/* ---------- 3. AKTIVE ABWERBE-ANGEBOTE (ROAD-TO-GLORY) ---------- */
+function maybeTriggerPoachOffer() {
+  if (!state) return false;
+  if (typeof onlineCtx !== 'undefined' && onlineCtx.active) return false;
+  const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
+  if (!lg || lg.md < 7 || lg.md >= lg.max - 2) return false;
+  const dyn = ensureBmhDyn();
+  if (dyn.pendingOffer) return true;
+  if (lg.md - (dyn.lastOfferMd || -10) < 7) return false;
+
+  const b = ensureBoard(), rank = getUserRank();
+  const isOverperforming = (uc.lg >= 2 && (rank <= 3 || rank <= b.goal.targetRank - 2) && b.trust >= 70)
+    || (uc.lg === 1 && rank <= 4 && b.goal.targetRank >= 5 && b.trust >= 76);
+  if (!isOverperforming) return false;
+  if (Math.random() > 0.38) return false;
+
+  const taken = new Set(ensureManagers().map(m => m.userClubId));
+  taken.add(uc.id);
+  const myStr = getTeamStr(uc.id);
+
+  // Ziel-Klubs: bevorzugt 1 Liga höher (oder in 1. BL ein großer Klub mit mehr Budget & schlechterer Platzierung)
+  let cands = Object.values(state.clubs).filter(c => {
+    if (taken.has(c.id) || c.u23) return false;
+    if (uc.lg >= 2) return c.lg === uc.lg - 1 && c.budget > uc.budget * 1.15;
+    return c.lg === 1 && c.budget > uc.budget * 1.15 && getTeamStr(c.id) >= myStr - 1;
+  });
+  if (!cands.length && uc.lg >= 2) {
+    cands = Object.values(state.clubs).filter(c => !taken.has(c.id) && !c.u23 && c.lg === uc.lg - 1);
+  }
+  if (!cands.length) return false;
+
+  // Bevorzuge Klubs, die aktuell unter ihren Möglichkeiten stehen
+  const scored = cands.map(c => {
+    const st = getStandings(getClubLid(c));
+    const r = st.findIndex(x => x.id === c.id) + 1;
+    return { c, rank: r, n: st.length || 18 };
+  }).sort((a, b2) => b2.rank - a.rank);
+
+  const pick = scored[Math.floor(Math.random() * Math.min(5, scored.length))];
+  const signBonus = Math.max(50000, Math.round((pick.c.budget * 0.10) / 50000) * 50000);
+
+  dyn.pendingOffer = {
+    clubId: pick.c.id,
+    name: pick.c.name,
+    short: pick.c.short,
+    lg: pick.c.lg,
+    leagueShort: getLeagueShort(getClubLid(pick.c)),
+    rank: pick.rank,
+    n: pick.n,
+    str: getTeamStr(pick.c.id),
+    budget: pick.c.budget,
+    signBonus,
+    reason: uc.lg >= 2
+      ? `Deine starke Saison mit ${uc.short} (Platz ${rank} in der ${getLeagueShort(uLid)}) hat in der ${getLeagueShort(getClubLid(pick.c))} für Aufsehen gesorgt!`
+      : `Deine Arbeit bei ${uc.short} (Platz ${rank}) begeistert die Liga — ${pick.c.name} will dich sofort als neuen Cheftrainer!`
+  };
+  dyn.lastOfferMd = lg.md;
+  addNews('club', '📩', `ABWERBE-ANGEBOT: ${pick.c.name} will ${state.managerName}!`, `${pick.c.name} (${getLeagueShort(getClubLid(pick.c))}, Platz ${pick.rank}) lockt dich mit ${fmtShort(pick.c.budget)} Budget (+${fmtShort(signBonus)} Extra-Handgeld)!`);
+  saveGame();
+  return true;
+}
+
+function openPoachModal() {
+  const dyn = ensureBmhDyn(), o = dyn && dyn.pendingOffer;
+  if (!o) return;
+  const uc = getUC(), myRank = getUserRank(), myStr = getTeamStr(uc.id);
+  document.getElementById('poach-modal-body').innerHTML = `
+    <div class="flex-between" style="margin-bottom:8px;">
+      <span class="mono text-blue" style="font-size:10px; font-weight:900;">📩 ROAD-TO-GLORY • EXKLUSIVES ABWERBE-ANGEBOT</span>
+      <button type="button" class="btn btn-xs" onclick="closeModal('modal-poach'); renderCurrentTab();">Später</button>
+    </div>
+    <div class="stat-box" style="text-align:center; border-color:var(--blue); margin-bottom:9px; background:rgba(15,23,42,0.85);">
+      <div style="margin-bottom:5px;">${renderClubLogo(o.clubId, 52)}</div>
+      <h2 class="retro-title text-gold" style="margin:0 0 4px 0; font-size:16px;">${o.name} wirbt um dich!</h2>
+      <div class="mono text-blue" style="font-size:11px; margin-bottom:6px;"><span class="pill lp-${o.lg}">${o.leagueShort}</span> • Platz ${o.rank}/${o.n} • ⚡${o.str}</div>
+      <p style="margin:0; font-size:12px; color:#e2e8f0; line-height:1.45;">${o.reason}</p>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:9px;">
+      <div class="stat-box">
+        <div class="stat-label">Aktuell: ${uc.short}</div>
+        <div class="mono" style="font-size:10.5px; margin-top:3px; line-height:1.5;">
+          Liga: <strong>${getLeagueShort(getClubLid(uc))}</strong> (Platz ${myRank})<br>
+          Stärke: <strong class="text-green">⚡${myStr}</strong><br>
+          Kasse: <strong class="text-gold">${fmtShort(uc.budget)}</strong>
+        </div>
+      </div>
+      <div class="stat-box" style="border-color:var(--gold);">
+        <div class="stat-label text-gold">Angebot: ${o.short}</div>
+        <div class="mono" style="font-size:10.5px; margin-top:3px; line-height:1.5;">
+          Liga: <strong class="text-blue">${o.leagueShort}</strong> (Platz ${o.rank})<br>
+          Stärke: <strong class="text-green">⚡${o.str}</strong><br>
+          Kasse: <strong class="text-gold">${fmtShort(o.budget + o.signBonus)}</strong> <span class="text-green">(+${fmtShort(o.signBonus)})</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="gap:7px;">
+      <button type="button" class="btn btn-green btn-sm" onclick="declinePoachOffer()">💚 Bei ${uc.short} bleiben<br><span style="font-size:9px;">(+8% Vorstand • +5 Moral)</span></button>
+      <button type="button" class="btn btn-gold btn-sm retro-title" onclick="acceptPoachOffer()">🤝 WECHSELN ZU ${o.short} ▶</button>
+    </div>
+  `;
+  document.getElementById('modal-poach').classList.add('open');
+}
+
+function declinePoachOffer() {
+  const dyn = ensureBmhDyn(), o = dyn && dyn.pendingOffer;
+  if (!o) return;
+  const uc = getUC(), b = ensureBoard(), m = ensureMarketing();
+  b.trust = Math.min(100, b.trust + 8);
+  uc.morale = Math.min(100, uc.morale + 5);
+  m.popularity = Math.min(100, (m.popularity || 65) + 4);
+  dyn.pendingOffer = null;
+  addNews('club', '💚', `TREUEBEKENNTNIS! ${state.managerName} sagt ${o.name} ab!`, `Die Fans von ${uc.name} feiern dich: Trotz lukrativem Angebot aus der ${o.leagueShort} bleibst du dem Verein treu (+8% Vorstand, +5 Moral, +4% Beliebtheit).`);
+  playRetroSfx('ht_praise');
+  saveGame();
+  closeModal('modal-poach');
+  showToast(`💚 Treueschwur! +8% Vorstand, +5 Moral & +4% Beliebtheit!`);
+  renderCurrentTab();
+}
+
+function acceptPoachOffer() {
+  const dyn = ensureBmhDyn(), o = dyn && dyn.pendingOffer;
+  if (!o) return;
+  const newClub = state.clubs[o.clubId];
+  if (!newClub) { dyn.pendingOffer = null; closeModal('modal-poach'); return; }
+  const oldClub = getUC();
+  newClub.budget += (o.signBonus || 0);
+  dyn.pendingOffer = null;
+  dyn.pendingEvent = null;
+  state.userClubId = newClub.id;
+  if (newClub.squad.length < 16) {
+    const raw = DE_CLUBS_RAW.find(r => r[0] === newClub.id);
+    newClub.squad = buildSquad(newClub.id, newClub.lg, raw ? raw[10] : 60, true);
+  }
+  const spOffers = getSponsorOffersForSlot('main', newClub.lg);
+  const spMain = { ...spOffers[0], yearsLeft: spOffers[0].years };
+  state.sponsor = { name: spMain.name, base: spMain.base, win: spMain.bonus };
+  state.sponsors = { main: spMain, kit: null, boards: null, stadium: null };
+  state.offers = [];
+  state.lastReport = null;
+  state.lastNewspaper = null;
+  state.fin = null; state.mkt = null; state.training = null; state.friendlies = null; state.youth = null;
+  ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureYouthAcademy(); ensureStadiumData(newClub); ensureClubKit(newClub);
+  const prevFired = (state.board && state.board.firedCount) ? state.board.firedCount : 0;
+  state.board = {
+    clubId: newClub.id,
+    year: state.year || 2026,
+    trust: 82,
+    goal: calcBoardGoalForClub(newClub),
+    ultimatum: null,
+    firedCount: prevFired,
+    lastNote: `Wunschtrainer-Verpflichtung! ${newClub.name} freut sich über deine Zusage.`,
+    sacked: false,
+    sackReason: '',
+    offers: []
+  };
+  addNews('club', '🚀', `SENSATIONS-WECHSEL: ${state.managerName} übernimmt ${newClub.name}!`, `Karrieresprung von ${oldClub.name} zu ${newClub.name} (${getLeagueShort(getClubLid(newClub))}) inkl. ${fmtShort(o.signBonus)} Transfer-Bonus!`);
+  playRetroSfx('trophy');
+  buyPresetInit = false;
+  statsFilter = getClubLid(newClub);
+  euroComp = getUserUefaComp() || 'ucl';
+  saveGame();
+  closeModal('modal-poach');
+  officeSub = 'overview';
+  switchTab('office');
+  openClubGoalsModal('new_club');
+  showToast(`🚀 Willkommen bei ${newClub.name}! (+${fmtShort(o.signBonus)} Bonus)`);
+}
+
+/* ---------- 4. ELF DES SPIELTAGS & SAISON-AWARDS ---------- */
+function buildTeamOfTheWeek(lid, roundIdx, userReport) {
+  const lo = state && state.leagues && state.leagues[lid];
+  if (!lo || !lo.sched || !lo.sched[roundIdx]) return null;
+  const round = lo.sched[roundIdx];
+  const uid = state.userClubId;
+
+  // Tatsächliche User-Noten aus dem Spielbericht (falls vorhanden)
+  const userGradeMap = {};
+  if (userReport && Array.isArray(userReport.grades)) {
+    userReport.grades.forEach(g => { userGradeMap[g.name] = parseFloat(g.grade) || 3.0; });
+  }
+
+  const buckets = { TW:[], ABW:[], MF:[], ST:[] };
+  round.forEach((m, mi) => {
+    if (m.hg === null || m.ag === null) return;
+    [[m.h, m.hg, m.ag], [m.a, m.ag, m.hg]].forEach(([cid, gf, ga]) => {
+      const c = state.clubs[cid];
+      if (!c || !Array.isArray(c.squad)) return;
+      const won = gf > ga, draw = gf === ga, cs = ga === 0;
+      const xi = c.squad.slice(0, 11);
+      xi.forEach((p, idx) => {
+        if (!buckets[p.pos]) return;
+        let grade;
+        if (cid === uid && typeof userGradeMap[p.name] === 'number') {
+          grade = userGradeMap[p.name];
+        } else {
+          // Deterministische, realistische Spieltags-Note basierend auf Ergebnis, Position & Stärke
+          const h = hashStr(`${state.year}_${lid}_${roundIdx}_${p.id}_${mi}`);
+          const rnd = (h % 1000) / 1000;
+          let base = won ? 2.6 : draw ? 3.2 : 3.9;
+          if ((p.pos === 'TW' || p.pos === 'ABW') && cs) base -= 0.75;
+          if ((p.pos === 'ST' || p.pos === 'MF') && gf >= 2) base -= Math.min(1.1, gf * 0.28);
+          base -= (p.str - 65) * 0.014;
+          base += (rnd - 0.5) * 1.15;
+          grade = Math.max(1.0, Math.min(5.5, Math.round(base * 2) / 2));
+        }
+        const score = (6.0 - grade) * 10 + (p.str * 0.08) + (won ? 2 : 0) + (gf * 0.6) + (cs && p.pos === 'TW' ? 2.5 : 0);
+        buckets[p.pos].push({
+          pid: p.id, name: p.name, pos: p.pos, str: p.str,
+          clubId: c.id, clubShort: c.short, isUser: cid === uid,
+          grade: grade.toFixed(1).replace('.', ','),
+          gradeNum: grade, score
+        });
+      });
+    });
+  });
+
+  const pickPos = (pos, cnt) => {
+    const arr = buckets[pos].sort((a, b) => (a.gradeNum - b.gradeNum) || (b.score - a.score));
+    const chosen = [], clubCnt = {};
+    for (const item of arr) {
+      if (chosen.length >= cnt) break;
+      if ((clubCnt[item.clubId] || 0) >= 3) continue; // Max. 3 Spieler desselben Vereins pro Position
+      chosen.push(item);
+      clubCnt[item.clubId] = (clubCnt[item.clubId] || 0) + 1;
+    }
+    return chosen;
+  };
+
+  const xi = [
+    ...pickPos('TW', 1),
+    ...pickPos('ABW', 4),
+    ...pickPos('MF', 4),
+    ...pickPos('ST', 2)
+  ];
+  if (xi.length < 11) return null;
+
+  // Nominierungen im Spieler-Objekt mitzählen (für Saison-Awards!)
+  xi.forEach(item => {
+    const c = state.clubs[item.clubId];
+    const p = c && c.squad.find(x => x.id === item.pid);
+    if (p) p.totwCount = (p.totwCount || 0) + 1;
+  });
+
+  return xi;
+}
+
+function renderTotwPaperHtml(totw) {
+  if (!Array.isArray(totw) || !totw.length) return '';
+  const userHits = totw.filter(x => x.isUser).length;
+  return `
+    <div style="margin-top:8px;">
+      <div class="paper-section-hdr">⭐ ELF DES SPIELTAGS (1-4-4-2)${userHits ? ` • ${userHits}× DEIN KLUB!` : ''}</div>
+      <div class="paper-box" style="padding:5px 7px;">
+        <div class="paper-totw-grid">
+          ${totw.map(p => `
+            <div class="paper-totw-row ${p.isUser?'is-user':''}">
+              <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                <strong style="color:#991b1b;">${p.pos}</strong> ${p.name} <span style="color:#4b5563;">(${p.clubShort})</span>
+              </span>
+              <span class="paper-grade-chip">${p.grade}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+function computeSeasonAwards(uLid, moves) {
+  const uc = getUC(), stand = getStandings(uLid);
+  if (!stand.length) return null;
+  const rankMap = {};
+  stand.forEach((c, idx) => { rankMap[c.id] = idx + 1; });
+
+  let poty = null, newcomer = null, goldenGlove = null;
+  stand.forEach(c => {
+    const r = rankMap[c.id] || 10;
+    const rankBonus = Math.max(0, (stand.length - r) * 0.45);
+    const ga = (c.stats && typeof c.stats.ga === 'number') ? c.stats.ga : 45;
+    (c.squad || []).forEach(p => {
+      const g = (p.lgGoals || 0) + (p.euGoals || 0);
+      const a = p.assists || 0;
+      const totw = p.totwCount || 0;
+      const pScore = p.str * 1.15 + g * 2.1 + a * 1.3 + totw * 3.5 + rankBonus;
+
+      if (!poty || pScore > poty.score) {
+        poty = { name: p.name, pos: p.pos, str: p.str, age: p.age, clubId: c.id, clubShort: c.short, goals: g, assists: a, totw, isUser: c.id === uc.id, score: pScore };
+      }
+      if (p.age <= 22 && (!newcomer || pScore > newcomer.score)) {
+        newcomer = { name: p.name, pos: p.pos, str: p.str, age: p.age, clubId: c.id, clubShort: c.short, goals: g, assists: a, totw, isUser: c.id === uc.id, score: pScore };
+      }
+      if (p.pos === 'TW') {
+        const isStarterTw = c.squad[0] && c.squad[0].id === p.id;
+        if (isStarterTw) {
+          const gkScore = p.str * 1.4 - ga * 0.9 + totw * 4 + rankBonus * 1.2;
+          if (!goldenGlove || gkScore > goldenGlove.score) {
+            goldenGlove = { name: p.name, str: p.str, clubId: c.id, clubShort: c.short, ga, totw, isUser: c.id === uc.id, score: gkScore };
+          }
+        }
+      }
+    });
+  });
+
+  // Trainer des Jahres
+  const uRank = rankMap[uc.id] || 10;
+  const b = ensureBoard();
+  const promoted = moves.some(([id, newLg]) => id === uc.id && newLg < uc.lg);
+  const userCoachWon = uRank === 1 || promoted || (b && b.goal && uRank <= b.goal.targetRank - 3);
+  const champ = stand[0];
+  const coachNames = ['Thomas Reis-Stil', 'Christian Streich-Stil', 'Urs Fischer-Stil', 'Xabi Taktik', 'Horst Hrubesch-Stil', 'Otto Meister'];
+  const aiCoach = coachNames[hashStr(champ.id + '_' + state.year) % coachNames.length];
+  const coachOfYear = userCoachWon
+    ? { name: state.managerName, clubId: uc.id, clubShort: uc.short, clubName: uc.name, isUser: true, note: uRank === 1 ? 'Meister-Trainer' : promoted ? 'Aufstiegs-Held' : `Platz ${uRank} (Sensation)` }
+    : { name: aiCoach, clubId: champ.id, clubShort: champ.short, clubName: champ.name, isUser: false, note: `Meister ${getLeagueShort(uLid)}` };
+
+  // Belohnung für eigene Award-Gewinner
+  const userWins = [poty, newcomer, goldenGlove, coachOfYear].filter(x => x && x.isUser).length;
+  if (userWins > 0) {
+    const m = ensureMarketing();
+    m.popularity = Math.min(100, (m.popularity || 65) + userWins * 2);
+  }
+
+  return { leagueShort: getLeagueShort(uLid), poty, newcomer, goldenGlove, coachOfYear };
+}
+
+function renderSeasonAwardsBox(aw, compact = false) {
+  if (!aw) return '';
+  if (compact) {
+    return `
+      <div class="stat-box mono" style="margin-top:6px; border-color:rgba(250,204,21,0.4); font-size:9.5px; line-height:1.5;">
+        <span class="text-gold" style="font-weight:800;">🏅 Saison-Awards (${aw.leagueShort}):</span><br>
+        ${aw.poty ? `🏆 Spieler d. J.: <strong class="${aw.poty.isUser?'text-gold':''}">${aw.poty.name}</strong> (${aw.poty.clubShort}) • ` : ''}
+        ${aw.newcomer ? `🌟 Newcomer: <strong class="${aw.newcomer.isUser?'text-gold':''}">${aw.newcomer.name}</strong> (${aw.newcomer.clubShort})<br>` : ''}
+        ${aw.goldenGlove ? `🧤 Handschuh: <strong class="${aw.goldenGlove.isUser?'text-gold':''}">${aw.goldenGlove.name}</strong> (${aw.goldenGlove.clubShort}, ${aw.goldenGlove.ga} GT) • ` : ''}
+        ${aw.coachOfYear ? `👔 Trainer: <strong class="${aw.coachOfYear.isUser?'text-green':''}">${aw.coachOfYear.name}</strong> (${aw.coachOfYear.clubShort})` : ''}
+      </div>`;
+  }
+  return `
+    <div class="panel-navy" style="margin-bottom:7px; border-color:var(--gold);">
+      <div class="retro-title text-gold" style="font-size:11px; margin-bottom:6px;">🏅 SAISON-AWARDS (${aw.leagueShort})</div>
+      <div class="grid-2" style="gap:5px;">
+        ${aw.poty ? `<div class="award-card"><div class="stat-label">🏆 Fußballer des Jahres</div><div style="font-weight:800; color:${aw.poty.isUser?'var(--gold)':'#fff'};">${aw.poty.name} (${aw.poty.clubShort})</div><div class="mono text-muted" style="font-size:9.5px;">⚡${aw.poty.str} • ${aw.poty.goals}T/${aw.poty.assists}V${aw.poty.totw?` • ${aw.poty.totw}× Elf`:''}</div></div>` : ''}
+        ${aw.newcomer ? `<div class="award-card"><div class="stat-label">🌟 Bester Newcomer (U22)</div><div style="font-weight:800; color:${aw.newcomer.isUser?'var(--gold)':'#fff'};">${aw.newcomer.name} (${aw.newcomer.clubShort})</div><div class="mono text-muted" style="font-size:9.5px;">${aw.newcomer.age}J • ⚡${aw.newcomer.str} • ${aw.newcomer.goals} Tore</div></div>` : ''}
+        ${aw.goldenGlove ? `<div class="award-card"><div class="stat-label">🧤 Goldener Handschuh</div><div style="font-weight:800; color:${aw.goldenGlove.isUser?'var(--gold)':'#fff'};">${aw.goldenGlove.name} (${aw.goldenGlove.clubShort})</div><div class="mono text-muted" style="font-size:9.5px;">⚡${aw.goldenGlove.str} • Nur ${aw.goldenGlove.ga} Gegentore</div></div>` : ''}
+        ${aw.coachOfYear ? `<div class="award-card"><div class="stat-label">👔 Trainer des Jahres</div><div style="font-weight:800; color:${aw.coachOfYear.isUser?'var(--green)':'#fff'};">${aw.coachOfYear.name} (${aw.coachOfYear.clubShort})</div><div class="mono text-muted" style="font-size:9.5px;">${aw.coachOfYear.note}</div></div>` : ''}
       </div>
     </div>`;
 }
@@ -11360,6 +12258,27 @@ function renderOfficeOverview() {
     <div class="desktop-2col">
       <div>
         ${hotseatBarHtml}
+        ${(() => {
+          const dynOv = ensureBmhDyn();
+          let alerts = '';
+          if (dynOv && dynOv.pendingEvent) {
+            alerts += `<div class="panel" style="border-color:var(--gold); background:linear-gradient(135deg, rgba(250,204,21,0.16), rgba(15,23,42,0.9)); cursor:pointer;" onclick="openDilemmaModal()">
+              <div class="flex-between" style="gap:6px;">
+                <div><div class="retro-title text-gold" style="font-size:11px;">${dynOv.pendingEvent.icon} OFFENE ENTSCHEIDUNG: ${dynOv.pendingEvent.tag}</div><div style="font-weight:800; font-size:12px; margin-top:2px;">${dynOv.pendingEvent.title}</div></div>
+                <button type="button" class="btn btn-xs btn-gold">Entscheiden ▶</button>
+              </div>
+            </div>`;
+          }
+          if (dynOv && dynOv.pendingOffer) {
+            alerts += `<div class="panel" style="border-color:var(--blue); background:linear-gradient(135deg, rgba(56,189,248,0.16), rgba(15,23,42,0.9)); cursor:pointer;" onclick="openPoachModal()">
+              <div class="flex-between" style="gap:6px;">
+                <div class="flex-center" style="justify-content:flex-start; gap:7px;">${renderClubLogo(dynOv.pendingOffer.clubId, 26)}<div><div class="retro-title text-blue" style="font-size:11px;">📩 ABWERBE-ANGEBOT: ${dynOv.pendingOffer.name}</div><div class="mono text-muted" style="font-size:10px;">${dynOv.pendingOffer.leagueShort} • Budget ${fmtShort(dynOv.pendingOffer.budget + dynOv.pendingOffer.signBonus)}</div></div></div>
+                <button type="button" class="btn btn-xs btn-blue">Prüfen ▶</button>
+              </div>
+            </div>`;
+          }
+          return alerts;
+        })()}
         ${nextHtml}
         ${renderBoardTrustPanel()}
         ${state.lastTrainReport ? `<div class="panel" style="border-color:var(--green); padding:8px;"><div class="stat-label text-green">🎓 Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
@@ -12697,8 +13616,9 @@ function renderLineupView() {
     const fitCol = p.fit > 70 ? '#22c55e' : p.fit > 45 ? '#facc15' : '#ef4444';
     const unavail = isPlayerUnavailable(p);
     const statusIcon = (isInjuriesEnabled() && (p.inj||0) > 0) ? '🏥' : (isInjuriesEnabled() && (p.ban||0) > 0) ? '🟥' : (mismatch ? '⚠️' : '');
-    const jBg = unavail ? '#7f1d1d' : (slot.pos === 'TW' ? '#eab308' : uc.c1);
-    const jTxt = unavail ? '#fecaca' : (slot.pos === 'TW' ? '#111' : tc);
+    const homeKit = ensureClubKit(uc).home;
+    const jBg = unavail ? '#7f1d1d' : (slot.pos === 'TW' ? '#eab308' : getKitCssBackground(homeKit));
+    const jTxt = unavail ? '#fecaca' : (slot.pos === 'TW' ? '#111' : (colorDist(homeKit.c1, '#ffffff') < 130 ? '#111' : '#fff'));
     return `
       <div class="pitch-node ${selSwapIdx===i?'selected':''} ${mismatch||unavail?'out-of-pos':''}" style="left:${slot.x}%; top:${slot.y}%;" onclick="tapSquad(${i})">
         <div class="pitch-jersey" style="background:${jBg}; color:${jTxt};">
@@ -13748,6 +14668,7 @@ function renderChronicleAndHofView() {
               🟠 UEL: <strong class="text-orange">${h.uelWinner ? h.uelWinner.short : '—'}</strong> • 🟢 ECL: <strong class="text-green">${h.ueclWinner ? h.ueclWinner.short : '—'}</strong>
             </div>
           </div>
+          ${renderSeasonAwardsBox(h.awards, true)}
         </div>`;
     }).join('') : `
       <div class="stat-box" style="text-align:center; padding:18px;">
@@ -17629,7 +18550,8 @@ function drawPitch() {
     return (cr * 0.299 + cg * 0.587 + cb * 0.114) > 165;
   };
 
-  const drawTeam = (agents, col, isPoss, sq, isUserSide) => {
+  const drawTeam = (agents, kitObj, isPoss, sq, isUserSide) => {
+    const col = (kitObj && kitObj.c1) || '#334155';
     const txtDark = isLightHex(col);
     agents.forEach((a, i) => {
       const px = fx + fw * a.x, py = fy + fh * a.y;
@@ -17647,9 +18569,14 @@ function drawPitch() {
         ctx.beginPath(); ctx.arc(px, py, r + 3.5, 0, Math.PI * 2); ctx.stroke();
       }
 
-      // Körper / Trikot
-      ctx.fillStyle = i === 0 ? '#eab308' : col;
-      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+      // Körper / Trikot (mit echtem Trikot-Muster aus dem Trikot-Designer!)
+      if (i === 0) {
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+      } else {
+        drawKitPatternOnCanvas(ctx, px, py, r, kitObj);
+      }
+      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2);
       ctx.strokeStyle = isCarrier ? '#facc15' : '#0f172a';
       ctx.lineWidth = isCarrier ? 2.4 : 1.3;
       ctx.stroke();
@@ -17692,8 +18619,10 @@ function drawPitch() {
       }
     });
   };
-  drawTeam(matchCtx.agentsH, matchCtx.hc.c1, matchCtx.possTeam === 'h', homeSq, matchCtx.hc.id === ucLive.id);
-  drawTeam(matchCtx.agentsA, matchCtx.awayKitColor || matchCtx.ac.c1, matchCtx.possTeam === 'a', awaySq, matchCtx.ac.id === ucLive.id);
+  const hKit = getClubActiveKit(matchCtx.hc, true);
+  const aKit = getClubActiveKit(matchCtx.ac, false, hKit.c1);
+  drawTeam(matchCtx.agentsH, hKit, matchCtx.possTeam === 'h', homeSq, matchCtx.hc.id === ucLive.id);
+  drawTeam(matchCtx.agentsA, aKit, matchCtx.possTeam === 'a', awaySq, matchCtx.ac.id === ucLive.id);
 
   // 4. Ball-Position (inkl. aktiver Torschuss-Animation, Ball-Schweif & Schatten!)
   let bx = matchCtx.goalAnim ? (w * matchCtx.bx) : (fx + fw * matchCtx.bx);
@@ -18182,12 +19111,13 @@ function buildNewspaperEdition(r) {
     }
   }
 
+  const totw = r.mode === 'league' ? buildTeamOfTheWeek(lid, roundIdx, r) : null;
   return {
     type: r.mode,
     lidOrComp: r.mode === 'euro' ? r.ck : r.mode === 'pokal' ? 'pokal' : lid,
     roundIdx,
     season: `${state.year}/${(state.year + 1) % 100}`,
-    banner, issueLbl, headline, lead, statements, quoteText, quoteAuthor, facts,
+    banner, issueLbl, headline, lead, statements, quoteText, quoteAuthor, facts, totw,
     userClubId: uid
   };
 }
@@ -18260,6 +19190,7 @@ function openNewspaperModal(fromMatchFlow = false) {
         </div>
       </div>
     </div>
+    ${renderTotwPaperHtml(np.totw)}
   `;
   document.getElementById('modal-newspaper').classList.add('open');
 }
@@ -18284,6 +19215,13 @@ function finishPostMatchTransition() {
     return;
   }
   renderCurrentTab();
+  if (state && state.lastReport && state.lastReport.mode === 'league') {
+    if (maybeTriggerPoachOffer()) {
+      openPoachModal();
+    } else if (maybeTriggerDilemmaEvent()) {
+      openDilemmaModal();
+    }
+  }
 }
 
 function closeMatchReport() {
@@ -18421,11 +19359,13 @@ function openSeasonEnd() {
     }
   });
 
-  archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies);
+  const seasonAwards = computeSeasonAwards(uLidSe, moves);
+  archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies, seasonAwards);
   saveGame();
 
   document.getElementById('season-end-content').innerHTML = `
     ${seasonTrophies.length ? seasonTrophies.map(tr => renderTrophyPosterSvg(tr)).join('') : ''}
+    ${renderSeasonAwardsBox(seasonAwards, false)}
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--gold);"><div class="stat-label">Deutscher Meister ${state.year}/${(state.year+1)%100}</div><div class="stat-val text-gold">🏆 ${t1[0].name}</div></div>
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--purple);"><div class="stat-label">DFB-Pokalsieger</div><div class="stat-val text-purple">🏆 ${ensurePokal().winner ? getClubInfo(ensurePokal().winner).name : '—'}</div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">UEFA-Sieger</div><div style="font-size:11.5px;">⭐ CL: <strong>${getClubInfo(state.europa.ucl.ko.winner).name}</strong><br>🟠 EL: <strong>${getClubInfo(state.europa.uel.ko.winner).name}</strong><br>🟢 ECL: <strong>${getClubInfo(state.europa.uecl.ko.winner).name}</strong></div></div>
@@ -18457,7 +19397,9 @@ function startNextSeason() {
     c.lg = newLg;
     c.lid = newLid;
   });
-  state.year++; state.euroStep = 0; state.uefaEarnings = 0; state.relegation = null; state.transferMeta = {}; state.offers = []; state.lastReport = null; state.lastNewspaper = null; state.staffMeta = { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 };
+  state.year++; state.euroStep = 0;
+  Object.values(state.clubs || {}).forEach(c => (c.squad || []).forEach(p => { p.totwCount = 0; }));
+  if (state.bmhDyn) { state.bmhDyn.nextEventMd = 3; state.bmhDyn.lastOfferMd = -10; state.bmhDyn.pendingEvent = null; state.bmhDyn.pendingOffer = null; } state.uefaEarnings = 0; state.relegation = null; state.transferMeta = {}; state.offers = []; state.lastReport = null; state.lastNewspaper = null; state.staffMeta = { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 };
   const finNx = ensureFinances(), ucNx = getUC();
   if (n.taxDue > 0) {
     ucNx.budget -= n.taxDue;
