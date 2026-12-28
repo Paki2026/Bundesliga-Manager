@@ -470,6 +470,18 @@
   .ticker-goal { color: var(--gold); font-weight: 800; background: rgba(250, 204, 21, 0.14); padding: 4px 6px; border-radius: 4px; margin: 2px 0; }
   .ticker-sub { color: var(--blue); font-weight: 700; }
 
+  /* Co-Trainer Live-Wechsel-Badges & Hinweisbox */
+  .co-reason-badge {
+    display: inline-block; padding: 1px 6px; border-radius: 3px;
+    font-family: "Courier New", monospace; font-size: 9.5px; font-weight: 900;
+    letter-spacing: 0.4px; text-transform: uppercase;
+  }
+  .co-r-red    { background: #dc2626; color: #fff; }
+  .co-r-orange { background: #ea580c; color: #fff; }
+  .co-r-gold   { background: #eab308; color: #111; }
+  .co-r-blue   { background: #0284c7; color: #fff; }
+  .co-r-green  { background: #16a34a; color: #fff; }
+
   @keyframes pulseHint { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
   .assist-blink { animation: pulseHint 1s infinite; border: 2px solid var(--gold); background: rgba(250,204,21,0.18); padding: 6px 8px; border-radius: 6px; margin-bottom: 6px; font-size: 11px; }
 
@@ -1974,14 +1986,15 @@
           <button class="btn btn-xs" id="spd-8" onclick="setMatchSpeed(8)">8×</button>
         </div>
 
-        <div class="grid-3" style="margin-bottom:6px;">
-          <select id="live-tactic-sel" onchange="changeLiveTactic(this.value)" style="padding:5px; font-size:11px;">
+        <div class="grid-4" style="margin-bottom:6px;">
+          <select id="live-tactic-sel" onchange="changeLiveTactic(this.value)" style="padding:5px; font-size:10.5px;">
             <option value="def">🛡️ Defensiv</option>
             <option value="bal">⚖️ Ausgew.</option>
             <option value="off">⚔️ Offensiv</option>
             <option value="allout">🔥 Brechst.</option>
           </select>
-          <button class="btn btn-xs btn-green" onclick="toggleLiveSubBox()">🔄 Wechsel <span id="sub-count-lbl">0/5 (0/3)</span></button>
+          <button class="btn btn-xs btn-green" onclick="toggleLiveSubBox()">🔄 <span id="sub-count-lbl">0/5 (0/3)</span></button>
+          <button type="button" id="live-co-mode-btn" class="btn btn-xs btn-gold" title="Co-Trainer Wechselmodus live umschalten" onclick="cycleLiveCoSubMode()">💡 Co: Tipp</button>
           <button class="btn btn-xs btn-blue" onclick="finishMatchInstant()">⏭ Abpfiff</button>
         </div>
       </div>
@@ -3908,7 +3921,7 @@ function createInitialState(mgrName, userClubId) {
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
     autoTraining: false, trainedThisWeek: false, lastTrainReport: null,
-    subCfg: { mode:'assist', startMin:60, fitThresh:65, subYellow:true, reactScore:true, maxSubs:5 },
+    subCfg: { mode:'assist', startMin:55, fitThresh:65, subWeakPerf:true, perfThresh:4.0, subYellow:true, subKnock:true, reactScore:true, subYouthLead:true, htAuto:true, maxSubs:5 },
     euroStep: 0, uefaEarnings: startUefa, offers: [],
     staffMeta: { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 },
     clubs, euroClubs, leagues, europa, intlMarket, lastReport: null
@@ -13909,22 +13922,115 @@ function autoPickLineup() {
   uc.squad = [...picked, ...pool, ...unavail]; saveGame(); showToast('Beste fitte 11 aufgestellt!'); renderCurrentTab();
 }
 
-function renderSubCfgView() {
+function ensureSubCfg() {
+  if (!state) return { mode:'assist', startMin:55, fitThresh:65, subWeakPerf:true, perfThresh:4.0, subYellow:true, subKnock:true, reactScore:true, subYouthLead:true, htAuto:true, maxSubs:5 };
+  if (!state.subCfg || typeof state.subCfg !== 'object') state.subCfg = {};
   const c = state.subCfg;
+  if (!['manual','assist','auto'].includes(c.mode)) c.mode = 'assist';
+  if (typeof c.startMin !== 'number') c.startMin = 55;
+  if (typeof c.fitThresh !== 'number') c.fitThresh = 65;
+  if (typeof c.subWeakPerf !== 'boolean') c.subWeakPerf = true;
+  if (typeof c.perfThresh !== 'number') c.perfThresh = 4.0;
+  if (typeof c.subYellow !== 'boolean') c.subYellow = true;
+  if (typeof c.subKnock !== 'boolean') c.subKnock = true;
+  if (typeof c.reactScore !== 'boolean') c.reactScore = true;
+  if (typeof c.subYouthLead !== 'boolean') c.subYouthLead = true;
+  if (typeof c.htAuto !== 'boolean') c.htAuto = true;
+  if (typeof c.maxSubs !== 'number') c.maxSubs = 5;
+  return c;
+}
+
+function applySubPreset(preset) {
+  const c = ensureSubCfg();
+  if (preset === 'safe') {
+    Object.assign(c, { mode:'auto', startMin:50, fitThresh:68, subWeakPerf:true, perfThresh:4.0, subYellow:true, subKnock:true, reactScore:true, subYouthLead:true, htAuto:true });
+    showToast('🛡️ Co-Trainer Profil „Sicherheit“ aktiviert (Gelb-Rot & Fitness-Fokus)!');
+  } else if (preset === 'offensive') {
+    Object.assign(c, { mode:'auto', startMin:55, fitThresh:62, subWeakPerf:true, perfThresh:3.8, subYellow:true, subKnock:true, reactScore:true, subYouthLead:true, htAuto:true });
+    showToast('⚔️ Co-Trainer Profil „Offensiv & Leistung“ aktiviert (streng bei Note ≥ 3,8)!');
+  } else {
+    Object.assign(c, { mode:'assist', startMin:55, fitThresh:65, subWeakPerf:true, perfThresh:4.0, subYellow:true, subKnock:true, reactScore:true, subYouthLead:true, htAuto:true });
+    showToast('💡 Co-Trainer Profil „Assistent“ aktiviert (Vorschläge mit 1-Klick-Wechsel)!');
+  }
+  saveGame();
+  renderCurrentTab();
+}
+
+function renderSubCfgView() {
+  const c = ensureSubCfg(), co = state.staff && state.staff.co;
+  const coLabel = co ? `${co.name} (${'★'.repeat(co.stars)})` : 'Interims-Co-Trainer (unter 🎓 Stab verstärkbar)';
   return `
-    <div class="panel" style="border-color:var(--blue);">
-      <div class="retro-title text-gold" style="font-size:12px; margin-bottom:7px;">🔄 Wechsel-Automatik (UEFA/DFB)</div>
-      <div class="grid-3" style="margin-bottom:9px;">
-        <button class="btn btn-sm ${c.mode==='manual'?'btn-gold':''}" onclick="state.subCfg.mode='manual'; saveGame(); renderCurrentTab();">✋ Manuell</button>
-        <button class="btn btn-sm ${c.mode==='assist'?'btn-gold':''}" onclick="state.subCfg.mode='assist'; saveGame(); renderCurrentTab();">💡 Assistent</button>
-        <button class="btn btn-sm ${c.mode==='auto'?'btn-gold':''}" onclick="state.subCfg.mode='auto'; saveGame(); renderCurrentTab();">🤖 Auto-Co</button>
+    <div class="desktop-2col">
+      <div class="panel" style="border-color:var(--blue);">
+        <div class="flex-between" style="margin-bottom:6px; flex-wrap:wrap; gap:4px;">
+          <span class="retro-title text-gold" style="font-size:12px;">🔄 Co-Trainer Wechsel-Steuerung</span>
+          <span class="mono text-blue" style="font-size:10px;">📋 ${coLabel}</span>
+        </div>
+        <div class="grid-3" style="margin-bottom:8px;">
+          <button class="btn btn-sm ${c.mode==='manual'?'btn-gold':''}" onclick="state.subCfg.mode='manual'; saveGame(); renderCurrentTab();">✋ Manuell</button>
+          <button class="btn btn-sm ${c.mode==='assist'?'btn-gold':''}" onclick="state.subCfg.mode='assist'; saveGame(); renderCurrentTab();">💡 Co-Tipp</button>
+          <button class="btn btn-sm ${c.mode==='auto'?'btn-gold':''}" onclick="state.subCfg.mode='auto'; saveGame(); renderCurrentTab();">🤖 Co-Auto</button>
+        </div>
+        <div class="stat-box mono" style="font-size:10.5px; margin-bottom:9px; color:#cbd5e1; line-height:1.45;">
+          ${c.mode==='auto'
+            ? '<strong class="text-green">🤖 Vollautomatisch:</strong> Dein Co-Trainer wechselt im Live-Spiel selbstständig bei schwacher Leistung, Erschöpfung, Gelb-Rot-Gefahr, angeschlagenen Spielern &amp; Spielstand (inkl. Doppelwechsel &amp; gratis Halbzeitfenster).'
+            : c.mode==='assist'
+              ? '<strong class="text-gold">💡 Co-Trainer Assistent:</strong> Meldet dir im Live-Spiel jeden sinnvollen Wechsel mit genauem Grund (Note, Fitness, Gelb-Rot, Joker) zum 1-Klick-Bestätigen oder Ignorieren.'
+              : '<strong class="text-muted">✋ Nur Manuell:</strong> Du führst alle Wechsel komplett selbst durch. Du kannst den Co-Trainer jederzeit mitten im Spiel per Button dazuschalten.'}
+        </div>
+
+        <div class="grid-3" style="margin-bottom:8px;">
+          <div>
+            <div class="stat-label">Regulär ab Min.</div>
+            <select onchange="state.subCfg.startMin=Number(this.value); saveGame();">${[35,45,50,55,60,65,70].map(m=>`<option value="${m}" ${c.startMin===m?'selected':''}>ab ${m}. Min</option>`).join('')}</select>
+          </div>
+          <div>
+            <div class="stat-label">Erschöpft unter</div>
+            <select onchange="state.subCfg.fitThresh=Number(this.value); saveGame();">${[55,60,65,70,75].map(f=>`<option value="${f}" ${c.fitThresh===f?'selected':''}>unter ${f}%</option>`).join('')}</select>
+          </div>
+          <div>
+            <div class="stat-label">Note schlechter</div>
+            <select onchange="state.subCfg.perfThresh=Number(this.value); saveGame();">${[3.7,3.9,4.0,4.2,4.5].map(g=>`<option value="${g}" ${c.perfThresh===g?'selected':''}>ab ${g.toFixed(1).replace('.',',')}</option>`).join('')}</select>
+          </div>
+        </div>
+
+        <div class="stat-label" style="margin-bottom:4px;">⚡ Schnell-Profile für deinen Co-Trainer</div>
+        <div class="grid-3">
+          <button type="button" class="btn btn-xs btn-blue" onclick="applySubPreset('balanced')">💡 Assistent</button>
+          <button type="button" class="btn btn-xs btn-green" onclick="applySubPreset('safe')">🛡️ Sicher (Auto)</button>
+          <button type="button" class="btn btn-xs btn-gold" onclick="applySubPreset('offensive')">⚔️ Leistung (Auto)</button>
+        </div>
       </div>
-      <div class="grid-2" style="margin-bottom:7px;">
-        <div><div class="stat-label">Assistent/Auto ab Minute</div><select onchange="state.subCfg.startMin=Number(this.value); saveGame();">${[1,15,30,45,50,55,60,65,70,75].map(m=>`<option value="${m}" ${c.startMin===m?'selected':''}>ab ${m}. Min</option>`).join('')}</select></div>
-        <div><div class="stat-label">Kondition unter</div><select onchange="state.subCfg.fitThresh=Number(this.value); saveGame();">${[60,65,70,75].map(f=>`<option value="${f}" ${c.fitThresh===f?'selected':''}>unter ${f}%</option>`).join('')}</select></div>
+
+      <div class="panel">
+        <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:7px;">🧠 Wann soll der Co-Trainer eingreifen?</div>
+        <div class="flex-col" style="gap:5px;">
+          <div class="stat-box flex-between">
+            <div><strong style="font-size:11.5px;">📉 Schwache Leistung (Live-Note ≥ ${c.perfThresh.toFixed(1).replace('.',',')})</strong><div class="mono text-muted" style="font-size:9.5px;">Nimmt Spieler mit schlechtem Tag ab 45' (oder Start-Min) vom Platz</div></div>
+            <button class="switch-btn ${c.subWeakPerf?'switch-on':'switch-off'}" onclick="state.subCfg.subWeakPerf=!state.subCfg.subWeakPerf; saveGame(); renderCurrentTab();">${c.subWeakPerf?'AN':'AUS'}</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div><strong style="font-size:11.5px;">🟨🔥 Gelb-Rot-Schutz (Notfall jederzeit!)</strong><div class="mono text-muted" style="font-size:9.5px;">Wechselt akut rotgefährdete Spieler sofort &amp; verwarnte ab ${c.startMin}' aus</div></div>
+            <button class="switch-btn ${c.subYellow?'switch-on':'switch-off'}" onclick="state.subCfg.subYellow=!state.subCfg.subYellow; saveGame(); renderCurrentTab();">${c.subYellow?'AN':'AUS'}</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div><strong style="font-size:11.5px;">🩹 Angeschlagene sofort raus (ab 1. Min)</strong><div class="mono text-muted" style="font-size:9.5px;">Schützt angeschlagene Spieler sofort vor schwereren Verletzungen</div></div>
+            <button class="switch-btn ${c.subKnock?'switch-on':'switch-off'}" onclick="state.subCfg.subKnock=!state.subCfg.subKnock; saveGame(); renderCurrentTab();">${c.subKnock?'AN':'AUS'}</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div><strong style="font-size:11.5px;">⚖️ Spielstand-Reaktion (Joker &amp; Absichern)</strong><div class="mono text-muted" style="font-size:9.5px;">Rückstand ab 63': Offensiv-Joker • Knappe Führung ab 76': Defensiv-Stabilität</div></div>
+            <button class="switch-btn ${c.reactScore?'switch-on':'switch-off'}" onclick="state.subCfg.reactScore=!state.subCfg.reactScore; saveGame(); renderCurrentTab();">${c.reactScore?'AN':'AUS'}</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div><strong style="font-size:11.5px;">🌱 U22-Talente bei klarer Führung (≥ 2 Tore)</strong><div class="mono text-muted" style="font-size:9.5px;">Schenkt jungen Bankspielern ab 70' Spielpraxis &amp; schont Stammkräfte</div></div>
+            <button class="switch-btn ${c.subYouthLead?'switch-on':'switch-off'}" onclick="state.subCfg.subYouthLead=!state.subCfg.subYouthLead; saveGame(); renderCurrentTab();">${c.subYouthLead?'AN':'AUS'}</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div><strong style="font-size:11.5px;">⏸ Gratis Halbzeit-Wechsel nutzen</strong><div class="mono text-muted" style="font-size:9.5px;">Spart reguläre Wechselfenster bei Problemen schon in Minute 45</div></div>
+            <button class="switch-btn ${c.htAuto?'switch-on':'switch-off'}" onclick="state.subCfg.htAuto=!state.subCfg.htAuto; saveGame(); renderCurrentTab();">${c.htAuto?'AN':'AUS'}</button>
+          </div>
+        </div>
       </div>
-      <div class="stat-box flex-between" style="margin-bottom:5px;"><span>🟨 Gelb-Schutz</span><button class="switch-btn ${c.subYellow?'switch-on':'switch-off'}" onclick="state.subCfg.subYellow=!state.subCfg.subYellow; saveGame(); renderCurrentTab();">${c.subYellow?'AN':'AUS'}</button></div>
-      <div class="stat-box flex-between"><span>⚖️ Spielstand-Reaktion</span><button class="switch-btn ${c.reactScore?'switch-on':'switch-off'}" onclick="state.subCfg.reactScore=!state.subCfg.reactScore; saveGame(); renderCurrentTab();">${c.reactScore?'AN':'AUS'}</button></div>
     </div>`;
 }
 
@@ -17269,7 +17375,10 @@ function launchLiveMatch(cfg) {
   matchCtx = {
     ...cfg, playedDateIso, hc, ac, min:0, hg:0, ag:0, htH:0, htA:0, speed:1, paused:false, finished:false, htDone:false,
     att, subsUsed:0, windowsUsed:0, lastSubMin:-1, inExtraTime:false, pen:false, penScore:null, penState:null,
-    userYcIds: new Set(), events: [],
+    userYcIds: new Set(), userRedIds: new Set(), yellowRisk: {}, knockIds: new Set(),
+    subbedOutIds: new Set(), subbedInIds: new Set(), subbedInMin: {},
+    liveGrades: {}, dismissedSubUntil: {},
+    events: [],
     stats: { shotsH:0, shotsA:0, onTargetH:0, onTargetA:0, xgH:0, xgA:0, cornersH:0, cornersA:0, foulsH:0, foulsA:0, possH:50 },
     bx:0.5, by:0.5, tx:0.5, ty:0.5,
     possTeam:'h', carrierIdx:6, pass:null, nextActionTick:0,
@@ -17284,6 +17393,8 @@ function launchLiveMatch(cfg) {
     otherScores: cfg.others.map(() => ({ hg:0, ag:0 }))
   };
   initMatchAgents();
+  initLivePlayerGrades(uc);
+  updateLiveCoModeBtn();
 
   document.getElementById('match-modal-box').style.borderColor = cfg.mode==='relegation'?'var(--orange)':cfg.mode==='euro'?'#38bdf8':cfg.mode==='pokal'?'var(--purple)':'var(--gold)';
   document.getElementById('penalty-box').classList.add('hidden');
@@ -17356,30 +17467,315 @@ function changeLiveTactic(v) {
   }
   addTicker(`${matchCtx.min}' Taktik umgestellt.`);
 }
+function initLivePlayerGrades(uc) {
+  if (!matchCtx || !uc || !Array.isArray(uc.squad)) return;
+  matchCtx.liveGrades = {};
+  uc.squad.forEach((p, idx) => {
+    const morBias = ((p.morale || 75) - 75) * -0.008;
+    const fitBias = p.fit < 75 ? 0.25 : 0;
+    const formNoise = (Math.random() - 0.45) * 0.65;
+    matchCtx.liveGrades[p.id] = Math.max(2.3, Math.min(3.8, +(3.0 + morBias + fitBias + formNoise).toFixed(2)));
+  });
+}
+
+function getLiveGrade(p) {
+  if (!p) return 3.0;
+  if (matchCtx && matchCtx.liveGrades && typeof matchCtx.liveGrades[p.id] === 'number') {
+    return matchCtx.liveGrades[p.id];
+  }
+  return 3.0;
+}
+
+function adjustLiveGrade(pid, delta) {
+  if (!matchCtx || !matchCtx.liveGrades || !pid) return;
+  const cur = typeof matchCtx.liveGrades[pid] === 'number' ? matchCtx.liveGrades[pid] : 3.0;
+  matchCtx.liveGrades[pid] = Math.max(1.0, Math.min(5.5, +(cur + delta).toFixed(2)));
+}
+
+function updateLiveCoModeBtn() {
+  const btn = document.getElementById('live-co-mode-btn');
+  if (!btn || !state) return;
+  const m = ensureSubCfg().mode;
+  btn.textContent = m === 'auto' ? '🤖 Co: Auto' : m === 'assist' ? '💡 Co: Tipp' : '✋ Manuell';
+  btn.classList.remove('btn-gold', 'btn-green');
+  if (m === 'auto') btn.classList.add('btn-green');
+  else if (m === 'assist') btn.classList.add('btn-gold');
+}
+
+function cycleLiveCoSubMode() {
+  const c = ensureSubCfg();
+  const order = ['assist', 'auto', 'manual'];
+  c.mode = order[(order.indexOf(c.mode) + 1) % order.length];
+  saveGame();
+  updateLiveCoModeBtn();
+  const box = document.getElementById('assist-hint-box');
+  if (c.mode === 'manual' && box) box.classList.add('hidden');
+  const txt = c.mode === 'auto' ? '🤖 Co-Trainer übernimmt Wechsel ab sofort automatisch!'
+    : c.mode === 'assist' ? '💡 Co-Trainer gibt wieder Live-Wechseltipps!'
+    : '✋ Wechsel auf komplett manuell umgestellt.';
+  showToast(txt);
+  if (matchCtx && !matchCtx.finished && c.mode !== 'manual') {
+    runCoTrainerSubCheck(matchCtx.min === 45 && matchCtx.paused);
+  }
+}
+
+function dismissCoSubTip(pid) {
+  if (matchCtx && matchCtx.dismissedSubUntil && pid) {
+    matchCtx.dismissedSubUntil[pid] = (matchCtx.min || 0) + 10;
+  }
+  const box = document.getElementById('assist-hint-box');
+  if (box) box.classList.add('hidden');
+}
+
 function toggleLiveSubBox() {
   const b = document.getElementById('live-sub-box');
   if (!b.classList.contains('hidden')) { b.classList.add('hidden'); return; }
   const uc = getLiveUserTeam();
-  document.getElementById('sub-out-sel').innerHTML = uc.squad.slice(0,11).map((p,i)=>`<option value="${i}">${p.pos} ${p.name} (${p.fit}%)</option>`).join('');
-  document.getElementById('sub-in-sel').innerHTML = uc.squad.slice(11).map((p,i)=>isPlayerUnavailable(p)?'':`<option value="${i+11}">${p.pos} ${p.name} (⚡${p.str})</option>`).join('');
+  const outOpts = uc.squad.slice(0,11).map((p, i) => {
+    if (matchCtx && matchCtx.userRedIds && matchCtx.userRedIds.has(p.id)) return '';
+    const g = getLiveGrade(p).toFixed(1).replace('.', ',');
+    const flags = [
+      (matchCtx.knockIds && matchCtx.knockIds.has(p.id)) ? '🩹' : '',
+      (matchCtx.yellowRisk && (matchCtx.yellowRisk[p.id] || 0) >= 65) ? '🟥🔥' : (matchCtx.userYcIds && matchCtx.userYcIds.has(p.id)) ? '🟨' : ''
+    ].join('');
+    return `<option value="${i}">${p.pos} ${p.name} • Note ${g} • ${p.fit}% ${flags}</option>`;
+  }).join('');
+  const inOpts = uc.squad.slice(11).map((p, i) => {
+    if (isPlayerUnavailable(p)) return '';
+    if (matchCtx && matchCtx.subbedOutIds && matchCtx.subbedOutIds.has(p.id)) return '';
+    return `<option value="${i+11}">${p.pos} ${p.name} (⚡${p.str} • ${p.fit}% • ${p.age}J)</option>`;
+  }).join('');
+  document.getElementById('sub-out-sel').innerHTML = outOpts;
+  document.getElementById('sub-in-sel').innerHTML = inOpts || '<option value="-1">Keine Wechselspieler frei</option>';
   b.classList.remove('hidden');
 }
-function executeSub(outIdx, inIdx, isAuto = false) {
-  const ms = state.subCfg.maxSubs + (matchCtx.inExtraTime?1:0), mw = 3 + (matchCtx.inExtraTime?1:0);
+
+function executeSub(outIdx, inIdx, isAuto = false, reasonText = '') {
+  const cfg = ensureSubCfg();
+  const ms = cfg.maxSubs + (matchCtx.inExtraTime ? 1 : 0), mw = 3 + (matchCtx.inExtraTime ? 1 : 0);
   const isHt = matchCtx.min === 45 && matchCtx.paused, sameW = matchCtx.lastSubMin === matchCtx.min;
   if (matchCtx.subsUsed >= ms) return false;
   if (!isHt && !sameW && matchCtx.windowsUsed >= mw) return false;
   const uc = getLiveUserTeam(), pOut = uc.squad[outIdx], pIn = uc.squad[inIdx];
+  if (!pOut || !pIn || outIdx < 0 || outIdx >= 11 || inIdx < 11) return false;
+  if (isPlayerUnavailable(pIn)) return false;
+  if (matchCtx.userRedIds && matchCtx.userRedIds.has(pOut.id)) return false;
+  if (matchCtx.subbedOutIds && matchCtx.subbedOutIds.has(pIn.id)) return false;
+
   uc.squad[outIdx] = pIn; uc.squad[inIdx] = pOut;
+  if (matchCtx.subbedOutIds) matchCtx.subbedOutIds.add(pOut.id);
+  if (matchCtx.subbedInIds) matchCtx.subbedInIds.add(pIn.id);
+  if (matchCtx.subbedInMin) matchCtx.subbedInMin[pIn.id] = matchCtx.min;
+  if (matchCtx.liveGrades && typeof matchCtx.liveGrades[pIn.id] !== 'number') matchCtx.liveGrades[pIn.id] = 2.9;
+
   matchCtx.subsUsed++;
   matchCtx.subHighlightIdx = outIdx; matchCtx.subHighlightUntil = performance.now() + 3500;
   if (!isHt && !sameW) { matchCtx.windowsUsed++; matchCtx.lastSubMin = matchCtx.min; }
   updateSubLabel();
-  matchCtx.events.push({ min:matchCtx.min, type:'sub', text:`🔄 ${pIn.name} für ${pOut.name}` });
+  const reasonSuf = reasonText ? ` (${reasonText})` : '';
+  matchCtx.events.push({ min:matchCtx.min, type:'sub', text:`🔄 ${pIn.name} für ${pOut.name}${reasonSuf}` });
   updateMatchTimeline(true);
-  addTicker(`${matchCtx.min}' 🔄 ${isAuto?'[Co] ':''}${pIn.name} für ${pOut.name}.`, false, true);
-  document.getElementById('assist-hint-box').classList.add('hidden');
+  addTicker(`${matchCtx.min}' 🔄 ${isAuto ? '[Co-Trainer] ' : ''}${pIn.name} für ${pOut.name}${reasonSuf}.`, false, true);
+  const hintBox = document.getElementById('assist-hint-box');
+  if (hintBox) hintBox.classList.add('hidden');
   return true;
+}
+
+function pickBestBenchReplacement(uc, outPos, mode = 'normal', excludeIds = null) {
+  const bn = uc.squad.slice(11);
+  const cands = [];
+  bn.forEach((p, idx) => {
+    if (!p || isPlayerUnavailable(p)) return;
+    if (matchCtx.subbedOutIds && matchCtx.subbedOutIds.has(p.id)) return;
+    if (excludeIds && excludeIds.has(p.id)) return;
+    if ((p.fit || 80) < 58) return;
+    if (outPos === 'TW' && p.pos !== 'TW') return;
+    if (outPos !== 'TW' && p.pos === 'TW') return;
+
+    let posFit = 0;
+    if (mode === 'joker') {
+      if (p.pos === 'ST') posFit = 26;
+      else if (p.pos === 'MF') posFit = 18;
+      else return;
+    } else if (mode === 'defend') {
+      if (p.pos === 'ABW') posFit = 26;
+      else if (p.pos === 'MF') posFit = 18;
+      else return;
+    } else if (mode === 'youth') {
+      if (p.age > 22) return;
+      if (p.pos === outPos) posFit = 28;
+      else if ((outPos === 'ABW' && p.pos === 'MF') || (outPos === 'MF' && (p.pos === 'ABW' || p.pos === 'ST')) || (outPos === 'ST' && p.pos === 'MF')) posFit = 14;
+      else return;
+    } else {
+      if (p.pos === outPos) posFit = 28;
+      else if ((outPos === 'ABW' && p.pos === 'MF') || (outPos === 'MF' && (p.pos === 'ABW' || p.pos === 'ST')) || (outPos === 'ST' && p.pos === 'MF')) posFit = 10;
+      else return;
+    }
+
+    const effStr = p.str * (0.76 + 0.24 * ((p.fit || 85) / 100));
+    const youthBonus = (mode === 'youth' ? (24 - p.age) * 3 : (p.age <= 22 ? 1.5 : 0));
+    cands.push({ inIdx: idx + 11, p, score: effStr + posFit + youthBonus });
+  });
+  cands.sort((a, b) => b.score - a.score);
+  return cands[0] || null;
+}
+
+function findCoTrainerSubPlan(isHalftime = false) {
+  if (!matchCtx || matchCtx.finished) return [];
+  const cfg = ensureSubCfg();
+  if (cfg.mode === 'manual') return [];
+  const ms = cfg.maxSubs + (matchCtx.inExtraTime ? 1 : 0);
+  const mw = 3 + (matchCtx.inExtraTime ? 1 : 0);
+  const sameW = matchCtx.lastSubMin === matchCtx.min;
+  if (matchCtx.subsUsed >= ms) return [];
+  if (!isHalftime && !sameW && matchCtx.windowsUsed >= mw) return [];
+
+  const uc = getLiveUserTeam();
+  const isHome = matchCtx.hc.id === uc.id;
+  const myG = isHome ? matchCtx.hg : matchCtx.ag;
+  const opG = isHome ? matchCtx.ag : matchCtx.hg;
+  const scoreDiff = myG - opG;
+  const min = matchCtx.min || 0;
+  const coStars = getStaffEffects().coStars || 0;
+  const st = uc.squad.slice(0, 11);
+
+  const proposals = [];
+
+  // 1. Individuelle Spieler-Checks (Angeschlagen, Gelb-Rot-Gefahr, Erschöpfung, Schwache Leistung, Gelb-Schutz)
+  st.forEach((p, idx) => {
+    if (!p) return;
+    if (matchCtx.userRedIds && matchCtx.userRedIds.has(p.id)) return;
+    if (cfg.mode === 'assist' && matchCtx.dismissedSubUntil && (matchCtx.dismissedSubUntil[p.id] || 0) > min) return;
+    const isFreshJoker = matchCtx.subbedInIds && matchCtx.subbedInIds.has(p.id) && (min - (matchCtx.subbedInMin[p.id] || 0)) < 18;
+
+    const isKnocked = !!(matchCtx.knockIds && matchCtx.knockIds.has(p.id));
+    const hasYc = !!(matchCtx.userYcIds && matchCtx.userYcIds.has(p.id));
+    const yRisk = (matchCtx.yellowRisk && matchCtx.yellowRisk[p.id]) || 0;
+    const grade = getLiveGrade(p);
+    const gradeStr = grade.toFixed(1).replace('.', ',');
+
+    if (idx === 0) {
+      if (cfg.subKnock && isKnocked) {
+        proposals.push({ outIdx:0, p, prio:105, repMode:'normal', badgeCls:'co-r-red', badge:'🩹 TW ANGESCHLAGEN', reason:`TW angeschlagen (${p.fit}%)` });
+      }
+      return;
+    }
+
+    if (cfg.subKnock && isKnocked) {
+      proposals.push({ outIdx:idx, p, prio:100, repMode:'normal', badgeCls:'co-r-red', badge:'🩹 ANGESCHLAGEN', reason:`Angeschlagen (${p.fit}%)` });
+      return;
+    }
+
+    if (cfg.subYellow && hasYc && yRisk >= 65) {
+      proposals.push({ outIdx:idx, p, prio:95 + (yRisk - 65) * 0.2, repMode:'normal', badgeCls:'co-r-red', badge:'🟥🔥 GELB-ROT-GEFAHR!', reason:`Gelb-Rot-Gefahr!` });
+      return;
+    }
+
+    if (isFreshJoker) return;
+
+    const critFit = p.fit <= Math.max(46, cfg.fitThresh - 9);
+    if ((min >= cfg.startMin && p.fit < cfg.fitThresh) || (min >= 45 && critFit)) {
+      proposals.push({ outIdx:idx, p, prio:82 + (cfg.fitThresh - p.fit), repMode:'normal', badgeCls:'co-r-orange', badge:`🥵 ERSCHÖPFT ${p.fit}%`, reason:`Erschöpft (${p.fit}%)` });
+      return;
+    }
+
+    const perfStart = isHalftime ? 45 : Math.min(cfg.startMin, coStars >= 3 ? 42 : 45);
+    if (cfg.subWeakPerf && min >= perfStart && grade >= cfg.perfThresh) {
+      proposals.push({ outIdx:idx, p, prio:76 + (grade - cfg.perfThresh) * 14, repMode:'normal', badgeCls:'co-r-gold', badge:`📉 SCHWACHE NOTE ${gradeStr}`, reason:`Leistung schwach (Note ${gradeStr})` });
+      return;
+    }
+
+    if (cfg.subYellow && hasYc && (min >= cfg.startMin || (isHalftime && uc.effort === 'high'))) {
+      proposals.push({ outIdx:idx, p, prio:71 + yRisk * 0.15, repMode:'normal', badgeCls:'co-r-gold', badge:'🟨 GELB-SCHUTZ', reason:`Gelb-Schutz (vorbelastet)` });
+    }
+  });
+
+  // 2. Spielstand-Reaktion (Offensiv-Joker bei Rückstand / Stabilisator bei knapper Führung)
+  if (cfg.reactScore && !isHalftime) {
+    if (scoreDiff < 0 && min >= 63) {
+      const defIdx = st.map((p, i) => ({ p, i })).filter(x => x.i > 0 && (x.p.pos === 'ABW' || x.p.pos === 'MF') && !(matchCtx.userRedIds && matchCtx.userRedIds.has(x.p.id)) && !(matchCtx.subbedInIds && matchCtx.subbedInIds.has(x.p.id)))
+        .sort((a, b) => (getLiveGrade(b.p) - getLiveGrade(a.p)) || (a.p.fit - b.p.fit))[0];
+      if (defIdx && !(cfg.mode === 'assist' && (matchCtx.dismissedSubUntil[defIdx.p.id] || 0) > min)) {
+        proposals.push({ outIdx:defIdx.i, p:defIdx.p, prio:65 + Math.abs(scoreDiff) * 3, repMode:'joker', badgeCls:'co-r-blue', badge:'⚔️ OFFENSIV-JOKER', reason:`Rückstand → Offensiv-Joker` });
+      }
+    } else if (scoreDiff === 1 && min >= 76) {
+      const attIdx = st.map((p, i) => ({ p, i })).filter(x => x.i > 0 && x.p.pos === 'ST' && !(matchCtx.userRedIds && matchCtx.userRedIds.has(x.p.id)) && !(matchCtx.subbedInIds && matchCtx.subbedInIds.has(x.p.id)))
+        .sort((a, b) => (a.p.fit - b.p.fit) || (getLiveGrade(b.p) - getLiveGrade(a.p)))[0];
+      if (attIdx && !(cfg.mode === 'assist' && (matchCtx.dismissedSubUntil[attIdx.p.id] || 0) > min)) {
+        proposals.push({ outIdx:attIdx.i, p:attIdx.p, prio:62, repMode:'defend', badgeCls:'co-r-green', badge:'🛡️ FÜHRUNG SICHERN', reason:`Knappe Führung absichern` });
+      }
+    }
+  }
+
+  // 3. Jugend-Spielpraxis bei klarer Führung (>= 2 Tore ab 70. Min)
+  if (cfg.subYouthLead && !isHalftime && scoreDiff >= 2 && min >= 70) {
+    const tiredVet = st.map((p, i) => ({ p, i })).filter(x => x.i > 0 && x.p.age >= 24 && !(matchCtx.userRedIds && matchCtx.userRedIds.has(x.p.id)) && !(matchCtx.subbedInIds && matchCtx.subbedInIds.has(x.p.id)))
+      .sort((a, b) => (a.p.fit - b.p.fit) || (b.p.age - a.p.age))[0];
+    if (tiredVet && !(cfg.mode === 'assist' && (matchCtx.dismissedSubUntil[tiredVet.p.id] || 0) > min)) {
+      proposals.push({ outIdx:tiredVet.i, p:tiredVet.p, prio:56, repMode:'youth', badgeCls:'co-r-green', badge:'🌱 TALENT-PRAXIS', reason:`Klare Führung → U22-Talent` });
+    }
+  }
+
+  proposals.sort((a, b) => b.prio - a.prio);
+
+  const plan = [];
+  const usedOut = new Set(), usedIn = new Set();
+  const maxBatch = Math.min(ms - matchCtx.subsUsed, isHalftime ? 3 : 2);
+
+  for (const pr of proposals) {
+    if (plan.length >= maxBatch) break;
+    if (usedOut.has(pr.outIdx)) continue;
+    const rep = pickBestBenchReplacement(uc, pr.p.pos, pr.repMode, usedIn);
+    if (!rep) continue;
+    if (pr.repMode === 'normal' && pr.prio < 80 && rep.p.str < pr.p.str - 14) continue;
+    usedOut.add(pr.outIdx);
+    usedIn.add(rep.p.id);
+    plan.push({ ...pr, inIdx: rep.inIdx, pIn: rep.p });
+  }
+  return plan;
+}
+
+function runCoTrainerSubCheck(isHalftime = false) {
+  if (!matchCtx || matchCtx.finished) return;
+  const cfg = ensureSubCfg();
+  if (cfg.mode === 'manual') return;
+  if (isHalftime && !cfg.htAuto) return;
+
+  const plan = findCoTrainerSubPlan(isHalftime);
+  if (!plan.length) return;
+
+  if (cfg.mode === 'auto') {
+    const top = plan[0];
+    const hasUrgent = top.prio >= 95;
+    const remWindows = (3 + (matchCtx.inExtraTime ? 1 : 0)) - matchCtx.windowsUsed;
+    if (!isHalftime && !hasUrgent && remWindows <= 1 && matchCtx.min < 72 && matchCtx.lastSubMin !== matchCtx.min) return;
+
+    plan.forEach((step, idx) => {
+      if (idx === 0 || isHalftime || step.prio >= 70) {
+        executeSub(step.outIdx, step.inIdx, true, step.reason);
+      }
+    });
+  } else {
+    const s = plan[0];
+    const gStr = getLiveGrade(s.p).toFixed(1).replace('.', ',');
+    const box = document.getElementById('assist-hint-box');
+    if (!box) return;
+    box.classList.remove('hidden');
+    const safeReason = s.reason.replace(/'/g, '');
+    box.innerHTML = `
+      <div class="flex-between" style="margin-bottom:4px; gap:4px; flex-wrap:wrap;">
+        <span>📋 <strong>Co-Trainer Empfehlung</strong></span>
+        <span class="co-reason-badge ${s.badgeCls}">${s.badge}</span>
+      </div>
+      <div class="mono" style="font-size:10.5px; margin-bottom:5px; line-height:1.4;">
+        ⬇️ <strong>${s.p.name}</strong> (${s.p.pos} • Note ${gStr} • ${s.p.fit}%)<br>
+        ⬆️ <strong class="text-green">${s.pIn.name}</strong> (${s.pIn.pos} • ⚡${s.pIn.str} • ${s.pIn.fit}%)
+      </div>
+      <div class="grid-2" style="gap:5px;">
+        <button type="button" class="btn btn-xs btn-green" onclick="executeSub(${s.outIdx},${s.inIdx},false,'${safeReason}')">✓ Jetzt wechseln</button>
+        <button type="button" class="btn btn-xs" onclick="dismissCoSubTip('${s.p.id}')">✕ Später</button>
+      </div>`;
+  }
 }
 function performManualSub() {
   const outI = Number(document.getElementById('sub-out-sel').value);
@@ -17501,6 +17897,8 @@ function updateMatchTimeline(forcePins = false) {
       const tip = `${ev.min}' ${String(ev.text || '').replace(/"/g, '&quot;')}`;
       if (ev.type === 'goal' && (ev.team === 'h' || ev.team === 'a')) {
         items.push(`<span class="mt-pin ${ev.team==='h'?'goal-h':'goal-a'}" style="left:${left}%;" title="${tip}">⚽</span>`);
+      } else if (ev.type === 'yc' && String(ev.text || '').includes('🟥')) {
+        items.push(`<span class="mt-pin yc" style="left:${left}%; background:#ef4444; width:6px; height:12px;" title="${tip}"></span>`);
       } else if (ev.type === 'yc' && String(ev.text || '').includes('🟨')) {
         items.push(`<span class="mt-pin yc" style="left:${left}%;" title="${tip}"></span>`);
       } else if (ev.type === 'sub' && String(ev.text || '').includes('🔄')) {
@@ -17569,15 +17967,36 @@ function tickMinute(instant = false) {
   if (matchCtx.min % 10 === 0) {
     const effMod = uc.effort==='high'?1:uc.effort==='low'?-1:0;
     const dr = Math.max(1, getStaffEffects().matchFitDrain + effMod);
-    uc.squad.slice(0,11).forEach(p => p.fit = Math.max(35, p.fit - dr));
+    uc.squad.slice(0,11).forEach(p => {
+      if (matchCtx.userRedIds && matchCtx.userRedIds.has(p.id)) return;
+      const knockExtra = (matchCtx.knockIds && matchCtx.knockIds.has(p.id)) ? 4 : 0;
+      p.fit = Math.max(32, p.fit - dr - knockExtra);
+    });
     // Symmetrische Ermüdung für den KI-Gegner (kein einseitiger Fitness-Nachteil in HZ 2!)
     matchCtx.oppFatiguePen = Math.min(3.4, (matchCtx.oppFatiguePen || 0) + 0.42);
+  }
+
+  // Live-Spielernoten & Formdynamik (alle 5 Min)
+  if (matchCtx.min % 5 === 0) {
+    const myGNow = isHome ? matchCtx.hg : matchCtx.ag, opGNow = isHome ? matchCtx.ag : matchCtx.hg;
+    const teamBias = myGNow > opGNow ? -0.05 : myGNow < opGNow ? 0.06 : 0;
+    uc.squad.slice(0,11).forEach((p, idx) => {
+      if (!p || (matchCtx.userRedIds && matchCtx.userRedIds.has(p.id))) return;
+      let delta = teamBias + (Math.random() - 0.48) * 0.28;
+      if (p.fit < 65) delta += 0.12;
+      if (p.fit < 55) delta += 0.14;
+      if (matchCtx.knockIds && matchCtx.knockIds.has(p.id)) delta += 0.18;
+      if (idx > 0 && matchCtx.subbedInIds && matchCtx.subbedInIds.has(p.id)) delta -= 0.05;
+      adjustLiveGrade(p.id, delta);
+    });
   }
 
   // Realistische Spielstatistiken & Tor-Erwartung (identische Engine wie simQuickMatch!)
   const isNeutralVenue = !!(matchCtx.um && matchCtx.um.isFinal);
   const oppPen = -(matchCtx.oppFatiguePen || 0);
-  const pkU = (matchCtx.pkUserMod || 0) + (matchCtx.min > 45 ? (matchCtx.htUserMod || 0) : 0);
+  const redPen = (matchCtx.userRedIds ? matchCtx.userRedIds.size : 0) * -7.5;
+  const knockPen = (matchCtx.knockIds ? uc.squad.slice(0,11).filter(p => matchCtx.knockIds.has(p.id)).length : 0) * -1.4;
+  const pkU = (matchCtx.pkUserMod || 0) + (matchCtx.min > 45 ? (matchCtx.htUserMod || 0) : 0) + redPen + knockPen;
   const pkO = matchCtx.pkOppMod || 0;
   const xgInfo = calcMatchExpectedGoals(matchCtx.hc.id, matchCtx.ac.id, isNeutralVenue, isHome ? pkU : (oppPen + pkO), isHome ? (oppPen + pkO) : pkU);
   const hs = xgInfo.sH, as = xgInfo.sA;
@@ -17601,33 +18020,50 @@ function tickMinute(instant = false) {
   if (Math.random() < 0.11) matchCtx.stats.foulsH++;
   if (Math.random() < 0.11) matchCtx.stats.foulsA++;
 
-  // Gelbe Karte
-  if (Math.random() < 0.022) {
-    const p = uc.squad[1 + Math.floor(Math.random() * 10)];
-    if (p && !matchCtx.userYcIds.has(p.id)) {
-      matchCtx.userYcIds.add(p.id); p.yc++;
-      matchCtx.events.push({ min:matchCtx.min, type:'yc', text:`🟨 ${p.name} (${uc.short})` });
-      updateMatchTimeline(true);
-      addTicker(`${matchCtx.min}' 🟨 Gelbe Karte für ${p.name}!`);
+  // Gelbe Karte, Gelb-Rot-Gefahr & echter Platzverweis
+  const foulRiskMult = uc.effort === 'high' ? 1.45 : uc.effort === 'low' ? 0.65 : 1.0;
+  if (Math.random() < 0.024 * foulRiskMult) {
+    const activeField = uc.squad.slice(1, 11).filter(x => x && !(matchCtx.userRedIds && matchCtx.userRedIds.has(x.id)));
+    const p = activeField.length ? activeField[Math.floor(Math.random() * activeField.length)] : null;
+    if (p) {
+      if (!matchCtx.userYcIds.has(p.id)) {
+        matchCtx.userYcIds.add(p.id); p.yc++;
+        matchCtx.yellowRisk[p.id] = uc.effort === 'high' ? 45 : 30;
+        adjustLiveGrade(p.id, 0.35);
+        matchCtx.events.push({ min:matchCtx.min, type:'yc', text:`🟨 ${p.name} (${uc.short})` });
+        updateMatchTimeline(true);
+        addTicker(`${matchCtx.min}' 🟨 Gelbe Karte für ${p.name}!`);
+      } else if ((matchCtx.yellowRisk[p.id] || 0) < 65) {
+        matchCtx.yellowRisk[p.id] = 75;
+        adjustLiveGrade(p.id, 0.25);
+        addTicker(`${matchCtx.min}' ⚠️ Ermahnung für ${p.name} — akut Gelb-Rot-gefährdet!`, false, true);
+      } else if (Math.random() < 0.58) {
+        matchCtx.userRedIds.add(p.id);
+        p.rc = (p.rc || 0) + 1;
+        adjustLiveGrade(p.id, 1.3);
+        matchCtx.events.push({ min:matchCtx.min, type:'yc', text:`🟥 GELB-ROT für ${p.name} (${uc.short}) — Unterzahl!` });
+        updateMatchTimeline(true);
+        playRetroSfx('whistle');
+        addTicker(`${matchCtx.min}' 🟥 GELB-ROT für ${p.name}! Dein Team spielt in Unterzahl!`, true);
+      }
     }
   }
 
-  // Auto-/Assistent-Wechsel prüfen
-  const cfg = state.subCfg;
-  if (cfg.mode !== 'manual' && matchCtx.min >= cfg.startMin && matchCtx.subsUsed < cfg.maxSubs) {
-    const st = uc.squad.slice(0,11), bn = uc.squad.slice(11);
-    const outI = st.findIndex((p, i) => i > 0 && ((cfg.subYellow && matchCtx.userYcIds.has(p.id)) || p.fit < cfg.fitThresh));
-    if (outI > 0) {
-      const inI = bn.findIndex(p => p.pos === st[outI].pos && p.fit > 72);
-      if (inI >= 0) {
-        if (cfg.mode === 'auto') executeSub(outI, inI + 11, true);
-        else {
-          const box = document.getElementById('assist-hint-box');
-          box.classList.remove('hidden');
-          box.innerHTML = `💡 <strong>Wechsel-Tipp:</strong> ${st[outI].name} (${st[outI].fit}%) <button class="btn btn-xs btn-gold" onclick="executeSub(${outI},${inI+11},false)">${bn[inI].name} bringen</button>`;
-        }
-      }
+  // Leichter Schlag / Angeschlagen im Spiel (Co-Trainer reagiert sofort!)
+  if (isInjuriesEnabled() && matchCtx.min >= 12 && matchCtx.min <= 82 && Math.random() < 0.0042 * foulRiskMult) {
+    const healthy = uc.squad.slice(1, 11).filter(x => x && !(matchCtx.knockIds && matchCtx.knockIds.has(x.id)) && !(matchCtx.userRedIds && matchCtx.userRedIds.has(x.id)));
+    if (healthy.length && (!matchCtx.knockIds || matchCtx.knockIds.size < 1)) {
+      const kp = healthy[Math.floor(Math.random() * healthy.length)];
+      matchCtx.knockIds.add(kp.id);
+      kp.fit = Math.max(40, kp.fit - 12);
+      adjustLiveGrade(kp.id, 0.45);
+      addTicker(`${matchCtx.min}' 🩹 ${kp.name} hat einen Schlag abbekommen und wirkt angeschlagen!`, false, true);
     }
+  }
+
+  // Intelligenter Co-Trainer Check (Leistung, Erschöpfung, Gelb-Rot-Gefahr, Angeschlagen, Spielstand & Talente)
+  if (!instant || ensureSubCfg().mode === 'auto') {
+    runCoTrainerSubCheck(false);
   }
 
   // Tor-Prüfung (einheitliches exponentielles xG-Modell + Taktik, Einsatz & Trainerstab)
@@ -17644,6 +18080,12 @@ function tickMinute(instant = false) {
   if (r < pH) {
     matchCtx.hg++; matchCtx.stats.shotsH++; matchCtx.stats.onTargetH++; matchCtx.stats.xgH += 0.35;
     const sc = awardGoalToClub(matchCtx.hc.id, matchCtx.mode==='euro');
+    if (isHome) {
+      adjustLiveGrade(sc.id, -0.85);
+      uc.squad.slice(0,11).forEach(p => adjustLiveGrade(p.id, -0.10));
+    } else {
+      uc.squad.slice(0,5).forEach(p => adjustLiveGrade(p.id, 0.22));
+    }
     matchCtx.events.push({ min:matchCtx.min, type:'goal', team:'h', text:`⚽ ${sc.name} (${matchCtx.hc.short}) — ${matchCtx.hg}:${matchCtx.ag}` });
     updateMatchTimeline(true);
     addTicker(`${matchCtx.min}' ⚽ TOR für ${matchCtx.hc.short}! ${sc.name} (${matchCtx.hg}:${matchCtx.ag})`, true);
@@ -17651,6 +18093,12 @@ function tickMinute(instant = false) {
   } else if (r < pH + pA) {
     matchCtx.ag++; matchCtx.stats.shotsA++; matchCtx.stats.onTargetA++; matchCtx.stats.xgA += 0.35;
     const sc = awardGoalToClub(matchCtx.ac.id, matchCtx.mode==='euro');
+    if (!isHome) {
+      adjustLiveGrade(sc.id, -0.85);
+      uc.squad.slice(0,11).forEach(p => adjustLiveGrade(p.id, -0.10));
+    } else {
+      uc.squad.slice(0,5).forEach(p => adjustLiveGrade(p.id, 0.22));
+    }
     matchCtx.events.push({ min:matchCtx.min, type:'goal', team:'a', text:`⚽ ${sc.name} (${matchCtx.ac.short}) — ${matchCtx.hg}:${matchCtx.ag}` });
     updateMatchTimeline(true);
     addTicker(`${matchCtx.min}' ⚽ TOR für ${matchCtx.ac.short}! ${sc.name} (${matchCtx.hg}:${matchCtx.ag})`, true);
@@ -17671,6 +18119,7 @@ function tickMinute(instant = false) {
       setStadiumAmbienceMode('halftime');
       updateMatchTimeline();
       openHalftimeBox();
+      runCoTrainerSubCheck(true);
     }
   }
 
@@ -18350,10 +18799,19 @@ function concludeMatch() {
         matchCtx.userYcIds.forEach(pid => {
           const p = uc.squad.find(x => x.id === pid);
           if (p && p.yc > 0 && p.yc % 5 === 0) {
-            p.ban = 1;
+            p.ban = Math.max(p.ban || 0, 1);
             matchCtx.events.push({ min:90, type:'yc', text:`🟥 Gelbsperre: ${p.name} (${p.yc}. Gelbe → 1 SpT gesperrt)` });
           }
         });
+        if (matchCtx.userRedIds && matchCtx.userRedIds.size) {
+          matchCtx.userRedIds.forEach(pid => {
+            const p = uc.squad.find(x => x.id === pid);
+            if (p) {
+              p.ban = Math.max(p.ban || 0, 1);
+              matchCtx.events.push({ min:90, type:'yc', text:`🟥 Platzverweis-Sperre: ${p.name} (Gelb-Rot → 1 SpT gesperrt)` });
+            }
+          });
+        }
       }
       // Verletzungsrisiko mit konkreter Diagnose (erhöht bei Vollgas, Acker-Rasen oder Müdigkeit)
       const effortMult = uc.effort === 'high' ? 1.55 : uc.effort === 'low' ? 0.65 : 1.0;
@@ -18397,10 +18855,11 @@ function concludeMatch() {
     if (state.autoTraining) applyDetailedTrainingPlan();
   }
 
-  // Modernen Spielbericht speichern
+  // Modernen Spielbericht speichern (nutzt echte Live-Noten aus dem Spielverlauf!)
   const grades = uc.squad.slice(0,11).map(p => {
-    const base = won ? 2.2 : draw ? 3.0 : 3.9;
-    const g = Math.max(1.0, Math.min(5.5, +(base + (Math.random()*1.4 - 0.7)).toFixed(1)));
+    const live = getLiveGrade(p);
+    const resAdj = won ? -0.35 : draw ? 0 : 0.35;
+    const g = Math.max(1.0, Math.min(5.5, +(live + resAdj).toFixed(1)));
     return { name:p.name, pos:p.pos, grade:g };
   });
   const motm = [...grades].sort((a,b)=>a.grade-b.grade)[0];
@@ -18898,10 +19357,23 @@ function drawPitch() {
         ctx.fillText(String(i + 1), px, py + 0.5);
       }
 
-      // Gelbe Karte Punkt neben verwarnten Spielern
-      if (isUserSide && pObj && matchCtx.userYcIds && matchCtx.userYcIds.has(pObj.id)) {
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(px + r * 0.55, py - r * 1.15, 3.5, 5);
+      // Karte / Risiko / Angeschlagen neben eigenen Spielern
+      if (isUserSide && pObj) {
+        if (matchCtx.userRedIds && matchCtx.userRedIds.has(pObj.id)) {
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(px + r * 0.52, py - r * 1.18, 4.5, 6);
+        } else if (matchCtx.userYcIds && matchCtx.userYcIds.has(pObj.id)) {
+          const isHot = matchCtx.yellowRisk && (matchCtx.yellowRisk[pObj.id] || 0) >= 65;
+          ctx.fillStyle = isHot && Math.floor(now / 350) % 2 === 0 ? '#ef4444' : '#facc15';
+          ctx.fillRect(px + r * 0.55, py - r * 1.15, isHot ? 4.5 : 3.5, isHot ? 6 : 5);
+        }
+        if (matchCtx.knockIds && matchCtx.knockIds.has(pObj.id)) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(px - r * 1.05, py - r * 1.15, 5.5, 5.5);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(px - r * 1.05 + 2, py - r * 1.15 + 0.8, 1.5, 3.9);
+          ctx.fillRect(px - r * 1.05 + 0.8, py - r * 1.15 + 2, 3.9, 1.5);
+        }
       }
 
       // Fitness-Balken unter eigenen Spielern (wenn aktiviert)
