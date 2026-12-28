@@ -1192,7 +1192,7 @@
       background: linear-gradient(180deg, #0f172a 0%, #07140d 100%);
     }
     .bottom-nav::before {
-      content: "⚽ BL 26/27";
+      content: attr(data-season);
       display: block;
       font-family: "Courier New", Courier, monospace;
       font-weight: 900;
@@ -1460,7 +1460,7 @@
 
     <main id="main-content" class="main-content"></main>
 
-    <nav class="bottom-nav">
+    <nav class="bottom-nav" data-season="⚽ BL 26/27">
       <button class="nav-item active" data-tab="office" onclick="switchTab('office')"><span class="nav-icon">🏠</span><span>Büro</span><span id="nav-office-badge" class="nav-badge hidden">0</span></button>
       <button class="nav-item" data-tab="squad" onclick="switchTab('squad')"><span class="nav-icon">👕</span><span>Kader</span></button>
       <button class="nav-item" data-tab="transfers" onclick="switchTab('transfers')"><span class="nav-icon">🤝</span><span>Transfer</span><span id="nav-offer-badge" class="nav-badge hidden">0</span></button>
@@ -2018,7 +2018,7 @@
             <option value="off">⚔️ Offensiv</option>
             <option value="allout">🔥 Brechst.</option>
           </select>
-          <button class="btn btn-xs btn-green" onclick="toggleLiveSubBox()">🔄 <span id="sub-count-lbl">0/5 (0/3)</span></button>
+          <button class="btn btn-xs btn-green" title="Auswechslungen: Max. 5 Spieler in 3 Unterbrechungen (mehrere Wechsel gleichzeitig = 1 Fenster, Halbzeit zählt nicht, +1 Wechsel in der Verlängerung)" onclick="toggleLiveSubBox()">🔄 <span id="sub-count-lbl">0/5 Wech. • 0/3 Fen.</span></button>
           <button type="button" id="live-co-mode-btn" class="btn btn-xs btn-gold" title="Co-Trainer Wechselmodus live umschalten" onclick="cycleLiveCoSubMode()">💡 Co: Tipp</button>
           <button class="btn btn-xs btn-blue" onclick="finishMatchInstant()">⏭ Abpfiff</button>
         </div>
@@ -2028,7 +2028,7 @@
         <div id="assist-hint-box" class="assist-blink hidden"></div>
 
         <div id="live-sub-box" class="panel hidden" style="border-color:var(--green); padding:8px; margin-bottom:6px;">
-          <div class="stat-label text-green" style="margin-bottom:4px;">Sofort-Wechsel (jederzeit ab 1. Min • max. 5 in 3 Fenstern, +1 VL):</div>
+          <div class="stat-label text-green" style="margin-bottom:4px; text-transform:none;">Max. 5 Spieler in 3 Unterbrechungen (mehrere Wechsel gleichzeitig = 1 Fenster, Halbzeit zählt nicht, +1 Wechsel in der Verlängerung)</div>
           <div class="grid-2" style="margin-bottom:5px;">
             <select id="sub-out-sel" style="padding:4px; font-size:11px;"></select>
             <select id="sub-in-sel" style="padding:4px; font-size:11px;"></select>
@@ -2364,6 +2364,8 @@ const TROPHY_IMG_SLOTS = [
   { key:'meisterschale', icon:'🥇', name:'Meisterschale (1. Bundesliga)',   desc:'Deutscher Meister • 1. BL Tabelle & Siegerehrung', sampleTitle:'DEUTSCHER MEISTER!',        sampleSub:'1. Bundesliga • Meisterschale' },
   { key:'dfb_pokal',     icon:'🏆', name:'DFB-Pokal',                       desc:'DFB-Pokal Tab, Spieltag-Karte & Finale Berlin',    sampleTitle:'DFB-POKALSIEGER!',          sampleSub:'Olympiastadion Berlin' },
   { key:'supercup',      icon:'⚡', name:'DFL-Supercup',                    desc:'Saisonauftakt: Meister vs. DFB-Pokalsieger',       sampleTitle:'DFL-SUPERCUP-SIEGER!',      sampleSub:'Franz Beckenbauer Supercup' },
+  { key:'uefa_supercup', icon:'🌟', name:'UEFA Super Cup',                  desc:'Europas Auftakt: UCL-Sieger vs. UEL-Sieger',       sampleTitle:'UEFA SUPER CUP SIEGER!',    sampleSub:'UEFA Super Cup' },
+  { key:'club_wc',       icon:'🌐', name:'FIFA Klub-WM',                    desc:'Sommer-Weltmeisterschaft der Kontinentalmeister',  sampleTitle:'FIFA KLUB-WELTMEISTER!',    sampleSub:'FIFA Club World Cup' },
   { key:'em_cup',        icon:'🇪🇺', name:'UEFA Europameisterschaft (EM)',   desc:'Nationaltrainer • EM-Pokal & Siegerehrung',        sampleTitle:'EUROPAMEISTER!',            sampleSub:'UEFA EURO Turniersieg' },
   { key:'wm_cup',        icon:'🌎', name:'FIFA Weltmeisterschaft (WM)',     desc:'Nationaltrainer • WM-Pokal & Siegerehrung',        sampleTitle:'WELTMEISTER!',              sampleSub:'FIFA World Cup Turniersieg' },
   { key:'nations_cup',   icon:'🌐', name:'UEFA Nations League',             desc:'Nationaltrainer • Final-Four-Sieger',              sampleTitle:'NATIONS LEAGUE SIEGER!',    sampleSub:'UEFA Nations League Final Four' },
@@ -2564,8 +2566,10 @@ const REAL_DATES_2627 = {
     '2027-04-03','2027-04-10','2027-04-17','2027-04-24','2027-05-02',
     '2027-05-08','2027-05-15','2027-05-22'
   ],
-  // DFL-Supercup 2026/27 (Saisonauftakt: Pokalsieger/Vizemeister vs. Deutscher Meister)
+  // DFL-Supercup, UEFA Super Cup & FIFA Klub-WM 2026/27
+  uefaSupercup: '2026-08-12',
   supercup: '2026-08-15',
+  clubWc: ['2027-06-14', '2027-06-19'],
   // DFB-Pokal 2026/27 (6 Runden): R1 22.08., R2 28.10., AF 02.12., VF 03.02., HF 21.04., Finale Berlin 29.05.
   pokal: ['2026-08-22','2026-10-28','2026-12-02','2027-02-03','2027-04-21','2027-05-29'],
   // Relegation 2026/27 (Hin- & Rückspiel): 1./2. BL Do 27.05. & Mo 31.05. • 2. BL/3. Liga Fr 28.05. & Di 01.06.
@@ -2633,6 +2637,14 @@ function getLeagueDatesForClub(lgTier, maxMd, seasonYear) {
 function getSupercupDate(seasonYear) {
   const y = seasonYear || (state ? state.year : 2026);
   return shiftSeasonIso(REAL_DATES_2627.supercup, y);
+}
+function getUefaSupercupDate(seasonYear) {
+  const y = seasonYear || (state ? state.year : 2026);
+  return shiftSeasonIso(REAL_DATES_2627.uefaSupercup, y);
+}
+function getClubWcDates(seasonYear) {
+  const y = seasonYear || (state ? state.year : 2026);
+  return REAL_DATES_2627.clubWc.map(s => shiftSeasonIso(s, y));
 }
 function getPokalDates(seasonYear) {
   const y = seasonYear || (state ? state.year : 2026);
@@ -3188,6 +3200,7 @@ async function saveCustomSquads() {
 function getClubInfo(id) {
   if (state && state.clubs[id]) return state.clubs[id];
   if (state && state.euroClubs[id]) return state.euroClubs[id];
+  if (typeof CLUB_WC_MAP !== 'undefined' && CLUB_WC_MAP[id]) return CLUB_WC_MAP[id];
   if (typeof NAT_MAP !== 'undefined' && NAT_MAP[id]) {
     if (state && state.nat && state.nat.active && state.nat.team && state.nat.team.id === id) return state.nat.team;
     const n = NAT_MAP[id];
@@ -3215,6 +3228,17 @@ function renderClubLogo(id, size = 28) {
 /* ==========================================================================
    KADER-, SPIELPLAN- & 36ER UEFA-SWISS-SYSTEM-ERZEUGUNG
    ========================================================================== */
+// Kontinentalmeister für die FIFA Klub-WM (CONMEBOL, AFC, CONCACAF, CAF, OFC)
+const CLUB_WC_TEAMS = [
+  { id:'cwc_fla', name:'CR Flamengo',      short:'FLA', country:'🇧🇷', conf:'CONMEBOL', str:83, c1:'#dc2626', c2:'#111111', morale:79, scorers:[{id:'cwc_fla_1',name:'Pedro',pos:'ST',euGoals:0,assists:0},{id:'cwc_fla_2',name:'De Arrascaeta',pos:'MF',euGoals:0,assists:0}] },
+  { id:'cwc_pal', name:'SE Palmeiras',     short:'PAL', country:'🇧🇷', conf:'CONMEBOL', str:82, c1:'#15803d', c2:'#ffffff', morale:79, scorers:[{id:'cwc_pal_1',name:'Estêvão',pos:'ST',euGoals:0,assists:0},{id:'cwc_pal_2',name:'Raphael Veiga',pos:'MF',euGoals:0,assists:0}] },
+  { id:'cwc_hil', name:'Al-Hilal SFC',     short:'HIL', country:'🇸🇦', conf:'AFC',      str:81, c1:'#1d4ed8', c2:'#ffffff', morale:78, scorers:[{id:'cwc_hil_1',name:'Mitrović',pos:'ST',euGoals:0,assists:0},{id:'cwc_hil_2',name:'Malcom',pos:'MF',euGoals:0,assists:0}] },
+  { id:'cwc_ame', name:'Club América',     short:'AME', country:'🇲🇽', conf:'CONCACAF', str:79, c1:'#facc15', c2:'#1e3a8a', morale:78, scorers:[{id:'cwc_ame_1',name:'Henry Martín',pos:'ST',euGoals:0,assists:0},{id:'cwc_ame_2',name:'Fidalgo',pos:'MF',euGoals:0,assists:0}] },
+  { id:'cwc_mia', name:'Inter Miami CF',   short:'MIA', country:'🇺🇸', conf:'CONCACAF', str:79, c1:'#f472b6', c2:'#111111', morale:78, scorers:[{id:'cwc_mia_1',name:'Suárez',pos:'ST',euGoals:0,assists:0},{id:'cwc_mia_2',name:'Rojas',pos:'MF',euGoals:0,assists:0}] },
+  { id:'cwc_ahl', name:'Al Ahly SC',       short:'AHL', country:'🇪🇬', conf:'CAF',      str:77, c1:'#dc2626', c2:'#ffffff', morale:78, scorers:[{id:'cwc_ahl_1',name:'Abou Ali',pos:'ST',euGoals:0,assists:0},{id:'cwc_ahl_2',name:'Ashour',pos:'MF',euGoals:0,assists:0}] }
+];
+const CLUB_WC_MAP = Object.fromEntries(CLUB_WC_TEAMS.map(t => [t.id, t]));
+
 function buildSquad(id, lg, baseStr, isUserClub = false) {
   const imported = (customSquads && Array.isArray(customSquads[id]) && customSquads[id].length) ? customSquads[id] : null;
   const realRaw = imported || REAL_PLAYERS[id] || [];
@@ -4003,12 +4027,13 @@ function createInitialState(mgrName, userClubId) {
 
   const pokal = buildPokalSeason(clubs, userClubId, 2026);
   const supercup = buildSupercupSeason('fcb', 'fcb', 'bvb', 2026);
+  const uefaSupercup = buildUefaSupercupSeason('eu_ucl_5', 'eu_uel_1', 2026);
   Object.values(clubs).forEach(c => {
     planSeasonRetirementsForClub(c, false, false);
   });
   return {
     year: 2026, marketVer: 2, _schedFixedV1: true, _uefaNatFixedV1: true, _retirePlanYear: 2026, managerName: mgrName || 'Manager', userClubId,
-    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, pkEnabled: true, soundEnabled: true, chantsEnabled: true, goalHornStyle: 'mix', pkState: null, clubRecords: {}, ewigeBl1: buildInitialEwigeBl1(), transferMeta: {}, pokal, supercup, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
+    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, pkEnabled: true, soundEnabled: true, chantsEnabled: true, goalHornStyle: 'mix', pkState: null, clubRecords: {}, ewigeBl1: buildInitialEwigeBl1(), transferMeta: {}, pokal, supercup, uefaSupercup, clubWc: null, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
     autoTraining: false, trainedThisWeek: false, lastTrainReport: null,
@@ -4291,7 +4316,8 @@ function getTeamStrBreakdown(id) {
     const vNat = Math.round(exactNat);
     return { rawAvg:exactNat, effAvg:exactNat, fitPosMod:0, moraleMod:0, staffMod:0, bonusMod:0, exact:exactNat, total:vNat };
   }
-  const exact = state && state.euroClubs[id] ? (state.euroClubs[id].str + 0.8 + diff.aiStrBonus) : 75;
+  const cwcObj = (typeof CLUB_WC_MAP !== 'undefined' && CLUB_WC_MAP[id]) ? CLUB_WC_MAP[id] : null;
+  const exact = state && state.euroClubs[id] ? (state.euroClubs[id].str + 0.8 + diff.aiStrBonus) : (cwcObj ? (cwcObj.str + 0.6 + diff.aiStrBonus) : 75);
   const v = Math.round(exact);
   return { rawAvg:exact, effAvg:exact, fitPosMod:0, moraleMod:0, staffMod:0, bonusMod:0, exact, total:v };
 }
@@ -5326,6 +5352,126 @@ function resolveAiSupercupIfDue(curDateIso) {
   if (curDateIso && curDateIso >= sc.dateIso) {
     simSupercupQuick(sc);
   }
+}
+
+/* ---------- UEFA SUPER CUP & FIFA KLUB-WM ---------- */
+function buildUefaSupercupSeason(uclWinId, uelWinId, seasonYear) {
+  const y = seasonYear || 2026;
+  const h = uclWinId || 'eu_ucl_5'; // UCL-Sieger
+  const a = (uelWinId && uelWinId !== h) ? uelWinId : 'eu_uel_1'; // UEL-Sieger
+  return {
+    year: y, dateIso: getUefaSupercupDate(y),
+    h, a, hg: null, ag: null, pen: false, penScore: null, winner: null, played: false, details: null
+  };
+}
+
+function ensureUefaSupercup() {
+  if (!state) return null;
+  if (!state.uefaSupercup || state.uefaSupercup.year !== (state.year || 2026)) {
+    state.uefaSupercup = buildUefaSupercupSeason('eu_ucl_5', 'eu_uel_1', state.year || 2026);
+  }
+  return state.uefaSupercup;
+}
+
+function simUefaSupercupQuick(usc) {
+  if (!usc || usc.played) return usc;
+  const r = simQuickMatch(usc.h, usc.a, true, true, true);
+  let hg = r.hg, ag = r.ag, pen = false, penScore = null, winner = null;
+  if (hg === ag) {
+    pen = true;
+    let ph = 0, pa = 0;
+    for (let i = 0; i < 5; i++) {
+      if (Math.random() < 0.76) ph++;
+      if (Math.random() < 0.76) pa++;
+      if (ph > pa + (4 - i) || pa > ph + (4 - i)) break;
+    }
+    while (ph === pa) {
+      if (Math.random() < 0.76) ph++;
+      if (Math.random() < 0.76) pa++;
+    }
+    penScore = [ph, pa];
+    winner = ph > pa ? usc.h : usc.a;
+  } else {
+    winner = hg > ag ? usc.h : usc.a;
+  }
+  usc.hg = hg; usc.ag = ag; usc.pen = pen; usc.penScore = penScore;
+  usc.winner = winner; usc.played = true; usc.details = r.details;
+  const hc = getClubInfo(usc.h), ac = getClubInfo(usc.a), wc = getClubInfo(winner);
+  const penTxt = pen && penScore ? ` (${penScore[0]}:${penScore[1]} n.E.)` : '';
+  addNews('match', '🌟', `UEFA Super Cup: ${wc.short} triumphiert!`, `${hc.name} vs ${ac.name} endet ${hg}:${ag}${penTxt} — ${wc.name} gewinnt den UEFA Super Cup!`);
+  return usc;
+}
+
+function resolveAiUefaSupercupIfDue(curDateIso) {
+  const usc = ensureUefaSupercup();
+  if (!usc || usc.played) return;
+  if (usc.h === state.userClubId || usc.a === state.userClubId) return;
+  if (curDateIso && curDateIso >= usc.dateIso) simUefaSupercupQuick(usc);
+}
+
+function ensureClubWc() {
+  if (!state) return null;
+  const y = state.year || 2026;
+  const uclW = state.europa && state.europa.ucl && state.europa.ucl.ko ? state.europa.ucl.ko.winner : null;
+  if (!uclW) return null;
+  if (state.clubWc && state.clubWc.year === y) return state.clubWc;
+  const dates = getClubWcDates(y);
+  const pool = shuffleArr(CLUB_WC_TEAMS).slice(0, 3).map(t => t.id);
+  state.clubWc = {
+    year: y, uclWinner: uclW, dates, step: 0, // 0=HF, 1=Finale, 2=Fertig
+    sf: [
+      { h: uclW, a: pool[0], hg: null, ag: null, pen: false, penScore: null, winner: null },
+      { h: pool[1], a: pool[2], hg: null, ag: null, pen: false, penScore: null, winner: null }
+    ],
+    final: null, winner: null, done: false
+  };
+  if (uclW === state.userClubId) {
+    addNews('club', '🌐', `FIFA KLUB-WM ${y+1}: Dein Team kämpft um den Weltpokal!`, `Als amtierender Champions-League-Sieger bist du für die FIFA Klub-WM qualifiziert! Halbfinale gegen ${getClubInfo(pool[0]).name} am ${fmtDateShortDe(dates[0])}.`);
+  }
+  return state.clubWc;
+}
+
+function findUserClubWcMatch() {
+  if (!state) return null;
+  const cwc = ensureClubWc();
+  if (!cwc || cwc.done || cwc.uclWinner !== state.userClubId) return null;
+  if (cwc.step === 0 && cwc.sf && cwc.sf[0] && cwc.sf[0].winner === null) {
+    return { stage: 'sf', match: cwc.sf[0], h: cwc.sf[0].h, a: cwc.sf[0].a, dateIso: cwc.dates[0], label: `🌐 FIFA KLUB-WM ${cwc.year+1} • HALBFINALE` };
+  }
+  if (cwc.step === 1 && cwc.final && cwc.final.winner === null) {
+    return { stage: 'final', match: cwc.final, h: cwc.final.h, a: cwc.final.a, dateIso: cwc.dates[1], label: `🏆 FIFA KLUB-WM ${cwc.year+1} • FINALE` };
+  }
+  return null;
+}
+
+function startUefaSupercupMatch() {
+  const usc = ensureUefaSupercup();
+  if (!usc || usc.played) { renderCurrentTab(); return; }
+  runModularAutoAssistants('pre');
+  if (!checkLineupAvailable()) return;
+  launchLiveMatch({
+    mode: 'uefa_supercup', ck: null,
+    um: { h: usc.h, a: usc.a, isFinal: true, dateIso: usc.dateIso },
+    others: [],
+    label: `🌟 UEFA SUPER CUP ${state.year}`,
+    isKoDecider: true,
+    directPenalties: true
+  });
+}
+
+function startClubWcMatch() {
+  const cm = findUserClubWcMatch();
+  if (!cm) { renderCurrentTab(); return; }
+  runModularAutoAssistants('pre');
+  if (!checkLineupAvailable()) return;
+  launchLiveMatch({
+    mode: 'club_wc', ck: null,
+    um: { h: cm.h, a: cm.a, isFinal: true, stage: cm.stage, dateIso: cm.dateIso },
+    others: [],
+    label: cm.label,
+    isKoDecider: true,
+    directPenalties: false
+  });
 }
 
 /* ---------- VORSTANDSVERTRAUEN, SAISONZIEL & TRAINERENTLASSUNG ---------- */
@@ -7308,11 +7454,13 @@ function getNextMatchScheduleInfo() {
   // Nach Ende der Liga (z.B. nach 22.05.): Relegation (Hin-/Rückspiel), Pokal- & UEFA-Finale chronologisch ausspielen!
   if (lgDone) {
     const relMatch = findUserRelegationMatch();
+    const clubWcMatch = findUserClubWcMatch();
     const natSumMatch = findNextUserNatMatch(true);
     const cands = [];
     if (relMatch) cands.push({ type:'relegation', date:relMatch.dateIso, prio:0 });
     if (nextPkDate && findUserPokalMatch()) cands.push({ type:'pokal', date:nextPkDate, prio:1 });
     if (nextEuDate && ck && findUserUefaMatch(ck)) cands.push({ type:'euro', date:nextEuDate, prio:2 });
+    if (clubWcMatch) cands.push({ type:'club_wc', date:clubWcMatch.dateIso, prio:2.5 });
     if (natSumMatch) cands.push({ type:'nat', date:natSumMatch.dateIso, prio:3 });
     if (cands.length) {
       cands.sort((a, b) => a.date.localeCompare(b.date) || (a.prio - b.prio));
@@ -7322,8 +7470,12 @@ function getNextMatchScheduleInfo() {
   }
 
   // Während der laufenden Saison: Strikte chronologische Reihenfolge anhand echter 2026/27-Kalenderdaten!
+  const usc = ensureUefaSupercup();
   const sc = ensureSupercup();
   const cands = [];
+  if (usc && !usc.played && (usc.h === uc.id || usc.a === uc.id)) {
+    cands.push({ type:'uefa_supercup', date:usc.dateIso, prio:-1.5 });
+  }
   if (sc && !sc.played && (sc.h === uc.id || sc.a === uc.id)) {
     cands.push({ type:'supercup', date:sc.dateIso, prio:-1 });
   }
@@ -7334,6 +7486,7 @@ function getNextMatchScheduleInfo() {
   if (nextLgDate) cands.push({ type:'league', date:nextLgDate, prio:2 });
   cands.sort((a, b) => a.date.localeCompare(b.date) || (a.prio - b.prio));
   const best = cands[0] || { type:'season_end', date:lgDates[lgDates.length - 1] };
+  resolveAiUefaSupercupIfDue(best.date);
   resolveAiSupercupIfDue(best.date);
   return { nextType:best.type, currentDate:best.date, lgDates, pkDates, euDates, relDates };
 }
@@ -7784,7 +7937,14 @@ function generatePostMatchNews(mode, isHome, won, draw, hg, ag, oppName, rank, m
       if (tx.taxDue > 0) addNews('finance', '🏛️', `Steuerberater warnt: ${fmtShort(tx.taxDue)} Steuer droht`, `Investiere vor Saisonende in Stadion, Immobilien oder Spieler (60% absetzbar)!`);
     }
   } else if (mode === 'pokal') {
-    addNews('match', '🏆', won ? `Pokal-Sensation! ${uc.short} weiter (${hg}:${ag})` : `Pokal-Aus gegen ${oppName} (${hg}:${ag})`, won ? `Jubel im Stadion nach dem Weiterkommen gegen ${oppName}!` : `Endstation DFB-Pokal gegen ${oppName}.`);
+    const oppObj = (matchCtx && (isHome ? matchCtx.ac : matchCtx.hc)) || null;
+    const myStrPk = getTeamStr(uc.id);
+    const oppStrPk = oppObj ? getTeamStr(oppObj.id) : myStrPk;
+    const isRealPokalUpset = won && oppObj && ((uc.lg > oppObj.lg) || (myStrPk <= oppStrPk - 5));
+    const pokalTitle = won
+      ? (isRealPokalUpset ? `Pokal-Sensation! ${uc.short} schockt ${oppObj.short} (${hg}:${ag})` : `DFB-Pokal: ${uc.short} zieht in die nächste Runde ein (${hg}:${ag})`)
+      : `Pokal-Aus gegen ${oppName} (${hg}:${ag})`;
+    addNews('match', '🏆', pokalTitle, won ? `Jubel im Stadion nach dem Weiterkommen gegen ${oppName}!` : `Endstation DFB-Pokal gegen ${oppName}.`);
   } else if (mode === 'euro') {
     addNews('match', '🌍', `Europapokal-Abend vs ${oppName} (${hg}:${ag})`, won ? `Starker Auftritt auf internationaler Bühne!` : draw ? `Punkteteilung gegen ${oppName}.` : `Bittere Europapokal-Niederlage gegen ${oppName}.`);
   }
@@ -8422,6 +8582,11 @@ function enterGame() {
    ========================================================================== */
 function updateTopBar() {
   const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
+  const navEl = document.querySelector('.bottom-nav');
+  if (navEl && state) {
+    const sy = state.year || 2026;
+    navEl.setAttribute('data-season', `⚽ BL ${String(sy).slice(-2)}/${String((sy + 1) % 100).padStart(2, '0')}`);
+  }
   document.getElementById('top-logo').innerHTML = renderClubLogo(uc.id, 32);
   document.getElementById('top-club-name').textContent = uc.name;
   document.getElementById('top-season-info').textContent = `${fmtDateShortDe(getCurrentGameDateIso())} • ${getLeagueShort(uLid)} • SpT ${Math.min(lg.md+1, lg.max)}/${lg.max}`;
@@ -8474,8 +8639,15 @@ function getGlobalNextMatchMeta() {
     const fl = (nat && nat.team && nat.team.flag) ? nat.team.flag : '🇩🇪';
     return { label: `${fl} Länderspiel ▶`, cls: 'btn-gold', title: `${nm ? nm.label : 'Länderspiel'} (${dateLbl})` };
   }
+  if (t === 'uefa_supercup') {
+    return { label: '🌟 UEFA SC ▶', cls: 'btn-blue', title: `UEFA Super Cup (${dateLbl})` };
+  }
   if (t === 'supercup') {
     return { label: '⚡ Supercup ▶', cls: 'btn-gold', title: `DFL-Supercup (${dateLbl})` };
+  }
+  if (t === 'club_wc') {
+    const cm = findUserClubWcMatch();
+    return { label: '🌐 Klub-WM ▶', cls: 'btn-gold', title: `${cm ? cm.label : 'FIFA Klub-WM'} (${dateLbl})` };
   }
   if (t === 'relegation') {
     const rm = findUserRelegationMatch();
@@ -8530,7 +8702,9 @@ function triggerGlobalNextMatch() {
   const t = info.nextType;
   if (t === 'season_end') { openSeasonEnd(); return; }
   if (t === 'nat') { startNatLiveMatch(); return; }
+  if (t === 'uefa_supercup') { startUefaSupercupMatch(); return; }
   if (t === 'supercup') { startSupercupMatch(); return; }
+  if (t === 'club_wc') { startClubWcMatch(); return; }
   if (t === 'relegation') { startRelegationMatch(); return; }
   if (t === 'pokal') {
     if (isPokalDrawDueNow()) { openPokalDraw(); return; }
@@ -10136,6 +10310,8 @@ function renderTrophyPosterSvg(t) {
     liga_cup:      { bg1:'#071d14', bg2:'#14532d', accent:'#facc15', glow:'rgba(34,197,94,0.45)',  badge:'LIGA-MEISTER' },
     dfb_pokal:     { bg1:'#1b092b', bg2:'#3b0764', accent:'#facc15', glow:'rgba(192,132,252,0.5)', badge:'DFB-POKAL BERLIN' },
     supercup:      { bg1:'#181203', bg2:'#0c2a4d', accent:'#facc15', glow:'rgba(250,204,21,0.58)', badge:'DFL-SUPERCUP' },
+    uefa_supercup: { bg1:'#071936', bg2:'#1e3a8a', accent:'#38bdf8', glow:'rgba(56,189,248,0.62)', badge:'UEFA SUPER CUP' },
+    club_wc:       { bg1:'#1a1204', bg2:'#064e3b', accent:'#facc15', glow:'rgba(250,204,21,0.68)', badge:'FIFA KLUB-WM' },
     em_cup:        { bg1:'#08142b', bg2:'#1e3a8a', accent:'#38bdf8', glow:'rgba(56,189,248,0.58)', badge:'UEFA EUROPA-MEISTERSCHAFT' },
     wm_cup:        { bg1:'#1e1604', bg2:'#78350f', accent:'#facc15', glow:'rgba(250,204,21,0.65)', badge:'FIFA WELTMEISTERSCHAFT' },
     nations_cup:   { bg1:'#111827', bg2:'#312e81', accent:'#a78bfa', glow:'rgba(167,139,250,0.55)',badge:'UEFA NATIONS LEAGUE' },
@@ -12040,6 +12216,54 @@ function buildSeasonCalendar() {
   const euDates = schedInfo.euDates;
   const items = [];
 
+  // 0a. UEFA Super Cup (Mitte August)
+  const uscCal = ensureUefaSupercup();
+  if (uscCal) {
+    const hcU = getClubInfo(uscCal.h), acU = getClubInfo(uscCal.a);
+    const userInUsc = uscCal.h === uc.id || uscCal.a === uc.id;
+    let uscRes = null;
+    if (uscCal.played) {
+      const penSuf = uscCal.pen && uscCal.penScore ? ` (${uscCal.penScore[0]}:${uscCal.penScore[1]} n.E.)` : '';
+      uscRes = { txt: `${uscCal.hg}:${uscCal.ag}${penSuf}`, cls: userInUsc ? (uscCal.winner === uc.id ? 'w' : 'l') : 'd' };
+    }
+    items.push({
+      iso: uscCal.dateIso, type: 'supercup', date: fmtDateShortDe(uscCal.dateIso), kickoff: '21:00 Uhr',
+      shortTag: userInUsc ? `🌟 ${getClubInfo(uscCal.h===uc.id?uscCal.a:uscCal.h).short}` : '🌟 UEFA SC',
+      title: `🌟 UEFA Super Cup ${y}: ${hcU.short} vs ${acU.short}`,
+      sub: `${hcU.name} (UCL) vs ${acU.name} (UEL) • 21:00 Uhr`,
+      oppId: userInUsc ? (uscCal.h === uc.id ? uscCal.a : uscCal.h) : null,
+      done: uscCal.played, isNext: schedInfo.nextType === 'uefa_supercup', res: uscRes, statAction: ''
+    });
+  }
+
+  // 0b. FIFA Klub-WM (Juni für UCL-Sieger)
+  const cwcCal = ensureClubWc();
+  if (cwcCal && cwcCal.uclWinner === uc.id) {
+    const sfM = cwcCal.sf && cwcCal.sf[0];
+    if (sfM) {
+      const oppSf = getClubInfo(sfM.a);
+      const sfDone = sfM.winner !== null;
+      const sfRes = sfDone ? { txt: `${sfM.hg}:${sfM.ag}${sfM.pen?' n.E.':''}`, cls: sfM.winner === uc.id ? 'w' : 'l' } : null;
+      items.push({
+        iso: cwcCal.dates[0], type: 'uefa', date: fmtDateShortDe(cwcCal.dates[0]), kickoff: '20:00 Uhr',
+        shortTag: `🌐 ${oppSf.short}`, title: `🌐 FIFA Klub-WM HF: ${uc.short} vs ${oppSf.short}`,
+        sub: `Halbfinale vs ${oppSf.country||''} ${oppSf.name}`, oppId: sfM.a,
+        done: sfDone, isNext: schedInfo.nextType === 'club_wc' && cwcCal.step === 0, res: sfRes, statAction: ''
+      });
+    }
+    if (cwcCal.final) {
+      const fM = cwcCal.final, oppF = getClubInfo(fM.h === uc.id ? fM.a : fM.h);
+      const fDone = fM.winner !== null;
+      const fRes = fDone ? { txt: `${fM.hg}:${fM.ag}${fM.pen?' n.E.':''}`, cls: fM.winner === uc.id ? 'w' : 'l' } : null;
+      items.push({
+        iso: cwcCal.dates[1], type: 'supercup', date: fmtDateShortDe(cwcCal.dates[1]), kickoff: '20:00 Uhr',
+        shortTag: `🏆 ${oppF.short}`, title: `🏆 FIFA Klub-WM Finale: ${uc.short} vs ${oppF.short}`,
+        sub: `Finale vs ${oppF.country||''} ${oppF.name}`, oppId: oppF.id,
+        done: fDone, isNext: schedInfo.nextType === 'club_wc' && cwcCal.step === 1, res: fRes, statAction: ''
+      });
+    }
+  }
+
   // 0. DFL-Supercup zum Saisonauftakt (Sa, 15.08.)
   const scCal = ensureSupercup();
   if (scCal) {
@@ -12596,6 +12820,8 @@ function renderOfficeOverview() {
   const curDateLbl = fmtDateShortDe(schedInfo.currentDate);
   const isFinished = schedInfo.nextType === 'season_end';
   const natNext = schedInfo.nextType === 'nat';
+  const uscNext = schedInfo.nextType === 'uefa_supercup';
+  const clubWcNext = schedInfo.nextType === 'club_wc';
   const scNext = schedInfo.nextType === 'supercup';
   const relNext = schedInfo.nextType === 'relegation';
   const pokalNext = schedInfo.nextType === 'pokal';
@@ -12627,6 +12853,59 @@ function renderOfficeOverview() {
             <button class="btn btn-gold retro-title" style="padding:11px; font-size:12.5px;" onclick="startNatLiveMatch()">${nt.flag} LIVE SPIELEN ▶</button>
             <button class="btn btn-blue retro-title" style="padding:11px; font-size:11.5px;" onclick="simNatRoundQuick(false)">⏭ SCHNELL SIM.</button>
           </div>
+        </div>`;
+    }
+  } else if (uscNext) {
+    const usc = ensureUefaSupercup();
+    const isHome = usc.h === uc.id;
+    const oppId = isHome ? usc.a : usc.h, opp = getClubInfo(oppId);
+    nextHtml = `
+      <div class="panel-uefa" style="border-color:var(--gold);">
+        <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:4px;">
+          <span class="retro-title text-gold" style="font-size:12px;">${renderTrophyIcon('uefa_supercup', 18, '🌟')} UEFA SUPER CUP ${state.year} <span class="mono text-blue">(${curDateLbl})</span></span>
+          <span class="pill lp-ucl">FINALE</span>
+        </div>
+        <div class="stat-box mono" style="border-color:var(--blue); font-size:10.5px; margin-bottom:7px;">
+          🌟 <strong>Champions-League-Sieger vs. Europa-League-Sieger</strong><br>
+          💰 Prämie: <strong class="text-green">5,0 Mio €</strong> Sieger / <strong>3,5 Mio €</strong> Finalist • 🎯 Remis nach 90' = direkt Elfmeterschießen!
+        </div>
+        <div class="grid-2" style="background:rgba(0,0,0,0.4); padding:8px; border-radius:4px; margin-bottom:8px;">
+          <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
+            ${renderClubLogo(uc.id, 32)}
+            <div style="min-width:0;"><div style="font-weight:800; font-size:11.5px;">${uc.short}</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(uc.id)} ${moraleEmoji(uc.morale)}${uc.morale}%</div></div>
+          </div>
+          <div class="flex-center" style="justify-content:flex-end; gap:6px; min-width:0;">
+            <div style="min-width:0; text-align:right;"><div style="font-weight:800; font-size:11.5px;">${opp.country||''} ${opp.name}</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(oppId)}</div></div>
+            ${renderClubLogo(oppId, 32)}
+          </div>
+        </div>
+        <button class="btn btn-gold btn-block retro-title" style="padding:12px; font-size:13.5px;" onclick="startUefaSupercupMatch()">🌟 UEFA SUPER CUP STARTEN ▶</button>
+      </div>`;
+  } else if (clubWcNext) {
+    const cm = findUserClubWcMatch();
+    if (cm) {
+      const oppId = cm.h === uc.id ? cm.a : cm.h, opp = getClubInfo(oppId);
+      nextHtml = `
+        <div class="panel-supercup" style="border-color:var(--gold);">
+          <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:4px;">
+            <span class="retro-title text-gold" style="font-size:12px;">${renderTrophyIcon('club_wc', 18, '🌐')} ${cm.label} <span class="mono text-blue">(${curDateLbl})</span></span>
+            <span class="pill lp-5">${cm.stage==='final'?'WELTPOKAL-FINALE':'HALBFINALE'}</span>
+          </div>
+          <div class="stat-box mono" style="border-color:var(--gold-d); font-size:10.5px; margin-bottom:7px;">
+            🌐 <strong>FIFA Klub-Weltmeisterschaft</strong> • Kontinentalmeister-Turnier<br>
+            💰 Prämie: <strong class="text-green">${cm.stage==='final'?'12,0 Mio € Sieger / 5,0 Mio € Finalist':'4,0 Mio € Halbfinal-Sieg'}</strong>
+          </div>
+          <div class="grid-2" style="background:rgba(0,0,0,0.4); padding:8px; border-radius:4px; margin-bottom:8px;">
+            <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
+              ${renderClubLogo(uc.id, 32)}
+              <div style="min-width:0;"><div style="font-weight:800; font-size:11.5px;">${uc.short}</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(uc.id)}</div></div>
+            </div>
+            <div class="flex-center" style="justify-content:flex-end; gap:6px; min-width:0;">
+              <div style="min-width:0; text-align:right;"><div style="font-weight:800; font-size:11.5px;">${opp.country||''} ${opp.name}</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(oppId)} (${opp.conf||'INT'})</div></div>
+              ${renderClubLogo(oppId, 32)}
+            </div>
+          </div>
+          <button class="btn btn-gold btn-block retro-title" style="padding:12px; font-size:13.5px;" onclick="startClubWcMatch()">🌐 ${cm.stage==='final'?'KLUB-WM FINALE STARTEN':'KLUB-WM HALBFINALE STARTEN'} ▶</button>
         </div>`;
     }
   } else if (scNext) {
@@ -17516,6 +17795,10 @@ function awardGoalToClub(clubId, isEuro) {
     const assisters = st.filter(p => p.id !== scorer.id && p.pos !== 'TW');
     if (assisters.length) assisters[Math.floor(Math.random() * assisters.length)].assists++;
     return scorer;
+  } else if (typeof CLUB_WC_MAP !== 'undefined' && CLUB_WC_MAP[clubId]) {
+    const scs = CLUB_WC_MAP[clubId].scorers || [];
+    const pick = scs.length ? scs[Math.floor(Math.random() * scs.length)] : { id: clubId+'_s', name: CLUB_WC_MAP[clubId].short + ' Stürmer' };
+    return pick;
   } else if (state.euroClubs[clubId]) {
     const sc = state.euroClubs[clubId].scorers;
     const p = sc[Math.floor(Math.random() * sc.length)];
@@ -18385,7 +18668,12 @@ function launchLiveMatch(cfg) {
 
   const playedDateIso = (cfg.um && cfg.um.dateIso) ? cfg.um.dateIso : getCurrentGameDateIso();
   matchCtx = {
-    ...cfg, playedDateIso, hc, ac, min:0, hg:0, ag:0, htH:0, htA:0, speed:1, paused:false, finished:false, htDone:false,
+    ...cfg, playedDateIso, hc, ac, min:0, stopMin:0, stopAnnounced:{},
+    htStop: 1 + Math.floor(Math.random() * 4),
+    ftStop: 2 + Math.floor(Math.random() * 5),
+    et1Stop: 1 + Math.floor(Math.random() * 2),
+    et2Stop: 1 + Math.floor(Math.random() * 3),
+    hg:0, ag:0, htH:0, htA:0, speed:1, paused:false, finished:false, htDone:false, et1Done:false,
     att, subsUsed:0, windowsUsed:0, lastSubMin:-1, inExtraTime:false, pen:false, penScore:null, penState:null,
     userYcIds: new Set(), userRedIds: new Set(), yellowRisk: {}, knockIds: new Set(),
     oppYcIndices: new Set(), oppRedIndices: new Set(), oppYellowRisk: {},
@@ -18449,7 +18737,7 @@ function launchLiveMatch(cfg) {
 function updateSubLabel() {
   if (!matchCtx) return;
   const ms = state.subCfg.maxSubs + (matchCtx.inExtraTime?1:0), mw = 3 + (matchCtx.inExtraTime?1:0);
-  document.getElementById('sub-count-lbl').textContent = `${matchCtx.subsUsed}/${ms} (${matchCtx.windowsUsed}/${mw})`;
+  document.getElementById('sub-count-lbl').textContent = `${matchCtx.subsUsed}/${ms} Wech. • ${matchCtx.windowsUsed}/${mw} Fen.`;
 }
 
 function setMatchSpeed(s) {
@@ -18840,11 +19128,19 @@ function updateLiveMiniStats() {
   if (bA) bA.style.width = `${pA}%`;
 }
 
+function getMatchMinStr(minVal = null, stopVal = null) {
+  const m = minVal !== null ? minVal : (matchCtx ? (matchCtx.min || 0) : 0);
+  const s = stopVal !== null ? stopVal : (matchCtx ? (matchCtx.stopMin || 0) : 0);
+  return s > 0 ? `${m}+${s}'` : `${m}'`;
+}
+
 function updateMatchTimeline(forcePins = false) {
   if (!matchCtx) return;
   const isEt = !!(matchCtx.inExtraTime || matchCtx.min > 90);
   const maxMin = isEt ? 120 : 90;
   const curMin = Math.max(0, Math.min(maxMin, matchCtx.min || 0));
+  const stopMin = matchCtx.stopMin || 0;
+  const minDisp = getMatchMinStr(curMin, stopMin);
   const pct = (curMin / maxMin) * 100;
 
   const badge = document.getElementById('match-minute-label');
@@ -18859,14 +19155,14 @@ function updateMatchTimeline(forcePins = false) {
   const subEl = document.getElementById('mt-subticks');
   const pinsEl = document.getElementById('mt-pins');
 
-  let phaseTxt = curMin <= 45 ? '1. HALBZEIT' : (curMin <= 90 ? '2. HALBZEIT' : (curMin <= 105 ? '⏱️ VERLÄNGERUNG (1. HZ)' : '⏱️ VERLÄNGERUNG (2. HZ)'));
+  let phaseTxt = curMin <= 45 ? (stopMin > 0 ? `⏱️ NACHSPIELZEIT (+${matchCtx.htStop||1})` : '1. HALBZEIT') : (curMin <= 90 ? (stopMin > 0 ? `⏱️ NACHSPIELZEIT (+${matchCtx.ftStop||3})` : '2. HALBZEIT') : (curMin <= 105 ? (stopMin > 0 ? `⏱️ VL 1. HZ (+${matchCtx.et1Stop||1})` : '⏱️ VERLÄNGERUNG (1. HZ)') : (stopMin > 0 ? `⏱️ VL 2. HZ (+${matchCtx.et2Stop||2})` : '⏱️ VERLÄNGERUNG (2. HZ)')));
   if (matchCtx.penState) phaseTxt = '🎯 ELFMETERSCHIESSEN';
   else if (matchCtx.finished) phaseTxt = '🏁 ABPFIFF';
   else if (matchCtx.paused && curMin === 45 && matchCtx.htDone) phaseTxt = '⏸ HALBZEITPAUSE';
   else if (matchCtx.paused) phaseTxt = '⏸ PAUSIERT';
 
   if (badge) {
-    badge.textContent = matchCtx.penState ? 'n.E.' : `${curMin}'`;
+    badge.textContent = matchCtx.penState ? 'n.E.' : minDisp;
     badge.classList.toggle('is-paused', !!(matchCtx.paused && !matchCtx.finished && !matchCtx.penState));
     badge.classList.toggle('is-et', !!(isEt || matchCtx.penState));
     badge.classList.toggle('is-done', !!matchCtx.finished);
@@ -18876,7 +19172,7 @@ function updateMatchTimeline(forcePins = false) {
     dot.classList.toggle('done', !!matchCtx.finished);
   }
   if (phaseEl) phaseEl.textContent = phaseTxt;
-  if (bigMin) bigMin.textContent = matchCtx.penState ? `🎯 n.E. (${maxMin}')` : `${curMin}' / ${maxMin}'`;
+  if (bigMin) bigMin.textContent = matchCtx.penState ? `🎯 n.E. (${maxMin}')` : `${minDisp} / ${maxMin}'`;
   if (fill) {
     fill.style.width = `${pct.toFixed(2)}%`;
     fill.classList.toggle('crunch', !isEt && curMin >= 75);
@@ -18945,9 +19241,10 @@ function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
   if (instant) return;
   clearInterval(matchTimer); matchTimer = null;
   matchCtx.shotAnim = null;
-  // Ball tief INS TORNETZ (x=0.975 rechts oder x=0.025 links)!
-  matchCtx.tx = side === 'right' ? 0.975 : 0.025;
-  matchCtx.ty = 0.50;
+  // Ball schnell und klar sichtbar tief INS TORNETZ (x=0.985 rechts oder x=0.015 links, y=0.44..0.56)!
+  matchCtx.bx = side === 'right' ? Math.max(0.76, matchCtx.bx || 0.80) : Math.min(0.24, matchCtx.bx || 0.20);
+  matchCtx.tx = side === 'right' ? 0.985 : 0.015;
+  matchCtx.ty = 0.44 + Math.random() * 0.12;
   matchCtx.goalAnim = { side, start: performance.now() };
   const scoringClub = side === 'right' ? matchCtx.hc : matchCtx.ac;
   spawnGoalConfetti(side, scoringClub.c1, scoringClub.c2);
@@ -18959,7 +19256,7 @@ function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
     playClubGoalHymnOrSfx(scoringClub ? scoringClub.id : null, isUserGoal);
     setStadiumAmbienceMode('goal');
   }
-  document.getElementById('goal-banner-sub').textContent = `${matchCtx.min}' ${scorerName} (${teamShort})`;
+  document.getElementById('goal-banner-sub').textContent = `${getMatchMinStr()} ${scorerName} (${teamShort})`;
   document.getElementById('goal-banner').classList.remove('hidden');
 
   setTimeout(() => {
@@ -18978,7 +19275,36 @@ function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
 
 function tickMinute(instant = false) {
   if (!matchCtx || matchCtx.paused || matchCtx.finished) return;
-  matchCtx.min++;
+  // Dynamische Nachspielzeit in 1. HZ (45+1..4), 2. HZ (90+2..6), VL 1 (105+1..2), VL 2 (120+1..3)
+  if (matchCtx.min === 45 && !matchCtx.htDone && (matchCtx.stopMin || 0) < (matchCtx.htStop || 2)) {
+    if (!matchCtx.stopAnnounced.ht) {
+      matchCtx.stopAnnounced.ht = true;
+      addTicker(`45' ⏱️ Nachspielzeit 1. Halbzeit: +${matchCtx.htStop} Min.`);
+    }
+    matchCtx.stopMin = (matchCtx.stopMin || 0) + 1;
+  } else if (matchCtx.min === 90 && !matchCtx.inExtraTime && (matchCtx.stopMin || 0) < (matchCtx.ftStop || 3)) {
+    if (!matchCtx.stopAnnounced.ft) {
+      matchCtx.stopAnnounced.ft = true;
+      addTicker(`90' ⏱️ Nachspielzeit 2. Halbzeit: +${matchCtx.ftStop} Min.`);
+    }
+    matchCtx.stopMin = (matchCtx.stopMin || 0) + 1;
+  } else if (matchCtx.min === 105 && matchCtx.inExtraTime && !matchCtx.et1Done && (matchCtx.stopMin || 0) < (matchCtx.et1Stop || 1)) {
+    if (!matchCtx.stopAnnounced.et1) {
+      matchCtx.stopAnnounced.et1 = true;
+      addTicker(`105' ⏱️ Nachspielzeit Verlängerung (1. HZ): +${matchCtx.et1Stop} Min.`);
+    }
+    matchCtx.stopMin = (matchCtx.stopMin || 0) + 1;
+  } else if (matchCtx.min === 120 && matchCtx.inExtraTime && (matchCtx.stopMin || 0) < (matchCtx.et2Stop || 2)) {
+    if (!matchCtx.stopAnnounced.et2) {
+      matchCtx.stopAnnounced.et2 = true;
+      addTicker(`120' ⏱️ Nachspielzeit Verlängerung (2. HZ): +${matchCtx.et2Stop} Min.`);
+    }
+    matchCtx.stopMin = (matchCtx.stopMin || 0) + 1;
+  } else {
+    matchCtx.stopMin = 0;
+    matchCtx.min++;
+  }
+  const curMinLbl = getMatchMinStr();
   updateMatchTimeline();
   matchCtx.tx = 0.14 + Math.random() * 0.72; matchCtx.ty = 0.16 + Math.random() * 0.68;
 
@@ -19182,7 +19508,7 @@ function tickMinute(instant = false) {
     }
     matchCtx.events.push({ min:matchCtx.min, type:'goal', team:'h', text:`⚽ ${sc.name} (${matchCtx.hc.short}) — ${matchCtx.hg}:${matchCtx.ag}` });
     updateMatchTimeline(true);
-    addTicker(`${matchCtx.min}' ⚽ TOR für ${matchCtx.hc.short}! ${sc.name} (${matchCtx.hg}:${matchCtx.ag})`, true);
+    addTicker(`${curMinLbl} ⚽ TOR für ${matchCtx.hc.short}! ${sc.name} (${matchCtx.hg}:${matchCtx.ag})`, true);
     triggerGoalCelebration('right', matchCtx.hc.short, sc.name, instant);
   } else if (r < pH + pA) {
     matchCtx.ag++; matchCtx.stats.shotsA++; matchCtx.stats.onTargetA++; matchCtx.stats.xgA += 0.35;
@@ -19195,7 +19521,7 @@ function tickMinute(instant = false) {
     }
     matchCtx.events.push({ min:matchCtx.min, type:'goal', team:'a', text:`⚽ ${sc.name} (${matchCtx.ac.short}) — ${matchCtx.hg}:${matchCtx.ag}` });
     updateMatchTimeline(true);
-    addTicker(`${matchCtx.min}' ⚽ TOR für ${matchCtx.ac.short}! ${sc.name} (${matchCtx.hg}:${matchCtx.ag})`, true);
+    addTicker(`${curMinLbl} ⚽ TOR für ${matchCtx.ac.short}! ${sc.name} (${matchCtx.hg}:${matchCtx.ag})`, true);
     triggerGoalCelebration('left', matchCtx.ac.short, sc.name, instant);
   }
 
@@ -19205,7 +19531,7 @@ function tickMinute(instant = false) {
   }
 
   if (!instant) updateLiveMiniStats();
-  if (matchCtx.min === 45 && !matchCtx.htDone) {
+  if (matchCtx.min === 45 && !matchCtx.htDone && (matchCtx.stopMin || 0) >= (matchCtx.htStop || 1)) {
     matchCtx.htDone = true; matchCtx.htH = matchCtx.hg; matchCtx.htA = matchCtx.ag;
     if (!instant) {
       matchCtx.paused = true; clearInterval(matchTimer); matchTimer = null;
@@ -19223,26 +19549,32 @@ function tickMinute(instant = false) {
     return matchCtx.hg === matchCtx.ag;
   };
 
-  if (matchCtx.min === 90 && matchCtx.isKoDecider && isKoTied()) {
-    if (matchCtx.directPenalties) {
-      matchCtx.events.push({ min:90, type:'sub', text:'🎯 Keine Verlängerung (Supercup-Regel) → Elfmeterschießen!' });
-      startPenaltyShootout(instant);
+  if (matchCtx.min === 90 && !matchCtx.inExtraTime && (matchCtx.stopMin || 0) >= (matchCtx.ftStop || 2)) {
+    if (matchCtx.isKoDecider && isKoTied()) {
+      matchCtx.stopMin = 0;
+      if (matchCtx.directPenalties) {
+        matchCtx.events.push({ min:90, type:'sub', text:'🎯 Keine Verlängerung (Supercup-Regel) → Elfmeterschießen!' });
+        startPenaltyShootout(instant);
+        return;
+      }
+      matchCtx.inExtraTime = true;
+      updateSubLabel();
+      updateMatchTimeline(true);
+      matchCtx.events.push({ min:90, type:'sub', text:'⏱️ Verlängerung (2×15 Min, +1 Wechsel)' });
+      addTicker(`${curMinLbl} ⏱️ VERLÄNGERUNG! 2×15 Minuten extra (+1 Wechsel)!`, true);
       return;
     }
-    matchCtx.inExtraTime = true;
-    updateSubLabel();
-    updateMatchTimeline(true);
-    matchCtx.events.push({ min:90, type:'sub', text:'⏱️ Verlängerung (2×15 Min, +1 Wechsel)' });
-    addTicker("90' ⏱️ VERLÄNGERUNG! 2×15 Minuten extra (+1 Wechsel)!", true);
+    concludeMatch();
     return;
   }
 
-  if (matchCtx.min === 105 && matchCtx.inExtraTime) {
-    addTicker("105' Seitenwechsel in der Verlängerung.");
+  if (matchCtx.min === 105 && matchCtx.inExtraTime && !matchCtx.et1Done && (matchCtx.stopMin || 0) >= (matchCtx.et1Stop || 1)) {
+    matchCtx.et1Done = true;
+    addTicker(`${curMinLbl} Seitenwechsel in der Verlängerung.`);
   }
 
-  if ((matchCtx.min >= 90 && !matchCtx.inExtraTime) || matchCtx.min >= 120) {
-    if (matchCtx.inExtraTime && isKoTied()) {
+  if (matchCtx.min >= 120 && matchCtx.inExtraTime && (matchCtx.stopMin || 0) >= (matchCtx.et2Stop || 1)) {
+    if (isKoTied()) {
       startPenaltyShootout(instant);
       return;
     }
@@ -19571,7 +19903,8 @@ function finishMatchInstant() {
   document.getElementById('goal-banner').classList.add('hidden');
   document.getElementById('halftime-box').classList.add('hidden');
   clearInterval(matchTimer);
-  while (!matchCtx.finished && matchCtx.min < 125) tickMinute(true);
+  let _finGuard = 0;
+  while (!matchCtx.finished && _finGuard++ < 180) tickMinute(true);
 }
 
 function concludeMatch() {
@@ -19581,7 +19914,7 @@ function concludeMatch() {
   playRetroSfx('fulltime');
   const repBtnEl = document.getElementById('btn-to-report');
   if (repBtnEl) {
-    const noTbl = ['pokal', 'supercup', 'relegation', 'friendly'].includes(matchCtx.mode);
+    const noTbl = ['pokal', 'supercup', 'uefa_supercup', 'club_wc', 'relegation', 'friendly'].includes(matchCtx.mode);
     repBtnEl.textContent = noTbl ? '📋 ZUM SPIELBERICHT ▶' : '📋 ZUM SPIELBERICHT & TABELLE ▶';
   }
   if (matchCtx.mode === 'nat') {
@@ -19670,6 +20003,70 @@ function concludeMatch() {
     } else {
       uc.morale = Math.max(25, uc.morale - 3);
       addNews('match', '⚡', `DFL-Supercup knapp verpasst (${matchCtx.hg}:${matchCtx.ag}${penTxtSc})`, `Gegen ${oppNameSc} reicht es nicht zum Auftakttitel, doch ${fmtShort(prize)} Final-Prämie fließen in die Kasse.`);
+    }
+  } else if (matchCtx.mode === 'uefa_supercup') {
+    const usc = ensureUefaSupercup();
+    usc.hg = matchCtx.hg; usc.ag = matchCtx.ag;
+    usc.pen = matchCtx.pen; usc.penScore = matchCtx.penScore;
+    usc.winner = won ? uc.id : (isHome ? matchCtx.ac.id : matchCtx.hc.id);
+    usc.played = true;
+    const prize = Math.round((won ? 5000000 : 3500000) * getDiffCfg().finMult);
+    inc = prize; uc.budget += inc;
+    fin.season.prizes += prize; fin.season.inc += inc;
+    addLedgerEntry(`🌟 UEFA Super Cup ${state.year} (${won?'Sieger':'Finalist'})`, inc);
+    const oppNmU = isHome ? matchCtx.ac.name : matchCtx.hc.name;
+    const penU = matchCtx.pen && matchCtx.penScore ? ` (${matchCtx.penScore[0]}:${matchCtx.penScore[1]} n.E.)` : '';
+    if (won) {
+      uc.morale = Math.min(100, uc.morale + 8);
+      wonTrophyObj = awardUserTrophy('uefa_supercup', 'UEFA SUPER CUP SIEGER!', `${matchCtx.hc.short} ${matchCtx.hg}:${matchCtx.ag}${penU} ${matchCtx.ac.short}`);
+      addNews('match', '🌟', `EUROPA-TITEL! ${uc.short} gewinnt den UEFA Super Cup!`, `Mit ${matchCtx.hg}:${matchCtx.ag}${penU} gegen ${oppNmU} holt ${uc.name} den UEFA Super Cup (+${fmtShort(prize)})!`);
+    } else {
+      uc.morale = Math.max(25, uc.morale - 3);
+      addNews('match', '🌟', `UEFA Super Cup verpasst (${matchCtx.hg}:${matchCtx.ag}${penU})`, `Knappe Niederlage gegen ${oppNmU}, aber ${fmtShort(prize)} Prämie.`);
+    }
+  } else if (matchCtx.mode === 'club_wc') {
+    const cwc = ensureClubWc();
+    const stg = matchCtx.um.stage;
+    const oppIdW = isHome ? matchCtx.ac.id : matchCtx.hc.id;
+    const oppNmW = isHome ? matchCtx.ac.name : matchCtx.hc.name;
+    const penW = matchCtx.pen && matchCtx.penScore ? ` (${matchCtx.penScore[0]}:${matchCtx.penScore[1]} n.E.)` : '';
+    if (stg === 'sf' && cwc && cwc.sf && cwc.sf[0]) {
+      const m0 = cwc.sf[0];
+      m0.hg = matchCtx.hg; m0.ag = matchCtx.ag; m0.pen = matchCtx.pen; m0.penScore = matchCtx.penScore;
+      m0.winner = won ? uc.id : oppIdW;
+      // 2. Halbfinale simulieren
+      const m1 = cwc.sf[1];
+      const r1 = simQuickMatch(m1.h, m1.a, false, true);
+      m1.hg = r1.hg; m1.ag = r1.ag; m1.winner = r1.hg >= r1.ag ? m1.h : m1.a;
+      const prize = Math.round((won ? 4000000 : 2000000) * getDiffCfg().finMult);
+      inc = prize; uc.budget += inc;
+      fin.season.prizes += prize; fin.season.inc += inc;
+      addLedgerEntry(`🌐 FIFA Klub-WM Halbfinale (${won?'Sieg':'Aus'})`, inc);
+      if (won) {
+        cwc.final = { h: uc.id, a: m1.winner, hg: null, ag: null, pen: false, penScore: null, winner: null };
+        cwc.step = 1;
+        uc.morale = Math.min(100, uc.morale + 5);
+        addNews('match', '🌐', `KLUB-WM FINALE! ${uc.short} schlägt ${oppNmW}!`, `Mit ${matchCtx.hg}:${matchCtx.ag}${penW} zieht ${uc.name} ins Finale der FIFA Klub-WM gegen ${getClubInfo(m1.winner).name} ein (+${fmtShort(prize)})!`);
+      } else {
+        cwc.done = true; cwc.step = 2; cwc.winner = m1.winner;
+        addNews('match', '🌐', `Klub-WM Halbfinal-Aus gegen ${oppNmW}`, `Schade! Trotz ${fmtShort(prize)} Antrittsprämie reicht es nicht fürs Finale.`);
+      }
+    } else if (stg === 'final' && cwc && cwc.final) {
+      cwc.final.hg = matchCtx.hg; cwc.final.ag = matchCtx.ag; cwc.final.pen = matchCtx.pen; cwc.final.penScore = matchCtx.penScore;
+      cwc.final.winner = won ? uc.id : oppIdW;
+      cwc.winner = cwc.final.winner; cwc.step = 2; cwc.done = true;
+      const prize = Math.round((won ? 12000000 : 5000000) * getDiffCfg().finMult);
+      inc = prize; uc.budget += inc;
+      fin.season.prizes += prize; fin.season.inc += inc;
+      addLedgerEntry(`🌐 FIFA Klub-WM Finale (${won?'Weltmeister':'Finalist'})`, inc);
+      if (won) {
+        uc.morale = Math.min(100, uc.morale + 10);
+        wonTrophyObj = awardUserTrophy('club_wc', 'FIFA KLUB-WELTMEISTER!', `${matchCtx.hc.short} ${matchCtx.hg}:${matchCtx.ag}${penW} ${matchCtx.ac.short}`);
+        addNews('match', '🏆', `WELTMEISTER! ${uc.short} gewinnt die FIFA Klub-WM!`, `Historischer Triumph! Mit ${matchCtx.hg}:${matchCtx.ag}${penW} gegen ${oppNmW} krönt sich ${uc.name} zum Klub-Weltmeister (+${fmtShort(prize)})!`);
+      } else {
+        uc.morale = Math.max(25, uc.morale - 3);
+        addNews('match', '🌐', `Klub-WM Finale knapp verloren (${matchCtx.hg}:${matchCtx.ag}${penW})`, `Bittere Finalniederlage gegen ${oppNmW}, aber ${fmtShort(prize)} Prämie.`);
+      }
     }
   } else if (matchCtx.mode === 'relegation') {
     const um = matchCtx.um, tie = um.tie;
@@ -20073,10 +20470,16 @@ function updateMatchAgents() {
   const now = performance.now();
   const spdMult = matchCtx.paused ? 0 : Math.min(2.2, 0.75 + matchCtx.speed * 0.25);
 
-  // Bei Tor-Animation fliegt der Ball direkt ins Netz
+  // Bei Tor-Animation fliegt der Ball zügig tief ins Netz und bleibt dort kurz liegen
   if (matchCtx.goalAnim) {
-    matchCtx.bx += (matchCtx.tx - matchCtx.bx) * 0.24;
-    matchCtx.by += (matchCtx.ty - matchCtx.by) * 0.24;
+    const dx = matchCtx.tx - matchCtx.bx, dy = matchCtx.ty - matchCtx.by;
+    if (Math.hypot(dx, dy) > 0.004) {
+      matchCtx.bx += dx * 0.36;
+      matchCtx.by += dy * 0.36;
+    } else {
+      matchCtx.bx = matchCtx.tx;
+      matchCtx.by = matchCtx.ty;
+    }
     return;
   }
 
@@ -20597,7 +21000,7 @@ function drawPitch() {
    MODERNER SPIELBERICHT NACH DEM SPIEL
    ========================================================================== */
 function buildReportTableHtml(r) {
-  if (!r || r.mode === 'pokal' || r.mode === 'supercup' || r.mode === 'relegation' || r.mode === 'friendly') return '';
+  if (!r || r.mode === 'pokal' || r.mode === 'supercup' || r.mode === 'uefa_supercup' || r.mode === 'club_wc' || r.mode === 'relegation' || r.mode === 'friendly') return '';
   if (r.mode === 'nat' && state.nat && state.nat.active && state.nat.season) {
     const rowsN = getNatGroupStandings(state.nat.season);
     return `
@@ -20615,6 +21018,9 @@ function buildReportTableHtml(r) {
   const uc = getUC(), uid = uc.id;
   const oppId = r.hId === uid ? r.aId : r.hId;
   if (r.mode === 'euro' && r.ck && state.europa[r.ck]) {
+    const euStage = state.europa[r.ck].stage || 0;
+    const isKoPhase = (typeof r.roundIdx === 'number' ? r.roundIdx >= 8 : euStage > 8);
+    if (isKoPhase) return '';
     const rows = getUefaStandings(r.ck);
     const uefa = UEFA_CFG[r.ck];
     return `
@@ -20897,6 +21303,8 @@ function buildNewspaperEdition(r) {
   const repDateStr = repDates[roundIdx] ? fmtDateShortDe(repDates[roundIdx]) : '';
   let issueLbl = `${repDateStr ? repDateStr + ' • ' : ''}SpT ${roundIdx + 1}`;
   if (r.mode === 'nat') { banner = `LÄNDERSPIEL-EXTRA • ${(r.natCompLabel||'NATIONALTEAM').toUpperCase()}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}Länderspiel`; }
+  else if (r.mode === 'uefa_supercup') { banner = `UEFA SUPER CUP EXTRA • EUROPA-AUFTAKT ${state.year}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}UEFA Super Cup`; }
+  else if (r.mode === 'club_wc') { banner = `FIFA KLUB-WM SONDERAUSGABE • WELTPOKAL ${state.year+1}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}FIFA Klub-WM`; }
   else if (r.mode === 'supercup') { banner = `DFL-SUPERCUP SONDERAUSGABE • SAISONAUFTAKT ${state.year}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}DFL-Supercup`; }
   else if (r.mode === 'relegation') { banner = `RELEGATIONS-EXTRA • ${r.relLeg===2?'ENTSCHEIDUNG IM RÜCKSPIEL':'HINSPIEL-THRILLER'}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}Relegation ${r.relLeg===2?'Rückspiel':'Hinspiel'}`; }
   else if (r.mode === 'pokal') { banner = `DFB-POKAL SONDERAUSGABE • ${(POKAL_ROUND_NAMES[roundIdx]||'POKAL').toUpperCase()}`; issueLbl = `${repDateStr ? repDateStr + ' • ' : ''}${POKAL_ROUND_NAMES[roundIdx] || 'Pokal'}`; }
@@ -20919,6 +21327,12 @@ function buildNewspaperEdition(r) {
         ? `REMIS AUF INTERNATIONALER BÜHNE: ${(r.natName||'TEAM').toUpperCase()} ${r.hg}:${r.ag} ${ntOpp.toUpperCase()}`
         : `DÄMPFER FÜR ${(r.natName||'NATIONALTEAM').toUpperCase()}: ${r.hg}:${r.ag} GEGEN ${ntOpp.toUpperCase()}`;
     lead = `Vor ${r.att.toLocaleString('de-DE')} Fans zeigte die Auswahl von Nationaltrainer ${state.managerName} ein intensives Länderspiel. Bester Mann auf dem Platz: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
+  } else if (r.mode === 'uefa_supercup') {
+    headline = won ? `EUROPAS NR. 1! ${uc.name.toUpperCase()} HOLT DEN UEFA SUPER CUP!` : `UEFA SUPER CUP: ${uc.name.toUpperCase()} UNTERLIEGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
+    lead = won ? `Triumph zum europäischen Saisonauftakt! ${uc.name} bezwingt ${oppName}${r.pen?' im Elfmeterschießen':''} und sichert sich den UEFA Super Cup.` : `Knapp am europäischen Auftakttitel vorbei gegen ${oppName}.`;
+  } else if (r.mode === 'club_wc') {
+    headline = won ? `WELTKLASSE! ${uc.name.toUpperCase()} TRIUMPHIERT BEI DER FIFA KLUB-WM!` : `KLUB-WM: ${uc.name.toUpperCase()} SCHEITERT AN ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
+    lead = won ? `Auf der ganz großen Weltbühne setzt sich ${uc.name} gegen ${oppName} durch! Matchwinner: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).` : `Gegen den internationalen Kontinentalmeister ${oppName} reichte es knapp nicht.`;
   } else if (r.mode === 'supercup') {
     headline = won
       ? `ERSTER TITEL DER SAISON! ${uc.name.toUpperCase()} GEWINNT DEN DFL-SUPERCUP!`
@@ -20994,11 +21408,24 @@ function buildNewspaperEdition(r) {
     if (goalFest && (goalFest.hg + goalFest.ag) >= 4) {
       statements.push(`<strong>Torfestival der Konkurrenz:</strong> Beim spektakulären <strong>${getClubInfo(goalFest.h).name} ${goalFest.hg}:${goalFest.ag} ${getClubInfo(goalFest.a).name}</strong> fielen gleich ${goalFest.hg + goalFest.ag} Treffer – die Zuschauer kamen voll auf ihre Kosten.`);
     }
-    let bestUpset = null, bestUpsetVal = 3;
+    let bestUpset = null, bestUpsetVal = 0;
     otherPlayed.forEach(m => {
-      const hs = getTeamStr(m.h), as = getTeamStr(m.a);
-      if (m.hg > m.ag && (as - hs) > bestUpsetVal) { bestUpsetVal = as - hs; bestUpset = { w: getClubInfo(m.h), l: getClubInfo(m.a), sc: `${m.hg}:${m.ag}` }; }
-      else if (m.ag > m.hg && (hs - as) > bestUpsetVal) { bestUpsetVal = hs - as; bestUpset = { w: getClubInfo(m.a), l: getClubInfo(m.h), sc: `${m.hg}:${m.ag}` }; }
+      if (m.hg === m.ag) return;
+      const wId = m.hg > m.ag ? m.h : m.a, lId = m.hg > m.ag ? m.a : m.h;
+      const wC = getClubInfo(wId), lC = getClubInfo(lId);
+      const wStr = getTeamStr(wId), lStr = getTeamStr(lId);
+      const wLg = wC && typeof wC.lg === 'number' ? wC.lg : 1;
+      const lLg = lC && typeof lC.lg === 'number' ? lC.lg : 1;
+      if (wLg < lLg) return;
+      const isLowerTierWin = wLg > lLg;
+      const strGap = lStr - wStr;
+      if (isLowerTierWin || strGap >= 5) {
+        const scoreVal = (isLowerTierWin ? (wLg - lLg) * 10 : 0) + Math.max(0, strGap);
+        if (scoreVal > bestUpsetVal) {
+          bestUpsetVal = scoreVal;
+          bestUpset = { w: wC, l: lC, sc: `${m.hg}:${m.ag}` };
+        }
+      }
     });
     if (bestUpset) {
       statements.push(`<strong>Überraschung des Spieltags:</strong> Außenseiter <strong>${bestUpset.w.name}</strong> schockt Favorit ${bestUpset.l.name} (${bestUpset.sc}) und sorgt für mächtig Wirbel in den Sportredaktionen!`);
@@ -21312,6 +21739,8 @@ function openSeasonEnd() {
     supercupChamp: t1[0].id,
     supercupPokal: ensurePokal().winner,
     supercupRunnerUp: t1[1].id,
+    uefaUclWinner: (state.europa && state.europa.ucl && state.europa.ucl.ko && state.europa.ucl.ko.winner) || 'eu_ucl_0',
+    uefaUelWinner: (state.europa && state.europa.uel && state.europa.uel.ko && state.europa.uel.ko.winner) || 'eu_uel_0',
     ucl:[t1[0].id,t1[1].id,t1[2].id,t1[3].id],
     uel:(() => { const pw = ensurePokal().winner; const base = [t1[4].id, t1[5].id]; return (pw && ![t1[0].id,t1[1].id,t1[2].id,t1[3].id,...base].includes(pw)) ? [pw, t1[4].id] : base; })(),
     uecl:[t1[6].id]
@@ -21520,6 +21949,8 @@ function startNextSeason() {
   const seed = state.year * 1337 + Math.floor(Math.random() * 999);
   state.pokal = buildPokalSeason(state.clubs, state.userClubId, seed);
   state.supercup = buildSupercupSeason(n.supercupChamp || 'fcb', n.supercupPokal || 'vfb', n.supercupRunnerUp || 'lev', state.year);
+  state.uefaSupercup = buildUefaSupercupSeason(n.uefaUclWinner || 'eu_ucl_0', n.uefaUelWinner || 'eu_uel_0', state.year);
+  state.clubWc = null;
   if (state.nat && state.nat.active && state.nat.natId) {
     state.nat.season = buildNatSeasonData(state.nat.natId, state.year);
     if (state.nat.team) {
@@ -21772,6 +22203,8 @@ function migrateStateIfNeeded() {
   if (typeof state.transferWindowsEnabled !== 'boolean') { state.transferWindowsEnabled = true; dirty = true; }
   if (!state.transferMeta) { state.transferMeta = {}; dirty = true; }
   if (!state.supercup) { ensureSupercup(); dirty = true; }
+  if (!state.uefaSupercup) { ensureUefaSupercup(); dirty = true; }
+  if (typeof state.clubWc === 'undefined') { state.clubWc = null; dirty = true; }
   if (!Array.isArray(state.history)) { state.history = []; dirty = true; }
   if (!state.clubAllTime) { state.clubAllTime = {}; dirty = true; }
   if (!state.careerStats) { state.careerStats = defaultCareerStats(); dirty = true; }
