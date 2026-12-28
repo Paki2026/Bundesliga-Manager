@@ -2244,6 +2244,118 @@ function generateDeadlineDayDeals(windowKey) {
   return created;
 }
 
+function getClubMaxTransferSpend(c) {
+  if (!c || (c.budget || 0) <= 0) return 0;
+  const cfg = {
+    1: { pct: 0.65, cap: 45000000 },
+    2: { pct: 0.35, cap: 3500000 },
+    3: { pct: 0.30, cap: 900000 },
+    4: { pct: 0.28, cap: 400000 },
+    5: { pct: 0.28, cap: 160000 }
+  }[c.lg] || { pct: 0.30, cap: 500000 };
+  return Math.min(cfg.cap, Math.floor(c.budget * cfg.pct));
+}
+
+function getEuroClubMaxTransferSpend(ec) {
+  if (!ec) return 0;
+  const s = ec.str || 75;
+  if (s >= 88) return 95000000;
+  if (s >= 85) return 65000000;
+  if (s >= 82) return 38000000;
+  if (s >= 79) return 20000000;
+  if (s >= 76) return 10000000;
+  if (s >= 73) return 5000000;
+  return 2500000;
+}
+
+function pickRealisticBuyerForPlayer(p, price, sellerClub, usedIds, isDeadline = false) {
+  const used = usedIds || new Set();
+  const sellerLg = sellerClub ? sellerClub.lg : 1;
+  const maxStrForLowerLg = { 1: 99, 2: 71, 3: 64, 4: 58, 5: 52 };
+  const minStrForLg = { 1: 71, 2: 63, 3: 56, 4: 50, 5: 44 };
+
+  // 1. Realistische deutsche Interessenten (nur mit passendem Budget & realistischer Liga!)
+  const deCandidates = Object.values(state.clubs || {}).filter(c => {
+    if (!c || c.id === sellerClub.id || used.has(c.id)) return false;
+    if (c.u23 && (p.age > 23 || price > 500000 || p.str > 66)) return false;
+    const maxSpend = getClubMaxTransferSpend(c);
+    if (maxSpend < price) return false;
+
+    if (c.lg > sellerLg) {
+      // Tiefere Liga darf NUR bieten, wenn der Spieler wirklich auf deren Niveau & günstig ist
+      // (z.B. kein Zweitligist bietet für einen gestandenen 1.-BL-Spieler ab STR 72 oder > 2,2 Mio €!)
+      if (c.lg > sellerLg + 1) return false;
+      if (p.str > (maxStrForLowerLg[c.lg] || 50)) return false;
+      if (sellerLg === 1 && (price > 2200000 || c.budget < 6000000)) return false;
+    } else if (c.lg < sellerLg) {
+      // Höhere Liga kauft Leistungsträger aus tieferer Liga
+      if (p.str < (minStrForLg[c.lg] || 44)) return false;
+      if (sellerLg - c.lg > 2 && !(p.age <= 20 && p.str >= 66)) return false;
+    } else {
+      const cStr = getTeamStr(c.id);
+      if (p.str < cStr - 12 && c.lg <= 2) return false;
+    }
+    return true;
+  });
+
+  // 2. Passende europäische Klubs (nach Spielerstärke & echter Kaufkraft)
+  const euCandidates = Object.values(state.euroClubs || {}).filter(ec => {
+    if (!ec || used.has(ec.id)) return false;
+    if (getEuroClubMaxTransferSpend(ec) < price) return false;
+    if (p.str < 69) return false;
+    const diff = p.str - (ec.str || 75);
+    if (diff < -10 || diff > 7) return false;
+    return true;
+  });
+
+  const preferEuProb = p.str >= 83 ? 0.78 : p.str >= 77 ? 0.62 : p.str >= 73 ? 0.45 : p.str >= 69 ? 0.22 : 0;
+  const pickEu = euCandidates.length > 0 && (deCandidates.length === 0 || Math.random() < preferEuProb);
+  const pfx = isDeadline ? '⏰ ' : '';
+  const sfx = isDeadline ? ' (Last-Minute)' : '';
+
+  if (pickEu) {
+    const weighted = shuffleArr(euCandidates).sort((a, b) => Math.abs((a.str || 75) - p.str) - Math.abs((b.str || 75) - p.str));
+    const b = weighted[Math.floor(Math.random() * Math.min(6, weighted.length))];
+    used.add(b.id);
+    return {
+      buyerId: b.id, isDe: false,
+      maxBudget: getEuroClubMaxTransferSpend(b),
+      label: `${pfx}${b.country} ${b.name}${sfx}`
+    };
+  }
+
+  if (deCandidates.length > 0) {
+    const ranked = shuffleArr(deCandidates).sort((a, b) => {
+      const aScore = (a.lg === sellerLg ? 10 : a.lg < sellerLg ? 12 : 0) - Math.abs(getTeamStr(a.id) - p.str) + (a.budget / 1e7);
+      const bScore = (b.lg === sellerLg ? 10 : b.lg < sellerLg ? 12 : 0) - Math.abs(getTeamStr(b.id) - p.str) + (b.budget / 1e7);
+      return bScore - aScore;
+    });
+    const b = ranked[Math.floor(Math.random() * Math.min(5, ranked.length))];
+    used.add(b.id);
+    return {
+      buyerId: b.id, isDe: true,
+      maxBudget: getClubMaxTransferSpend(b),
+      label: `${pfx}🇩🇪 ${b.name} (${getLeagueShort(getClubLid(b))})${sfx}`
+    };
+  }
+
+  // Fallback nur für Top-Profis -> zahlungskräftiger europäischer Top-Klub
+  if (p.str >= 76 || price >= 10000000) {
+    const richEu = Object.values(state.euroClubs || {}).filter(ec => !used.has(ec.id) && (ec.str || 75) >= 84);
+    if (richEu.length) {
+      const b = richEu[Math.floor(Math.random() * richEu.length)];
+      used.add(b.id);
+      return {
+        buyerId: b.id, isDe: false,
+        maxBudget: Math.max(price * 1.25, getEuroClubMaxTransferSpend(b)),
+        label: `${pfx}${b.country} ${b.name}${sfx}`
+      };
+    }
+    return { buyerId: null, isDe: false, maxBudget: price * 1.25, label: `${pfx}🌍 Europäischer Top-Klub${sfx}` };
+  }
+  return null;
+}
+
 function generateDeadlinePanicOffers(windowKey) {
   const uc = getUC();
   if (!uc || uc.squad.length <= 14) return 0;
@@ -2255,25 +2367,19 @@ function generateDeadlinePanicOffers(windowKey) {
   const picks = pool.slice(0, Math.min(3, Math.max(1, uc.squad.length - 14)));
 
   let added = 0;
-  const euBuyers = Object.values(state.euroClubs || {});
   picks.forEach(p => {
     if (state.offers.some(o => o.pid === p.id && o.deadline)) return;
     const step = p.val < 150000 ? 5000 : 25000;
     const mult = 1.10 + Math.random() * 0.12;
     const price = Math.max(15000, Math.round((p.val * mult) / step) * step);
-    const targetLg = p.str >= 73 ? 1 : p.str >= 66 ? 2 : p.str >= 59 ? 3 : p.str >= 53 ? 4 : 5;
-    const deBuyers = Object.values(state.clubs).filter(c => c.id !== uc.id && Math.abs(c.lg - targetLg) <= 1);
-    let buyerLbl = '';
-    if (p.str >= 74 && euBuyers.length && Math.random() < 0.65) {
-      const b = euBuyers[Math.floor(Math.random() * euBuyers.length)];
-      buyerLbl = `⏰ ${b.country} ${b.name} (Last-Minute)`;
-    } else if (deBuyers.length) {
-      const b = deBuyers[Math.floor(Math.random() * deBuyers.length)];
-      buyerLbl = `⏰ 🇩🇪 ${b.name} (${getLeagueShort(getClubLid(b))})`;
-    } else {
-      buyerLbl = '⏰ Internationaler Interessent';
-    }
-    state.offers.unshift({ pid: p.id, pName: p.name, pStr: p.str, buyer: buyerLbl, price, neg: false, deadline: true });
+    const usedIds = new Set(state.offers.filter(o => o.pid === p.id && o.buyerClubId).map(o => o.buyerClubId));
+    const pick = pickRealisticBuyerForPlayer(p, price, uc, usedIds, true);
+    if (!pick) return;
+    state.offers.unshift({
+      pid: p.id, pName: p.name, pStr: p.str,
+      buyer: pick.label, buyerClubId: pick.isDe ? pick.buyerId : null,
+      maxBudget: pick.maxBudget, price, neg: false, deadline: true
+    });
     added++;
   });
   return added;
@@ -11345,26 +11451,25 @@ function genOffers(pid) {
   const n = 1 + Math.floor(Math.random() * 2);
   const mult = p.listed === '-15%' ? 0.85 : p.listed === '+20%' ? 1.12 : 1.0;
   const step = p.val < 150000 ? 5000 : 25000;
-  const targetLg = p.str >= 73 ? 1 : p.str >= 66 ? 2 : p.str >= 59 ? 3 : p.str >= 53 ? 4 : 5;
-  const deBuyers = Object.values(state.clubs).filter(c => c.id !== uc.id && Math.abs(c.lg - targetLg) <= 1);
-  const euBuyers = Object.values(state.euroClubs);
+  const usedIds = new Set(state.offers.filter(o => o.pid === p.id && o.buyerClubId).map(o => o.buyerClubId));
+  let created = 0;
   for (let i = 0; i < n; i++) {
-    let buyerLbl = '';
-    if (p.str >= 74 && Math.random() < 0.65 && euBuyers.length) {
-      const b = euBuyers[Math.floor(Math.random() * euBuyers.length)];
-      buyerLbl = `${b.country} ${b.name}`;
-    } else if (deBuyers.length) {
-      const b = deBuyers[Math.floor(Math.random() * deBuyers.length)];
-      buyerLbl = `🇩🇪 ${b.name} (${getLeagueShort(getClubLid(b))})`;
-    } else {
-      const b = euBuyers[Math.floor(Math.random() * euBuyers.length)];
-      buyerLbl = `${b.country} ${b.name}`;
-    }
     const rawP = p.val * mult * (0.88 + Math.random() * 0.24);
     const price = Math.max(10000, Math.round(rawP / step) * step);
-    state.offers.unshift({ pid:p.id, pName:p.name, pStr:p.str, buyer:buyerLbl, price, neg:false });
+    const pick = pickRealisticBuyerForPlayer(p, price, uc, usedIds, false);
+    if (!pick) continue;
+    state.offers.unshift({
+      pid: p.id, pName: p.name, pStr: p.str,
+      buyer: pick.label, buyerClubId: pick.isDe ? pick.buyerId : null,
+      maxBudget: pick.maxBudget, price, neg: false
+    });
+    created++;
   }
-  transSub = 'offers'; saveGame(); showToast(`${n} Angebot(e) eingetroffen!`); renderCurrentTab();
+  if (!created) {
+    showToast(`Kein zahlungskräftiger Verein interessiert — ggf. Preis auf Transferliste senken.`);
+    return;
+  }
+  transSub = 'offers'; saveGame(); showToast(`${created} Angebot(e) eingetroffen!`); renderCurrentTab();
 }
 function renderOffersView() {
   if (!state.offers.length) return `<div class="panel text-muted" style="text-align:center; padding:18px;">Keine offenen Angebote.</div>`;
@@ -11376,13 +11481,44 @@ function renderOffersView() {
       <button class="btn btn-xs btn-red" onclick="state.offers.splice(${i},1); saveGame(); renderCurrentTab();">Ablehnen</button>
     </div></div>`).join('')}</div>`;
 }
-function negOffer(i) { const o = state.offers[i]; o.neg = true; const step = o.price < 150000 ? 5000 : 25000; if (Math.random() < 0.6) { o.price = Math.round((o.price*1.14)/step)*step; showToast('Erhöht auf ' + fmtShort(o.price)); } else { state.offers.splice(i,1); showToast('Angebot zurückgezogen!'); } saveGame(); renderCurrentTab(); }
+function negOffer(i) {
+  const o = state.offers[i];
+  if (!o) return;
+  o.neg = true;
+  const step = o.price < 150000 ? 5000 : 25000;
+  const targetPrice = Math.round((o.price * 1.14) / step) * step;
+  const canAfford = !o.maxBudget || targetPrice <= o.maxBudget * 1.08;
+  if (canAfford && Math.random() < 0.6) {
+    o.price = o.maxBudget ? Math.min(targetPrice, Math.round((o.maxBudget * 1.05) / step) * step) : targetPrice;
+    showToast('Erhöht auf ' + fmtShort(o.price));
+  } else {
+    state.offers.splice(i, 1);
+    showToast(canAfford ? 'Angebot zurückgezogen!' : 'Zu teuer für diesen Verein — Angebot zurückgezogen!');
+  }
+  saveGame(); renderCurrentTab();
+}
 function acceptOffer(i) {
   const tw = getTransferWindowStatus();
   if (!tw.open) { showToast(`🔒 Transferfenster geschlossen! Öffnet am ${fmtDateShortDe(tw.nextOpenIso)}.`); return; }
-  const uc = getUC(), o = state.offers[i]; if (uc.squad.length <= 14) { showToast('Min. 14 Spieler nötig!'); return; }
+  const uc = getUC(), o = state.offers[i]; if (!o || uc.squad.length <= 14) { showToast('Min. 14 Spieler nötig!'); return; }
   const idx = uc.squad.findIndex(p => p.id === o.pid);
-  if (idx >= 0) { uc.squad.splice(idx, 1); uc.budget += o.price; ensureFinances().season.transfersNet += o.price; addLedgerEntry(`💰 Verkauf ${o.pName}`, o.price); state.offers = state.offers.filter(x => x.pid !== o.pid); saveGame(); showToast(`${o.pName} verkauft!`); }
+  if (idx >= 0) {
+    const sold = uc.squad.splice(idx, 1)[0];
+    uc.budget += o.price;
+    ensureFinances().season.transfersNet += o.price;
+    addLedgerEntry(`💰 Verkauf ${o.pName}`, o.price);
+    if (o.buyerClubId && state.clubs[o.buyerClubId] && o.buyerClubId !== uc.id) {
+      const bc = state.clubs[o.buyerClubId];
+      bc.budget = Math.max(250000, Math.round(bc.budget - o.price));
+      if (sold && Array.isArray(bc.squad) && bc.squad.length < 28) {
+        bc.squad.push({ ...sold, listed: null, sal: calcSalary(sold.str, bc.lg), contract: 3 });
+        optimizeAiStartingXI(bc);
+      }
+    }
+    state.offers = state.offers.filter(x => x.pid !== o.pid);
+    saveGame();
+    showToast(`${o.pName} an ${o.buyer} verkauft!`);
+  }
   renderCurrentTab();
 }
 
