@@ -89,6 +89,15 @@
     border: 2px solid var(--red); border-radius: 4px; padding: 11px; margin-bottom: 9px;
     box-shadow: inset 0 0 22px rgba(239,68,68,0.3);
   }
+  .set-tile {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+    background: rgba(0,0,0,0.34); border: 1.5px solid var(--bl); border-radius: 4px;
+    padding: 9px 10px; cursor: pointer; text-align: left; color: var(--text);
+    transition: border-color 0.14s ease, background 0.14s ease; width: 100%;
+  }
+  .set-tile:hover { border-color: var(--gold); background: rgba(250,204,21,0.08); }
+  .set-tile-title { font-weight: 800; font-size: 12px; display: flex; align-items: center; gap: 5px; }
+  .set-tile-sub { font-size: 10px; color: var(--muted); font-family: "Courier New", monospace; }
   .chron-card {
     background: rgba(0,0,0,0.32); border: 1.5px solid var(--bl);
     border-left: 4px solid var(--gold); border-radius: 4px; padding: 9px 10px; margin-bottom: 8px;
@@ -1216,51 +1225,118 @@
 
 <!-- MODAL: EINSTELLUNGEN -->
 <div id="modal-settings" class="modal-overlay">
-  <div class="modal-box">
-    <div class="flex-between" style="margin-bottom:10px;">
-      <h2 class="retro-title text-gold" style="margin:0; font-size:15.5px;">⚙️ Einstellungen &amp; Menü</h2>
+  <div class="modal-box" style="max-width:560px;">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">⚙️ Einstellungen &amp; Menü</h2>
       <button class="btn btn-sm" onclick="closeModal('modal-settings')">✕</button>
     </div>
-    <div class="panel-navy" style="margin-bottom:10px;">
-      <div class="stat-label" style="margin-bottom:5px;">⚖️ Schwierigkeitsgrad (KI, Training &amp; Finanzen)</div>
-      <div class="grid-3" style="margin-bottom:8px;">
-        <button class="btn btn-xs" id="set-diff-normal" onclick="setDifficulty('normal')">⚽ Normal</button>
-        <button class="btn btn-xs" id="set-diff-profi" onclick="setDifficulty('profi')">🔥 Profi</button>
-        <button class="btn btn-xs" id="set-diff-legende" onclick="setDifficulty('legende')">💀 Legende</button>
-      </div>
-      <div id="set-diff-desc" class="mono text-muted" style="font-size:10px; margin-bottom:8px;"></div>
-      <div class="stat-box flex-between" style="margin-bottom:6px;">
-        <span style="font-size:11.5px; font-weight:700;">🏥 Verletzungen &amp; 🟨 Gelbsperren</span>
-        <button id="set-inj-btn" class="switch-btn switch-on" onclick="toggleInjuriesSetting()">AN</button>
-      </div>
-      <div class="stat-box flex-between">
-        <div>
-          <span style="font-size:11.5px; font-weight:700;">⏰ Transferfenster &amp; Deadline Day</span>
-          <div class="mono text-muted" style="font-size:9.5px;">AN: Sommer/Winter-Fristen • AUS: Markt immer offen</div>
-        </div>
-        <button id="set-tw-btn" class="switch-btn switch-on" onclick="toggleTransferWindowsSetting()">AN</button>
-      </div>
-      <div class="stat-box flex-between" style="margin-top:6px;">
-        <div>
-          <span style="font-size:11.5px; font-weight:700;">👔 Trainerentlassung (Vorstand)</span>
-          <div class="mono text-muted" style="font-size:9.5px;">AN: Entlassung bei Dauerkrise + neue Job-Angebote</div>
-        </div>
-        <button id="set-sack-btn" class="switch-btn switch-on" onclick="toggleSackingSetting()">AN</button>
-      </div>
+
+    <div class="sub-tabs" style="margin-bottom:9px;">
+      <button type="button" class="sub-tab active" id="set-tab-rules" onclick="setSettingsTab('rules')">⚙️ Regeln</button>
+      <button type="button" class="sub-tab" id="set-tab-media" onclick="setSettingsTab('media')">🎨 Daten &amp; Grafik</button>
+      <button type="button" class="sub-tab" id="set-tab-modes" onclick="setSettingsTab('modes')">👥 Modi &amp; Spiel</button>
     </div>
-    <div class="flex-col" style="gap:7px;">
-      <div class="grid-2">
-        <button class="btn btn-green" onclick="closeModal('modal-settings'); openAutoModal();">🤖 KI-Automatik</button>
-        <button class="btn btn-blue" onclick="closeModal('modal-settings'); openHotseatModal();">👥 Hotseat-Manager</button>
+
+    <!-- TAB 1: SPIELREGELN & ASSISTENT -->
+    <div id="set-pane-rules">
+      <div class="panel-navy" style="margin-bottom:8px;">
+        <div class="stat-label" style="margin-bottom:5px;">⚖️ Schwierigkeitsgrad (KI, Training &amp; Finanzen)</div>
+        <div class="grid-3" style="margin-bottom:6px;">
+          <button class="btn btn-xs" id="set-diff-normal" onclick="setDifficulty('normal')">⚽ Normal</button>
+          <button class="btn btn-xs" id="set-diff-profi" onclick="setDifficulty('profi')">🔥 Profi</button>
+          <button class="btn btn-xs" id="set-diff-legende" onclick="setDifficulty('legende')">💀 Legende</button>
+        </div>
+        <div id="set-diff-desc" class="mono text-muted" style="font-size:10px;"></div>
       </div>
-      <button class="btn btn-green btn-block" onclick="closeModal('modal-settings'); openOnlineLobbyModal();">🌐 Live-Online (2 Spieler • Raum-Code &amp; Chat)</button>
-      <button class="btn btn-gold btn-block" onclick="closeModal('modal-settings'); openEditorModal();">🛠️ In-Game-Editor (Vereine &amp; Spieler)</button>
-      <button class="btn btn-blue btn-block" onclick="closeModal('modal-settings'); openLogoManager();">🛡️ Wappen-Manager (Mehrfach-Upload)</button>
-      <button class="btn btn-green btn-block" onclick="closeModal('modal-settings'); openKaderManager();">📋 Original-Kader laden (.json)</button>
-      <button class="btn btn-gold btn-block" onclick="closeModal('modal-settings'); openStadiumManager();">🏟️ Original-Stadien (Bilder/ZIP/JSON)</button>
-      <button class="btn btn-block" style="background:linear-gradient(180deg,#a855f7,#7e22ce); color:#fff;" onclick="closeModal('modal-settings'); openTrophyImageManager();">🏆 Pokal- &amp; Trophäen-Bilder hochladen</button>
-      <button class="btn btn-green btn-block" onclick="openSaveManager()">💾 Spielstand speichern &amp; laden (Slots / Datei)</button>
-      <button class="btn btn-red btn-block" onclick="confirmNewGame()">🔄 Neues Spiel starten</button>
+
+      <div class="panel-navy" style="margin-bottom:8px;">
+        <div class="stat-label" style="margin-bottom:6px;">📋 Realismus-Schalter</div>
+        <div class="flex-col" style="gap:6px;">
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">🏥 Verletzungen &amp; 🟨 Gelbsperren</span>
+              <div class="mono text-muted" style="font-size:9.5px;">5. Gelbe = 1 SpT Sperre • Ausfälle 1–3 SpT</div>
+            </div>
+            <button id="set-inj-btn" class="switch-btn switch-on" onclick="toggleInjuriesSetting()">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">⏰ Transferfenster &amp; Deadline Day</span>
+              <div class="mono text-muted" style="font-size:9.5px;">Sommer/Winter-Fristen • AUS: Markt immer offen</div>
+            </div>
+            <button id="set-tw-btn" class="switch-btn switch-on" onclick="toggleTransferWindowsSetting()">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">👔 Trainerentlassung (Vorstand)</span>
+              <div class="mono text-muted" style="font-size:9.5px;">Saisonziel &amp; Ultimatum + neue Job-Angebote</div>
+            </div>
+            <button id="set-sack-btn" class="switch-btn switch-on" onclick="toggleSackingSetting()">AN</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="set-tile" style="border-color:var(--green);" onclick="closeModal('modal-settings'); openAutoModal();">
+        <div class="flex-between" style="width:100%;">
+          <span class="set-tile-title text-green">🤖 KI-Automatik &amp; Assistenten</span>
+          <span id="set-auto-badge" class="pill lp-3">0/8 AKTIV</span>
+        </div>
+        <span class="set-tile-sub">Aufstellung, Training, Sponsoren, Verträge, Fanshop &amp; Stadion delegieren</span>
+      </button>
+    </div>
+
+    <!-- TAB 2: MEDIEN, GRAFIKEN & ORIGINALDATEN -->
+    <div id="set-pane-media" class="hidden">
+      <div class="panel-navy" style="margin-bottom:8px;">
+        <div class="stat-label" style="margin-bottom:7px;">📦 Eigene Wappen, Kader, Stadien &amp; Pokale (lokal gespeichert)</div>
+        <div class="grid-2" style="gap:7px;">
+          <button type="button" class="set-tile" style="border-color:var(--blue);" onclick="closeModal('modal-settings'); openLogoManager();">
+            <span class="set-tile-title text-blue">🛡️ Wappen</span>
+            <span id="set-cnt-logos" class="set-tile-sub">0 geladen • ZIP/Bilder</span>
+          </button>
+          <button type="button" class="set-tile" style="border-color:var(--green);" onclick="closeModal('modal-settings'); openKaderManager();">
+            <span class="set-tile-title text-green">📋 Original-Kader</span>
+            <span id="set-cnt-kader" class="set-tile-sub">0 Klubs • .json</span>
+          </button>
+          <button type="button" class="set-tile" style="border-color:var(--gold-d);" onclick="closeModal('modal-settings'); openStadiumManager();">
+            <span class="set-tile-title text-gold">🏟️ Stadien</span>
+            <span id="set-cnt-stads" class="set-tile-sub">0 Stadien • Suche/ZIP</span>
+          </button>
+          <button type="button" class="set-tile" style="border-color:var(--purple);" onclick="closeModal('modal-settings'); openTrophyImageManager();">
+            <span class="set-tile-title text-purple">🏆 Pokal-Bilder</span>
+            <span id="set-cnt-trophies" class="set-tile-sub">0/10 • PNG/SVG</span>
+          </button>
+        </div>
+      </div>
+      <button type="button" class="set-tile" style="border-color:var(--gold);" onclick="closeModal('modal-settings'); openEditorModal();">
+        <span class="set-tile-title text-gold">🛠️ In-Game-Editor (384 Vereine &amp; Spieler)</span>
+        <span class="set-tile-sub">Vereinsnamen, Farben, Budgets, Stadien &amp; Spielerwerte direkt bearbeiten</span>
+      </button>
+    </div>
+
+    <!-- TAB 3: MEHRSPIELER, SPEICHER & NEUSTART -->
+    <div id="set-pane-modes" class="hidden">
+      <div class="panel-navy" style="margin-bottom:8px;">
+        <div class="stat-label" style="margin-bottom:7px;">👥 Mehrspieler-Modi</div>
+        <div class="grid-2" style="gap:7px;">
+          <button type="button" class="set-tile" style="border-color:var(--blue);" onclick="closeModal('modal-settings'); openHotseatModal();">
+            <span class="set-tile-title text-blue">👥 Hotseat (1–4)</span>
+            <span id="set-cnt-hotseat" class="set-tile-sub">1 Manager am Gerät</span>
+          </button>
+          <button type="button" class="set-tile" style="border-color:var(--green);" onclick="closeModal('modal-settings'); openOnlineLobbyModal();">
+            <span class="set-tile-title text-green">🌐 Live-Online</span>
+            <span class="set-tile-sub">2 Spieler • Raum-Code &amp; Chat</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-navy" style="margin-bottom:0;">
+        <div class="stat-label" style="margin-bottom:7px;">💾 Karriere &amp; Spielstand</div>
+        <div class="flex-col" style="gap:7px;">
+          <button class="btn btn-green btn-block" onclick="openSaveManager()">💾 Spielstand speichern &amp; laden (5 Slots / .json)</button>
+          <button class="btn btn-red btn-block btn-sm" onclick="confirmNewGame()">🔄 Neues Spiel starten (Karriere zurücksetzen)</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -6113,6 +6189,33 @@ function refreshSettingsModal() {
     skBtn.className = 'switch-btn ' + (skOn ? 'switch-on' : 'switch-off');
     skBtn.textContent = skOn ? 'AN' : 'AUS';
   }
+  const autoB = document.getElementById('set-auto-badge');
+  if (autoB && state) {
+    const cfg = ensureAutoCfg();
+    const act = AUTO_MODULES_DEF.filter(m => cfg[m.k]).length;
+    autoB.textContent = `${act}/${AUTO_MODULES_DEF.length} AKTIV`;
+  }
+  const lEl = document.getElementById('set-cnt-logos');
+  if (lEl) lEl.textContent = `${Object.keys(customLogos || {}).length} geladen • ZIP/Bilder`;
+  const kEl = document.getElementById('set-cnt-kader');
+  if (kEl) kEl.textContent = `${Object.keys(customSquads || {}).length} Klubs • .json`;
+  const sEl = document.getElementById('set-cnt-stads');
+  if (sEl) sEl.textContent = `${Object.keys(customStadiums || {}).length} Stadien • Suche/ZIP`;
+  const tEl = document.getElementById('set-cnt-trophies');
+  if (tEl) tEl.textContent = `${Object.keys(customTrophyImgs || {}).length}/${TROPHY_IMG_SLOTS.length} • PNG/SVG`;
+  const hEl = document.getElementById('set-cnt-hotseat');
+  if (hEl && state) {
+    const mc = ensureManagers().length;
+    hEl.textContent = mc > 1 ? `${mc} Manager aktiv` : '1 Manager (Solo)';
+  }
+}
+function setSettingsTab(tab) {
+  ['rules', 'media', 'modes'].forEach(k => {
+    const b = document.getElementById('set-tab-' + k);
+    const p = document.getElementById('set-pane-' + k);
+    if (b) b.classList.toggle('active', k === tab);
+    if (p) p.classList.toggle('hidden', k !== tab);
+  });
 }
 function toggleSackingSetting() {
   if (!state) return;
@@ -6120,7 +6223,7 @@ function toggleSackingSetting() {
   saveGame(); refreshSettingsModal(); renderCurrentTab();
   showToast('Trainerentlassung: ' + (state.sackingEnabled ? 'AN' : 'AUS'));
 }
-function openSettingsModal() { refreshSettingsModal(); document.getElementById('modal-settings').classList.add('open'); }
+function openSettingsModal() { setSettingsTab('rules'); refreshSettingsModal(); document.getElementById('modal-settings').classList.add('open'); }
 function setDifficulty(d) {
   if (!state || !DIFF_CFG[d]) return;
   state.difficulty = d;
