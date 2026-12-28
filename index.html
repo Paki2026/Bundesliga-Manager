@@ -2001,6 +2001,9 @@
           </div>
         </div>
 
+        <!-- Live-Blitztabelle (Liga & UEFA-Ligaphase) -->
+        <div id="live-blitz-box" class="live-mini-stats mono hidden" style="border-color:rgba(250,204,21,0.35);"></div>
+
         <!-- Geschwindigkeit: Standard 1x -->
         <div class="grid-6" style="margin-bottom:6px;">
           <button class="btn btn-xs" id="spd-0" onclick="toggleMatchPause()">⏸</button>
@@ -6193,12 +6196,14 @@ function startStadiumAmbience(att = 35000, homeClubId = null, userClubId = null)
   stopStadiumAmbience();
   if (!isChantsEnabled()) return;
   const hId = homeClubId || (matchCtx && matchCtx.hc ? matchCtx.hc.id : null);
-  const uId = userClubId || (state ? state.userClubId : null);
+  const aId = (matchCtx && matchCtx.ac) ? matchCtx.ac.id : null;
   const stdChantSlot = pickRandomStdAudioSlot('chant');
-  // Heimspiel: eigener/Heim-Fangesang; Auswärtsspiel: Heimverein-Fangesang oder allgemeiner Stadion-Fangesang
+  // Priorität: 1. Fangesang Heimmannschaft -> 2. Fangesang Auswärtsmannschaft -> 3. allgemeiner Stadion-Fangesang
   const chosenCid = (hId && customAudioMeta[hId] && customAudioMeta[hId].chant)
     ? hId
-    : (stdChantSlot ? '_std' : ((uId && (!hId || hId === uId) && customAudioMeta[uId] && customAudioMeta[uId].chant) ? uId : null));
+    : ((aId && customAudioMeta[aId] && customAudioMeta[aId].chant)
+      ? aId
+      : (stdChantSlot ? '_std' : null));
   const chosenKind = chosenCid === '_std' ? stdChantSlot : 'chant';
 
   // 1. Echter hochgeladener Vereins- oder Standard-Fangesang (aus IndexedDB) hat Vorrang!
@@ -17785,10 +17790,11 @@ function closeStadiumManager() {
 function awardGoalToClub(clubId, isEuro) {
   if (state.clubs[clubId]) {
     const st = state.clubs[clubId].squad.slice(0, 11);
-    const weights = st.map(p => (p.pos==='ST'?5.5:p.pos==='MF'?3.2:p.pos==='ABW'?0.9:0.05) * (p.str/70));
-    let r = Math.random() * weights.reduce((a,b)=>a+b, 0);
-    let scorer = st[st.length - 1];
-    for (let i = 0; i < st.length; i++) { r -= weights[i]; if (r <= 0) { scorer = st[i]; break; } }
+    const weights = st.map(p => (p.pos==='ST'?9.5:p.pos==='MF'?2.4:p.pos==='ABW'?0.55:0) * (p.str/70));
+    const totalW = weights.reduce((a,b)=>a+b, 0);
+    let r = Math.random() * (totalW || 1);
+    let scorer = st.find(p => p.pos === 'ST') || st.find(p => p.pos !== 'TW') || st[st.length - 1];
+    for (let i = 0; i < st.length; i++) { if (weights[i] <= 0) continue; r -= weights[i]; if (r <= 0) { scorer = st[i]; break; } }
     if (isEuro) scorer.euGoals++; else scorer.lgGoals++;
     // Vorlagengeber
     const assisters = st.filter(p => p.id !== scorer.id && p.pos !== 'TW');
@@ -18696,6 +18702,7 @@ function launchLiveMatch(cfg) {
   initMatchAgents();
   initLivePlayerGrades(uc);
   updateLiveCoModeBtn();
+  updateLiveBlitztabelle();
 
   document.getElementById('match-modal-box').style.borderColor = cfg.mode==='relegation'?'var(--orange)':cfg.mode==='euro'?'#38bdf8':cfg.mode==='pokal'?'var(--purple)':'var(--gold)';
   document.getElementById('penalty-box').classList.add('hidden');
@@ -19236,6 +19243,167 @@ function triggerShotAnim(side, isSaved) {
   if (isSaved && Math.random() < 0.45) playRetroSfx('save');
 }
 
+let _setPieceTimer = null;
+
+function updateLiveBlitztabelle() {
+  const box = document.getElementById('live-blitz-box');
+  if (!box || !matchCtx) return;
+  const mode = matchCtx.mode;
+  const uid = getLiveUserTeam().id;
+  let title = '', rows = [], preRankMap = {};
+
+  if (mode === 'league') {
+    const uLid = getClubLid(matchCtx.hc);
+    const base = getStandings(uLid);
+    base.forEach((c, idx) => { preRankMap[c.id] = idx + 1; });
+    const liveMap = {};
+    base.forEach(c => {
+      liveMap[c.id] = { id: c.id, short: c.short, name: c.name, pts: c.stats.pts, gf: c.stats.gf, ga: c.stats.ga };
+    });
+    const applyLive = (hId, aId, hg, ag) => {
+      const rh = liveMap[hId], ra = liveMap[aId];
+      if (!rh || !ra) return;
+      rh.gf += hg; rh.ga += ag; ra.gf += ag; ra.ga += hg;
+      if (hg > ag) rh.pts += 3; else if (hg < ag) ra.pts += 3; else { rh.pts += 1; ra.pts += 1; }
+    };
+    applyLive(matchCtx.hc.id, matchCtx.ac.id, matchCtx.hg, matchCtx.ag);
+    (matchCtx.others || []).forEach((om, i) => {
+      const sc = matchCtx.otherScores && matchCtx.otherScores[i];
+      if (sc) applyLive(om.h, om.a, sc.hg, sc.ag);
+    });
+    rows = Object.values(liveMap).sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+    title = `⚡ BLITZTABELLE • ${getLeagueShort(uLid)}`;
+  } else if (mode === 'euro' && matchCtx.ck && state.europa && state.europa[matchCtx.ck] && state.europa[matchCtx.ck].stage < 8) {
+    const base = getUefaStandings(matchCtx.ck);
+    base.forEach((r, idx) => { preRankMap[r.id] = idx + 1; });
+    const liveMap = {};
+    base.forEach(r => {
+      const info = getClubInfo(r.id);
+      liveMap[r.id] = { id: r.id, short: info.short, name: info.name, pts: r.pts, gf: r.gf, ga: r.ga };
+    });
+    const applyLive = (hId, aId, hg, ag) => {
+      const rh = liveMap[hId], ra = liveMap[aId];
+      if (!rh || !ra) return;
+      rh.gf += hg; rh.ga += ag; ra.gf += ag; ra.ga += hg;
+      if (hg > ag) rh.pts += 3; else if (hg < ag) ra.pts += 3; else { rh.pts += 1; ra.pts += 1; }
+    };
+    applyLive(matchCtx.hc.id, matchCtx.ac.id, matchCtx.hg, matchCtx.ag);
+    (matchCtx.others || []).forEach((om, i) => {
+      const sc = matchCtx.otherScores && matchCtx.otherScores[i];
+      if (sc) applyLive(om.h, om.a, sc.hg, sc.ag);
+    });
+    rows = Object.values(liveMap).sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+    title = `⚡ BLITZTABELLE • ${UEFA_CFG[matchCtx.ck].short}`;
+  } else {
+    box.classList.add('hidden');
+    return;
+  }
+
+  const uIdx = rows.findIndex(r => r.id === uid);
+  const oppId = matchCtx.hc.id === uid ? matchCtx.ac.id : matchCtx.hc.id;
+  let start = Math.max(0, uIdx - 2);
+  let end = Math.min(rows.length, start + 5);
+  if (end - start < 5) start = Math.max(0, end - 5);
+  const slice = rows.slice(start, end);
+
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="flex-between" style="margin-bottom:3px;">
+      <span class="text-gold" style="font-weight:900; font-size:9.5px;">${title}</span>
+      <span class="text-muted" style="font-size:9px;">Live: Platz <strong class="text-gold">${uIdx + 1}</strong></span>
+    </div>
+    ${slice.map((r, k) => {
+      const rk = start + k + 1;
+      const pre = preRankMap[r.id] || rk;
+      const diff = r.gf - r.ga;
+      const arrow = rk < pre ? '<span class="text-green">▲</span>' : rk > pre ? '<span class="text-red">▼</span>' : '<span class="text-muted">•</span>';
+      const isU = r.id === uid, isO = r.id === oppId;
+      return `<div class="flex-between" style="font-size:9.5px; padding:1px 4px; border-radius:2px; ${isU?'background:rgba(250,204,21,0.22); font-weight:900; color:#fff;':isO?'background:rgba(56,189,248,0.14);':''}">
+        <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${rk}. ${arrow} ${r.name}</span>
+        <span style="flex-shrink:0; margin-left:6px;"><span class="text-muted">${diff>0?'+'+diff:diff}</span> <strong class="text-gold">${r.pts}</strong></span>
+      </div>`;
+    }).join('')}`;
+}
+
+function triggerSetPieceEvent(kind, isHomeTeam, instant = false) {
+  if (!matchCtx || instant || matchCtx.paused || matchCtx.finished || matchCtx.setPiecePending) return false;
+  const uc = getLiveUserTeam();
+  const isUserTeam = isHomeTeam ? (matchCtx.hc.id === uc.id) : (matchCtx.ac.id === uc.id);
+  const team = isHomeTeam ? matchCtx.hc : matchCtx.ac;
+  const side = isHomeTeam ? 'right' : 'left';
+  const curMinLbl = getMatchMinStr();
+
+  // Schützen wählen (ST oder MF)
+  let takerName = team.short + ' Schütze';
+  if (state.clubs[team.id]) {
+    const cands = state.clubs[team.id].squad.slice(0, 11).filter(p => p.pos === 'ST' || p.pos === 'MF').sort((a, b) => b.str - a.str);
+    if (cands.length) takerName = cands[0].name;
+  } else if (state.nat && state.nat.active && state.nat.team && state.nat.team.id === team.id) {
+    const cands = state.nat.team.squad.slice(0, 11).filter(p => p.pos === 'ST' || p.pos === 'MF').sort((a, b) => b.str - a.str);
+    if (cands.length) takerName = cands[0].name;
+  }
+
+  matchCtx.setPiecePending = true;
+  clearInterval(matchTimer); matchTimer = null;
+
+  if (kind === 'penalty') {
+    matchCtx.bx = isHomeTeam ? 0.89 : 0.11;
+    matchCtx.by = 0.50;
+    addTicker(`${curMinLbl} 🎯 ELFMETER für ${team.short}! ${takerName} legt sich den Ball auf den Punkt und läuft an…`, true);
+    playRetroSfx('whistle');
+  } else {
+    const dist = 17 + Math.floor(Math.random() * 7);
+    matchCtx.bx = isHomeTeam ? 0.82 : 0.18;
+    matchCtx.by = 0.36 + Math.random() * 0.28;
+    addTicker(`${curMinLbl} ⚡ FREISTOSS in Tornähe (${dist}m) für ${team.short}! ${takerName} steht bereit…`, false);
+  }
+
+  const delayMs = kind === 'penalty' ? 1450 : 1250;
+  _setPieceTimer = setTimeout(() => {
+    _setPieceTimer = null;
+    if (!matchCtx || matchCtx.finished) return;
+    matchCtx.setPiecePending = false;
+
+    const hitChance = kind === 'penalty' ? 0.76 : 0.26;
+    const scored = Math.random() < hitChance;
+
+    if (scored) {
+      if (isHomeTeam) {
+        matchCtx.hg++; matchCtx.stats.shotsH++; matchCtx.stats.onTargetH++; matchCtx.stats.xgH += (kind === 'penalty' ? 0.76 : 0.22);
+      } else {
+        matchCtx.ag++; matchCtx.stats.shotsA++; matchCtx.stats.onTargetA++; matchCtx.stats.xgA += (kind === 'penalty' ? 0.76 : 0.22);
+      }
+      const sc = awardGoalToClub(team.id, matchCtx.mode === 'euro');
+      const finalName = sc ? sc.name : takerName;
+      if (isUserTeam && sc) {
+        adjustLiveGrade(sc.id, -0.85);
+        uc.squad.slice(0, 11).forEach(p => adjustLiveGrade(p.id, -0.10));
+      } else if (!isUserTeam) {
+        uc.squad.slice(0, 5).forEach(p => adjustLiveGrade(p.id, 0.20));
+      }
+      const tag = kind === 'penalty' ? '🎯 ELFMETER-TOR!' : '⚡ TRAUM-FREISTOSS!';
+      matchCtx.events.push({ min: matchCtx.min, type: 'goal', team: isHomeTeam ? 'h' : 'a', text: `⚽ ${finalName} (${team.short}, ${kind==='penalty'?'Elfm.':'Freist.'}) — ${matchCtx.hg}:${matchCtx.ag}` });
+      document.getElementById('match-score').textContent = `${matchCtx.hg} : ${matchCtx.ag}`;
+      updateMatchTimeline(true);
+      updateLiveMiniStats();
+      updateLiveBlitztabelle();
+      addTicker(`${curMinLbl} ${tag} ${finalName} (${team.short}) verwandelt zum ${matchCtx.hg}:${matchCtx.ag}!`, true);
+      triggerGoalCelebration(side, team.short, finalName, false);
+    } else {
+      if (isHomeTeam) { matchCtx.stats.shotsH++; if (Math.random() < 0.6) matchCtx.stats.onTargetH++; matchCtx.stats.xgH += (kind === 'penalty' ? 0.76 : 0.14); }
+      else { matchCtx.stats.shotsA++; if (Math.random() < 0.6) matchCtx.stats.onTargetA++; matchCtx.stats.xgA += (kind === 'penalty' ? 0.76 : 0.14); }
+      const missTxt = kind === 'penalty'
+        ? `${curMinLbl} 🧤 GEHALTEN! Der Keeper ahnt die Ecke und pariert den Elfmeter von ${takerName}!`
+        : `${curMinLbl} 🧤 Knapp vorbei! Der Freistoß von ${takerName} streicht haarscharf am Winkel vorbei.`;
+      addTicker(missTxt, false);
+      playRetroSfx('save');
+      updateLiveMiniStats();
+      if (!matchCtx.paused && !matchCtx.finished) setMatchSpeed(matchCtx.speed);
+    }
+  }, delayMs);
+  return true;
+}
+
 function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
   if (instant) return;
   clearInterval(matchTimer); matchTimer = null;
@@ -19493,6 +19661,17 @@ function tickMinute(instant = false) {
   const oppAtkMult = Math.max(0.78, Math.min(1.24, (uc.tactic==='def'?0.88:uc.tactic==='allout'?1.16:1.0) * (1 - stEff.gkConcedeReduction) * htDef));
   const pH = Math.min(0.068, (xgInfo.lamH / 90) * (isHome ? userAtkMult : oppAtkMult));
   const pA = Math.min(0.068, (xgInfo.lamA / 90) * (!isHome ? userAtkMult : oppAtkMult));
+  if (!instant && !matchCtx.setPiecePending && matchCtx.min >= 4 && matchCtx.min < 90 && matchCtx.stopMin === 0) {
+    const spR = Math.random();
+    if (spR < 0.0028) {
+      const homePen = Math.random() < (pH / Math.max(0.001, pH + pA));
+      if (triggerSetPieceEvent('penalty', homePen, instant)) return;
+    } else if (spR < 0.0105) {
+      const homeFk = Math.random() < (pH / Math.max(0.001, pH + pA));
+      if (triggerSetPieceEvent('freekick', homeFk, instant)) return;
+    }
+  }
+
   const r = Math.random();
   if (r < pH) {
     matchCtx.hg++; matchCtx.stats.shotsH++; matchCtx.stats.onTargetH++; matchCtx.stats.xgH += 0.35;
@@ -19527,7 +19706,7 @@ function tickMinute(instant = false) {
     onlineHostBroadcastTick();
   }
 
-  if (!instant) updateLiveMiniStats();
+  if (!instant) { updateLiveMiniStats(); if (matchCtx.min % 5 === 0 || r < pH + pA) updateLiveBlitztabelle(); }
   if (matchCtx.min === 45 && !matchCtx.htDone && (matchCtx.stopMin || 0) >= (matchCtx.htStop || 1)) {
     matchCtx.htDone = true; matchCtx.htH = matchCtx.hg; matchCtx.htA = matchCtx.ag;
     if (!instant) {
@@ -19899,7 +20078,9 @@ function finishMatchInstant() {
   matchCtx.paused = false; matchCtx.htDone = true; matchCtx.goalAnim = null;
   document.getElementById('goal-banner').classList.add('hidden');
   document.getElementById('halftime-box').classList.add('hidden');
-  clearInterval(matchTimer);
+  clearInterval(matchTimer); matchTimer = null;
+  if (typeof _setPieceTimer !== 'undefined' && _setPieceTimer) { clearTimeout(_setPieceTimer); _setPieceTimer = null; }
+  matchCtx.setPiecePending = false;
   let _finGuard = 0;
   while (!matchCtx.finished && _finGuard++ < 180) tickMinute(true);
 }
@@ -21124,7 +21305,7 @@ function buildReportOtherResultsHtml(r) {
 }
 
 function buildReportScorersHtml(r) {
-  if (!r || r.mode === 'friendly') return '';
+  if (!r || r.mode === 'friendly' || r.mode === 'euro' || r.mode === 'uefa_supercup' || r.mode === 'club_wc') return '';
   const uc = getUC(), uid = uc.id;
   let title = '';
   let rows = [];
@@ -21136,24 +21317,6 @@ function buildReportScorersHtml(r) {
       .sort((a, b) => ((b.goals || 0) - (a.goals || 0)) || ((b.assists || 0) - (a.assists || 0)) || (b.str - a.str))
       .slice(0, 8)
       .map(p => ({ name: p.name, clubShort: p.clubShort || state.nat.team.short, clubId: uid, goals: p.goals || 0, assists: p.assists || 0, isUser: true }));
-  } else if (r.mode === 'euro' && r.ck && state.europa && state.europa[r.ck]) {
-    const comp = state.europa[r.ck];
-    title = `⚽ ${UEFA_CFG[r.ck].short}-Torjäger (Top 10)`;
-    comp.teams.forEach(tid => {
-      if (state.clubs[tid]) {
-        const c = state.clubs[tid];
-        c.squad.forEach(p => {
-          if ((p.euGoals || 0) > 0) rows.push({ name: p.name, clubShort: c.short, clubId: c.id, goals: p.euGoals, assists: p.assists || 0, isUser: c.id === uid });
-        });
-      } else if (state.euroClubs[tid]) {
-        const ec = state.euroClubs[tid];
-        (ec.scorers || []).forEach(p => {
-          if ((p.euGoals || 0) > 0) rows.push({ name: p.name, clubShort: ec.short, clubId: ec.id, goals: p.euGoals, assists: p.assists || 0, isUser: false });
-        });
-      }
-    });
-    rows.sort((a, b) => (b.goals - a.goals) || (b.assists - a.assists));
-    rows = rows.slice(0, 10);
   } else {
     const uLid = getClubLid(uc);
     title = `⚽ Torjägerliste — ${getLeagueShort(uLid)} (Top 10)`;
