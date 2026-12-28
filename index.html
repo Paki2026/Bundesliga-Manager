@@ -6194,12 +6194,11 @@ function startStadiumAmbience(att = 35000, homeClubId = null, userClubId = null)
   if (!isChantsEnabled()) return;
   const hId = homeClubId || (matchCtx && matchCtx.hc ? matchCtx.hc.id : null);
   const uId = userClubId || (state ? state.userClubId : null);
-  // Fangesänge nur bei eigenen Heimspielen abspielen!
-  if (hId && uId && hId !== uId) return;
   const stdChantSlot = pickRandomStdAudioSlot('chant');
+  // Heimspiel: eigener/Heim-Fangesang; Auswärtsspiel: Heimverein-Fangesang oder allgemeiner Stadion-Fangesang
   const chosenCid = (hId && customAudioMeta[hId] && customAudioMeta[hId].chant)
     ? hId
-    : ((uId && customAudioMeta[uId] && customAudioMeta[uId].chant) ? uId : (stdChantSlot ? '_std' : null));
+    : (stdChantSlot ? '_std' : ((uId && (!hId || hId === uId) && customAudioMeta[uId] && customAudioMeta[uId].chant) ? uId : null));
   const chosenKind = chosenCid === '_std' ? stdChantSlot : 'chant';
 
   // 1. Echter hochgeladener Vereins- oder Standard-Fangesang (aus IndexedDB) hat Vorrang!
@@ -19249,13 +19248,11 @@ function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
   const scoringClub = side === 'right' ? matchCtx.hc : matchCtx.ac;
   spawnGoalConfetti(side, scoringClub.c1, scoringClub.c2);
   const liveUserId = getLiveUserTeam().id;
-  const isUserHome = !!(matchCtx && matchCtx.hc && matchCtx.hc.id === liveUserId);
+  const isHomeGoal = (side === 'right');
   const isUserGoal = (side === 'right' && matchCtx.hc.id === liveUserId) || (side === 'left' && matchCtx.ac.id === liveUserId);
-  // Tor-Sound / Torhymne & Jubel nur bei Heimspielen abspielen!
-  if (isUserHome) {
-    playClubGoalHymnOrSfx(scoringClub ? scoringClub.id : null, isUserGoal);
-    setStadiumAmbienceMode('goal');
-  }
+  // Heimteam: Vereins-Torhymne (falls vorhanden) • Auswärtsteam: allgemeiner Torjubel (ohne Vereins-Torhymne)
+  playClubGoalHymnOrSfx(isHomeGoal && scoringClub ? scoringClub.id : null, isUserGoal);
+  setStadiumAmbienceMode('goal');
   document.getElementById('goal-banner-sub').textContent = `${getMatchMinStr()} ${scorerName} (${teamShort})`;
   document.getElementById('goal-banner').classList.remove('hidden');
 
@@ -19664,7 +19661,7 @@ function applyPenaltyKickOutcome(ps, kick, silent = false) {
     const isUserKick = (kick.isHomeTurn && matchCtx.hc.id === userId) || (!kick.isHomeTurn && matchCtx.ac.id === userId);
     const kickClubId = kick.isHomeTurn ? matchCtx.hc.id : matchCtx.ac.id;
     const decidedNow = isPenaltyDecided(ps);
-    if (kick.scored && matchCtx && matchCtx.hc && matchCtx.hc.id === getLiveUserTeam().id) playPenaltyGoalSfx(kickClubId, isUserKick, decidedNow);
+    if (kick.scored) playPenaltyGoalSfx(kick.isHomeTurn ? kickClubId : null, isUserKick, decidedNow);
     else playPenaltyMissSfx(kick.missType === 'wide' ? 'post' : 'save', isUserKick);
     addTicker(msg, kick.scored);
     document.getElementById('pen-status-txt').textContent = msg;
