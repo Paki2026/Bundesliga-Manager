@@ -82,6 +82,13 @@
   }
   .cal-day.ev-nat { border-color: rgba(250,204,21,0.9); background: linear-gradient(135deg, rgba(17,24,39,0.5), rgba(185,28,28,0.26), rgba(234,179,8,0.22)); }
   .cal-row.cal-nat { border-left-color: var(--gold); }
+  .board-bar-bg { width: 100%; height: 9px; background: #0f172a; border-radius: 99px; overflow: hidden; border: 1px solid rgba(255,255,255,0.14); margin: 4px 0; }
+  .board-bar-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+  .panel-sacked {
+    background: linear-gradient(135deg, #3b0606 0%, #111827 100%);
+    border: 2px solid var(--red); border-radius: 4px; padding: 11px; margin-bottom: 9px;
+    box-shadow: inset 0 0 22px rgba(239,68,68,0.3);
+  }
   .chron-card {
     background: rgba(0,0,0,0.32); border: 1.5px solid var(--bl);
     border-left: 4px solid var(--gold); border-radius: 4px; padding: 9px 10px; margin-bottom: 8px;
@@ -1125,6 +1132,13 @@
         </div>
         <button id="start-tw-btn" type="button" class="switch-btn switch-on" onclick="startTransferWindows=!startTransferWindows; this.className='switch-btn '+(startTransferWindows?'switch-on':'switch-off'); this.textContent=startTransferWindows?'AN':'AUS';">AN</button>
       </div>
+      <div class="stat-box flex-between" style="margin-top:6px;">
+        <div>
+          <div style="font-weight:700; font-size:11.5px;">👔 Trainerentlassung &amp; Vorstandsvertrauen</div>
+          <div class="text-muted" style="font-size:10px;">Saisonziel &amp; Ultimatum — bei Entlassung neue Vereinsangebote</div>
+        </div>
+        <button id="start-sack-btn" type="button" class="switch-btn switch-on" onclick="startSacking=!startSacking; this.className='switch-btn '+(startSacking?'switch-on':'switch-off'); this.textContent=startSacking?'AN':'AUS';">AN</button>
+      </div>
     </div>
 
     <div class="panel">
@@ -1225,6 +1239,13 @@
           <div class="mono text-muted" style="font-size:9.5px;">AN: Sommer/Winter-Fristen • AUS: Markt immer offen</div>
         </div>
         <button id="set-tw-btn" class="switch-btn switch-on" onclick="toggleTransferWindowsSetting()">AN</button>
+      </div>
+      <div class="stat-box flex-between" style="margin-top:6px;">
+        <div>
+          <span style="font-size:11.5px; font-weight:700;">👔 Trainerentlassung (Vorstand)</span>
+          <div class="mono text-muted" style="font-size:9.5px;">AN: Entlassung bei Dauerkrise + neue Job-Angebote</div>
+        </div>
+        <button id="set-sack-btn" class="switch-btn switch-on" onclick="toggleSackingSetting()">AN</button>
       </div>
     </div>
     <div class="flex-col" style="gap:7px;">
@@ -1771,6 +1792,13 @@
   </div>
 </div>
 
+<!-- MODAL: TRAINERENTLASSUNG & NEUE JOB-ANGEBOTE -->
+<div id="modal-sacked" class="modal-overlay" style="z-index:195;">
+  <div class="modal-box" style="border-color:var(--red); max-width:580px; background:linear-gradient(180deg,#2a0707 0%,#07140d 100%);">
+    <div id="sacked-modal-body"></div>
+  </div>
+</div>
+
 <!-- MODAL: BESTÄTIGUNG -->
 <div id="modal-confirm" class="modal-overlay">
   <div class="modal-box">
@@ -1973,24 +2001,22 @@ const REAL_DATES_2627 = {
     '2027-04-03','2027-04-10','2027-04-17','2027-04-24',
     '2027-05-08','2027-05-15','2027-05-22'
   ],
-  // 2. Bundesliga & Regionalliga (34 SpT): Start Sa 08.08., Pokal R1 22.08., Winterpause nach SpT 16 (19.12.), Re-Start 16.01., EW 03.03., Finale 23.05.
+  // 2. Bundesliga & Regionalliga (34 SpT): Start Sa 29.08. (NACH Pokal R1 22.08.), EW 14.10., 13.01. & 03.03., Finale 23.05.
   bl2: [
-    '2026-08-08','2026-08-15',
     '2026-08-29','2026-09-05','2026-09-12','2026-09-19',
-    '2026-10-10','2026-10-17','2026-10-24','2026-10-31','2026-11-07',
+    '2026-10-10','2026-10-14','2026-10-17','2026-10-24','2026-10-31','2026-11-07',
     '2026-11-21','2026-11-28','2026-12-05','2026-12-12','2026-12-19',
-    '2027-01-16','2027-01-23','2027-01-30','2027-02-06','2027-02-13','2027-02-20','2027-02-27',
+    '2027-01-13','2027-01-16','2027-01-23','2027-01-30','2027-02-06','2027-02-13','2027-02-20','2027-02-27',
     '2027-03-03','2027-03-06','2027-03-13','2027-03-20',
     '2027-04-03','2027-04-10','2027-04-17','2027-04-24',
     '2027-05-08','2027-05-15','2027-05-23'
   ],
-  // 3. Liga (38 SpT): Start Sa 08.08., 5 Englische Wochen (16.09., 14.10., 03.03., 17.03., 28.04.), Winterpause nach SpT 18 (19.12.), Finale 22.05.
+  // 3. Liga (38 SpT): Start Sa 29.08. (NACH Pokal R1 22.08.), Englische Wochen, Winterpause nach 19.12., Finale 22.05.
   bl3: [
-    '2026-08-08','2026-08-15',
     '2026-08-29','2026-09-05','2026-09-12','2026-09-16','2026-09-19',
     '2026-10-10','2026-10-14','2026-10-17','2026-10-24','2026-10-31','2026-11-07',
     '2026-11-21','2026-11-28','2026-12-05','2026-12-12','2026-12-19',
-    '2027-01-16','2027-01-23','2027-01-30','2027-02-06','2027-02-13','2027-02-20','2027-02-27',
+    '2027-01-13','2027-01-16','2027-01-23','2027-01-30','2027-02-06','2027-02-13','2027-02-17','2027-02-20','2027-02-27',
     '2027-03-03','2027-03-06','2027-03-13','2027-03-17','2027-03-20',
     '2027-04-03','2027-04-10','2027-04-17','2027-04-24','2027-04-28',
     '2027-05-08','2027-05-15','2027-05-22'
@@ -2077,6 +2103,33 @@ function getSupercupDate(seasonYear) {
 function getPokalDates(seasonYear) {
   const y = seasonYear || (state ? state.year : 2026);
   return REAL_DATES_2627.pokal.map(s => shiftSeasonIso(s, y));
+}
+function getPokalDrawDate(roundIdx, seasonYear) {
+  const pkDates = getPokalDates(seasonYear);
+  if (roundIdx < 0 || roundIdx >= 5 || !pkDates[roundIdx]) return null;
+  // Auslosung 18 Tage (ca. 2,5 Wochen) VOR dem Pokal-Spieltermin!
+  return addDaysIso(pkDates[roundIdx], -18);
+}
+function getUefaDrawDate(stage, seasonYear, ck = 'ucl') {
+  const euDates = getUefaDates(seasonYear, ck);
+  if (stage < 0 || stage >= euDates.length || !euDates[stage]) return null;
+  return addDaysIso(euDates[stage], -18);
+}
+function isPokalDrawDueNow() {
+  if (!state) return false;
+  const pk = ensurePokal();
+  if (pk.round < 0 || pk.round >= 5 || !isPokalRoundDrawPending(pk.round)) return false;
+  if (!findUserPokalMatch()) return false;
+  const drawIso = getPokalDrawDate(pk.round, state.year || 2026);
+  const curIso = getCurrentGameDateIso();
+  return !drawIso || curIso >= drawIso;
+}
+function isUefaDrawDueNow(ck) {
+  if (!state || !ck || !state.europa || !state.europa[ck]) return false;
+  if (!isUefaStageDrawPending(ck)) return false;
+  const drawIso = getUefaDrawDate(state.europa[ck].stage, state.year || 2026, ck);
+  const curIso = getCurrentGameDateIso();
+  return !drawIso || curIso >= drawIso;
 }
 function getRelegationDates(seasonYear) {
   const y = seasonYear || (state ? state.year : 2026);
@@ -2381,7 +2434,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 
 // UI-Zustand
 let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, pendingTrophyType = null, lastManualSaveTs = '';
-let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true;
+let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true;
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, buySource = 'ALL', buyPos = 'ALL', buySearch = '';
@@ -3249,13 +3302,13 @@ function createInitialState(mgrName, userClubId) {
   const intlMarket = buildExtendedTransferMarket(2026);
 
   const pokal = buildPokalSeason(clubs, userClubId, 2026);
-  const supercup = buildSupercupSeason('fcb', 'vfb', 'lev', 2026);
+  const supercup = buildSupercupSeason('fcb', 'fcb', 'bvb', 2026);
   Object.values(clubs).forEach(c => {
     planSeasonRetirementsForClub(c, false, false);
   });
   return {
     year: 2026, marketVer: 2, _schedFixedV1: true, _uefaNatFixedV1: true, _retirePlanYear: 2026, managerName: mgrName || 'Manager', userClubId,
-    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, transferMeta: {}, pokal, supercup, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
+    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, transferMeta: {}, pokal, supercup, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
     autoTraining: false, trainedThisWeek: false, lastTrainReport: null,
@@ -4294,13 +4347,13 @@ function renderNationalTeamView() {
             <span class="mono text-muted" style="font-size:9.5px;">Sep • Nov • Mär</span>
           </div>
           <table class="league-table mono">
-            <thead><tr><th>#</th><th>Nation</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+            <thead><tr><th>#</th><th>Nation</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
             <tbody>${stRows.map((r, i) => {
               const info = getClubInfo(r.id), d = r.gf - r.ga;
               return `<tr class="${r.id===t.id?'user-row':''}">
                 <td class="${i===0?'zone-cl':i===3?'zone-down':''}" style="padding-left:4px;">${i+1}</td>
                 <td style="font-family:sans-serif; font-weight:${r.id===t.id?800:600};">${info.flag||''} ${info.name}</td>
-                <td>${r.p}</td><td>${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900;">${r.pts}</td>
+                <td>${r.p}</td><td style="white-space:nowrap;">${r.gf}:${r.ga}</td><td>${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900;">${r.pts}</td>
               </tr>`;
             }).join('')}</tbody>
           </table>
@@ -4311,10 +4364,10 @@ function renderNationalTeamView() {
             <div class="retro-title text-blue" style="font-size:11.5px; margin-bottom:5px;">🏆 ${sum.name}</div>
             ${sum.gTab ? `
               <table class="league-table mono" style="margin-bottom:6px;">
-                <thead><tr><th>#</th><th>Gruppe</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+                <thead><tr><th>#</th><th>Gruppe</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
                 <tbody>${Object.values(sum.gTab).sort((a,b)=>(b.pts-a.pts)||((b.gf-b.ga)-(a.gf-a.ga))).map((r,i)=>{
                   const info = getClubInfo(r.id), d = r.gf - r.ga;
-                  return `<tr class="${r.id===t.id?'user-row':''}"><td class="${i<2?'zone-cl':'zone-down'}" style="padding-left:4px;">${i+1}</td><td style="font-family:sans-serif;">${info.flag||''} ${info.name}</td><td>${r.p}</td><td>${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900;">${r.pts}</td></tr>`;
+                  return `<tr class="${r.id===t.id?'user-row':''}"><td class="${i<2?'zone-cl':'zone-down'}" style="padding-left:4px;">${i+1}</td><td style="font-family:sans-serif;">${info.flag||''} ${info.name}</td><td>${r.p}</td><td style="white-space:nowrap;">${r.gf}:${r.ga}</td><td>${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900;">${r.pts}</td></tr>`;
                 }).join('')}</tbody>
               </table>
             ` : ''}
@@ -4349,7 +4402,7 @@ function buildSupercupSeason(champId, pokalWinnerId, runnerUpId, seasonYear) {
 function ensureSupercup() {
   if (!state) return null;
   if (!state.supercup || state.supercup.year !== (state.year || 2026)) {
-    state.supercup = buildSupercupSeason('fcb', 'vfb', 'lev', state.year || 2026);
+    state.supercup = buildSupercupSeason('fcb', 'fcb', 'bvb', state.year || 2026);
   }
   return state.supercup;
 }
@@ -4396,6 +4449,285 @@ function resolveAiSupercupIfDue(curDateIso) {
   if (curDateIso && curDateIso >= sc.dateIso) {
     simSupercupQuick(sc);
   }
+}
+
+/* ---------- VORSTANDSVERTRAUEN, SAISONZIEL & TRAINERENTLASSUNG ---------- */
+function isSackingEnabled() {
+  return !state || state.sackingEnabled !== false;
+}
+
+function calcBoardGoalForClub(club) {
+  if (!club || !state || !state.clubs) return { label: 'Gesichertes Mittelfeld', targetRank: 9, minRank: 13 };
+  const lid = getClubLid(club);
+  const peers = Object.values(state.clubs).filter(c => getClubLid(c) === lid);
+  const n = peers.length || 18;
+  const sortedByStr = [...peers].sort((a, b) => getTeamStr(b.id) - getTeamStr(a.id));
+  const strRank = Math.max(1, sortedByStr.findIndex(c => c.id === club.id) + 1);
+  const lg = club.lg;
+
+  if (strRank <= 2) {
+    if (lg === 1) return { label: 'Meisterschaft / Champions League', targetRank: 2, minRank: 5 };
+    if (lg <= 3) return { label: 'Direkter Aufstieg (Top 2)', targetRank: 2, minRank: 5 };
+    return { label: 'Meisterschaft & Aufstieg', targetRank: 1, minRank: 4 };
+  }
+  if (strRank <= 5) {
+    if (lg === 1) return { label: 'Europapokal-Platz (Top 6)', targetRank: 6, minRank: 10 };
+    return { label: 'Aufstiegskampf (Top 4)', targetRank: 4, minRank: 8 };
+  }
+  if (strRank <= Math.round(n * 0.58)) {
+    return { label: 'Gesichertes Mittelfeld', targetRank: Math.round(n * 0.55), minRank: Math.max(10, n - 4) };
+  }
+  const safeRank = Math.max(10, n - 3);
+  return { label: 'Klassenerhalt sichern', targetRank: safeRank, minRank: n - 2 };
+}
+
+function ensureBoard(forceReset = false) {
+  if (!state) return null;
+  const uc = getUC();
+  if (forceReset || !state.board || typeof state.board !== 'object' || state.board.clubId !== uc.id) {
+    const prevFired = (state.board && typeof state.board.firedCount === 'number') ? state.board.firedCount : 0;
+    state.board = {
+      clubId: uc.id,
+      year: state.year || 2026,
+      trust: 76,
+      goal: calcBoardGoalForClub(uc),
+      ultimatum: null,
+      firedCount: prevFired,
+      lastNote: 'Der Vorstand blickt optimistisch auf die gemeinsame Zusammenarbeit.',
+      sacked: false,
+      sackReason: '',
+      offers: []
+    };
+  }
+  if (!state.board.goal) state.board.goal = calcBoardGoalForClub(uc);
+  return state.board;
+}
+
+function generateJobOffersAfterSacking(oldClubId, oldLg) {
+  const taken = new Set(ensureManagers().map(m => m.userClubId));
+  taken.add(oldClubId);
+  const allFree = Object.values(state.clubs).filter(c => !taken.has(c.id) && !c.u23);
+  const scored = allFree.map(c => {
+    const lid = getClubLid(c);
+    const st = getStandings(lid);
+    const rank = st.findIndex(x => x.id === c.id) + 1;
+    return { c, rank, n: st.length || 18 };
+  });
+
+  // Realistische Angebote: Krisenklubs derselben Liga (untere Hälfte) & 1 Liga tiefer
+  const sameLg = shuffleArr(scored.filter(x => x.c.lg === oldLg && x.rank >= Math.floor(x.n * 0.52)));
+  const lowerLg = shuffleArr(scored.filter(x => x.c.lg === Math.min(5, oldLg + 1) && x.rank >= 4));
+  const anyLower = shuffleArr(scored.filter(x => x.c.lg >= oldLg));
+
+  const picks = [];
+  const usedIds = new Set();
+  const addPick = (item) => {
+    if (!item || usedIds.has(item.c.id) || picks.length >= 4) return;
+    usedIds.add(item.c.id);
+    picks.push(item);
+  };
+  addPick(sameLg[0]);
+  addPick(sameLg[1]);
+  addPick(lowerLg[0]);
+  addPick(lowerLg[1]);
+  for (const x of anyLower) { if (picks.length >= 4) break; addPick(x); }
+  return picks.map(x => ({
+    clubId: x.c.id,
+    name: x.c.name,
+    short: x.c.short,
+    lg: x.c.lg,
+    leagueShort: getLeagueShort(getClubLid(x.c)),
+    rank: x.rank,
+    n: x.n,
+    str: getTeamStr(x.c.id),
+    budget: x.c.budget
+  }));
+}
+
+function updateBoardAfterMatch(mode, isHome, won, draw, hg, ag, oppStr) {
+  if (!state || mode === 'friendly' || mode === 'nat') return;
+  const uc = getUC(), b = ensureBoard();
+  const uLid = getClubLid(uc), lg = state.leagues[uLid];
+  const md = lg ? lg.md : 0;
+  const rank = getUserRank();
+  const myStr = getTeamStr(uc.id);
+  const myG = isHome ? hg : ag, opG = isHome ? ag : hg, diff = myG - opG;
+  let delta = 0;
+
+  if (mode === 'league') {
+    if (won) {
+      delta = 4 + (oppStr >= myStr + 2 ? 2 : 0) + (diff >= 3 ? 2 : 0);
+    } else if (draw) {
+      delta = (!isHome || oppStr >= myStr + 2) ? 1 : -2;
+    } else {
+      delta = -5 - (isHome ? 2 : 0) - (diff <= -3 ? 3 : 0) - (myStr >= oppStr + 4 ? 2 : 0);
+    }
+
+    if (md >= 5) {
+      if (rank <= b.goal.targetRank) delta += 2;
+      else if (rank > b.goal.minRank + 2) delta -= 4;
+      else if (rank > b.goal.minRank) delta -= 2;
+    }
+
+    // Finanzen: massiver Dispo drückt Vertrauen
+    const rating = getBankRating();
+    if (uc.budget < -rating.dispoLimit) delta -= 2;
+
+    b.trust = Math.max(0, Math.min(100, Math.round(b.trust + delta)));
+
+    // Ultimatum-Tracking
+    if (b.ultimatum) {
+      b.ultimatum.gamesLeft--;
+      b.ultimatum.ptsEarned += won ? 3 : draw ? 1 : 0;
+      if (b.ultimatum.ptsEarned >= b.ultimatum.minPts) {
+        b.trust = Math.max(b.trust, 38);
+        b.lastNote = `Ultimatum bestanden (${b.ultimatum.ptsEarned}/${b.ultimatum.minPts} Pkt)! Der Vorstand gibt dir wieder Rückendeckung.`;
+        addNews('club', '✅', `Vorstand atmet auf: Ultimatum bestanden!`, `Mit ${b.ultimatum.ptsEarned} Punkten hast du deinen Job bei ${uc.name} gerettet (Vertrauen: ${b.trust}%).`);
+        b.ultimatum = null;
+      } else if (b.ultimatum.gamesLeft <= 0) {
+        if (isSackingEnabled() && b.trust < 38) {
+          triggerManagerSacking(`Ultimatum verfehlt (nur ${b.ultimatum.ptsEarned} von ${b.ultimatum.minPts} geforderten Punkten) auf Tabellenplatz ${rank}.`);
+          return;
+        } else {
+          b.ultimatum = null;
+        }
+      } else {
+        b.lastNote = `⚠️ ULTIMATUM LÄUFT: Noch ${b.ultimatum.minPts - b.ultimatum.ptsEarned} Pkt aus ${b.ultimatum.gamesLeft} Spiel(en) nötig!`;
+      }
+    } else if (isSackingEnabled() && md >= 6) {
+      if (b.trust <= 10) {
+        triggerManagerSacking(`Nach der sportlichen Talfahrt (Platz ${rank}, Ziel: ${b.goal.label}) ist das Vertrauen auf ${b.trust}% gefallen.`);
+        return;
+      } else if (b.trust <= 26) {
+        b.ultimatum = { gamesLeft: 3, minPts: 4, ptsEarned: 0 };
+        b.lastNote = `🚨 KRISENSITZUNG! Der Vorstand stellt ein Ultimatum: Mind. 4 Punkte aus den nächsten 3 Ligaspielen!`;
+        addNews('club', '🚨', `ULTIMATUM VOM VORSTAND! Job in Gefahr!`, `Nach dem Absturz auf Platz ${rank} (Vertrauen: ${b.trust}%) fordert der Vorstand mindestens 4 Punkte aus den nächsten 3 Ligaspielen — sonst droht die Entlassung!`);
+      }
+    }
+
+    if (!b.ultimatum && !b.sacked) {
+      if (b.trust >= 80) b.lastNote = `Der Vorstand ist hochzufrieden mit Platz ${rank} (${b.goal.label}).`;
+      else if (b.trust >= 55) b.lastNote = `Solide Rückendeckung im Präsidium. Ziel bleibt: ${b.goal.label}.`;
+      else if (b.trust >= 35) b.lastNote = `Erste kritische Stimmen im Aufsichtsrat — Platz ${rank} liegt unter den Erwartungen.`;
+      else b.lastNote = `⚠️ Stuhl wackelt bedenklich! Dringend Punkte für das Ziel „${b.goal.label}“ nötig.`;
+    }
+  } else if (mode === 'pokal' || mode === 'euro' || mode === 'supercup') {
+    if (won) b.trust = Math.min(100, b.trust + (mode === 'supercup' ? 4 : 3));
+    else if (!draw) b.trust = Math.max(12, b.trust - (myStr >= oppStr + 6 ? 4 : 2));
+  }
+}
+
+function triggerManagerSacking(reason) {
+  const b = ensureBoard(), uc = getUC();
+  if (typeof onlineCtx !== 'undefined' && onlineCtx.active) return; // Kein Sacking-Abbruch im Online-Sync
+  b.sacked = true;
+  b.sackReason = reason;
+  b.firedCount = (b.firedCount || 0) + 1;
+  b.ultimatum = null;
+  b.offers = generateJobOffersAfterSacking(uc.id, uc.lg);
+  addNews('club', '🚨', `ENTLASSUNG! ${uc.name} trennt sich von ${state.managerName}`, reason);
+  saveGame();
+}
+
+function openSackedModal() {
+  const b = ensureBoard(), uc = getUC();
+  if (!b || !b.sacked) return;
+  if (!Array.isArray(b.offers) || !b.offers.length) b.offers = generateJobOffersAfterSacking(uc.id, uc.lg);
+  const rank = getUserRank();
+  document.getElementById('sacked-modal-body').innerHTML = `
+    <div style="text-align:center; margin-bottom:10px;">
+      <div class="mono text-red" style="font-size:11px; font-weight:900; letter-spacing:1px;">EILMELDUNG • VORSTANDSBESCHLUSS</div>
+      <div style="margin:7px 0;">${renderClubLogo(uc.id, 52)}</div>
+      <h2 class="retro-title text-red" style="margin:3px 0; font-size:18px;">🚨 TRAINERENTLASSUNG!</h2>
+      <div style="font-size:12.5px; font-weight:800; color:#f8fafc;">${uc.name} stellt ${state.managerName} mit sofortiger Wirkung frei!</div>
+      <div class="stat-box mono" style="margin-top:8px; border-color:var(--red); font-size:10.5px; text-align:left;">
+        <strong>Begründung:</strong> ${b.sackReason || `Saisonziel (${b.goal.label}) auf Platz ${rank} verfehlt.`}<br>
+        <strong>Vorstandsvertrauen:</strong> <span class="text-red">${b.trust}%</span> • <strong>Karriere-Entlassungen:</strong> ${b.firedCount}
+      </div>
+    </div>
+    <div class="retro-title text-gold" style="font-size:12px; margin-bottom:6px;">📩 SOFORTIGE JOB-ANGEBOTE (KARRIERE FORTSETZEN):</div>
+    <div class="flex-col" style="margin-bottom:8px;">
+      ${b.offers.map(o => `
+        <div class="stat-box flex-between" style="border-color:var(--gold-d); cursor:pointer;" onclick="acceptNewClubAfterSacking('${o.clubId}')">
+          <div class="flex-center" style="justify-content:flex-start; gap:8px; min-width:0;">
+            ${renderClubLogo(o.clubId, 32)}
+            <div style="min-width:0;">
+              <div style="font-weight:800; font-size:12.5px;">${o.name} <span class="pill lp-${o.lg}">${o.leagueShort}</span></div>
+              <div class="mono text-muted" style="font-size:10px;">Platz ${o.rank}/${o.n} • ⚡${o.str} • Kasse: ${fmtShort(o.budget)}</div>
+            </div>
+          </div>
+          <button class="btn btn-xs btn-green">Übernehmen ▶</button>
+        </div>
+      `).join('')}
+    </div>
+    <div class="mono text-muted" style="font-size:10px; text-align:center;">Deine Trophäen, Saison-Chronik, Hall of Fame &amp; ggf. dein Nationaltrainer-Amt bleiben erhalten!</div>
+  `;
+  document.getElementById('modal-sacked').classList.add('open');
+}
+
+function acceptNewClubAfterSacking(newClubId) {
+  const newClub = state.clubs[newClubId];
+  if (!newClub) return;
+  const oldClub = getUC();
+  const firedCount = (state.board && state.board.firedCount) ? state.board.firedCount : 1;
+
+  state.userClubId = newClubId;
+  if (newClub.squad.length < 16) {
+    const raw = DE_CLUBS_RAW.find(r => r[0] === newClubId);
+    newClub.squad = buildSquad(newClubId, newClub.lg, raw ? raw[10] : 60, true);
+  }
+  const spOffers = getSponsorOffersForSlot('main', newClub.lg);
+  const spMain = { ...spOffers[0], yearsLeft: spOffers[0].years };
+  state.sponsor = { name: spMain.name, base: spMain.base, win: spMain.bonus };
+  state.sponsors = { main: spMain, kit: null, boards: null, stadium: null };
+  state.offers = [];
+  state.lastReport = null;
+  state.lastNewspaper = null;
+  state.fin = null; state.mkt = null; state.training = null; state.friendlies = null; state.youth = null;
+  ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureYouthAcademy(); ensureStadiumData(newClub);
+  state.board = {
+    clubId: newClubId,
+    year: state.year || 2026,
+    trust: 78,
+    goal: calcBoardGoalForClub(newClub),
+    ultimatum: null,
+    firedCount,
+    lastNote: `Neustart bei ${newClub.name}! Der Vorstand setzt große Hoffnungen in dich.`,
+    sacked: false,
+    sackReason: '',
+    offers: []
+  };
+  addNews('club', '🤝', `NEUER VEREIN: ${state.managerName} übernimmt ${newClub.name}!`, `Nach dem Aus bei ${oldClub.name} startest du direkt bei ${newClub.name} (${getLeagueShort(getClubLid(newClub))}) neu durch. Saisonziel: ${state.board.goal.label}.`);
+  buyPresetInit = false;
+  statsFilter = getClubLid(newClub);
+  euroComp = getUserUefaComp() || 'ucl';
+  saveGame();
+  closeModal('modal-sacked');
+  switchTab('office');
+  showToast(`🤝 Willkommen bei ${newClub.name}! Neues Ziel: ${state.board.goal.label}`);
+}
+
+function renderBoardTrustPanel() {
+  const b = ensureBoard(), uc = getUC(), rank = getUserRank();
+  const col = b.trust >= 65 ? '#22c55e' : b.trust >= 35 ? '#facc15' : '#ef4444';
+  const mood = b.trust >= 80 ? '😎 Begeistert' : b.trust >= 60 ? '🙂 Zufrieden' : b.trust >= 38 ? '😐 Kritisch' : '😡 Alarmstufe Rot';
+  return `
+    <div class="panel" style="border-color:${b.ultimatum ? 'var(--red)' : b.trust < 35 ? 'var(--orange)' : 'var(--bl)'};">
+      <div class="flex-between" style="margin-bottom:4px; flex-wrap:wrap; gap:4px;">
+        <span class="retro-title text-gold" style="font-size:11px;">👔 Vorstand &amp; Saisonziel</span>
+        <span class="mono" style="font-size:10.5px; font-weight:800; color:${col};">${mood} (${b.trust}%)</span>
+      </div>
+      <div class="board-bar-bg"><div class="board-bar-fill" style="width:${b.trust}%; background:${col};"></div></div>
+      <div class="flex-between mono" style="font-size:10px; margin-top:4px; flex-wrap:wrap; gap:4px;">
+        <span>🎯 Ziel: <strong class="text-gold">${b.goal.label}</strong></span>
+        <span>Aktuell: <strong class="${rank <= b.goal.targetRank ? 'text-green' : rank > b.goal.minRank ? 'text-red' : 'text-gold'}">Platz ${rank}</strong> (Soll ≤ ${b.goal.targetRank})</span>
+      </div>
+      ${b.ultimatum ? `
+        <div class="stat-box mono" style="margin-top:6px; border-color:var(--red); background:rgba(239,68,68,0.16); color:#fecaca; font-size:10.5px;">
+          🚨 <strong>ULTIMATUM AKTIV:</strong> Noch <strong>${Math.max(0, b.ultimatum.minPts - b.ultimatum.ptsEarned)} Pkt</strong> aus den nächsten <strong>${b.ultimatum.gamesLeft}</strong> Ligaspiel(en) holen — sonst droht die Entlassung!
+        </div>
+      ` : `<div class="mono text-muted" style="font-size:10px; margin-top:4px;">${b.lastNote || ''}</div>`}
+    </div>`;
 }
 
 /* ---------- SAISON-CHRONIK & HALL OF FAME ENGINE ---------- */
@@ -4601,7 +4933,7 @@ const MANAGER_STATE_FIELDS = [
   'userClubId','managerName','sponsor','sponsors','staff','staffMeta',
   'autoTraining','trainedThisWeek','lastTrainReport','subCfg',
   'uefaEarnings','offers','lastReport','fin','mkt','training',
-  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth'
+  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board'
 ];
 
 const AUTO_MODULES_DEF = [
@@ -5565,6 +5897,8 @@ function startNewGame() {
   state.difficulty = diffSel ? diffSel.value : 'profi';
   state.injuriesEnabled = startInjuries;
   state.transferWindowsEnabled = startTransferWindows;
+  state.sackingEnabled = startSacking;
+  ensureBoard(true);
   ensureSponsors(); ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureAutoCfg(); ensureNews(); ensureStadiumData(getUC());
   {
     const initRet = getUC().squad.filter(p => p.retiring);
@@ -5594,6 +5928,7 @@ function enterGame() {
   document.getElementById('screen-start').classList.add('hidden');
   document.getElementById('screen-game').classList.remove('hidden');
   switchTab('office');
+  if (state && state.board && state.board.sacked) openSackedModal();
 }
 
 /* ==========================================================================
@@ -5666,6 +6001,18 @@ function refreshSettingsModal() {
     twBtn.className = 'switch-btn ' + (twOn ? 'switch-on' : 'switch-off');
     twBtn.textContent = twOn ? 'AN' : 'AUS';
   }
+  const skBtn = document.getElementById('set-sack-btn');
+  if (skBtn) {
+    const skOn = isSackingEnabled();
+    skBtn.className = 'switch-btn ' + (skOn ? 'switch-on' : 'switch-off');
+    skBtn.textContent = skOn ? 'AN' : 'AUS';
+  }
+}
+function toggleSackingSetting() {
+  if (!state) return;
+  state.sackingEnabled = !isSackingEnabled();
+  saveGame(); refreshSettingsModal(); renderCurrentTab();
+  showToast('Trainerentlassung: ' + (state.sackingEnabled ? 'AN' : 'AUS'));
 }
 function openSettingsModal() { refreshSettingsModal(); document.getElementById('modal-settings').classList.add('open'); }
 function setDifficulty(d) {
@@ -8073,9 +8420,23 @@ function buildSeasonCalendar() {
     });
   }
 
-  // 2. DFB-Pokal (alle 6 Runden nach echtem DFB-Rahmenterminkalender 2026/27)
+  // 2. DFB-Pokal (alle 6 Runden + Auslosungstermine 2–3 Wochen vor dem Spiel!)
   for (let rIdx = 0; rIdx < 6; rIdx++) {
     const iso = pkDates[rIdx];
+    const drawIso = getPokalDrawDate(rIdx, y);
+    if (drawIso && rIdx < 5) {
+      const rShortD = ['R1','R2','AF','VF','HF'][rIdx];
+      const drawnAlready = !!(pk.drawnRounds && pk.drawnRounds[rIdx]) || pk.round > rIdx;
+      const canDrawNow = rIdx === pk.round && isPokalRoundDrawPending(rIdx) && schedInfo.currentDate >= drawIso;
+      items.push({
+        iso: drawIso, type: 'pokal', date: fmtDateShortDe(drawIso), kickoff: '18:00 Uhr',
+        shortTag: `🎱 Los ${rShortD}`,
+        title: `🎱 DFB-Pokal Auslosung: ${POKAL_ROUND_NAMES[rIdx]}`,
+        sub: `${drawnAlready ? 'Ausgelost ✓' : canDrawNow ? 'Jetzt live auslosen!' : '2–3 Wochen vor dem Spiel'} • Spieltag: ${fmtDateShortDe(iso)}`,
+        oppId: null, done: drawnAlready, isNext: canDrawNow, res: null,
+        statAction: canDrawNow ? 'openPokalDraw()' : ''
+      });
+    }
     const pkDone = pk.round > rIdx;
     const pkIsNext = schedInfo.nextType === 'pokal' && pk.round === rIdx;
     const rArr = pk.rounds[rIdx] || [];
@@ -8771,6 +9132,42 @@ function renderOfficeOverview() {
   const fmtSign = v => (v >= 0 ? '+' : '') + v.toFixed(1).replace('.', ',');
   const strExplain = `Ø Startelf ${strBd.rawAvg.toFixed(1).replace('.',',')} ${strBd.fitPosMod<-0.1?`• Fit/Pos ${fmtSign(strBd.fitPosMod)}`:''} • Moral ${fmtSign(strBd.moraleMod)} • Stab ${fmtSign(strBd.staffMod)}${strBd.bonusMod>0?` • Prämie ${fmtSign(strBd.bonusMod)}`:''} = ⚡${strBd.total}`;
 
+  // Vorzeitige Live-Auslosung 2–3 Wochen VOR dem DFB-Pokal- oder Europapokalspiel direkt im Büro anzeigen!
+  const pkOv = ensurePokal();
+  if (!pokalNext && isPokalDrawDueNow()) {
+    const pkMatchIso = getPokalDates(state.year || 2026)[pkOv.round];
+    const pkDays = Math.max(0, diffDaysIso(schedInfo.currentDate, pkMatchIso));
+    nextHtml = `
+      <div class="panel-pokal">
+        <div class="flex-between" style="margin-bottom:5px; flex-wrap:wrap; gap:4px;">
+          <span class="retro-title text-gold" style="font-size:11.5px;">🎱 DFB-POKAL AUSLOSUNG • ${POKAL_ROUND_NAMES[pkOv.round]}</span>
+          <span class="pill lp-4">IN ${pkDays} TAGEN</span>
+        </div>
+        <div class="mono text-muted" style="font-size:10.5px; margin-bottom:7px;">
+          Die Lostrommel steht bereit (2–3 Wochen vor dem Spieltermin am <strong class="text-gold">${fmtDateShortDe(pkMatchIso)}</strong>)!
+        </div>
+        <button class="btn btn-gold btn-sm btn-block retro-title" onclick="openPokalDraw()">🎱 LIVE-AUSLOSUNG JETZT STARTEN ▶</button>
+      </div>` + nextHtml;
+  }
+  const uCkOv = getUserUefaComp();
+  if (!euroNext && uCkOv && isUefaDrawDueNow(uCkOv)) {
+    const euSt = state.europa[uCkOv].stage;
+    const euMatchIso = getUefaDates(state.year || 2026, uCkOv)[euSt];
+    const euDays = Math.max(0, diffDaysIso(schedInfo.currentDate, euMatchIso));
+    const skLbl = getUefaDrawStageTitle(getUefaDrawStageKey(euSt));
+    nextHtml = `
+      <div class="panel-uefa">
+        <div class="flex-between" style="margin-bottom:5px; flex-wrap:wrap; gap:4px;">
+          <span class="retro-title text-gold" style="font-size:11.5px;">🎱 ${UEFA_CFG[uCkOv].short} AUSLOSUNG • ${skLbl}</span>
+          <span class="pill ${UEFA_CFG[uCkOv].badge}">IN ${euDays} TAGEN</span>
+        </div>
+        <div class="mono text-muted" style="font-size:10.5px; margin-bottom:7px;">
+          Europapokal-Auslosung 2–3 Wochen vor Anpfiff am <strong class="text-gold">${fmtDateShortDe(euMatchIso)}</strong>!
+        </div>
+        <button class="btn btn-blue btn-sm btn-block retro-title" onclick="openUefaDraw('${uCkOv}')">🎱 UEFA-AUSLOSUNG STARTEN ▶</button>
+      </div>` + nextHtml;
+  }
+
   const mgrsOv = ensureManagers();
   const twOv = getTransferWindowStatus();
   if (twOv.isDeadlineDay) {
@@ -8828,6 +9225,7 @@ function renderOfficeOverview() {
       <div>
         ${hotseatBarHtml}
         ${nextHtml}
+        ${renderBoardTrustPanel()}
         ${state.lastTrainReport ? `<div class="panel" style="border-color:var(--green); padding:8px;"><div class="stat-label text-green">🎓 Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
 
         <!-- WÖCHENTLICHE EINNAHMEN & AUSGABEN -->
@@ -9956,12 +10354,13 @@ function renderYouthAcademyView() {
           </div>
           ${y.league.lastMatch ? `<div class="stat-box mono" style="font-size:10.5px; margin-bottom:6px; border-color:${y.league.lastMatch.won?'var(--green)':y.league.lastMatch.draw?'var(--gold)':'var(--red)'};">Letztes U19-Spiel: <strong>${y.league.lastMatch.h} ${y.league.lastMatch.hg}:${y.league.lastMatch.ag} ${y.league.lastMatch.a}</strong></div>` : ''}
           <table class="league-table mono">
-            <thead><tr><th>#</th><th>U19-Team</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+            <thead><tr><th>#</th><th>U19-Team</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
             <tbody>${u19St.map((t, i) => `
               <tr class="${t.isUser?'user-row':''}">
                 <td class="${i===0?'zone-cl':''}" style="padding-left:4px;">${i+1}</td>
                 <td style="font-family:sans-serif; font-weight:${t.isUser?800:600};">${t.name}</td>
                 <td>${t.p}</td>
+                <td style="white-space:nowrap;">${t.gf}:${t.ga}</td>
                 <td>${(t.gf-t.ga)>0?'+'+(t.gf-t.ga):(t.gf-t.ga)}</td>
                 <td class="text-gold" style="font-weight:900;">${t.pts}</td>
               </tr>
@@ -11240,21 +11639,22 @@ function renderStatsTab() {
           <span>${standingsMode==='all' ? getZoneLegend(lid) : `${modeLbl} • ${getLeagueName(lid)}`}</span>
         </span>
       </div>
+      <div style="overflow-x:auto;">
       <table class="league-table mono">
         <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>S-U-N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
         <tbody>${rows.map((row, i) => {
           const c = row.club, r = i + 1, z = standingsMode === 'all' ? getZoneClass(lid, r) : '', d = row.gf - row.ga;
           return `<tr class="${c.id===uc.id?'user-row':''}">
             <td class="${z}" style="padding-left:4px;">${r}</td>
-            <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,16)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:145px;">${c.name}${c.u23?' *':''}</span></div></td>
+            <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,16)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px;">${c.name}${c.u23?' *':''}</span></div></td>
             <td>${row.p}</td>
-            <td class="text-muted" style="font-size:10px;">${row.w}-${row.d}-${row.l}</td>
-            <td style="font-size:10px;">${row.gf}:${row.ga}</td>
+            <td class="text-muted" style="font-size:10px; white-space:nowrap;">${row.w}-${row.d}-${row.l}</td>
+            <td style="font-weight:700; white-space:nowrap;">${row.gf}:${row.ga}</td>
             <td>${d>0?'+'+d:d}</td>
             <td style="font-weight:900; color:var(--gold);">${row.pts}</td>
           </tr>`;
         }).join('')}</tbody>
-      </table>`;
+      </table></div>`;
   } else if (statsSub === 'results') {
     const lid = LEAGUE_MAP[statsFilter] ? statsFilter : uLid;
     const lo = state.leagues[lid];
@@ -11301,13 +11701,23 @@ function renderStatsTab() {
       <div class="sub-tabs" style="margin-bottom:7px;">
         ${pk.rounds.map((_, i) => `<button class="sub-tab ${rIdx===i?'active':''}" onclick="window._pokalViewRound=${i}; renderCurrentTab();">${i===5?'Finale':['R1','R2','AF','VF','HF'][i]}</button>`).join('')}
       </div>
-      ${(rIdx === pk.round && isPokalRoundDrawPending(rIdx)) ? `
+      ${(rIdx === pk.round && isPokalRoundDrawPending(rIdx)) ? (() => {
+        const dIso = getPokalDrawDate(rIdx, state.year || 2026);
+        const mIso = getPokalDates(state.year || 2026)[rIdx];
+        const cIso = getCurrentGameDateIso();
+        const ready = !dIso || cIso >= dIso;
+        const waitDays = dIso ? Math.max(0, diffDaysIso(cIso, dIso)) : 0;
+        return `
         <div class="panel-pokal" style="text-align:center; padding:16px;">
           <div class="retro-title text-gold" style="font-size:13px; margin-bottom:6px;">🎱 ${POKAL_ROUND_NAMES[rIdx]} noch nicht ausgelost!</div>
-          <div class="text-muted" style="font-size:11px; margin-bottom:10px;">Starte jetzt die Live-Auslosung aus der Lostrommel, um alle Paarungen zu ziehen.</div>
-          <button class="btn btn-gold retro-title" onclick="openPokalDraw()">🎱 LIVE-AUSLOSUNG STARTEN ▶</button>
-        </div>
-      ` : `<div style="max-height:56vh; overflow-y:auto;">${renderRoundResultsListHtml('pokal', 'pokal', rIdx)}</div>`}
+          <div class="mono text-muted" style="font-size:10.5px; margin-bottom:10px;">
+            Spieltermin: <strong class="text-gold">${fmtDateShortDe(mIso)}</strong> • Auslosungstermin (2–3 Wochen vorher): <strong class="text-blue">${fmtDateShortDe(dIso)}</strong>
+          </div>
+          ${ready
+            ? `<button class="btn btn-gold retro-title" onclick="openPokalDraw()">🎱 LIVE-AUSLOSUNG STARTEN ▶</button>`
+            : `<div class="stat-box mono" style="border-color:var(--purple); font-size:11px;">⏳ Die Lostrommel öffnet in <strong>${waitDays} Tagen</strong> (${fmtDateShortDe(dIso)}).</div>`}
+        </div>`;
+      })() : `<div style="max-height:56vh; overflow-y:auto;">${renderRoundResultsListHtml('pokal', 'pokal', rIdx)}</div>`}
       `;
   } else if (statsSub === 'chronicle') {
     body = renderChronicleAndHofView();
@@ -11416,17 +11826,18 @@ function renderEuropaTab() {
     body = `
       <div class="panel" style="padding:8px;">
         <div class="text-muted" style="font-size:10px; margin-bottom:5px;">🟢 1–8 Direkt Achtelfinale • 🔵 9–24 Playoffs • 🔴 25–36 Ausgeschieden</div>
+        <div style="overflow-x:auto;">
         <table class="league-table mono">
-          <thead><tr><th>#</th><th>Verein (36er Liga)</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+          <thead><tr><th>#</th><th>Verein (36er Liga)</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
           <tbody>${rows.map((r, i) => {
             const info = getClubInfo(r.id), z = i<8?'zone-cl':i<24?'zone-po':'zone-down', d = r.gf - r.ga;
             return `<tr class="${r.id===uid?'user-row':''}">
               <td class="${z}" style="padding-left:4px;">${i+1}</td>
-              <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(r.id,15)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:155px;">${info.country||'🇩🇪'} ${info.name}</span></div></td>
-              <td>${r.p}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${r.pts}</td>
+              <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(r.id,15)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:135px;">${info.country||'🇩🇪'} ${info.name}</span></div></td>
+              <td>${r.p}</td><td style="white-space:nowrap;">${r.gf}:${r.ga}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${r.pts}</td>
             </tr>`;
           }).join('')}</tbody>
-        </table>
+        </table></div>
       </div>`;
   } else if (euroSub === 'results') {
     const rIdx = Math.max(0, Math.min(7, euroResRound));
@@ -14107,8 +14518,18 @@ function concludeMatch() {
   const oppDisp = isHome ? matchCtx.ac.name : matchCtx.hc.name;
   const uLgPost = state.leagues[getClubLid(uc)];
   if (matchCtx.mode !== 'friendly') {
+    const oppClubStr = getTeamStr(isHome ? matchCtx.ac.id : matchCtx.hc.id);
+    updateBoardAfterMatch(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, oppClubStr);
     generatePostMatchNews(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, oppDisp, getUserRank(), uLgPost ? uLgPost.md : 0, uLgPost ? uLgPost.max : 34);
     runModularAutoAssistants('post');
+    // Prüfen ob Pokal-Auslosungstermin (2–3 Wochen vor Spiel) jetzt erreicht wurde
+    const pkChk = ensurePokal();
+    if (!pkChk._drawNotified) pkChk._drawNotified = {};
+    if (isPokalDrawDueNow() && !pkChk._drawNotified[pkChk.round]) {
+      pkChk._drawNotified[pkChk.round] = true;
+      const mIso = getPokalDates(state.year || 2026)[pkChk.round];
+      addNews('club', '🎱', `DFB-Pokal Auslosung fällig: ${POKAL_ROUND_NAMES[pkChk.round]}!`, `Die Auslosung steht 2–3 Wochen vor dem Spieltermin (${fmtDateShortDe(mIso)}) im Büro bereit!`);
+    }
   }
 
   let hotseatSummaries = [];
@@ -14403,10 +14824,10 @@ function buildReportTableHtml(r) {
       <div class="panel-navy" style="padding:9px; margin-bottom:0;">
         <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🌐 Nations League Gruppe</div>
         <table class="league-table mono">
-          <thead><tr><th>#</th><th>Nation</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+          <thead><tr><th>#</th><th>Nation</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
           <tbody>${rowsN.map((row, i) => {
             const info = getClubInfo(row.id), d = row.gf - row.ga;
-            return `<tr class="${row.id===state.nat.natId?'user-row':''}"><td>${i+1}</td><td style="font-family:sans-serif;">${info.flag||''} ${info.name}</td><td>${row.p}</td><td>${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900;">${row.pts}</td></tr>`;
+            return `<tr class="${row.id===state.nat.natId?'user-row':''}"><td>${i+1}</td><td style="font-family:sans-serif;">${info.flag||''} ${info.name}</td><td>${row.p}</td><td style="white-space:nowrap;">${row.gf}:${row.ga}</td><td>${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900;">${row.pts}</td></tr>`;
           }).join('')}</tbody>
         </table>
       </div>`;
@@ -14424,14 +14845,14 @@ function buildReportTableHtml(r) {
         </div>
         <div class="report-table-scroll">
           <table class="league-table mono">
-            <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+            <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
             <tbody>${rows.map((row, i) => {
               const info = getClubInfo(row.id), z = i<8?'zone-cl':i<24?'zone-po':'zone-down', d = row.gf - row.ga;
               const isOpp = row.id === oppId;
               return `<tr class="${row.id===uid?'user-row':''}" style="${isOpp?'background:rgba(56,189,248,0.14);':''}">
                 <td class="${z}" style="padding-left:4px;">${i+1}</td>
-                <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(row.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;">${info.country||'🇩🇪'} ${info.name}</span></div></td>
-                <td>${row.p}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${row.pts}</td>
+                <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(row.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:125px;">${info.country||'🇩🇪'} ${info.name}</span></div></td>
+                <td>${row.p}</td><td style="white-space:nowrap;">${row.gf}:${row.ga}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${row.pts}</td>
               </tr>`;
             }).join('')}</tbody>
           </table>
@@ -14454,13 +14875,13 @@ function buildReportTableHtml(r) {
         </div>
         <div class="report-table-scroll">
           <table class="league-table mono">
-            <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr></thead>
+            <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
             <tbody>${rows.map((row, i) => {
               const c = row.club, rank = i + 1, z = reportTableMode === 'all' ? getZoneClass(uLid, rank) : '', d = row.gf - row.ga, isOpp = c.id === oppId;
               return `<tr class="${c.id===uid?'user-row':''}" style="${isOpp?'background:rgba(56,189,248,0.14);':''}">
                 <td class="${z}" style="padding-left:4px;">${rank}</td>
-                <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:145px;">${c.name}${c.u23?' *':''}</span></div></td>
-                <td>${row.p}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${row.pts}</td>
+                <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px;">${c.name}${c.u23?' *':''}</span></div></td>
+                <td>${row.p}</td><td style="white-space:nowrap;">${row.gf}:${row.ga}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${row.pts}</td>
               </tr>`;
             }).join('')}</tbody>
           </table>
@@ -14870,6 +15291,11 @@ function finishPostMatchTransition() {
     renderCurrentTab();
     return;
   }
+  if (state && state.board && state.board.sacked) {
+    renderCurrentTab();
+    openSackedModal();
+    return;
+  }
   const mgrs = ensureManagers();
   if (mgrs.length > 1 && state.lastReport && state.lastReport.mode !== 'friendly') {
     const r = state.lastReport;
@@ -15088,6 +15514,7 @@ function startNextSeason() {
   const frNx = ensureFriendliesData();
   frNx.countSeason = 0; frNx.lastMd = -1; frNx.indoorPlayed = false;
   resetYouthForNewSeason();
+  ensureBoard(true);
 
   let userLeftNames = [], userRetiredNames = [];
   const humanClubIds = new Set(ensureManagers().map(m => m.userClubId));
@@ -15406,6 +15833,12 @@ function migrateStateIfNeeded() {
   if (!state.careerStats) { state.careerStats = defaultCareerStats(); dirty = true; }
   if (!state.youth) { ensureYouthAcademy(); dirty = true; }
   if (!state.nat) { ensureNatState(); dirty = true; }
+  if (typeof state.sackingEnabled !== 'boolean') { state.sackingEnabled = true; dirty = true; }
+  if (!state.board) { ensureBoard(); dirty = true; }
+  if (state.year === 2026 && state.supercup && !state.supercup.played && state.supercup.h === 'vfb' && state.supercup.a === 'fcb') {
+    state.supercup = buildSupercupSeason('fcb', 'fcb', 'bvb', 2026);
+    dirty = true;
+  }
   ensureSquadContracts();
   if (!Array.isArray(state.trophies)) { state.trophies = []; dirty = true; }
   if (!state.marketVer || state.marketVer < 2 || !Array.isArray(state.intlMarket) || state.intlMarket.length < 150) {
