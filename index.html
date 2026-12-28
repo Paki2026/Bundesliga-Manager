@@ -114,6 +114,30 @@
     border-color: var(--gold); background: rgba(250,204,21,0.12);
     border-style: dashed;
   }
+  .live-2d-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    margin-bottom: 5px; flex-wrap: wrap;
+  }
+  .live-2d-chip {
+    flex: 1; min-width: 68px; padding: 3.5px 5px; font-size: 9.5px; font-weight: 800;
+    font-family: "Courier New", monospace; border-radius: 3px; cursor: pointer;
+    border: 1px solid var(--bl); background: rgba(0,0,0,0.4); color: var(--muted);
+    text-align: center; white-space: nowrap;
+  }
+  .live-2d-chip.on { background: rgba(34,197,94,0.2); border-color: var(--green); color: #bbf7d0; }
+  .live-mini-stats {
+    background: rgba(2,6,23,0.72); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 4px; padding: 5px 7px; margin-bottom: 6px; font-size: 10px;
+  }
+  .ht-speech-btn {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 6px 7px; border-radius: 4px; border: 1.5px solid var(--bl);
+    background: rgba(0,0,0,0.38); color: var(--text); cursor: pointer; text-align: left;
+    transition: border-color 0.14s ease, background 0.14s ease; width: 100%;
+  }
+  .ht-speech-btn:hover:not(:disabled) { border-color: var(--gold); background: rgba(250,204,21,0.12); }
+  .ht-speech-btn.picked { border-color: var(--green); background: rgba(34,197,94,0.2); }
+  .ht-speech-btn:disabled:not(.picked) { opacity: 0.45; cursor: not-allowed; }
   .rec-card {
     background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.1);
     border-left: 3px solid var(--gold); border-radius: 4px; padding: 8px 9px;
@@ -1319,10 +1343,28 @@
           </div>
           <div class="stat-box flex-between">
             <div>
-              <span style="font-size:11.5px; font-weight:700;">🔊 Retro-Soundeffekte (Offline-Synth)</span>
-              <div class="mono text-muted" style="font-size:9.5px;">Pfiff, Tor-Fanfare, Kassenklingeln &amp; Lostrommel</div>
+              <span style="font-size:11.5px; font-weight:700;">🔊 Retro-Soundeffekte &amp; Torsound</span>
+              <div class="mono text-muted" style="font-size:9.5px;">Pfiff, Torhorn + Jubel, Ansprachen, Kasse &amp; Los</div>
             </div>
             <button id="set-sfx-btn" class="switch-btn switch-on" onclick="toggleSoundSetting()">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">📣 Stadion-Fangesänge (Hintergrund)</span>
+              <div class="mono text-muted" style="font-size:9.5px;">Stadion-Atmosphäre, Olé-Gesänge &amp; Kurven-Klatschen im Live-Spiel</div>
+            </div>
+            <button id="set-chants-btn" class="switch-btn switch-on" onclick="toggleChantsSetting()">AN</button>
+          </div>
+          <div class="stat-box">
+            <div class="flex-between" style="margin-bottom:5px;">
+              <span style="font-size:11.5px; font-weight:700;">🚨 Tor-Sound-Stil (eigenes Tor)</span>
+              <button type="button" class="btn btn-xs btn-gold" onclick="playRetroSfx('goal_user', true)">▶ Probehören</button>
+            </div>
+            <div class="grid-3">
+              <button type="button" id="set-gh-horn" class="btn btn-xs btn-gold" onclick="setGoalHornStyle('horn')">📯 Torhorn</button>
+              <button type="button" id="set-gh-anthem" class="btn btn-xs" onclick="setGoalHornStyle('anthem')">🎵 Hymne</button>
+              <button type="button" id="set-gh-retro" class="btn btn-xs" onclick="setGoalHornStyle('retro')">🕹️ Retro</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1660,6 +1702,27 @@
           </div>
         </div>
 
+        <!-- 2D-Ansichts-Steuerung & Stadion-Ton -->
+        <div class="live-2d-bar">
+          <button type="button" id="v2d-names" class="live-2d-chip on" onclick="toggle2dOpt('names')">🏷️ Namen</button>
+          <button type="button" id="v2d-fit" class="live-2d-chip on" onclick="toggle2dOpt('fit')">🌡️ Fitness</button>
+          <button type="button" id="v2d-fx" class="live-2d-chip on" onclick="toggle2dOpt('fx')">✨ Effekte</button>
+          <button type="button" id="v2d-chants" class="live-2d-chip on" onclick="toggleChantsSetting()">📣 Fans</button>
+        </div>
+
+        <!-- Live-Spielstatistik direkt unterm 2D-Feld -->
+        <div id="live-mini-stats" class="live-mini-stats mono">
+          <div class="flex-between" style="font-size:10px; margin-bottom:2px;">
+            <span id="lms-poss-h" class="text-green" style="font-weight:800;">50%</span>
+            <span class="text-muted" id="lms-mid">Schüsse 0:0 • xG 0.0:0.0 • Ecken 0:0</span>
+            <span id="lms-poss-a" class="text-blue" style="font-weight:800;">50%</span>
+          </div>
+          <div class="stat-compare-bar" style="height:5px; margin-top:2px;">
+            <div id="lms-bar-h" class="sc-home" style="width:50%;"></div>
+            <div id="lms-bar-a" class="sc-away" style="width:50%;"></div>
+          </div>
+        </div>
+
         <!-- Geschwindigkeit: Standard 1x -->
         <div class="grid-6" style="margin-bottom:6px;">
           <button class="btn btn-xs" id="spd-0" onclick="toggleMatchPause()">⏸</button>
@@ -1695,12 +1758,39 @@
         </div>
 
         <div id="halftime-box" class="panel hidden" style="border-color:var(--gold); margin-bottom:6px;">
-          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:5px;">⏸ HALBZEIT-ANSPRACHE</div>
-          <div class="grid-2" style="margin-bottom:6px;">
-            <button class="btn btn-xs btn-green" onclick="htSpeech('praise')">👏 Loben (+Moral)</button>
-            <button class="btn btn-xs btn-red" onclick="htSpeech('fire')">🔥 Wachrütteln (+Kraft)</button>
+          <div class="flex-between" style="margin-bottom:4px;">
+            <span class="retro-title text-gold" style="font-size:11.5px;">⏸ HALBZEIT-KABINE</span>
+            <span id="ht-mood-tag" class="mono text-blue" style="font-size:9.5px; font-weight:800;">1 Ansprache frei</span>
           </div>
-          <button class="btn btn-gold btn-block btn-sm" onclick="resumeSecondHalf()">2. HALBZEIT STARTEN ▶</button>
+          <div id="ht-context-line" class="mono text-muted" style="font-size:10px; margin-bottom:6px;">Wähle deine Kabinenansprache für die 2. Halbzeit:</div>
+          <div id="ht-speech-grid" class="grid-2" style="gap:5px; margin-bottom:6px;">
+            <button type="button" id="ht-btn-praise" class="ht-speech-btn" onclick="htSpeech('praise')">
+              <strong style="font-size:11px; color:var(--green);">👏 Loben &amp; Bestärken</strong>
+              <span class="mono text-muted" style="font-size:9px;">Top bei Führung • +Moral &amp; +⚡</span>
+            </button>
+            <button type="button" id="ht-btn-fire" class="ht-speech-btn" onclick="htSpeech('fire')">
+              <strong style="font-size:11px; color:var(--red);">🔥 Donnerwetter</strong>
+              <span class="mono text-muted" style="font-size:9px;">Weckruf bei Rückstand • ++⚡</span>
+            </button>
+            <button type="button" id="ht-btn-tactic" class="ht-speech-btn" onclick="htSpeech('tactic')">
+              <strong style="font-size:11px; color:var(--blue);">🧠 Taktiktafel</strong>
+              <span class="mono text-muted" style="font-size:9px;">Sicherer +⚡ Bonus (Stab-Boost)</span>
+            </button>
+            <button type="button" id="ht-btn-calm" class="ht-speech-btn" onclick="htSpeech('calm')">
+              <strong style="font-size:11px; color:#86efac;">💧 Durchatmen</strong>
+              <span class="mono text-muted" style="font-size:9px;">+9% Fitness für die Startelf</span>
+            </button>
+            <button type="button" id="ht-btn-attack" class="ht-speech-btn" onclick="htSpeech('attack')">
+              <strong style="font-size:11px; color:var(--orange);">⚔️ Alles nach vorne!</strong>
+              <span class="mono text-muted" style="font-size:9px;">+18% Tore • offener Schlagabtausch</span>
+            </button>
+            <button type="button" id="ht-btn-defend" class="ht-speech-btn" onclick="htSpeech('defend')">
+              <strong style="font-size:11px; color:var(--purple);">🛡️ Beton anrühren</strong>
+              <span class="mono text-muted" style="font-size:9px;">-18% Gegentore • Führung halten</span>
+            </button>
+          </div>
+          <div id="ht-reaction-box" class="stat-box hidden" style="margin-bottom:6px; border-color:var(--green); font-size:10.5px;"></div>
+          <button class="btn btn-gold btn-block btn-sm retro-title" onclick="resumeSecondHalf()">2. HALBZEIT STARTEN ▶</button>
         </div>
 
         <div id="penalty-box" class="panel-pokal hidden" style="margin-bottom:6px;">
@@ -2682,7 +2772,8 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 
 // UI-Zustand
 let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, pendingTrophyType = null, lastManualSaveTs = '';
-let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSound = true;
+let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSound = true, startChants = true;
+let view2dOpts = { names: true, fit: true, fx: true };
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, buySource = 'ALL', buyPos = 'ALL', buySearch = '';
@@ -2703,7 +2794,7 @@ function fmtShort(v) {
 function moraleEmoji(m) { return m >= 80 ? '🔥' : m >= 60 ? '😊' : m >= 40 ? '😐' : '😟'; }
 function moraleColor(m) { return m >= 80 ? 'var(--green)' : m >= 60 ? 'var(--gold)' : m >= 40 ? 'var(--orange)' : 'var(--red)'; }
 function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2500); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); if (id === 'modal-match' && typeof stopStadiumAmbience === 'function') stopStadiumAmbience(); }
 function openConfirm(title, text, cb) {
   document.getElementById('confirm-title').textContent = title;
   document.getElementById('confirm-text').textContent = text;
@@ -3556,7 +3647,7 @@ function createInitialState(mgrName, userClubId) {
   });
   return {
     year: 2026, marketVer: 2, _schedFixedV1: true, _uefaNatFixedV1: true, _retirePlanYear: 2026, managerName: mgrName || 'Manager', userClubId,
-    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, pkEnabled: true, soundEnabled: true, pkState: null, clubRecords: {}, ewigeBl1: buildInitialEwigeBl1(), transferMeta: {}, pokal, supercup, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
+    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, pkEnabled: true, soundEnabled: true, chantsEnabled: true, goalHornStyle: 'horn', pkState: null, clubRecords: {}, ewigeBl1: buildInitialEwigeBl1(), transferMeta: {}, pokal, supercup, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
     autoTraining: false, trainedThisWeek: false, lastTrainReport: null,
@@ -4979,13 +5070,25 @@ function renderBoardTrustPanel() {
 }
 
 /* ==========================================================================
-   RETRO-SOUNDEFFEKTE (100% OFFLINE WEB AUDIO API — KEINE EXTERNEN DATEIEN!)
+   RETRO-SOUNDEFFEKTE, TORSOUND, HALBZEIT-SOUNDS & STADION-FANGESÄNGE (OFFLINE!)
    ========================================================================== */
 let _retroAudioCtx = null;
+let _noiseBufCache = null;
+let _stadiumAmb = { active: false, src: null, gain: null, lfo: null, filter: null, chantTimer: null, mode: 'normal', baseVol: 0.032 };
 
 function isSoundEnabled() {
   if (state && typeof state.soundEnabled === 'boolean') return state.soundEnabled;
   return startSound;
+}
+
+function isChantsEnabled() {
+  if (!isSoundEnabled()) return false;
+  if (state && typeof state.chantsEnabled === 'boolean') return state.chantsEnabled;
+  return startChants;
+}
+
+function getGoalHornStyle() {
+  return (state && state.goalHornStyle) ? state.goalHornStyle : 'horn';
 }
 
 function getRetroAudioCtx() {
@@ -4996,6 +5099,205 @@ function getRetroAudioCtx() {
     try { _retroAudioCtx.resume(); } catch (e) {}
   }
   return _retroAudioCtx;
+}
+
+function getSharedNoiseBuffer(ctx) {
+  if (_noiseBufCache && _noiseBufCache.sampleRate === ctx.sampleRate) return _noiseBufCache;
+  const len = Math.floor(ctx.sampleRate * 3.0);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  // Warmes Pink-Noise für realistische Stadion-Atmosphäre & Jubel
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1;
+    b0 = 0.99886 * b0 + white * 0.0555179;
+    b1 = 0.99332 * b1 + white * 0.0750759;
+    b2 = 0.96900 * b2 + white * 0.1538520;
+    b3 = 0.86650 * b3 + white * 0.3104856;
+    b4 = 0.55000 * b4 + white * 0.5329522;
+    b5 = -0.7616 * b5 - white * 0.0168980;
+    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.095;
+    b6 = white * 0.115926;
+  }
+  _noiseBufCache = buf;
+  return buf;
+}
+
+function playCrowdBurst(ctx, startOff, dur, peakVol, freqStart, freqPeak, freqEnd) {
+  const now = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  src.buffer = getSharedNoiseBuffer(ctx);
+  src.loop = true;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.Q.setValueAtTime(1.1, now + startOff);
+  bp.frequency.setValueAtTime(freqStart, now + startOff);
+  bp.frequency.exponentialRampToValueAtTime(freqPeak, now + startOff + dur * 0.25);
+  bp.frequency.exponentialRampToValueAtTime(freqEnd, now + startOff + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, now + startOff);
+  g.gain.linearRampToValueAtTime(peakVol, now + startOff + Math.min(0.18, dur * 0.2));
+  g.gain.setValueAtTime(peakVol * 0.85, now + startOff + dur * 0.65);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + startOff + dur);
+  src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+  src.start(now + startOff); src.stop(now + startOff + dur + 0.05);
+}
+
+function playStadiumChantSnippet(kind = 'auto') {
+  if (!isChantsEnabled()) return;
+  try {
+    const ctx = getRetroAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const pick = kind === 'auto' ? ['ole', 'clap', 'ohoh', 'drum'][Math.floor(Math.random() * 4)] : kind;
+
+    const choirNote = (freq, off, dur, vol = 0.017) => {
+      // 3 leicht verstimmte Stimmen durch Vokal-Bandpass -> Stadionkurven-Chor!
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass'; filt.frequency.setValueAtTime(640, now + off); filt.Q.setValueAtTime(2.2, now + off);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now + off);
+      g.gain.linearRampToValueAtTime(vol, now + off + 0.06);
+      g.gain.setValueAtTime(vol * 0.85, now + off + Math.max(0.07, dur - 0.07));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + off + dur);
+      filt.connect(g); g.connect(ctx.destination);
+      [-1.1, 0, 1.2].forEach(det => {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(freq * (1 + det * 0.0055), now + off);
+        o.connect(filt);
+        o.start(now + off); o.stop(now + off + dur + 0.03);
+      });
+    };
+
+    const drumHit = (off, vol = 0.055) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(125, now + off);
+      o.frequency.exponentialRampToValueAtTime(46, now + off + 0.14);
+      g.gain.setValueAtTime(0.0001, now + off);
+      g.gain.linearRampToValueAtTime(vol, now + off + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.16);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now + off); o.stop(now + off + 0.18);
+    };
+
+    const clapHit = (off, vol = 0.032) => {
+      const src = ctx.createBufferSource();
+      src.buffer = getSharedNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.setValueAtTime(1450, now + off); bp.Q.setValueAtTime(1.8, now + off);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now + off);
+      g.gain.linearRampToValueAtTime(vol, now + off + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.09);
+      src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+      src.start(now + off); src.stop(now + off + 0.11);
+    };
+
+    if (pick === 'ole') {
+      // Klassisches Stadion-„Olé, Olé, Olé, Olé!“ + Trommel
+      const seq = [[261.6,0,0.22],[293.7,0.24,0.34],[329.6,0.64,0.22],[293.7,0.88,0.22],[329.6,1.14,0.44],[261.6,1.66,0.48]];
+      seq.forEach(([f, o, d]) => choirNote(f, o, d, 0.016));
+      [0, 0.56, 1.12, 1.68].forEach(o => drumHit(o, 0.045));
+    } else if (pick === 'clap') {
+      // Rhythmisches Nordkurven-Klatschen (Bum-Bum-Klatsch-Klatsch-Klatsch!)
+      [0, 0.42, 0.84, 1.05, 1.26, 1.68, 2.10, 2.52, 2.73, 2.94].forEach((o, i) => {
+        if (i % 5 < 2) drumHit(o, 0.052);
+        else clapHit(o, 0.038);
+      });
+      choirNote(220, 1.32, 0.30, 0.014);
+      choirNote(261.6, 2.98, 0.36, 0.015);
+    } else if (pick === 'ohoh') {
+      // Breite Stadion-Hymne „Ohhh-oh-oh-oh-ohhh!“
+      const seq = [[196,0,0.42],[246.9,0.46,0.22],[261.6,0.72,0.22],[293.7,0.98,0.48],[261.6,1.52,0.24],[246.9,1.80,0.52]];
+      seq.forEach(([f, o, d]) => { choirNote(f, o, d, 0.015); choirNote(f * 1.5, o, d, 0.008); });
+      [0, 0.46, 0.98, 1.52].forEach(o => drumHit(o, 0.038));
+    } else if (pick === 'drum') {
+      // Schneller Trommelwirbel & Klatschen bei Druckphase
+      for (let k = 0; k < 8; k++) {
+        drumHit(k * 0.24, 0.048);
+        if (k % 2 === 1) clapHit(k * 0.24 + 0.12, 0.030);
+      }
+    } else if (pick === 'ooh') {
+      // Kurzes Stadion-Aufraunen bei knapper Chance / Parade!
+      playCrowdBurst(ctx, 0, 0.85, 0.085, 420, 980, 320);
+    }
+  } catch (e) {}
+}
+
+function startStadiumAmbience(att = 35000) {
+  stopStadiumAmbience();
+  if (!isChantsEnabled()) return;
+  try {
+    const ctx = getRetroAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = getSharedNoiseBuffer(ctx);
+    src.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(480, now);
+    filter.Q.setValueAtTime(0.85, now);
+
+    // Langsame LFO-Welle für lebendiges Stadion-Wogen
+    const lfo = ctx.createOscillator(), lfoG = ctx.createGain();
+    lfo.type = 'sine'; lfo.frequency.setValueAtTime(0.22, now);
+    lfoG.gain.setValueAtTime(110, now);
+    lfo.connect(lfoG); lfoG.connect(filter.frequency);
+
+    const scale = Math.max(0.65, Math.min(1.25, 0.65 + (att / 65000) * 0.55));
+    const baseVol = 0.028 * scale;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(baseVol, now + 0.6);
+
+    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.start(now); lfo.start(now);
+
+    _stadiumAmb = { active: true, src, gain, lfo, filter, chantTimer: null, mode: 'normal', baseVol };
+
+    const scheduleNextChant = () => {
+      if (!_stadiumAmb.active) return;
+      const waitMs = 4200 + Math.random() * 4400;
+      _stadiumAmb.chantTimer = setTimeout(() => {
+        if (!_stadiumAmb.active) return;
+        if (matchCtx && !matchCtx.paused && !matchCtx.finished && !matchCtx.goalAnim && !matchCtx.penState && _stadiumAmb.mode === 'normal') {
+          playStadiumChantSnippet('auto');
+        }
+        scheduleNextChant();
+      }, waitMs);
+    };
+    // Erster Fangesang kurz nach Anpfiff!
+    _stadiumAmb.chantTimer = setTimeout(() => {
+      if (_stadiumAmb.active && matchCtx && !matchCtx.paused && !matchCtx.finished) {
+        playStadiumChantSnippet('ole');
+      }
+      scheduleNextChant();
+    }, 1800);
+  } catch (e) {}
+}
+
+function setStadiumAmbienceMode(mode) {
+  if (!_stadiumAmb.active || !_stadiumAmb.gain) return;
+  try {
+    const ctx = getRetroAudioCtx();
+    if (!ctx) return;
+    _stadiumAmb.mode = mode;
+    const target = mode === 'paused' ? 0.0001 : mode === 'halftime' ? (_stadiumAmb.baseVol * 0.22) : mode === 'goal' ? (_stadiumAmb.baseVol * 2.2) : _stadiumAmb.baseVol;
+    _stadiumAmb.gain.gain.cancelScheduledValues(ctx.currentTime);
+    _stadiumAmb.gain.gain.linearRampToValueAtTime(target, ctx.currentTime + 0.25);
+  } catch (e) {}
+}
+
+function stopStadiumAmbience() {
+  if (_stadiumAmb.chantTimer) { clearTimeout(_stadiumAmb.chantTimer); _stadiumAmb.chantTimer = null; }
+  try { if (_stadiumAmb.src) _stadiumAmb.src.stop(); } catch (e) {}
+  try { if (_stadiumAmb.lfo) _stadiumAmb.lfo.stop(); } catch (e) {}
+  try { if (_stadiumAmb.gain) _stadiumAmb.gain.disconnect(); } catch (e) {}
+  _stadiumAmb = { active: false, src: null, gain: null, lfo: null, filter: null, chantTimer: null, mode: 'normal', baseVol: 0.028 };
 }
 
 function playRetroSfx(type, force = false) {
@@ -5017,6 +5319,24 @@ function playRetroSfx(type, force = false) {
       o.start(now + startOff); o.stop(now + startOff + dur + 0.02);
     };
 
+    const brassHorn = (freq, startOff, dur, vol = 0.08) => {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.setValueAtTime(1200, now + startOff);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now + startOff);
+      g.gain.linearRampToValueAtTime(vol, now + startOff + 0.04);
+      g.gain.setValueAtTime(vol * 0.9, now + startOff + Math.max(0.05, dur - 0.1));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + startOff + dur);
+      lp.connect(g); g.connect(ctx.destination);
+      [1, 1.006, 0.5].forEach((mult, idx) => {
+        const o = ctx.createOscillator();
+        o.type = idx === 2 ? 'triangle' : 'sawtooth';
+        o.frequency.setValueAtTime(freq * mult, now + startOff);
+        o.connect(lp);
+        o.start(now + startOff); o.stop(now + startOff + dur + 0.04);
+      });
+    };
+
     const whistleBlast = (startOff, dur) => {
       const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lfoG = ctx.createGain(), g = ctx.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(2880, now + startOff);
@@ -5034,20 +5354,77 @@ function playRetroSfx(type, force = false) {
 
     if (type === 'kickoff' || type === 'whistle') {
       whistleBlast(0, 0.36);
+    } else if (type === 'halftime') {
+      whistleBlast(0, 0.20);
+      whistleBlast(0.28, 0.34);
     } else if (type === 'fulltime') {
       whistleBlast(0, 0.16);
       whistleBlast(0.22, 0.16);
-      whistleBlast(0.45, 0.42);
+      whistleBlast(0.45, 0.44);
     } else if (type === 'goal_user') {
-      tone(523.25, 0.00, 0.14, 'square', 0.075);
-      tone(659.25, 0.11, 0.14, 'square', 0.075);
-      tone(783.99, 0.22, 0.16, 'square', 0.085);
-      tone(1046.5, 0.35, 0.42, 'sawtooth', 0.09);
-      tone(523.25, 0.35, 0.42, 'triangle', 0.07);
+      const style = getGoalHornStyle();
+      // 1. Explodierender Stadion-Torjubel!
+      playCrowdBurst(ctx, 0.0, 1.85, 0.15, 360, 1450, 520);
+      if (style === 'horn') {
+        // Satter Stadion-Torhorn-Doppelstoß + Jubel-Fanfare!
+        brassHorn(196.0, 0.02, 0.52, 0.075);
+        brassHorn(246.9, 0.02, 0.52, 0.055);
+        brassHorn(196.0, 0.60, 0.62, 0.08);
+        brassHorn(293.7, 0.60, 0.62, 0.065);
+        tone(523.25, 1.10, 0.16, 'square', 0.06);
+        tone(659.25, 1.24, 0.16, 'square', 0.065);
+        tone(783.99, 1.38, 0.38, 'sawtooth', 0.07);
+      } else if (style === 'anthem') {
+        // Stadion-Torhymne (treibender Bass-Riff + Brass!)
+        const riff = [[329.6,0.05,0.24],[329.6,0.32,0.14],[392.0,0.48,0.16],[329.6,0.68,0.18],[293.7,0.90,0.22],[261.6,1.16,0.34],[246.9,1.52,0.36]];
+        riff.forEach(([f, o, d]) => brassHorn(f, o, d, 0.07));
+      } else {
+        // Klassische 90er-Retro-Tor-Fanfare + Stadionjubel
+        tone(523.25, 0.00, 0.14, 'square', 0.08);
+        tone(659.25, 0.12, 0.14, 'square', 0.08);
+        tone(783.99, 0.24, 0.16, 'square', 0.085);
+        tone(1046.5, 0.38, 0.45, 'sawtooth', 0.09);
+        tone(523.25, 0.38, 0.45, 'triangle', 0.075);
+      }
     } else if (type === 'goal_opp') {
-      tone(392.0, 0.00, 0.18, 'sawtooth', 0.065);
-      tone(311.1, 0.16, 0.20, 'sawtooth', 0.065);
-      tone(261.6, 0.34, 0.32, 'triangle', 0.07);
+      // Gedämpftes Raunen/Stöhnen + tiefer Auswärts-Tor-Ton
+      playCrowdBurst(ctx, 0.0, 1.15, 0.095, 720, 480, 220);
+      brassHorn(174.6, 0.04, 0.35, 0.055);
+      brassHorn(146.8, 0.40, 0.50, 0.06);
+    } else if (type === 'ht_praise') {
+      // Warmer Applaus + zustimmender Dur-Akkord
+      playCrowdBurst(ctx, 0.0, 0.55, 0.065, 900, 1500, 800);
+      tone(440, 0.02, 0.14, 'triangle', 0.07);
+      tone(554.4, 0.14, 0.14, 'triangle', 0.075);
+      tone(659.3, 0.26, 0.32, 'triangle', 0.085);
+    } else if (type === 'ht_fire') {
+      // Kabinen-Donnerwetter: harter Tisch-Schlag + intensiver Weckruf!
+      tone(130, 0.00, 0.18, 'sine', 0.14, 42);
+      brassHorn(146.8, 0.08, 0.22, 0.08);
+      brassHorn(220.0, 0.32, 0.34, 0.085);
+    } else if (type === 'ht_tactic') {
+      // Analytischer Taktiktafel-Chime
+      tone(587.3, 0.00, 0.10, 'sine', 0.07);
+      tone(784.0, 0.11, 0.10, 'sine', 0.07);
+      tone(880.0, 0.22, 0.22, 'triangle', 0.075);
+    } else if (type === 'ht_calm') {
+      // Ruhiger Durchatmen-/Regenerations-Klang
+      tone(329.6, 0.00, 0.28, 'sine', 0.065);
+      tone(392.0, 0.16, 0.30, 'sine', 0.065);
+      tone(493.9, 0.32, 0.38, 'sine', 0.065);
+    } else if (type === 'ht_attack') {
+      // Offensiv-Kampfhorn (Vorwärts!)
+      brassHorn(261.6, 0.00, 0.16, 0.07);
+      brassHorn(329.6, 0.16, 0.16, 0.075);
+      brassHorn(392.0, 0.32, 0.34, 0.085);
+    } else if (type === 'ht_defend') {
+      // Massiver Defensiv-Gong / Mauer-Sound
+      tone(196.0, 0.00, 0.36, 'triangle', 0.095, 146.8);
+      tone(293.7, 0.06, 0.32, 'sine', 0.065);
+    } else if (type === 'save') {
+      // Parade-Klatschen + Stadion-Raunen!
+      playStadiumChantSnippet('ooh');
+      tone(420, 0.0, 0.09, 'triangle', 0.06, 260);
     } else if (type === 'cash') {
       tone(1318.5, 0.00, 0.12, 'sine', 0.085);
       tone(1975.5, 0.08, 0.28, 'sine', 0.095);
@@ -5059,6 +5436,7 @@ function playRetroSfx(type, force = false) {
       tone(880.0, 0.10, 0.13, 'square', 0.08);
       tone(1174.7, 0.21, 0.32, 'triangle', 0.09);
     } else if (type === 'trophy') {
+      playCrowdBurst(ctx, 0.0, 1.5, 0.11, 450, 1300, 600);
       tone(523.25, 0.00, 0.13, 'square', 0.07);
       tone(659.25, 0.12, 0.13, 'square', 0.07);
       tone(783.99, 0.24, 0.13, 'square', 0.075);
@@ -6787,6 +7165,17 @@ function refreshSettingsModal() {
     sfxBtn.className = 'switch-btn ' + (sfxOn ? 'switch-on' : 'switch-off');
     sfxBtn.textContent = sfxOn ? 'AN' : 'AUS';
   }
+  const chBtn = document.getElementById('set-chants-btn');
+  if (chBtn) {
+    const chOn = isChantsEnabled();
+    chBtn.className = 'switch-btn ' + (chOn ? 'switch-on' : 'switch-off');
+    chBtn.textContent = chOn ? 'AN' : 'AUS';
+  }
+  const gh = getGoalHornStyle();
+  ['horn','anthem','retro'].forEach(k => {
+    const b = document.getElementById('set-gh-' + k);
+    if (b) b.classList.toggle('btn-gold', k === gh);
+  });
   const autoB = document.getElementById('set-auto-badge');
   if (autoB && state) {
     const cfg = ensureAutoCfg();
@@ -6830,9 +7219,57 @@ function togglePkSetting() {
 function toggleSoundSetting() {
   if (state) state.soundEnabled = !isSoundEnabled();
   else startSound = !startSound;
-  if (isSoundEnabled()) playRetroSfx('cash', true);
-  saveGame(); refreshSettingsModal(); updateTopBar();
+  if (isSoundEnabled()) {
+    playRetroSfx('cash', true);
+    if (matchCtx && !matchCtx.finished && isChantsEnabled()) startStadiumAmbience(matchCtx.att || 35000);
+  } else {
+    stopStadiumAmbience();
+  }
+  saveGame(); refreshSettingsModal(); updateTopBar(); syncLive2dBarUi();
   showToast('Retro-Sounds: ' + (isSoundEnabled() ? 'AN 🔊' : 'AUS 🔇'));
+}
+function toggleChantsSetting() {
+  const cur = (state && typeof state.chantsEnabled === 'boolean') ? state.chantsEnabled : startChants;
+  const next = !cur;
+  if (state) state.chantsEnabled = next;
+  else startChants = next;
+  if (next && !isSoundEnabled()) {
+    if (state) state.soundEnabled = true;
+    else startSound = true;
+  }
+  if (next && matchCtx && !matchCtx.finished) {
+    startStadiumAmbience(matchCtx.att || 35000);
+    if (matchCtx.paused) setStadiumAmbienceMode(matchCtx.min === 45 ? 'halftime' : 'paused');
+  } else if (!next) {
+    stopStadiumAmbience();
+  }
+  saveGame(); refreshSettingsModal(); updateTopBar(); syncLive2dBarUi();
+  showToast('Stadion-Fangesänge: ' + (next ? 'AN 📣' : 'AUS 🔇'));
+}
+function setGoalHornStyle(style) {
+  if (!['horn','anthem','retro'].includes(style)) return;
+  if (state) state.goalHornStyle = style;
+  saveGame(); refreshSettingsModal();
+  playRetroSfx('goal_user', true);
+  showToast('Tor-Sound: ' + (style==='horn'?'📯 Stadion-Torhorn':style==='anthem'?'🎵 Stadion-Hymne':'🕹️ Retro-Fanfare'));
+}
+function toggle2dOpt(key) {
+  view2dOpts[key] = !view2dOpts[key];
+  syncLive2dBarUi();
+}
+function syncLive2dBarUi() {
+  const bN = document.getElementById('v2d-names');
+  const bF = document.getElementById('v2d-fit');
+  const bX = document.getElementById('v2d-fx');
+  const bC = document.getElementById('v2d-chants');
+  if (bN) bN.classList.toggle('on', !!view2dOpts.names);
+  if (bF) bF.classList.toggle('on', !!view2dOpts.fit);
+  if (bX) bX.classList.toggle('on', !!view2dOpts.fx);
+  if (bC) {
+    const on = isChantsEnabled();
+    bC.classList.toggle('on', on);
+    bC.textContent = on ? '📣 Fans' : '🔇 Fans';
+  }
 }
 function openSettingsModal() { setSettingsTab('rules'); refreshSettingsModal(); document.getElementById('modal-settings').classList.add('open'); }
 function setDifficulty(d) {
@@ -14856,6 +15293,8 @@ function launchLiveMatch(cfg) {
     pkUserMod: activePk ? (activePk.userStrMod || 0) : 0,
     pkOppMod: activePk ? (activePk.oppStrMod || 0) : 0,
     pkSnap: activePk ? { ...activePk } : null,
+    htSpeechUsed: false, htUserMod: 0, htAtkMult: 1.0, htDefMult: 1.0,
+    ballTrail: [], confetti: [], shotAnim: null, flashEvent: null, subHighlightIdx: -1, subHighlightUntil: 0,
     goalAnim: null, // { side:'right'|'left', timer:0 } -> Ball tief im Tornetz!
     otherScores: cfg.others.map(() => ({ hg:0, ag:0 }))
   };
@@ -14887,7 +15326,9 @@ function launchLiveMatch(cfg) {
   if (!cfg.isOnlineMirror && typeof onlineHostOnMatchStart === 'function' && onlineCtx.active && onlineCtx.role === 'host') {
     onlineHostOnMatchStart();
   }
-  if (!cfg.isOnlineMirror) { setMatchSpeed(1); playRetroSfx('kickoff'); } // STANDARD: 1x!
+  syncLive2dBarUi();
+  updateLiveMiniStats();
+  if (!cfg.isOnlineMirror) { setMatchSpeed(1); playRetroSfx('kickoff'); startStadiumAmbience(att); } // STANDARD: 1x!
 
   document.getElementById('modal-match').classList.add('open');
   resizeMatchCanvas();
@@ -14916,8 +15357,8 @@ function toggleMatchPause() {
   if (!matchCtx || matchCtx.finished) return;
   matchCtx.paused = !matchCtx.paused;
   document.getElementById('spd-0').classList.toggle('btn-gold', matchCtx.paused);
-  if (matchCtx.paused) { clearInterval(matchTimer); matchTimer = null; }
-  else setMatchSpeed(matchCtx.speed);
+  if (matchCtx.paused) { clearInterval(matchTimer); matchTimer = null; setStadiumAmbienceMode('paused'); }
+  else { setMatchSpeed(matchCtx.speed); setStadiumAmbienceMode('normal'); }
 }
 
 function changeLiveTactic(v) {
@@ -14945,6 +15386,7 @@ function executeSub(outIdx, inIdx, isAuto = false) {
   const uc = getLiveUserTeam(), pOut = uc.squad[outIdx], pIn = uc.squad[inIdx];
   uc.squad[outIdx] = pIn; uc.squad[inIdx] = pOut;
   matchCtx.subsUsed++;
+  matchCtx.subHighlightIdx = outIdx; matchCtx.subHighlightUntil = performance.now() + 3500;
   if (!isHt && !sameW) { matchCtx.windowsUsed++; matchCtx.lastSubMin = matchCtx.min; }
   updateSubLabel();
   matchCtx.events.push({ min:matchCtx.min, type:'sub', text:`🔄 ${pIn.name} für ${pOut.name}` });
@@ -14969,25 +15411,84 @@ function performManualSub() {
   if (executeSub(outI, inI, false)) document.getElementById('live-sub-box').classList.add('hidden');
 }
 
+function spawnGoalConfetti(side, c1, c2) {
+  if (!matchCtx || !view2dOpts.fx) return;
+  const cols = [c1 || '#facc15', c2 || '#ffffff', '#facc15', '#22c55e'];
+  const originX = side === 'right' ? 0.92 : 0.08;
+  matchCtx.confetti = Array.from({ length: 42 }, () => ({
+    x: originX + (Math.random() - 0.5) * 0.10,
+    y: 0.50 + (Math.random() - 0.5) * 0.24,
+    vx: (side === 'right' ? -1 : 1) * (0.004 + Math.random() * 0.014) + (Math.random() - 0.5) * 0.008,
+    vy: (Math.random() - 0.5) * 0.022,
+    size: 3 + Math.random() * 4,
+    rot: Math.random() * Math.PI * 2,
+    col: cols[Math.floor(Math.random() * cols.length)],
+    life: 1.0
+  }));
+}
+
+function updateLiveMiniStats() {
+  if (!matchCtx) return;
+  const st = matchCtx.stats;
+  const pH = Math.max(25, Math.min(75, Math.round(st.possH || 50))), pA = 100 - pH;
+  const elH = document.getElementById('lms-poss-h');
+  const elA = document.getElementById('lms-poss-a');
+  const elM = document.getElementById('lms-mid');
+  const bH = document.getElementById('lms-bar-h');
+  const bA = document.getElementById('lms-bar-a');
+  if (elH) elH.textContent = `${pH}%`;
+  if (elA) elA.textContent = `${pA}%`;
+  if (elM) elM.textContent = `Schüsse ${st.shotsH}:${st.shotsA} • xG ${st.xgH.toFixed(1)}:${st.xgA.toFixed(1)} • Ecken ${st.cornersH}:${st.cornersA}`;
+  if (bH) bH.style.width = `${pH}%`;
+  if (bA) bA.style.width = `${pA}%`;
+}
+
+function triggerShotAnim(side, isSaved) {
+  if (!matchCtx || !view2dOpts.fx || matchCtx.goalAnim || matchCtx.penState) return;
+  const fromX = side === 'right' ? (0.72 + Math.random() * 0.14) : (0.14 + Math.random() * 0.14);
+  const fromY = 0.30 + Math.random() * 0.40;
+  matchCtx.shotAnim = {
+    side, isSaved, fromX, fromY,
+    toX: side === 'right' ? 0.96 : 0.04,
+    toY: 0.40 + Math.random() * 0.20,
+    start: performance.now(), dur: 520
+  };
+  matchCtx.flashEvent = {
+    text: isSaved ? '🧤 PARADE!' : '💨 KNAPP VORBEI!',
+    col: isSaved ? '#38bdf8' : '#fb923c',
+    until: performance.now() + 1150
+  };
+  if (isSaved && Math.random() < 0.45) playRetroSfx('save');
+}
+
 function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
   if (instant) return;
   clearInterval(matchTimer); matchTimer = null;
+  matchCtx.shotAnim = null;
   // Ball tief INS TORNETZ (x=0.975 rechts oder x=0.025 links)!
   matchCtx.tx = side === 'right' ? 0.975 : 0.025;
   matchCtx.ty = 0.50;
   matchCtx.goalAnim = { side, start: performance.now() };
+  const scoringClub = side === 'right' ? matchCtx.hc : matchCtx.ac;
+  spawnGoalConfetti(side, scoringClub.c1, scoringClub.c2);
   const isUserGoal = (side === 'right' && matchCtx.hc.id === getLiveUserTeam().id) || (side === 'left' && matchCtx.ac.id === getLiveUserTeam().id);
   playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp');
+  setStadiumAmbienceMode('goal');
   document.getElementById('goal-banner-sub').textContent = `${matchCtx.min}' ${scorerName} (${teamShort})`;
   document.getElementById('goal-banner').classList.remove('hidden');
 
   setTimeout(() => {
     if (!matchCtx) return;
     matchCtx.goalAnim = null;
+    matchCtx.confetti = [];
     matchCtx.bx = 0.5; matchCtx.by = 0.5; matchCtx.tx = 0.5; matchCtx.ty = 0.5;
+    matchCtx.ballTrail = [];
     document.getElementById('goal-banner').classList.add('hidden');
-    if (!matchCtx.paused && !matchCtx.finished) setMatchSpeed(matchCtx.speed);
-  }, 1500);
+    if (!matchCtx.paused && !matchCtx.finished) {
+      setStadiumAmbienceMode('normal');
+      setMatchSpeed(matchCtx.speed);
+    }
+  }, 1750);
 }
 
 function tickMinute(instant = false) {
@@ -15008,14 +15509,25 @@ function tickMinute(instant = false) {
   // Realistische Spielstatistiken & Tor-Erwartung (identische Engine wie simQuickMatch!)
   const isNeutralVenue = !!(matchCtx.um && matchCtx.um.isFinal);
   const oppPen = -(matchCtx.oppFatiguePen || 0);
-  const pkU = matchCtx.pkUserMod || 0, pkO = matchCtx.pkOppMod || 0;
+  const pkU = (matchCtx.pkUserMod || 0) + (matchCtx.min > 45 ? (matchCtx.htUserMod || 0) : 0);
+  const pkO = matchCtx.pkOppMod || 0;
   const xgInfo = calcMatchExpectedGoals(matchCtx.hc.id, matchCtx.ac.id, isNeutralVenue, isHome ? pkU : (oppPen + pkO), isHome ? (oppPen + pkO) : pkU);
   const hs = xgInfo.sH, as = xgInfo.sA;
   matchCtx.stats.possH = Math.max(30, Math.min(72, Math.round(50 + (hs - as) * 1.15 + (isNeutralVenue ? 0 : 2) + (Math.random()*5 - 2.5))));
   const shotRateH = Math.max(0.05, Math.min(0.24, 0.085 * xgInfo.lamH));
   const shotRateA = Math.max(0.05, Math.min(0.24, 0.085 * xgInfo.lamA));
-  if (Math.random() < shotRateH) { matchCtx.stats.shotsH++; matchCtx.stats.xgH += 0.08; if (Math.random()<0.44) matchCtx.stats.onTargetH++; }
-  if (Math.random() < shotRateA) { matchCtx.stats.shotsA++; matchCtx.stats.xgA += 0.08; if (Math.random()<0.44) matchCtx.stats.onTargetA++; }
+  if (Math.random() < shotRateH) {
+    matchCtx.stats.shotsH++; matchCtx.stats.xgH += 0.08;
+    const onT = Math.random() < 0.44;
+    if (onT) matchCtx.stats.onTargetH++;
+    if (!instant && matchCtx.speed <= 2 && Math.random() < 0.32) triggerShotAnim('right', onT);
+  }
+  if (Math.random() < shotRateA) {
+    matchCtx.stats.shotsA++; matchCtx.stats.xgA += 0.08;
+    const onT = Math.random() < 0.44;
+    if (onT) matchCtx.stats.onTargetA++;
+    if (!instant && matchCtx.speed <= 2 && Math.random() < 0.32) triggerShotAnim('left', onT);
+  }
   if (Math.random() < 0.04 + shotRateH * 0.18) matchCtx.stats.cornersH++;
   if (Math.random() < 0.04 + shotRateA * 0.18) matchCtx.stats.cornersA++;
   if (Math.random() < 0.11) matchCtx.stats.foulsH++;
@@ -15053,8 +15565,10 @@ function tickMinute(instant = false) {
   const stEff = getStaffEffects();
   const tac = uc.tactic==='allout'?1.28:uc.tactic==='off'?1.14:uc.tactic==='def'?0.85:1.0;
   const effBoost = uc.effort==='high'?1.06:uc.effort==='low'?0.94:1.0;
-  const userAtkMult = tac * effBoost * (1 + stEff.offGoalBoost);
-  const oppAtkMult = (uc.tactic==='def'?0.86:uc.tactic==='allout'?1.18:1.0) * (1 - stEff.gkConcedeReduction);
+  const htAtk = matchCtx.min > 45 ? (matchCtx.htAtkMult || 1.0) : 1.0;
+  const htDef = matchCtx.min > 45 ? (matchCtx.htDefMult || 1.0) : 1.0;
+  const userAtkMult = tac * effBoost * (1 + stEff.offGoalBoost) * htAtk;
+  const oppAtkMult = (uc.tactic==='def'?0.86:uc.tactic==='allout'?1.18:1.0) * (1 - stEff.gkConcedeReduction) * htDef;
   const pH = Math.min(0.085, (xgInfo.lamH / 90) * (isHome ? userAtkMult : oppAtkMult));
   const pA = Math.min(0.085, (xgInfo.lamA / 90) * (!isHome ? userAtkMult : oppAtkMult));
   const r = Math.random();
@@ -15077,9 +15591,15 @@ function tickMinute(instant = false) {
     onlineHostBroadcastTick();
   }
 
+  if (!instant) updateLiveMiniStats();
   if (matchCtx.min === 45 && !matchCtx.htDone) {
     matchCtx.htDone = true; matchCtx.htH = matchCtx.hg; matchCtx.htA = matchCtx.ag;
-    if (!instant) { matchCtx.paused = true; clearInterval(matchTimer); document.getElementById('halftime-box').classList.remove('hidden'); }
+    if (!instant) {
+      matchCtx.paused = true; clearInterval(matchTimer); matchTimer = null;
+      playRetroSfx('halftime');
+      setStadiumAmbienceMode('halftime');
+      openHalftimeBox();
+    }
   }
 
   const isKoTied = () => {
@@ -15300,8 +15820,126 @@ function addTicker(txt, g = false, s = false) {
   d.className = g ? 'ticker-goal' : s ? 'ticker-line ticker-sub' : 'ticker-line';
   d.textContent = txt; b.prepend(d);
 }
-function htSpeech(t) { const uc = getLiveUserTeam(); if (t==='praise') { uc.morale=Math.min(100,uc.morale+4); showToast('Moral +4%'); } else { uc.squad.slice(0,11).forEach(p=>p.fit=Math.min(100,p.fit+6)); showToast('Kraft +6%'); } }
-function resumeSecondHalf() { document.getElementById('halftime-box').classList.add('hidden'); matchCtx.paused = false; setMatchSpeed(matchCtx.speed); }
+function openHalftimeBox() {
+  if (!matchCtx) return;
+  const uc = getLiveUserTeam(), isHome = matchCtx.hc.id === uc.id;
+  const myG = isHome ? matchCtx.hg : matchCtx.ag, opG = isHome ? matchCtx.ag : matchCtx.hg;
+  const diff = myG - opG;
+  const ctxLine = diff > 0
+    ? `Halbzeit-Führung (${matchCtx.hg}:${matchCtx.ag}) — Tipp: Loben, Taktik oder Beton anrühren.`
+    : diff < 0
+      ? `Rückstand (${matchCtx.hg}:${matchCtx.ag}) — Tipp: Donnerwetter oder Alles nach vorne!`
+      : `Unentschieden (${matchCtx.hg}:${matchCtx.ag}) — Alles offen! Taktik, Durchatmen oder Attacke?`;
+  const clEl = document.getElementById('ht-context-line');
+  if (clEl) clEl.textContent = ctxLine;
+  const tagEl = document.getElementById('ht-mood-tag');
+  if (tagEl) tagEl.textContent = '1 Ansprache frei';
+  const rBox = document.getElementById('ht-reaction-box');
+  if (rBox) { rBox.classList.add('hidden'); rBox.innerHTML = ''; }
+  ['praise','fire','tactic','calm','attack','defend'].forEach(k => {
+    const b = document.getElementById('ht-btn-' + k);
+    if (b) { b.disabled = false; b.classList.remove('picked'); }
+  });
+  document.getElementById('halftime-box').classList.remove('hidden');
+}
+
+function htSpeech(t) {
+  if (!matchCtx || matchCtx.htSpeechUsed) return;
+  matchCtx.htSpeechUsed = true;
+  const uc = getLiveUserTeam(), isHome = matchCtx.hc.id === uc.id;
+  const myG = isHome ? matchCtx.hg : matchCtx.ag, opG = isHome ? matchCtx.ag : matchCtx.hg;
+  const diff = myG - opG;
+  const stEff = getStaffEffects();
+
+  let msg = '', tickerTxt = '', col = 'var(--green)';
+  if (t === 'praise') {
+    playRetroSfx('ht_praise');
+    if (diff > 0) {
+      uc.morale = Math.min(100, uc.morale + 4);
+      matchCtx.htUserMod = 0.8;
+      msg = '👏 <strong>Starke Reaktion!</strong> Die Mannschaft lächelt selbstbewusst: <strong>+4 Moral &amp; +0,8 ⚡</strong> für die 2. Halbzeit!';
+      tickerTxt = "45' 🗣️ Kabinenansprache (Loben): Team geht mit breiter Brust in HZ 2 (+0,8 ⚡)!";
+    } else if (diff === 0) {
+      uc.morale = Math.min(100, uc.morale + 2);
+      matchCtx.htUserMod = 0.4;
+      msg = '👏 <strong>Solide aufgenommen:</strong> Aufmunternde Worte beim Remis — <strong>+2 Moral &amp; +0,4 ⚡</strong>.';
+      tickerTxt = "45' 🗣️ Kabinenansprache (Loben): Team wirkt gelöst (+0,4 ⚡).";
+    } else {
+      uc.morale = Math.min(100, uc.morale + 1);
+      matchCtx.htUserMod = -0.2; col = 'var(--orange)';
+      msg = '🤔 <strong>Verwunderte Blicke:</strong> Lob trotz Rückstand wirkt etwas weich (+1 Moral, kaum Impuls).';
+      tickerTxt = "45' 🗣️ Kabinenansprache (Loben): Bei Rückstand kaum Weckruf.";
+    }
+  } else if (t === 'fire') {
+    playRetroSfx('ht_fire');
+    if (diff <= 0) {
+      uc.morale = Math.max(20, uc.morale - 2);
+      uc.squad.slice(0, 11).forEach(p => p.fit = Math.min(100, p.fit + 4));
+      matchCtx.htUserMod = 1.4;
+      msg = '🔥 <strong>DIE KABINE BEBT!</strong> Lautstarke Ansage sitzt — <strong>+1,4 ⚡ &amp; +4% Kraft</strong> in HZ 2 (-2 Moral)!';
+      tickerTxt = "45' 🔥 Donnerwetter in der Kabine! Mannschaft brennt auf Wiedergutmachung (+1,4 ⚡)!";
+    } else {
+      uc.morale = Math.max(20, uc.morale - 5);
+      matchCtx.htUserMod = -0.3; col = 'var(--red)';
+      msg = '😠 <strong>Überzogen!</strong> Trotz Führung ausgerastet — Spieler wirken verunsichert (-5 Moral).';
+      tickerTxt = "45' 🗣️ Donnerwetter trotz Führung — verhaltene Stimmung in der Kabine.";
+    }
+  } else if (t === 'tactic') {
+    playRetroSfx('ht_tactic');
+    const hasTopCoach = (stEff.chefStars >= 3 || stEff.coStars >= 3);
+    const boost = hasTopCoach ? 1.3 : 0.9;
+    matchCtx.htUserMod = boost;
+    uc.morale = Math.min(100, uc.morale + 1);
+    msg = `🧠 <strong>Glasklare Analyse an der Taktiktafel!</strong>${hasTopCoach ? ' (Trainerstab-Bonus!)' : ''} <strong>+${boost.toFixed(1)} ⚡</strong> für HZ 2!`;
+    tickerTxt = `45' 🧠 Taktische Umstellung an der Tafel (+${boost.toFixed(1)} ⚡ für HZ 2)!`;
+  } else if (t === 'calm') {
+    playRetroSfx('ht_calm');
+    uc.squad.slice(0, 11).forEach(p => p.fit = Math.min(100, p.fit + 9));
+    matchCtx.htUserMod = 0.3;
+    msg = '💧 <strong>Frische Beine!</strong> Alle 11 Spieler regenerieren <strong>+9% Fitness</strong> &amp; gehen ruhig in HZ 2 (+0,3 ⚡).';
+    tickerTxt = "45' 💧 Durchatmen in der Kabine: +9% Fitness für die Startelf!";
+  } else if (t === 'attack') {
+    playRetroSfx('ht_attack');
+    uc.squad.slice(0, 11).forEach(p => p.fit = Math.min(100, p.fit + 5));
+    matchCtx.htUserMod = 0.5;
+    matchCtx.htAtkMult = 1.18;
+    matchCtx.htDefMult = 1.10;
+    col = 'var(--orange)';
+    msg = '⚔️ <strong>VOLLE ATTACKE!</strong> Offensiv-Feuerwerk für HZ 2 (<strong>+18% Torchance</strong>, +5% Kraft, hinten offener)!';
+    tickerTxt = "45' ⚔️ Ansage: Alles nach vorne! Offener Schlagabtausch in HZ 2!";
+  } else if (t === 'defend') {
+    playRetroSfx('ht_defend');
+    uc.squad.slice(0, 11).forEach(p => p.fit = Math.min(100, p.fit + 4));
+    matchCtx.htUserMod = 0.4;
+    matchCtx.htAtkMult = 0.92;
+    matchCtx.htDefMult = 0.82;
+    col = 'var(--purple)';
+    msg = '🛡️ <strong>ABWEHRRIEGEL STEHT!</strong> Kompakte Ordnung für HZ 2 (<strong>-18% Gegentor-Risiko</strong> &amp; +4% Kraft)!';
+    tickerTxt = "45' 🛡️ Ansage: Beton anrühren & auf Konter lauern!";
+  }
+
+  ['praise','fire','tactic','calm','attack','defend'].forEach(k => {
+    const b = document.getElementById('ht-btn-' + k);
+    if (b) { b.disabled = true; b.classList.toggle('picked', k === t); }
+  });
+  const tagEl = document.getElementById('ht-mood-tag');
+  if (tagEl) tagEl.textContent = '✓ Ansprache gehalten';
+  const rBox = document.getElementById('ht-reaction-box');
+  if (rBox) {
+    rBox.style.borderColor = col;
+    rBox.innerHTML = msg;
+    rBox.classList.remove('hidden');
+  }
+  addTicker(tickerTxt, false, true);
+}
+
+function resumeSecondHalf() {
+  document.getElementById('halftime-box').classList.add('hidden');
+  matchCtx.paused = false;
+  playRetroSfx('kickoff');
+  setStadiumAmbienceMode('normal');
+  setMatchSpeed(matchCtx.speed);
+}
 function finishMatchInstant() {
   if (!matchCtx || matchCtx.finished) return;
   if (matchCtx.penState) { finishPenaltyInstant(); return; }
@@ -15314,6 +15952,7 @@ function finishMatchInstant() {
 
 function concludeMatch() {
   matchCtx.finished = true; clearInterval(matchTimer); clearTimeout(penTimer); clearInterval(penTimer); penTimer = null; cancelAnimationFrame(animFrameId);
+  stopStadiumAmbience();
   playRetroSfx('fulltime');
   const repBtnEl = document.getElementById('btn-to-report');
   if (repBtnEl) {
@@ -16073,8 +16712,33 @@ function drawPitch() {
     return;
   }
 
-  // Dezente Passweg-Linie bei aktivem Pass
-  if (matchCtx.pass && !matchCtx.goalAnim) {
+  const now = performance.now();
+
+  // 1. Sponsoren-Werbebande oben am Spielfeldrand & Flutlicht-Glow bei Nachtspielen
+  if (view2dOpts.fx) {
+    if (night || matchCtx.mode === 'pokal') {
+      [[0,0],[w,0],[0,h],[w,h]].forEach(([lx, ly]) => {
+        const grd = ctx.createRadialGradient(lx, ly, 2, lx, ly, w * 0.22);
+        grd.addColorStop(0, 'rgba(255,255,220,0.22)');
+        grd.addColorStop(1, 'rgba(255,255,220,0)');
+        ctx.fillStyle = grd;
+        ctx.fillRect(0, 0, w, h);
+      });
+    }
+    const spMain = state && state.sponsors && state.sponsors.main ? state.sponsors.main.name : 'BUNDESLIGA MANAGER 26/27';
+    const adText = matchCtx.goalAnim
+      ? `⚽ TOOOOR! ${matchCtx.hc.short} ${matchCtx.hg}:${matchCtx.ag} ${matchCtx.ac.short} ⚽`
+      : `★ ${spMain.toUpperCase()}  •  ${matchCtx.hc.short} ${matchCtx.hg}:${matchCtx.ag} ${matchCtx.ac.short}  •  ${matchCtx.att.toLocaleString('de-DE')} FANS ★`;
+    ctx.fillStyle = matchCtx.goalAnim && (Math.floor(now / 150) % 2 === 0) ? '#ca8a04' : 'rgba(2,6,23,0.82)';
+    ctx.fillRect(fx, 1, fw, Math.max(10, fy - 2));
+    ctx.fillStyle = matchCtx.goalAnim ? '#ffffff' : '#facc15';
+    ctx.font = `bold ${Math.max(8, Math.round(fy * 0.62))}px monospace`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(adText, w / 2, fy / 2);
+  }
+
+  // 2. Dezente Passweg-Linie bei aktivem Pass
+  if (matchCtx.pass && !matchCtx.goalAnim && !matchCtx.shotAnim) {
     const atk = matchCtx.possTeam === 'h' ? matchCtx.agentsH : matchCtx.agentsA;
     const tgt = atk[matchCtx.pass.toIdx];
     if (tgt) {
@@ -16090,27 +16754,158 @@ function drawPitch() {
     }
   }
 
-  // 22 Spieler (mit Kontrast-Trikot für Auswärtsteam)
-  const r = Math.max(3.8, w / 76);
-  const drawTeam = (agents, col, isPoss) => {
+  // 3. 22 Spieler mit Trikotnummern, Fitness-Indikator, Gelb-Punkt & Ballträger-Name!
+  const r = Math.max(4.6, w / 64);
+  const ucLive = getLiveUserTeam();
+  const homeSq = matchCtx.hc.squad || (matchCtx.hc.id === ucLive.id ? ucLive.squad : null);
+  const awaySq = matchCtx.ac.squad || (matchCtx.ac.id === ucLive.id ? ucLive.squad : null);
+
+  const isLightHex = hex => {
+    if (!hex || hex[0] !== '#') return false;
+    const v = hex.length === 4 ? [hex[1]+hex[1],hex[2]+hex[2],hex[3]+hex[3]] : [hex.slice(1,3),hex.slice(3,5),hex.slice(5,7)];
+    const [cr, cg, cb] = v.map(x => parseInt(x, 16) || 0);
+    return (cr * 0.299 + cg * 0.587 + cb * 0.114) > 165;
+  };
+
+  const drawTeam = (agents, col, isPoss, sq, isUserSide) => {
+    const txtDark = isLightHex(col);
     agents.forEach((a, i) => {
       const px = fx + fw * a.x, py = fy + fh * a.y;
+      const pObj = sq && sq[i] ? sq[i] : null;
+      const isCarrier = isPoss && i === matchCtx.carrierIdx && !matchCtx.pass && !matchCtx.goalAnim;
+      const isFreshSub = isUserSide && i === matchCtx.subHighlightIdx && now < (matchCtx.subHighlightUntil || 0);
+
+      // Spieler-Schatten
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath(); ctx.ellipse(px, py + r * 0.72, r * 0.9, r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Einwechsel-Aufleuchten
+      if (isFreshSub) {
+        ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(px, py, r + 3.5, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // Körper / Trikot
       ctx.fillStyle = i === 0 ? '#eab308' : col;
-      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = (isPoss && i === matchCtx.carrierIdx && !matchCtx.pass) ? '#facc15' : '#0f172a';
-      ctx.lineWidth = (isPoss && i === matchCtx.carrierIdx && !matchCtx.pass) ? 2.2 : 1.2;
+      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = isCarrier ? '#facc15' : '#0f172a';
+      ctx.lineWidth = isCarrier ? 2.4 : 1.3;
       ctx.stroke();
+
+      // Trikotnummer (1–11)
+      if (view2dOpts.names && r >= 5) {
+        ctx.fillStyle = i === 0 ? '#111' : (txtDark ? '#111827' : '#ffffff');
+        ctx.font = `bold ${Math.max(7, Math.round(r * 1.12))}px monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(i + 1), px, py + 0.5);
+      }
+
+      // Gelbe Karte Punkt neben verwarnten Spielern
+      if (isUserSide && pObj && matchCtx.userYcIds && matchCtx.userYcIds.has(pObj.id)) {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(px + r * 0.55, py - r * 1.15, 3.5, 5);
+      }
+
+      // Fitness-Balken unter eigenen Spielern (wenn aktiviert)
+      if (view2dOpts.fit && isUserSide && pObj) {
+        const bw = r * 2.2, bh = 2.6, bx0 = px - bw / 2, by0 = py + r + 2;
+        const pct = Math.max(0, Math.min(1, (pObj.fit || 80) / 100));
+        ctx.fillStyle = 'rgba(2,6,23,0.75)';
+        ctx.fillRect(bx0, by0, bw, bh);
+        ctx.fillStyle = pct >= 0.70 ? '#22c55e' : pct >= 0.50 ? '#facc15' : '#ef4444';
+        ctx.fillRect(bx0, by0, bw * pct, bh);
+      }
+
+      // Name am Ballträger einblenden
+      if (view2dOpts.names && isCarrier && pObj) {
+        const ln = (pObj.name || '').split(' ').pop();
+        ctx.font = `bold ${Math.max(8, Math.round(w / 52))}px sans-serif`;
+        const tw = ctx.measureText(ln).width + 6;
+        const ny = py - r - 12;
+        ctx.fillStyle = 'rgba(2,6,23,0.82)';
+        ctx.fillRect(px - tw / 2, ny, tw, 11);
+        ctx.fillStyle = '#facc15';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(ln, px, ny + 5.5);
+      }
     });
   };
-  drawTeam(matchCtx.agentsH, matchCtx.hc.c1, matchCtx.possTeam === 'h');
-  drawTeam(matchCtx.agentsA, matchCtx.awayKitColor || matchCtx.ac.c1, matchCtx.possTeam === 'a');
+  drawTeam(matchCtx.agentsH, matchCtx.hc.c1, matchCtx.possTeam === 'h', homeSq, matchCtx.hc.id === ucLive.id);
+  drawTeam(matchCtx.agentsA, matchCtx.awayKitColor || matchCtx.ac.c1, matchCtx.possTeam === 'a', awaySq, matchCtx.ac.id === ucLive.id);
 
-  // Ball (bei Tor-Animation im vollen Canvas-Koordinatensystem, sonst im Spielfeld)
-  const bx = matchCtx.goalAnim ? (w * matchCtx.bx) : (fx + fw * matchCtx.bx);
-  const by = matchCtx.goalAnim ? (h * matchCtx.by) : (fy + fh * matchCtx.by);
+  // 4. Ball-Position (inkl. aktiver Torschuss-Animation, Ball-Schweif & Schatten!)
+  let bx = matchCtx.goalAnim ? (w * matchCtx.bx) : (fx + fw * matchCtx.bx);
+  let by = matchCtx.goalAnim ? (h * matchCtx.by) : (fy + fh * matchCtx.by);
+  let ballLift = 0;
+
+  if (matchCtx.shotAnim && !matchCtx.goalAnim) {
+    const sa = matchCtx.shotAnim;
+    const t = Math.min(1, (now - sa.start) / sa.dur);
+    if (t >= 1) {
+      matchCtx.shotAnim = null;
+    } else {
+      const sx = sa.fromX + (sa.toX - sa.fromX) * t;
+      const sy = sa.fromY + (sa.toY - sa.fromY) * t;
+      bx = fx + fw * sx;
+      by = fy + fh * sy;
+      ballLift = Math.sin(t * Math.PI) * 5;
+    }
+  } else if (matchCtx.pass && !matchCtx.goalAnim) {
+    ballLift = Math.sin(Math.min(1, matchCtx.pass.prog) * Math.PI) * 3.5;
+  }
+
+  // Ball-Schweif (Trail)
+  if (view2dOpts.fx) {
+    if (!matchCtx.ballTrail) matchCtx.ballTrail = [];
+    matchCtx.ballTrail.push({ x: bx, y: by });
+    if (matchCtx.ballTrail.length > 9) matchCtx.ballTrail.shift();
+    for (let i = 1; i < matchCtx.ballTrail.length; i++) {
+      const alpha = (i / matchCtx.ballTrail.length) * 0.42;
+      ctx.strokeStyle = matchCtx.shotAnim ? `rgba(251,146,60,${alpha})` : `rgba(255,255,255,${alpha})`;
+      ctx.lineWidth = Math.max(1.5, (i / matchCtx.ballTrail.length) * 4);
+      ctx.beginPath();
+      ctx.moveTo(matchCtx.ballTrail[i - 1].x, matchCtx.ballTrail[i - 1].y);
+      ctx.lineTo(matchCtx.ballTrail[i].x, matchCtx.ballTrail[i].y);
+      ctx.stroke();
+    }
+  }
+
+  // Ballschatten & Ball
+  const br = Math.max(4.4, w / 72);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(bx, by + 2.5, br * 0.9, br * 0.45, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.arc(bx, by, Math.max(4.5, w/70), 0, Math.PI*2); ctx.fill();
-  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.beginPath(); ctx.arc(bx, by - ballLift, br + ballLift * 0.14, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6; ctx.stroke();
+
+  // 5. Tor-Konfetti-Partikel
+  if (view2dOpts.fx && matchCtx.confetti && matchCtx.confetti.length) {
+    matchCtx.confetti.forEach(c => {
+      c.x += c.vx; c.y += c.vy; c.vy += 0.0004; c.rot += 0.16; c.life -= 0.012;
+      if (c.life <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, c.life);
+      ctx.translate(w * c.x, h * c.y);
+      ctx.rotate(c.rot);
+      ctx.fillStyle = c.col;
+      ctx.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.65);
+      ctx.restore();
+    });
+  }
+
+  // 6. Kurzes Event-Badge (Parade / Knapp vorbei) auf dem Spielfeld
+  if (view2dOpts.fx && matchCtx.flashEvent && now < matchCtx.flashEvent.until && !matchCtx.goalAnim) {
+    const fe = matchCtx.flashEvent;
+    ctx.font = `bold ${Math.max(10, Math.round(w / 42))}px monospace`;
+    const bw = ctx.measureText(fe.text).width + 16;
+    ctx.fillStyle = 'rgba(2,6,23,0.84)';
+    ctx.fillRect(w / 2 - bw / 2, fy + 8, bw, 20);
+    ctx.strokeStyle = fe.col; ctx.lineWidth = 1.5;
+    ctx.strokeRect(w / 2 - bw / 2, fy + 8, bw, 20);
+    ctx.fillStyle = fe.col;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(fe.text, w / 2, fy + 18);
+  }
 }
 
 /* ==========================================================================
@@ -17158,6 +17953,8 @@ function migrateStateIfNeeded() {
   if (!state.board) { ensureBoard(); dirty = true; }
   if (typeof state.pkEnabled !== 'boolean') { state.pkEnabled = true; dirty = true; }
   if (typeof state.soundEnabled !== 'boolean') { state.soundEnabled = true; dirty = true; }
+  if (typeof state.chantsEnabled !== 'boolean') { state.chantsEnabled = true; dirty = true; }
+  if (!state.goalHornStyle) { state.goalHornStyle = 'horn'; dirty = true; }
   if (!state.ewigeBl1) { ensureEwigeBl1(); dirty = true; }
   if (!state.clubRecords) { ensureClubRecords(); dirty = true; }
   if (state.year === 2026 && state.supercup && !state.supercup.played && state.supercup.h === 'vfb' && state.supercup.a === 'fcb') {
