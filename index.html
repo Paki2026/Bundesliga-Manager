@@ -4275,11 +4275,11 @@ function calcMatchExpectedGoals(hId, aId, isNeutral = false, hAdj = 0, aAdj = 0)
   const sH = getTeamStrExact(hId) + hAdj;
   const sA = getTeamStrExact(aId) + aAdj;
   const diff = sH - sA;
-  // Einfacher, realistischer Heimvorteil (+0,28 xG) + exponentielle Stärkedifferenz
-  const baseH = isNeutral ? 1.32 : 1.46;
+  // Ausbalancierter Heimvorteil (+0,26 xG) + realistische Stärkedifferenz (keine Dauer-Kantersiege)
+  const baseH = isNeutral ? 1.32 : 1.44;
   const baseA = isNeutral ? 1.32 : 1.18;
-  const lamH = Math.max(0.20, Math.min(4.40, baseH * Math.exp(diff * 0.050)));
-  const lamA = Math.max(0.18, Math.min(4.00, baseA * Math.exp(-diff * 0.058)));
+  const lamH = Math.max(0.24, Math.min(3.30, baseH * Math.exp(diff * 0.036)));
+  const lamA = Math.max(0.22, Math.min(3.05, baseA * Math.exp(-diff * 0.042)));
   return { lamH, lamA, sH, sA, diff };
 }
 
@@ -7355,11 +7355,11 @@ function applyCalendarFitnessRecovery(club, restDays, playedMatch = true, nextDa
 
     if (playedMatch) {
       if (idx < 11) {
-        // Startelf: echte tagesbasierte Erholung nach der Spielpause
+        // Startelf: realistische tagesbasierte Erholung nach der Spielpause
         if (days >= 12) {
-          gain = Math.max(45, Math.round(days * (4.0 + athStars * 0.35) * ageFactor));
+          gain = Math.max(40, Math.round(days * (3.6 + athStars * 0.30) * ageFactor));
         } else if (days >= 1) {
-          const perDay = 3.6 + athStars * 0.35;
+          const perDay = 3.0 + athStars * 0.28;
           gain = Math.round(days * perDay * ageFactor);
         }
       } else {
@@ -18441,10 +18441,10 @@ function tickMinute(instant = false) {
   const effBoost = uc.effort==='high'?1.06:uc.effort==='low'?0.94:1.0;
   const htAtk = matchCtx.min > 45 ? (matchCtx.htAtkMult || 1.0) : 1.0;
   const htDef = matchCtx.min > 45 ? (matchCtx.htDefMult || 1.0) : 1.0;
-  const userAtkMult = tac * effBoost * (1 + stEff.offGoalBoost) * htAtk;
-  const oppAtkMult = (uc.tactic==='def'?0.86:uc.tactic==='allout'?1.18:1.0) * (1 - stEff.gkConcedeReduction) * htDef;
-  const pH = Math.min(0.085, (xgInfo.lamH / 90) * (isHome ? userAtkMult : oppAtkMult));
-  const pA = Math.min(0.085, (xgInfo.lamA / 90) * (!isHome ? userAtkMult : oppAtkMult));
+  const userAtkMult = Math.max(0.76, Math.min(1.24, tac * effBoost * (1 + stEff.offGoalBoost) * htAtk));
+  const oppAtkMult = Math.max(0.78, Math.min(1.24, (uc.tactic==='def'?0.88:uc.tactic==='allout'?1.16:1.0) * (1 - stEff.gkConcedeReduction) * htDef));
+  const pH = Math.min(0.068, (xgInfo.lamH / 90) * (isHome ? userAtkMult : oppAtkMult));
+  const pA = Math.min(0.068, (xgInfo.lamA / 90) * (!isHome ? userAtkMult : oppAtkMult));
   const r = Math.random();
   if (r < pH) {
     matchCtx.hg++; matchCtx.stats.shotsH++; matchCtx.stats.onTargetH++; matchCtx.stats.xgH += 0.35;
