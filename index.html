@@ -1356,14 +1356,24 @@
             <button id="set-chants-btn" class="switch-btn switch-on" onclick="toggleChantsSetting()">AN</button>
           </div>
           <div class="stat-box">
-            <div class="flex-between" style="margin-bottom:5px;">
-              <span style="font-size:11.5px; font-weight:700;">🚨 Tor-Sound-Stil (eigenes Tor)</span>
-              <button type="button" class="btn btn-xs btn-gold" onclick="playRetroSfx('goal_user', true)">▶ Probehören</button>
+            <div class="flex-between" style="margin-bottom:4px;">
+              <span style="font-size:11.5px; font-weight:700;">🎚️ Lautstärke: <strong id="set-vol-lbl" class="mono text-gold">85%</strong></span>
+              <span id="set-audio-status" class="mono text-muted" style="font-size:9.5px;">Audio bereit</span>
             </div>
-            <div class="grid-3">
+            <input type="range" id="set-vol-slider" min="10" max="100" step="5" value="85" oninput="setSoundVolume(Number(this.value))" style="margin-bottom:6px;">
+            <div class="flex-between" style="margin-bottom:5px;">
+              <span style="font-size:11px; font-weight:700;">🚨 Tor-Sound-Stil (eigenes Tor)</span>
+              <button type="button" class="btn btn-xs btn-gold" onclick="unlockRetroAudio(); playRetroSfx('goal_user', true);">▶ Tor testen</button>
+            </div>
+            <div class="grid-3" style="margin-bottom:6px;">
               <button type="button" id="set-gh-horn" class="btn btn-xs btn-gold" onclick="setGoalHornStyle('horn')">📯 Torhorn</button>
               <button type="button" id="set-gh-anthem" class="btn btn-xs" onclick="setGoalHornStyle('anthem')">🎵 Hymne</button>
               <button type="button" id="set-gh-retro" class="btn btn-xs" onclick="setGoalHornStyle('retro')">🕹️ Retro</button>
+            </div>
+            <div class="grid-3">
+              <button type="button" class="btn btn-xs btn-blue" onclick="unlockRetroAudio(); playRetroSfx('kickoff', true);">📣 Pfiff</button>
+              <button type="button" class="btn btn-xs btn-green" onclick="unlockRetroAudio(); playStadiumChantSnippet('ole', true);">🥁 Fangesang</button>
+              <button type="button" class="btn btn-xs" onclick="unlockRetroAudio(); playRetroSfx('ht_fire', true);">🔥 Kabine</button>
             </div>
           </div>
         </div>
@@ -5073,8 +5083,11 @@ function renderBoardTrustPanel() {
    RETRO-SOUNDEFFEKTE, TORSOUND, HALBZEIT-SOUNDS & STADION-FANGESÄNGE (OFFLINE!)
    ========================================================================== */
 let _retroAudioCtx = null;
+let _masterGain = null;
 let _noiseBufCache = null;
-let _stadiumAmb = { active: false, src: null, gain: null, lfo: null, filter: null, chantTimer: null, mode: 'normal', baseVol: 0.032 };
+let _audioUnlocked = false;
+let _iosKeepAliveEl = null;
+let _stadiumAmb = { active: false, src: null, gain: null, lfo: null, filter: null, chantTimer: null, mode: 'normal', baseVol: 0.14 };
 
 function isSoundEnabled() {
   if (state && typeof state.soundEnabled === 'boolean') return state.soundEnabled;
@@ -5091,14 +5104,133 @@ function getGoalHornStyle() {
   return (state && state.goalHornStyle) ? state.goalHornStyle : 'horn';
 }
 
-function getRetroAudioCtx() {
+function getSoundVolume() {
+  if (state && typeof state.soundVol === 'number' && !isNaN(state.soundVol)) {
+    return Math.max(0.1, Math.min(1.0, state.soundVol));
+  }
+  return 0.85;
+}
+
+function setSoundVolume(pct) {
+  const v = Math.max(0.1, Math.min(1.0, (Number(pct) || 85) / 100));
+  if (state) state.soundVol = v;
+  if (_masterGain && _retroAudioCtx) {
+    try { _masterGain.gain.setValueAtTime(v, _retroAudioCtx.currentTime); } catch (e) {}
+  }
+  const lbl = document.getElementById('set-vol-lbl');
+  if (lbl) lbl.textContent = Math.round(v * 100) + '%';
+  saveGame();
+}
+
+function updateAudioStatusLabel() {
+  const el = document.getElementById('set-audio-status');
+  if (!el) return;
+  if (!_retroAudioCtx) {
+    el.textContent = 'Tippe Test-Button';
+    el.style.color = 'var(--gold)';
+  } else if (_retroAudioCtx.state === 'running') {
+    el.textContent = 'Audio aktiv ✓';
+    el.style.color = 'var(--green)';
+  } else {
+    el.textContent = `Status: ${_retroAudioCtx.state} (tippen)`;
+    el.style.color = 'var(--orange)';
+  }
+}
+
+function ensureAudioNodes() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  if (!_retroAudioCtx) _retroAudioCtx = new AC();
-  if (_retroAudioCtx.state === 'suspended') {
-    try { _retroAudioCtx.resume(); } catch (e) {}
+  if (!_retroAudioCtx) {
+    _retroAudioCtx = new AC();
+    const comp = _retroAudioCtx.createDynamicsCompressor();
+    comp.threshold.setValueAtTime(-10, _retroAudioCtx.currentTime);
+    comp.knee.setValueAtTime(14, _retroAudioCtx.currentTime);
+    comp.ratio.setValueAtTime(4, _retroAudioCtx.currentTime);
+    comp.attack.setValueAtTime(0.005, _retroAudioCtx.currentTime);
+    comp.release.setValueAtTime(0.12, _retroAudioCtx.currentTime);
+    _masterGain = _retroAudioCtx.createGain();
+    _masterGain.gain.setValueAtTime(getSoundVolume(), _retroAudioCtx.currentTime);
+    _masterGain.connect(comp);
+    comp.connect(_retroAudioCtx.destination);
+    _retroAudioCtx.onstatechange = () => updateAudioStatusLabel();
+  } else if (_masterGain) {
+    try { _masterGain.gain.setValueAtTime(getSoundVolume(), _retroAudioCtx.currentTime); } catch (e) {}
   }
   return _retroAudioCtx;
+}
+
+function getAudioOut() {
+  ensureAudioNodes();
+  return _masterGain || (_retroAudioCtx ? _retroAudioCtx.destination : null);
+}
+
+// Safari / iOS / macOS Autoplay- & Stumm-Schalter-Freischaltung beim ersten Tippen/Klicken
+function unlockRetroAudio() {
+  try {
+    // iOS 17+/Safari: AudioSession auf 'playback' stellen -> Sound läuft auch bei aktiviertem Stumm-Schalter!
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+      try { navigator.audioSession.type = 'playback'; } catch (e) {}
+    }
+    const ctx = ensureAudioNodes();
+    if (!ctx) return;
+
+    // 1-Sample Stille über Web Audio + kurzes stummes HTML5-<audio> (weckt iOS Safari zuverlässig auf!)
+    if (!_audioUnlocked) {
+      _audioUnlocked = true;
+      try {
+        if (!_iosKeepAliveEl) {
+          // Minimale 44-Byte stille WAV-Datei (1 Sample)
+          _iosKeepAliveEl = document.createElement('audio');
+          _iosKeepAliveEl.setAttribute('playsinline', '');
+          _iosKeepAliveEl.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+        }
+        const p = _iosKeepAliveEl.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (e) {}
+    }
+
+    if (ctx.state !== 'running') {
+      const rp = ctx.resume();
+      if (rp && typeof rp.then === 'function') {
+        rp.then(() => updateAudioStatusLabel()).catch(() => {});
+      }
+    }
+    try {
+      const b = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+      const s = ctx.createBufferSource();
+      s.buffer = b;
+      s.connect(ctx.destination);
+      s.start(0);
+    } catch (e) {}
+    updateAudioStatusLabel();
+  } catch (e) {}
+}
+
+// Automatisch beim allerersten Klick / Touch / Tastendruck im Spiel freischalten
+['pointerdown', 'touchstart', 'mousedown', 'click', 'keydown'].forEach(evName => {
+  window.addEventListener(evName, () => {
+    if (!_retroAudioCtx || _retroAudioCtx.state !== 'running' || !_audioUnlocked) {
+      unlockRetroAudio();
+    }
+  }, { capture: true, passive: true });
+});
+
+function withAudioCtx(fn) {
+  try {
+    const ctx = ensureAudioNodes();
+    if (!ctx) return;
+    if (ctx.state === 'running') {
+      fn(ctx, getAudioOut());
+    } else {
+      const rp = ctx.resume();
+      if (rp && typeof rp.then === 'function') {
+        rp.then(() => {
+          updateAudioStatusLabel();
+          if (ctx.state === 'running') fn(ctx, getAudioOut());
+        }).catch(() => {});
+      }
+    }
+  } catch (e) {}
 }
 
 function getSharedNoiseBuffer(ctx) {
@@ -5106,8 +5238,8 @@ function getSharedNoiseBuffer(ctx) {
   const len = Math.floor(ctx.sampleRate * 3.0);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const data = buf.getChannelData(0);
-  // Warmes Pink-Noise für realistische Stadion-Atmosphäre & Jubel
-  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  // Warmes, voll ausgesteuertes Pink-Noise (Peak ~0.85 -> satt hörbar auf Handy & Laptop!)
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, maxAbs = 0.001;
   for (let i = 0; i < len; i++) {
     const white = Math.random() * 2 - 1;
     b0 = 0.99886 * b0 + white * 0.0555179;
@@ -5116,122 +5248,124 @@ function getSharedNoiseBuffer(ctx) {
     b3 = 0.86650 * b3 + white * 0.3104856;
     b4 = 0.55000 * b4 + white * 0.5329522;
     b5 = -0.7616 * b5 - white * 0.0168980;
-    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.095;
+    const v = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
     b6 = white * 0.115926;
+    data[i] = v;
+    if (Math.abs(v) > maxAbs) maxAbs = Math.abs(v);
   }
+  const norm = 0.85 / maxAbs;
+  for (let i = 0; i < len; i++) data[i] *= norm;
   _noiseBufCache = buf;
   return buf;
 }
 
-function playCrowdBurst(ctx, startOff, dur, peakVol, freqStart, freqPeak, freqEnd) {
+function playCrowdBurst(ctx, out, startOff, dur, peakVol, freqStart, freqPeak, freqEnd) {
   const now = ctx.currentTime;
   const src = ctx.createBufferSource();
   src.buffer = getSharedNoiseBuffer(ctx);
   src.loop = true;
   const bp = ctx.createBiquadFilter();
   bp.type = 'bandpass';
-  bp.Q.setValueAtTime(1.1, now + startOff);
+  bp.Q.setValueAtTime(0.9, now + startOff);
   bp.frequency.setValueAtTime(freqStart, now + startOff);
   bp.frequency.exponentialRampToValueAtTime(freqPeak, now + startOff + dur * 0.25);
   bp.frequency.exponentialRampToValueAtTime(freqEnd, now + startOff + dur);
   const g = ctx.createGain();
   g.gain.setValueAtTime(0.0001, now + startOff);
-  g.gain.linearRampToValueAtTime(peakVol, now + startOff + Math.min(0.18, dur * 0.2));
-  g.gain.setValueAtTime(peakVol * 0.85, now + startOff + dur * 0.65);
+  g.gain.linearRampToValueAtTime(peakVol, now + startOff + Math.min(0.16, dur * 0.2));
+  g.gain.setValueAtTime(peakVol * 0.88, now + startOff + dur * 0.65);
   g.gain.exponentialRampToValueAtTime(0.0001, now + startOff + dur);
-  src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+  src.connect(bp); bp.connect(g); g.connect(out);
   src.start(now + startOff); src.stop(now + startOff + dur + 0.05);
 }
 
-function playStadiumChantSnippet(kind = 'auto') {
-  if (!isChantsEnabled()) return;
-  try {
-    const ctx = getRetroAudioCtx();
-    if (!ctx) return;
+function playStadiumChantSnippet(kind = 'auto', force = false) {
+  if (!force && !isChantsEnabled()) return;
+  withAudioCtx((ctx, out) => {
     const now = ctx.currentTime;
     const pick = kind === 'auto' ? ['ole', 'clap', 'ohoh', 'drum'][Math.floor(Math.random() * 4)] : kind;
 
-    const choirNote = (freq, off, dur, vol = 0.017) => {
-      // 3 leicht verstimmte Stimmen durch Vokal-Bandpass -> Stadionkurven-Chor!
+    const choirNote = (freq, off, dur, vol = 0.13) => {
+      // 3 leicht verstimmte Stimmen durch warmen Vokal-Filter -> voller Stadionkurven-Chor!
       const filt = ctx.createBiquadFilter();
-      filt.type = 'bandpass'; filt.frequency.setValueAtTime(640, now + off); filt.Q.setValueAtTime(2.2, now + off);
+      filt.type = 'bandpass'; filt.frequency.setValueAtTime(720, now + off); filt.Q.setValueAtTime(1.4, now + off);
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, now + off);
-      g.gain.linearRampToValueAtTime(vol, now + off + 0.06);
-      g.gain.setValueAtTime(vol * 0.85, now + off + Math.max(0.07, dur - 0.07));
+      g.gain.linearRampToValueAtTime(vol, now + off + 0.05);
+      g.gain.setValueAtTime(vol * 0.88, now + off + Math.max(0.06, dur - 0.06));
       g.gain.exponentialRampToValueAtTime(0.0001, now + off + dur);
-      filt.connect(g); g.connect(ctx.destination);
+      filt.connect(g); g.connect(out);
       [-1.1, 0, 1.2].forEach(det => {
         const o = ctx.createOscillator();
         o.type = 'sawtooth';
-        o.frequency.setValueAtTime(freq * (1 + det * 0.0055), now + off);
+        o.frequency.setValueAtTime(freq * (1 + det * 0.006), now + off);
         o.connect(filt);
         o.start(now + off); o.stop(now + off + dur + 0.03);
       });
     };
 
-    const drumHit = (off, vol = 0.055) => {
+    const drumHit = (off, vol = 0.28) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine';
-      o.frequency.setValueAtTime(125, now + off);
-      o.frequency.exponentialRampToValueAtTime(46, now + off + 0.14);
+      o.frequency.setValueAtTime(140, now + off);
+      o.frequency.exponentialRampToValueAtTime(48, now + off + 0.15);
       g.gain.setValueAtTime(0.0001, now + off);
       g.gain.linearRampToValueAtTime(vol, now + off + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.16);
-      o.connect(g); g.connect(ctx.destination);
-      o.start(now + off); o.stop(now + off + 0.18);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.17);
+      o.connect(g); g.connect(out);
+      o.start(now + off); o.stop(now + off + 0.19);
     };
 
-    const clapHit = (off, vol = 0.032) => {
+    const clapHit = (off, vol = 0.22) => {
       const src = ctx.createBufferSource();
       src.buffer = getSharedNoiseBuffer(ctx);
       const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass'; bp.frequency.setValueAtTime(1450, now + off); bp.Q.setValueAtTime(1.8, now + off);
+      bp.type = 'bandpass'; bp.frequency.setValueAtTime(1550, now + off); bp.Q.setValueAtTime(1.5, now + off);
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, now + off);
       g.gain.linearRampToValueAtTime(vol, now + off + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.09);
-      src.connect(bp); bp.connect(g); g.connect(ctx.destination);
-      src.start(now + off); src.stop(now + off + 0.11);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.10);
+      src.connect(bp); bp.connect(g); g.connect(out);
+      src.start(now + off); src.stop(now + off + 0.12);
     };
 
     if (pick === 'ole') {
       // Klassisches Stadion-„Olé, Olé, Olé, Olé!“ + Trommel
       const seq = [[261.6,0,0.22],[293.7,0.24,0.34],[329.6,0.64,0.22],[293.7,0.88,0.22],[329.6,1.14,0.44],[261.6,1.66,0.48]];
-      seq.forEach(([f, o, d]) => choirNote(f, o, d, 0.016));
-      [0, 0.56, 1.12, 1.68].forEach(o => drumHit(o, 0.045));
+      seq.forEach(([f, o, d]) => choirNote(f, o, d, 0.13));
+      [0, 0.56, 1.12, 1.68].forEach(o => drumHit(o, 0.24));
     } else if (pick === 'clap') {
       // Rhythmisches Nordkurven-Klatschen (Bum-Bum-Klatsch-Klatsch-Klatsch!)
       [0, 0.42, 0.84, 1.05, 1.26, 1.68, 2.10, 2.52, 2.73, 2.94].forEach((o, i) => {
-        if (i % 5 < 2) drumHit(o, 0.052);
-        else clapHit(o, 0.038);
+        if (i % 5 < 2) drumHit(o, 0.26);
+        else clapHit(o, 0.22);
       });
-      choirNote(220, 1.32, 0.30, 0.014);
-      choirNote(261.6, 2.98, 0.36, 0.015);
+      choirNote(220, 1.32, 0.30, 0.11);
+      choirNote(261.6, 2.98, 0.36, 0.12);
     } else if (pick === 'ohoh') {
       // Breite Stadion-Hymne „Ohhh-oh-oh-oh-ohhh!“
       const seq = [[196,0,0.42],[246.9,0.46,0.22],[261.6,0.72,0.22],[293.7,0.98,0.48],[261.6,1.52,0.24],[246.9,1.80,0.52]];
-      seq.forEach(([f, o, d]) => { choirNote(f, o, d, 0.015); choirNote(f * 1.5, o, d, 0.008); });
-      [0, 0.46, 0.98, 1.52].forEach(o => drumHit(o, 0.038));
+      seq.forEach(([f, o, d]) => { choirNote(f, o, d, 0.12); choirNote(f * 1.5, o, d, 0.065); });
+      [0, 0.46, 0.98, 1.52].forEach(o => drumHit(o, 0.20));
     } else if (pick === 'drum') {
       // Schneller Trommelwirbel & Klatschen bei Druckphase
       for (let k = 0; k < 8; k++) {
-        drumHit(k * 0.24, 0.048);
-        if (k % 2 === 1) clapHit(k * 0.24 + 0.12, 0.030);
+        drumHit(k * 0.24, 0.24);
+        if (k % 2 === 1) clapHit(k * 0.24 + 0.12, 0.18);
       }
     } else if (pick === 'ooh') {
       // Kurzes Stadion-Aufraunen bei knapper Chance / Parade!
-      playCrowdBurst(ctx, 0, 0.85, 0.085, 420, 980, 320);
+      playCrowdBurst(ctx, out, 0, 0.85, 0.28, 420, 1050, 320);
     }
-  } catch (e) {}
+  });
 }
 
 function startStadiumAmbience(att = 35000) {
   stopStadiumAmbience();
   if (!isChantsEnabled()) return;
-  try {
-    const ctx = getRetroAudioCtx();
-    if (!ctx) return;
+  withAudioCtx((ctx, out) => {
+    if (!isChantsEnabled() || (matchCtx && matchCtx.finished)) return;
+    stopStadiumAmbience();
     const now = ctx.currentTime;
     const src = ctx.createBufferSource();
     src.buffer = getSharedNoiseBuffer(ctx);
@@ -5239,29 +5373,29 @@ function startStadiumAmbience(att = 35000) {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(480, now);
-    filter.Q.setValueAtTime(0.85, now);
+    filter.frequency.setValueAtTime(520, now);
+    filter.Q.setValueAtTime(0.75, now);
 
     // Langsame LFO-Welle für lebendiges Stadion-Wogen
     const lfo = ctx.createOscillator(), lfoG = ctx.createGain();
-    lfo.type = 'sine'; lfo.frequency.setValueAtTime(0.22, now);
-    lfoG.gain.setValueAtTime(110, now);
+    lfo.type = 'sine'; lfo.frequency.setValueAtTime(0.24, now);
+    lfoG.gain.setValueAtTime(140, now);
     lfo.connect(lfoG); lfoG.connect(filter.frequency);
 
-    const scale = Math.max(0.65, Math.min(1.25, 0.65 + (att / 65000) * 0.55));
-    const baseVol = 0.028 * scale;
+    const scale = Math.max(0.70, Math.min(1.25, 0.70 + (att / 65000) * 0.50));
+    const baseVol = 0.125 * scale;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(baseVol, now + 0.6);
+    gain.gain.linearRampToValueAtTime(baseVol, now + 0.45);
 
-    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.connect(filter); filter.connect(gain); gain.connect(out);
     src.start(now); lfo.start(now);
 
     _stadiumAmb = { active: true, src, gain, lfo, filter, chantTimer: null, mode: 'normal', baseVol };
 
     const scheduleNextChant = () => {
       if (!_stadiumAmb.active) return;
-      const waitMs = 4200 + Math.random() * 4400;
+      const waitMs = 3600 + Math.random() * 3600;
       _stadiumAmb.chantTimer = setTimeout(() => {
         if (!_stadiumAmb.active) return;
         if (matchCtx && !matchCtx.paused && !matchCtx.finished && !matchCtx.goalAnim && !matchCtx.penState && _stadiumAmb.mode === 'normal') {
@@ -5270,25 +5404,23 @@ function startStadiumAmbience(att = 35000) {
         scheduleNextChant();
       }, waitMs);
     };
-    // Erster Fangesang kurz nach Anpfiff!
+    // Erster Fangesang direkt kurz nach Anpfiff!
     _stadiumAmb.chantTimer = setTimeout(() => {
       if (_stadiumAmb.active && matchCtx && !matchCtx.paused && !matchCtx.finished) {
         playStadiumChantSnippet('ole');
       }
       scheduleNextChant();
-    }, 1800);
-  } catch (e) {}
+    }, 950);
+  });
 }
 
 function setStadiumAmbienceMode(mode) {
-  if (!_stadiumAmb.active || !_stadiumAmb.gain) return;
+  if (!_stadiumAmb.active || !_stadiumAmb.gain || !_retroAudioCtx) return;
   try {
-    const ctx = getRetroAudioCtx();
-    if (!ctx) return;
     _stadiumAmb.mode = mode;
-    const target = mode === 'paused' ? 0.0001 : mode === 'halftime' ? (_stadiumAmb.baseVol * 0.22) : mode === 'goal' ? (_stadiumAmb.baseVol * 2.2) : _stadiumAmb.baseVol;
-    _stadiumAmb.gain.gain.cancelScheduledValues(ctx.currentTime);
-    _stadiumAmb.gain.gain.linearRampToValueAtTime(target, ctx.currentTime + 0.25);
+    const target = mode === 'paused' ? 0.0001 : mode === 'halftime' ? (_stadiumAmb.baseVol * 0.22) : mode === 'goal' ? (_stadiumAmb.baseVol * 2.1) : _stadiumAmb.baseVol;
+    _stadiumAmb.gain.gain.cancelScheduledValues(_retroAudioCtx.currentTime);
+    _stadiumAmb.gain.gain.linearRampToValueAtTime(target, _retroAudioCtx.currentTime + 0.22);
   } catch (e) {}
 }
 
@@ -5297,17 +5429,15 @@ function stopStadiumAmbience() {
   try { if (_stadiumAmb.src) _stadiumAmb.src.stop(); } catch (e) {}
   try { if (_stadiumAmb.lfo) _stadiumAmb.lfo.stop(); } catch (e) {}
   try { if (_stadiumAmb.gain) _stadiumAmb.gain.disconnect(); } catch (e) {}
-  _stadiumAmb = { active: false, src: null, gain: null, lfo: null, filter: null, chantTimer: null, mode: 'normal', baseVol: 0.028 };
+  _stadiumAmb = { active: false, src: null, gain: null, lfo: null, filter: null, chantTimer: null, mode: 'normal', baseVol: 0.125 };
 }
 
 function playRetroSfx(type, force = false) {
   if (!force && !isSoundEnabled()) return;
-  try {
-    const ctx = getRetroAudioCtx();
-    if (!ctx) return;
+  withAudioCtx((ctx, out) => {
     const now = ctx.currentTime;
 
-    const tone = (freq, startOff, dur, wave = 'triangle', vol = 0.08, endFreq = null) => {
+    const tone = (freq, startOff, dur, wave = 'triangle', vol = 0.24, endFreq = null) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = wave;
       o.frequency.setValueAtTime(freq, now + startOff);
@@ -5315,19 +5445,19 @@ function playRetroSfx(type, force = false) {
       g.gain.setValueAtTime(0.0001, now + startOff);
       g.gain.linearRampToValueAtTime(vol, now + startOff + 0.015);
       g.gain.exponentialRampToValueAtTime(0.0001, now + startOff + dur);
-      o.connect(g); g.connect(ctx.destination);
+      o.connect(g); g.connect(out);
       o.start(now + startOff); o.stop(now + startOff + dur + 0.02);
     };
 
-    const brassHorn = (freq, startOff, dur, vol = 0.08) => {
+    const brassHorn = (freq, startOff, dur, vol = 0.26) => {
       const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass'; lp.frequency.setValueAtTime(1200, now + startOff);
+      lp.type = 'lowpass'; lp.frequency.setValueAtTime(1850, now + startOff);
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, now + startOff);
-      g.gain.linearRampToValueAtTime(vol, now + startOff + 0.04);
+      g.gain.linearRampToValueAtTime(vol, now + startOff + 0.035);
       g.gain.setValueAtTime(vol * 0.9, now + startOff + Math.max(0.05, dur - 0.1));
       g.gain.exponentialRampToValueAtTime(0.0001, now + startOff + dur);
-      lp.connect(g); g.connect(ctx.destination);
+      lp.connect(g); g.connect(out);
       [1, 1.006, 0.5].forEach((mult, idx) => {
         const o = ctx.createOscillator();
         o.type = idx === 2 ? 'triangle' : 'sawtooth';
@@ -5339,114 +5469,107 @@ function playRetroSfx(type, force = false) {
 
     const whistleBlast = (startOff, dur) => {
       const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lfoG = ctx.createGain(), g = ctx.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(2880, now + startOff);
+      o.type = 'sine'; o.frequency.setValueAtTime(2820, now + startOff);
       lfo.type = 'sine'; lfo.frequency.setValueAtTime(36, now + startOff);
       lfoG.gain.setValueAtTime(160, now + startOff);
       lfo.connect(lfoG); lfoG.connect(o.frequency);
       g.gain.setValueAtTime(0.0001, now + startOff);
-      g.gain.linearRampToValueAtTime(0.085, now + startOff + 0.02);
-      g.gain.setValueAtTime(0.085, now + startOff + Math.max(0.03, dur - 0.04));
+      g.gain.linearRampToValueAtTime(0.28, now + startOff + 0.02);
+      g.gain.setValueAtTime(0.28, now + startOff + Math.max(0.03, dur - 0.04));
       g.gain.exponentialRampToValueAtTime(0.0001, now + startOff + dur);
-      o.connect(g); g.connect(ctx.destination);
+      o.connect(g); g.connect(out);
       o.start(now + startOff); lfo.start(now + startOff);
       o.stop(now + startOff + dur + 0.02); lfo.stop(now + startOff + dur + 0.02);
     };
 
     if (type === 'kickoff' || type === 'whistle') {
-      whistleBlast(0, 0.36);
+      whistleBlast(0, 0.38);
     } else if (type === 'halftime') {
       whistleBlast(0, 0.20);
-      whistleBlast(0.28, 0.34);
+      whistleBlast(0.28, 0.36);
     } else if (type === 'fulltime') {
       whistleBlast(0, 0.16);
       whistleBlast(0.22, 0.16);
-      whistleBlast(0.45, 0.44);
+      whistleBlast(0.45, 0.46);
     } else if (type === 'goal_user') {
       const style = getGoalHornStyle();
       // 1. Explodierender Stadion-Torjubel!
-      playCrowdBurst(ctx, 0.0, 1.85, 0.15, 360, 1450, 520);
+      playCrowdBurst(ctx, out, 0.0, 1.95, 0.44, 380, 1550, 520);
       if (style === 'horn') {
         // Satter Stadion-Torhorn-Doppelstoß + Jubel-Fanfare!
-        brassHorn(196.0, 0.02, 0.52, 0.075);
-        brassHorn(246.9, 0.02, 0.52, 0.055);
-        brassHorn(196.0, 0.60, 0.62, 0.08);
-        brassHorn(293.7, 0.60, 0.62, 0.065);
-        tone(523.25, 1.10, 0.16, 'square', 0.06);
-        tone(659.25, 1.24, 0.16, 'square', 0.065);
-        tone(783.99, 1.38, 0.38, 'sawtooth', 0.07);
+        brassHorn(196.0, 0.02, 0.52, 0.26);
+        brassHorn(246.9, 0.02, 0.52, 0.20);
+        brassHorn(196.0, 0.60, 0.64, 0.28);
+        brassHorn(293.7, 0.60, 0.64, 0.22);
+        tone(523.25, 1.10, 0.16, 'square', 0.20);
+        tone(659.25, 1.24, 0.16, 'square', 0.22);
+        tone(783.99, 1.38, 0.40, 'sawtooth', 0.24);
       } else if (style === 'anthem') {
-        // Stadion-Torhymne (treibender Bass-Riff + Brass!)
+        // Stadion-Torhymne (treibender Brass-Riff!)
         const riff = [[329.6,0.05,0.24],[329.6,0.32,0.14],[392.0,0.48,0.16],[329.6,0.68,0.18],[293.7,0.90,0.22],[261.6,1.16,0.34],[246.9,1.52,0.36]];
-        riff.forEach(([f, o, d]) => brassHorn(f, o, d, 0.07));
+        riff.forEach(([f, o, d]) => brassHorn(f, o, d, 0.24));
       } else {
         // Klassische 90er-Retro-Tor-Fanfare + Stadionjubel
-        tone(523.25, 0.00, 0.14, 'square', 0.08);
-        tone(659.25, 0.12, 0.14, 'square', 0.08);
-        tone(783.99, 0.24, 0.16, 'square', 0.085);
-        tone(1046.5, 0.38, 0.45, 'sawtooth', 0.09);
-        tone(523.25, 0.38, 0.45, 'triangle', 0.075);
+        tone(523.25, 0.00, 0.14, 'square', 0.25);
+        tone(659.25, 0.12, 0.14, 'square', 0.25);
+        tone(783.99, 0.24, 0.16, 'square', 0.27);
+        tone(1046.5, 0.38, 0.48, 'sawtooth', 0.28);
+        tone(523.25, 0.38, 0.48, 'triangle', 0.24);
       }
     } else if (type === 'goal_opp') {
       // Gedämpftes Raunen/Stöhnen + tiefer Auswärts-Tor-Ton
-      playCrowdBurst(ctx, 0.0, 1.15, 0.095, 720, 480, 220);
-      brassHorn(174.6, 0.04, 0.35, 0.055);
-      brassHorn(146.8, 0.40, 0.50, 0.06);
+      playCrowdBurst(ctx, out, 0.0, 1.20, 0.30, 720, 480, 220);
+      brassHorn(174.6, 0.04, 0.35, 0.20);
+      brassHorn(146.8, 0.40, 0.52, 0.22);
     } else if (type === 'ht_praise') {
-      // Warmer Applaus + zustimmender Dur-Akkord
-      playCrowdBurst(ctx, 0.0, 0.55, 0.065, 900, 1500, 800);
-      tone(440, 0.02, 0.14, 'triangle', 0.07);
-      tone(554.4, 0.14, 0.14, 'triangle', 0.075);
-      tone(659.3, 0.26, 0.32, 'triangle', 0.085);
+      playCrowdBurst(ctx, out, 0.0, 0.60, 0.24, 900, 1550, 800);
+      tone(440, 0.02, 0.15, 'triangle', 0.24);
+      tone(554.4, 0.14, 0.15, 'triangle', 0.26);
+      tone(659.3, 0.26, 0.34, 'triangle', 0.28);
     } else if (type === 'ht_fire') {
-      // Kabinen-Donnerwetter: harter Tisch-Schlag + intensiver Weckruf!
-      tone(130, 0.00, 0.18, 'sine', 0.14, 42);
-      brassHorn(146.8, 0.08, 0.22, 0.08);
-      brassHorn(220.0, 0.32, 0.34, 0.085);
+      tone(135, 0.00, 0.20, 'sine', 0.40, 42);
+      brassHorn(146.8, 0.08, 0.24, 0.26);
+      brassHorn(220.0, 0.34, 0.36, 0.28);
     } else if (type === 'ht_tactic') {
-      // Analytischer Taktiktafel-Chime
-      tone(587.3, 0.00, 0.10, 'sine', 0.07);
-      tone(784.0, 0.11, 0.10, 'sine', 0.07);
-      tone(880.0, 0.22, 0.22, 'triangle', 0.075);
+      tone(587.3, 0.00, 0.11, 'sine', 0.24);
+      tone(784.0, 0.11, 0.11, 'sine', 0.25);
+      tone(880.0, 0.22, 0.24, 'triangle', 0.26);
     } else if (type === 'ht_calm') {
-      // Ruhiger Durchatmen-/Regenerations-Klang
-      tone(329.6, 0.00, 0.28, 'sine', 0.065);
-      tone(392.0, 0.16, 0.30, 'sine', 0.065);
-      tone(493.9, 0.32, 0.38, 'sine', 0.065);
+      tone(329.6, 0.00, 0.30, 'sine', 0.22);
+      tone(392.0, 0.16, 0.32, 'sine', 0.22);
+      tone(493.9, 0.32, 0.40, 'sine', 0.22);
     } else if (type === 'ht_attack') {
-      // Offensiv-Kampfhorn (Vorwärts!)
-      brassHorn(261.6, 0.00, 0.16, 0.07);
-      brassHorn(329.6, 0.16, 0.16, 0.075);
-      brassHorn(392.0, 0.32, 0.34, 0.085);
+      brassHorn(261.6, 0.00, 0.17, 0.24);
+      brassHorn(329.6, 0.17, 0.17, 0.26);
+      brassHorn(392.0, 0.34, 0.36, 0.28);
     } else if (type === 'ht_defend') {
-      // Massiver Defensiv-Gong / Mauer-Sound
-      tone(196.0, 0.00, 0.36, 'triangle', 0.095, 146.8);
-      tone(293.7, 0.06, 0.32, 'sine', 0.065);
+      tone(196.0, 0.00, 0.38, 'triangle', 0.30, 146.8);
+      tone(293.7, 0.06, 0.34, 'sine', 0.22);
     } else if (type === 'save') {
-      // Parade-Klatschen + Stadion-Raunen!
       playStadiumChantSnippet('ooh');
-      tone(420, 0.0, 0.09, 'triangle', 0.06, 260);
+      tone(420, 0.0, 0.10, 'triangle', 0.22, 260);
     } else if (type === 'cash') {
-      tone(1318.5, 0.00, 0.12, 'sine', 0.085);
-      tone(1975.5, 0.08, 0.28, 'sine', 0.095);
+      tone(1318.5, 0.00, 0.14, 'sine', 0.26);
+      tone(1975.5, 0.09, 0.30, 'sine', 0.28);
     } else if (type === 'ball') {
-      tone(340, 0.00, 0.05, 'triangle', 0.06, 180);
-      tone(520, 0.06, 0.09, 'sine', 0.075, 760);
+      tone(340, 0.00, 0.06, 'triangle', 0.20, 180);
+      tone(520, 0.06, 0.10, 'sine', 0.24, 760);
     } else if (type === 'ball_user') {
-      tone(587.3, 0.00, 0.11, 'square', 0.075);
-      tone(880.0, 0.10, 0.13, 'square', 0.08);
-      tone(1174.7, 0.21, 0.32, 'triangle', 0.09);
+      tone(587.3, 0.00, 0.12, 'square', 0.24);
+      tone(880.0, 0.11, 0.14, 'square', 0.26);
+      tone(1174.7, 0.22, 0.34, 'triangle', 0.28);
     } else if (type === 'trophy') {
-      playCrowdBurst(ctx, 0.0, 1.5, 0.11, 450, 1300, 600);
-      tone(523.25, 0.00, 0.13, 'square', 0.07);
-      tone(659.25, 0.12, 0.13, 'square', 0.07);
-      tone(783.99, 0.24, 0.13, 'square', 0.075);
-      tone(1046.5, 0.36, 0.16, 'square', 0.08);
-      tone(783.99, 0.50, 0.12, 'square', 0.07);
-      tone(1046.5, 0.62, 0.50, 'sawtooth', 0.09);
+      playCrowdBurst(ctx, out, 0.0, 1.6, 0.36, 450, 1400, 600);
+      tone(523.25, 0.00, 0.14, 'square', 0.24);
+      tone(659.25, 0.13, 0.14, 'square', 0.24);
+      tone(783.99, 0.26, 0.14, 'square', 0.26);
+      tone(1046.5, 0.39, 0.18, 'square', 0.28);
+      tone(783.99, 0.54, 0.14, 'square', 0.24);
+      tone(1046.5, 0.67, 0.52, 'sawtooth', 0.28);
     } else if (type === 'pk') {
-      tone(720, 0.00, 0.06, 'sine', 0.055, 520);
+      tone(720, 0.00, 0.07, 'sine', 0.20, 520);
     }
-  } catch (e) {}
+  });
 }
 
 /* ==========================================================================
@@ -7176,6 +7299,12 @@ function refreshSettingsModal() {
     const b = document.getElementById('set-gh-' + k);
     if (b) b.classList.toggle('btn-gold', k === gh);
   });
+  const vPct = Math.round(getSoundVolume() * 100);
+  const vSl = document.getElementById('set-vol-slider');
+  const vLb = document.getElementById('set-vol-lbl');
+  if (vSl) vSl.value = vPct;
+  if (vLb) vLb.textContent = vPct + '%';
+  updateAudioStatusLabel();
   const autoB = document.getElementById('set-auto-badge');
   if (autoB && state) {
     const cfg = ensureAutoCfg();
@@ -7217,6 +7346,7 @@ function togglePkSetting() {
   showToast('Pressekonferenzen: ' + (state.pkEnabled ? 'AN' : 'AUS'));
 }
 function toggleSoundSetting() {
+  unlockRetroAudio();
   if (state) state.soundEnabled = !isSoundEnabled();
   else startSound = !startSound;
   if (isSoundEnabled()) {
@@ -7229,6 +7359,7 @@ function toggleSoundSetting() {
   showToast('Retro-Sounds: ' + (isSoundEnabled() ? 'AN 🔊' : 'AUS 🔇'));
 }
 function toggleChantsSetting() {
+  unlockRetroAudio();
   const cur = (state && typeof state.chantsEnabled === 'boolean') ? state.chantsEnabled : startChants;
   const next = !cur;
   if (state) state.chantsEnabled = next;
@@ -15328,7 +15459,7 @@ function launchLiveMatch(cfg) {
   }
   syncLive2dBarUi();
   updateLiveMiniStats();
-  if (!cfg.isOnlineMirror) { setMatchSpeed(1); playRetroSfx('kickoff'); startStadiumAmbience(att); } // STANDARD: 1x!
+  if (!cfg.isOnlineMirror) { unlockRetroAudio(); setMatchSpeed(1); playRetroSfx('kickoff'); startStadiumAmbience(att); } // STANDARD: 1x!
 
   document.getElementById('modal-match').classList.add('open');
   resizeMatchCanvas();
