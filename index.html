@@ -588,6 +588,40 @@
   }
   .pitch-fit-bar { width: 36px; height: 3px; background: #0f172a; border-radius: 2px; overflow: hidden; margin-top: 1px; }
   .pitch-fit-fill { height: 100%; }
+  .pitch-role-tag {
+    position: absolute; bottom: -5px; left: -7px; font-size: 8.5px; font-weight: 900;
+    padding: 0 3px; border-radius: 3px; background: #0f172a; color: var(--gold);
+    border: 1px solid var(--gold); line-height: 1.25;
+  }
+  .lineup-kpi-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 9px;
+  }
+  @media (max-width: 440px) { .lineup-kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .lineup-kpi-card {
+    background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .lineup-kpi-card.warn { border-color: rgba(251,146,60,0.75); background: rgba(251,146,60,0.10); }
+  .lineup-kpi-card.danger { border-color: rgba(239,68,68,0.8); background: rgba(239,68,68,0.14); }
+  .lineup-chip-row {
+    display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 7px;
+  }
+  .lineup-chip {
+    padding: 3.5px 7px; font-size: 10px; font-weight: 800; font-family: "Courier New", monospace;
+    border-radius: 3px; border: 1px solid var(--bl); background: rgba(0,0,0,0.38);
+    color: var(--muted); cursor: pointer; transition: all 0.12s ease;
+  }
+  .lineup-chip:hover { border-color: var(--gold); color: var(--text); }
+  .lineup-chip.active { background: var(--gold); color: #111; border-color: var(--gold); }
+  .player-row.fit-match {
+    border-color: var(--green) !important;
+    background: rgba(34, 197, 94, 0.14) !important;
+  }
+  .swap-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    border: 1.5px solid var(--gold); background: rgba(250,204,21,0.16);
+    border-radius: 4px; padding: 6px 8px; margin-bottom: 7px; font-size: 11px;
+  }
 
   /* BMH Stadion: Originalfoto, 4 Tribünen, Baustellen & Technik */
   .stad-photo-wrap {
@@ -3094,7 +3128,7 @@ let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selSt
 let view2dOpts = { names: true, fit: true, fx: true };
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
-let selSwapIdx = null, buySource = 'ALL', buyPos = 'ALL', buySearch = '';
+let selSwapIdx = null, lineupListTab = 'bench', lineupPosFilter = 'ALL', lineupSort = 'str', buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
 let logoFilter = 1, logoLid = 'bl1', pendingLogoCid = null, confirmCb = null;
 let matchCtx = null, matchTimer = null, animFrameId = null;
@@ -14585,14 +14619,97 @@ function renderContractsView() {
     </div>`;
 }
 
+function ensureClubRoles(uc) {
+  if (!uc) return { captainId: null, penId: null, fkId: null };
+  if (!uc.roles || typeof uc.roles !== 'object') uc.roles = { captainId: null, penId: null, fkId: null };
+  const ids = new Set((uc.squad || []).map(p => p.id));
+  if (!uc.roles.captainId || !ids.has(uc.roles.captainId)) {
+    const cap = [...uc.squad].sort((a, b) => (b.str + b.age * 0.6) - (a.str + a.age * 0.6))[0];
+    uc.roles.captainId = cap ? cap.id : null;
+  }
+  if (!uc.roles.penId || !ids.has(uc.roles.penId)) {
+    const pen = [...uc.squad].filter(p => p.pos === 'ST' || p.pos === 'MF').sort((a, b) => b.str - a.str)[0] || uc.squad[0];
+    uc.roles.penId = pen ? pen.id : null;
+  }
+  if (!uc.roles.fkId || !ids.has(uc.roles.fkId)) {
+    const fk = [...uc.squad].filter(p => p.pos === 'MF' || p.pos === 'ST').sort((a, b) => b.str - a.str)[0] || uc.squad[0];
+    uc.roles.fkId = fk ? fk.id : null;
+  }
+  return uc.roles;
+}
+
+function setClubRole(roleKey, playerId) {
+  const uc = getUC();
+  const roles = ensureClubRoles(uc);
+  roles[roleKey] = playerId || null;
+  const p = uc.squad.find(x => x.id === playerId);
+  const lbl = roleKey === 'captainId' ? 'Kapitän ©' : roleKey === 'penId' ? 'Elfmeterschütze 🎯' : 'Freistoßschütze ⚡';
+  saveGame();
+  if (p) showToast(`${lbl}: ${p.name} festgelegt!`);
+  renderCurrentTab();
+}
+
+function saveLineupPreset(slotKey) {
+  const uc = getUC();
+  if (!uc.lineupPresets || typeof uc.lineupPresets !== 'object') uc.lineupPresets = {};
+  uc.lineupPresets[slotKey] = {
+    formation: uc.formation,
+    tactic: uc.tactic,
+    effort: uc.effort,
+    starterIds: uc.squad.slice(0, 11).map(p => p.id)
+  };
+  saveGame();
+  showToast(`💾 Aufstellungs-Preset ${slotKey} (${uc.formation}) gespeichert!`);
+  renderCurrentTab();
+}
+
+function loadLineupPreset(slotKey) {
+  const uc = getUC();
+  const pr = uc.lineupPresets && uc.lineupPresets[slotKey];
+  if (!pr) { showToast(`Preset ${slotKey} ist noch leer — erst speichern!`); return; }
+  uc.formation = pr.formation || uc.formation;
+  uc.tactic = pr.tactic || uc.tactic;
+  uc.effort = pr.effort || uc.effort;
+  const byId = new Map(uc.squad.map(p => [p.id, p]));
+  const starters = [];
+  const used = new Set();
+  (pr.starterIds || []).forEach(id => {
+    const p = byId.get(id);
+    if (p && !used.has(id)) { starters.push(p); used.add(id); }
+  });
+  const rest = uc.squad.filter(p => !used.has(p.id));
+  while (starters.length < 11 && rest.length) starters.push(rest.shift());
+  uc.squad = [...starters, ...rest];
+  selSwapIdx = null;
+  saveGame();
+  showToast(`📂 Preset ${slotKey} (${uc.formation}) geladen!`);
+  renderCurrentTab();
+}
+
 function renderLineupView() {
   const uc = getUC();
+  const roles = ensureClubRoles(uc);
   const coords = FORMATION_COORDS[uc.formation] || FORMATION_COORDS['4-4-2'];
   const sec = getTeamSectorStats(uc);
-  const eff = getStaffEffects();
-  const tc = (uc.c1==='#fff'||uc.c1==='#ffffff'||uc.c1==='#fde100'||uc.c1==='#facc15'||uc.c1==='#ffe667') ? '#111' : '#fff';
+  const bd = getTeamStrBreakdown(uc.id);
+  const fs = v => (v >= 0 ? '+' : '') + v.toFixed(1).replace('.', ',');
+  const starters = uc.squad.slice(0, 11);
 
-  const pitchNodes = uc.squad.slice(0, 11).map((p, i) => {
+  const avgFit = Math.round(starters.reduce((s, p) => s + (p.fit || 0), 0) / Math.max(1, starters.length));
+  const avgAge = (starters.reduce((s, p) => s + (p.age || 24), 0) / Math.max(1, starters.length)).toFixed(1).replace('.', ',');
+  let mismatchCnt = 0, unavailCnt = 0;
+  starters.forEach((p, i) => {
+    const slot = coords[i] || { pos: p.pos };
+    if (p.pos !== slot.pos) mismatchCnt++;
+    if (isPlayerUnavailable(p)) unavailCnt++;
+  });
+  const capOnPitch = starters.some(p => p.id === roles.captainId);
+
+  // Wenn ein Startelf-Spieler ausgewählt ist, kennen wir seine Soll-Position für die Bank-Empfehlung
+  const selPlayer = selSwapIdx !== null ? uc.squad[selSwapIdx] : null;
+  const targetPosHint = (selSwapIdx !== null && selSwapIdx < 11 && coords[selSwapIdx]) ? coords[selSwapIdx].pos : (selPlayer ? selPlayer.pos : null);
+
+  const pitchNodes = starters.map((p, i) => {
     const slot = coords[i] || { pos: p.pos, x: 50, y: 50 };
     const mismatch = p.pos !== slot.pos;
     const effVal = Math.round(getSlotEffectiveStr(p, slot.pos, true));
@@ -14600,6 +14717,7 @@ function renderLineupView() {
     const fitCol = p.fit > 70 ? '#22c55e' : p.fit > 45 ? '#facc15' : '#ef4444';
     const unavail = isPlayerUnavailable(p);
     const statusIcon = (isInjuriesEnabled() && (p.inj||0) > 0) ? '🏥' : (isInjuriesEnabled() && (p.ban||0) > 0) ? '🟥' : (mismatch ? '⚠️' : '');
+    const roleMark = p.id === roles.captainId ? '©' : (p.id === roles.penId ? '🎯' : (p.id === roles.fkId ? '⚡' : ''));
     const homeKit = ensureClubKit(uc).home;
     const jBg = unavail ? '#7f1d1d' : (slot.pos === 'TW' ? '#eab308' : getKitCssBackground(homeKit));
     const jTxt = unavail ? '#fecaca' : (slot.pos === 'TW' ? '#111' : (colorDist(homeKit.c1, '#ffffff') < 130 ? '#111' : '#fff'));
@@ -14608,6 +14726,7 @@ function renderLineupView() {
         <div class="pitch-jersey" style="background:${jBg}; color:${jTxt};">
           ${effVal}
           <span class="pitch-pos-tag pos-${p.pos}">${p.pos}</span>
+          ${roleMark ? `<span class="pitch-role-tag">${roleMark}</span>` : ''}
         </div>
         <div class="pitch-name" title="${p.name}${p.inj?` (${p.injName||'Verletzt'}, ${p.inj} SpT)`:''}">${statusIcon}${lastName}</div>
         <div class="pitch-fit-bar"><div class="pitch-fit-fill" style="width:${p.fit}%; background:${fitCol};"></div></div>
@@ -14617,13 +14736,23 @@ function renderLineupView() {
   const row = (p, idx, isSt) => {
     const slotPos = isSt && coords[idx] ? coords[idx].pos : null;
     const mismatch = slotPos && p.pos !== slotPos;
+    const isGoodSub = !isSt && selSwapIdx !== null && selSwapIdx < 11 && targetPosHint && p.pos === targetPosHint && !isPlayerUnavailable(p);
+    const rBadges = `${p.id===roles.captainId?'<span class="pill lp-5" title="Kapitän">©</span> ':''}${p.id===roles.penId?'<span class="pill lp-2" title="Elfmeterschütze">🎯</span> ':''}${p.id===roles.fkId?'<span class="pill lp-3" title="Freistoßschütze">⚡</span> ':''}`;
     return `
-    <div class="player-row ${isSt?'starter':'bench'} ${selSwapIdx===idx?'selected':''}" onclick="tapSquad(${idx})">
+    <div class="player-row ${isSt?'starter':'bench'} ${selSwapIdx===idx?'selected':''} ${isGoodSub?'fit-match':''}" onclick="tapSquad(${idx})">
       <div class="flex-center" style="gap:6px; min-width:0; flex:1;">
         <span class="pos-badge pos-${p.pos}">${p.pos}</span>
         <div style="min-width:0; flex:1;">
-          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name} ${p.loanIn?`<span class="pill pill-loan" title="Ausgeliehen von ${p.loanIn.fromClubName}">🔄 Leihe</span>`:''}${(isInjuriesEnabled()&&(p.inj||0)>0)?`<span class="pill lp-1">${p.injIcon||'🏥'} ${p.injName||'Verl.'} (${p.inj})</span>`:''}${(isInjuriesEnabled()&&(p.ban||0)>0)?`<span class="pill" style="background:#b91c1c;color:#fff;">🟥 Gesp.</span>`:''}${p.retiring?` <span class="pill lp-4" title="Beendet nach dieser Saison die Karriere">🏁 Rente</span>`:''} ${mismatch?`<span class="text-orange" style="font-size:10px;">(auf ${slotPos})</span>`:''}</div>
-          <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • ⚽${p.lgGoals+p.euGoals} • 🅰️${p.assists} • ${moraleEmoji(p.morale)}${p.morale}%</div>
+          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            ${rBadges}${p.name}
+            ${isGoodSub ? '<span class="pill lp-3">✓ Passend</span>' : ''}
+            ${p.loanIn?`<span class="pill pill-loan" title="Ausgeliehen von ${p.loanIn.fromClubName}">🔄 Leihe</span>`:''}
+            ${(isInjuriesEnabled()&&(p.inj||0)>0)?`<span class="pill lp-1">${p.injIcon||'🏥'} ${p.injName||'Verl.'} (${p.inj})</span>`:''}
+            ${(isInjuriesEnabled()&&(p.ban||0)>0)?`<span class="pill" style="background:#b91c1c;color:#fff;">🟥 Gesp.</span>`:''}
+            ${p.retiring?` <span class="pill lp-4" title="Beendet nach dieser Saison die Karriere">🏁 Rente</span>`:''}
+            ${mismatch?`<span class="text-orange" style="font-size:10px;">(auf ${slotPos})</span>`:''}
+          </div>
+          <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • ⚽${p.lgGoals+p.euGoals} • 🅰️${p.assists} • ${moraleEmoji(p.morale)}${p.morale}% • Fit ${Math.round(p.fit)}%</div>
         </div>
       </div>
       <div class="flex-center" style="gap:6px; flex-shrink:0;">
@@ -14636,15 +14765,75 @@ function renderLineupView() {
     </div>`;
   };
 
+  // Gefilterte & sortierte Spielerliste für rechte Spalte
+  const indexed = uc.squad.map((p, idx) => ({ p, idx, isSt: idx < 11 }));
+  let listItems = indexed.filter(it => {
+    if (lineupListTab === 'bench' && it.isSt) return false;
+    if (lineupListTab === 'starters' && !it.isSt) return false;
+    if (lineupPosFilter !== 'ALL' && it.p.pos !== lineupPosFilter) return false;
+    return true;
+  });
+  if (lineupListTab !== 'starters') {
+    listItems = [...listItems].sort((a, b) => {
+      // Wenn ein Startelf-Spieler zum Tausch gewählt ist, passende Position auf der Bank ganz nach oben!
+      if (selSwapIdx !== null && selSwapIdx < 11 && targetPosHint) {
+        const aFit = (!a.isSt && a.p.pos === targetPosHint && !isPlayerUnavailable(a.p)) ? 1 : 0;
+        const bFit = (!b.isSt && b.p.pos === targetPosHint && !isPlayerUnavailable(b.p)) ? 1 : 0;
+        if (bFit !== aFit) return bFit - aFit;
+      }
+      if (lineupSort === 'fit') return (b.p.fit - a.p.fit) || (b.p.str - a.p.str);
+      if (lineupSort === 'age') return (a.p.age - b.p.age) || (b.p.str - a.p.str);
+      if (lineupSort === 'goals') return ((b.p.lgGoals+b.p.euGoals) - (a.p.lgGoals+a.p.euGoals)) || (b.p.str - a.p.str);
+      return (b.p.str - a.p.str) || (b.p.fit - a.p.fit);
+    });
+  }
+
+  const prA = uc.lineupPresets && uc.lineupPresets.A;
+  const prB = uc.lineupPresets && uc.lineupPresets.B;
+  const statusCardCls = unavailCnt > 0 ? 'danger' : (mismatchCnt > 0 ? 'warn' : '');
+  const statusVal = unavailCnt > 0 ? `🏥 ${unavailCnt} Ausfall!` : (mismatchCnt > 0 ? `⚠️ ${mismatchCnt} Fremdpos.` : '✅ Spielbereit');
+
   return `
+    <!-- KOMPAKTE KPI-ÜBERSICHT -->
+    <div class="lineup-kpi-strip mono">
+      <div class="lineup-kpi-card">
+        <span class="stat-label">⚡ Teamstärke</span>
+        <strong style="font-size:15px; color:var(--gold);">${bd.total} <span style="font-size:9.5px; color:var(--muted);">(Ø ${bd.rawAvg.toFixed(1).replace('.',',')})</span></strong>
+      </div>
+      <div class="lineup-kpi-card">
+        <span class="stat-label">💚 Ø Fitness</span>
+        <strong style="font-size:15px; color:${avgFit>75?'var(--green)':avgFit>55?'var(--gold)':'var(--red)'};">${avgFit}%</strong>
+      </div>
+      <div class="lineup-kpi-card">
+        <span class="stat-label">📅 Ø Alter / ©</span>
+        <strong style="font-size:14px;">${avgAge} J. <span style="font-size:10px; color:${capOnPitch?'var(--gold)':'var(--orange)'};">${capOnPitch?'© ✓':'© Bank'}</span></strong>
+      </div>
+      <div class="lineup-kpi-card ${statusCardCls}">
+        <span class="stat-label">📋 Startelf-Check</span>
+        <strong style="font-size:12px; color:${unavailCnt?'#fecaca':mismatchCnt?'var(--orange)':'var(--green)'};">${statusVal}</strong>
+      </div>
+    </div>
+
     <div class="desktop-lineup-grid">
+      <!-- LINKE SPALTE: TAKTIKFELD + AUTO-MODI + PRESETS -->
       <div>
         <div class="panel">
-          <div class="flex-between" style="margin-bottom:6px;">
-            <span class="retro-title text-green" style="font-size:11.5px;">🏟️ Taktik-Aufstellung (${uc.formation})</span>
-            <button class="btn btn-xs btn-blue" onclick="autoPickLineup()">⚡ Beste 11</button>
+          <div class="flex-between" style="margin-bottom:6px; flex-wrap:wrap; gap:5px;">
+            <span class="retro-title text-green" style="font-size:11.5px;">🏟️ Startelf (${uc.formation})</span>
+            <div class="flex-center" style="gap:4px;">
+              <button class="btn btn-xs btn-blue" title="Stärkste verfügbare Startelf" onclick="autoPickLineup('best')">⚡ Beste 11</button>
+              <button class="btn btn-xs btn-green" title="Frischeste Startelf (Rotation / Englische Woche)" onclick="autoPickLineup('fresh')">💚 Frische</button>
+              <button class="btn btn-xs btn-gold" title="Baut gezielt U22-Talente in die Startelf ein" onclick="autoPickLineup('youth')">🌱 Jugend</button>
+            </div>
           </div>
-          ${selSwapIdx !== null ? `<div class="stat-box" style="border-color:var(--gold); margin-bottom:6px; font-size:11px;">🔄 <strong>${uc.squad[selSwapIdx].name}</strong> gewählt — tippe einen anderen Spieler auf dem Feld oder der Bank zum Tauschen!</div>` : '<div class="text-muted" style="font-size:10px; margin-bottom:5px;">Tippe zwei Spieler (Feld oder Bank) an, um sie direkt zu tauschen. ⚠️ = Fremdposition.</div>'}
+
+          ${selPlayer ? `
+            <div class="swap-banner">
+              <span>🔄 <strong>${selPlayer.name}</strong> (${selPlayer.pos} • ⚡${selPlayer.str}) gewählt — tippe Tauschpartner an!</span>
+              <button type="button" class="btn btn-xs btn-red" onclick="selSwapIdx=null; renderCurrentTab();">✕</button>
+            </div>
+          ` : '<div class="text-muted" style="font-size:10px; margin-bottom:5px;">Tippe 2 Spieler (Feld/Bank) zum Tauschen • © Kapitän • 🎯 Elfer • ⚡ Freistoß</div>'}
+
           <div class="tactic-pitch">
             <div class="pitch-line-mid"></div>
             <div class="pitch-circle"></div>
@@ -14652,10 +14841,32 @@ function renderLineupView() {
             <div class="pitch-box-bot"></div>
             ${pitchNodes}
           </div>
-          ${(() => { const bd = getTeamStrBreakdown(uc.id); const fs = v => (v>=0?'+':'')+v.toFixed(1).replace('.',','); return `<div class="mono text-muted" style="font-size:10px; text-align:center; margin-top:2px;">⚡ <strong class="text-gold">${bd.total}</strong> = Ø Startelf ${bd.rawAvg.toFixed(1).replace('.',',')} • Fit/Pos ${fs(bd.fitPosMod)} • Moral ${fs(bd.moraleMod)} • Stab ${fs(bd.staffMod)}${bd.bonusMod>0?` • Prämie ${fs(bd.bonusMod)}`:''}</div>`; })()}
+
+          <div class="mono text-muted" style="font-size:9.5px; text-align:center; margin-bottom:7px;">
+            ⚡ <strong class="text-gold">${bd.total}</strong> = Ø ${bd.rawAvg.toFixed(1).replace('.',',')} • Fit/Pos ${fs(bd.fitPosMod)} • Moral ${fs(bd.moraleMod)} • Stab ${fs(bd.staffMod)}${bd.bonusMod>0?` • Prämie ${fs(bd.bonusMod)}`:''}
+          </div>
+
+          <!-- AUFSTELLUNGS-PRESETS A & B -->
+          <div class="grid-2" style="gap:6px;">
+            <div class="stat-box flex-between" style="padding:5px 7px;">
+              <span class="mono" style="font-size:10px;"><strong>Preset A</strong> ${prA?`<span class="text-gold">(${prA.formation})</span>`:'<span class="text-muted">(leer)</span>'}</span>
+              <div class="flex-center" style="gap:3px;">
+                <button class="btn btn-xs" title="Aktuelle Elf in A speichern" onclick="saveLineupPreset('A')">💾</button>
+                <button class="btn btn-xs btn-blue" ${!prA?'disabled':''} title="Preset A laden" onclick="loadLineupPreset('A')">📂</button>
+              </div>
+            </div>
+            <div class="stat-box flex-between" style="padding:5px 7px;">
+              <span class="mono" style="font-size:10px;"><strong>Preset B</strong> ${prB?`<span class="text-gold">(${prB.formation})</span>`:'<span class="text-muted">(leer)</span>'}</span>
+              <div class="flex-center" style="gap:3px;">
+                <button class="btn btn-xs" title="Aktuelle Elf in B speichern" onclick="saveLineupPreset('B')">💾</button>
+                <button class="btn btn-xs btn-blue" ${!prB?'disabled':''} title="Preset B laden" onclick="loadLineupPreset('B')">📂</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
+      <!-- RECHTE SPALTE: TAKTIK, ROLLEN & GEFILTERTE KADERLISTE -->
       <div>
         <div class="panel">
           <div class="grid-3" style="margin-bottom:7px;">
@@ -14663,20 +14874,59 @@ function renderLineupView() {
             <div><div class="stat-label">Taktik</div><select onchange="getUC().tactic=this.value; saveGame(); renderCurrentTab();"><option value="def" ${uc.tactic==='def'?'selected':''}>🛡️ Defensiv</option><option value="bal" ${uc.tactic==='bal'?'selected':''}>⚖️ Ausgew.</option><option value="off" ${uc.tactic==='off'?'selected':''}>⚔️ Offensiv</option><option value="allout" ${uc.tactic==='allout'?'selected':''}>🔥 Brechst.</option></select></div>
             <div><div class="stat-label">Einsatz</div><select onchange="getUC().effort=this.value; saveGame(); renderCurrentTab();"><option value="low" ${uc.effort==='low'?'selected':''}>😌 Locker</option><option value="norm" ${uc.effort==='norm'?'selected':''}>⚡ Normal</option><option value="high" ${uc.effort==='high'?'selected':''}>💪 Vollgas</option></select></div>
           </div>
-          <div class="grid-3">
+          <div class="grid-3" style="margin-bottom:7px;">
             <div class="stat-box" style="text-align:center; padding:5px;"><div class="stat-label">🛡️ Abwehr</div><div class="stat-val mono text-blue">${sec.def}</div></div>
             <div class="stat-box" style="text-align:center; padding:5px;"><div class="stat-label">⚙️ Mittelfeld</div><div class="stat-val mono text-green">${sec.mid}</div></div>
             <div class="stat-box" style="text-align:center; padding:5px;"><div class="stat-label">⚔️ Angriff</div><div class="stat-val mono text-red">${sec.att}</div></div>
           </div>
+
+          <!-- ROLLEN & STANDARDS (KAPITÄN, ELFMETER, FREISTOSS) -->
+          <div class="grid-3" style="gap:5px;">
+            <div>
+              <div class="stat-label">© Kapitän</div>
+              <select style="font-size:10.5px; padding:4px 5px;" onchange="setClubRole('captainId', this.value)">
+                ${uc.squad.map(p => `<option value="${p.id}" ${roles.captainId===p.id?'selected':''}>${p.name.split(' ').pop()} (${p.pos})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <div class="stat-label">🎯 Elfmeter</div>
+              <select style="font-size:10.5px; padding:4px 5px;" onchange="setClubRole('penId', this.value)">
+                ${uc.squad.filter(p => p.pos !== 'TW').map(p => `<option value="${p.id}" ${roles.penId===p.id?'selected':''}>${p.name.split(' ').pop()} (⚡${p.str})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <div class="stat-label">⚡ Freistoß</div>
+              <select style="font-size:10.5px; padding:4px 5px;" onchange="setClubRole('fkId', this.value)">
+                ${uc.squad.filter(p => p.pos !== 'TW').map(p => `<option value="${p.id}" ${roles.fkId===p.id?'selected':''}>${p.name.split(' ').pop()} (⚡${p.str})</option>`).join('')}
+              </select>
+            </div>
+          </div>
         </div>
 
         <div class="panel desktop-bench-scroll">
-          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🪑 Ersatzbank (${uc.squad.length-11}) — Tippen zum Einwechseln</div>
-          ${uc.squad.slice(11).map((p,i)=>row(p,i+11,false)).join('')}
-          <details style="margin-top:8px;">
-            <summary class="mono text-blue" style="cursor:pointer; font-size:10.5px; font-weight:700;">📋 Startelf als Detail-Liste anzeigen (11)</summary>
-            <div style="margin-top:6px;">${uc.squad.slice(0,11).map((p,i)=>row(p,i,true)).join('')}</div>
-          </details>
+          <!-- LISTEN-UMSCHALTER: BANK / STARTELF / ALLE -->
+          <div class="sub-tabs" style="margin-bottom:6px;">
+            <button class="sub-tab ${lineupListTab==='bench'?'active':''}" onclick="lineupListTab='bench'; renderCurrentTab();">🪑 Bank (${uc.squad.length-11})</button>
+            <button class="sub-tab ${lineupListTab==='starters'?'active':''}" onclick="lineupListTab='starters'; renderCurrentTab();">👕 Startelf (11)</button>
+            <button class="sub-tab ${lineupListTab==='all'?'active':''}" onclick="lineupListTab='all'; renderCurrentTab();">📋 Alle (${uc.squad.length})</button>
+          </div>
+
+          <!-- POSITIONSFILTER & SORTIERUNG -->
+          <div class="flex-between" style="margin-bottom:6px; gap:5px; flex-wrap:wrap;">
+            <div class="flex-center" style="gap:3px;">
+              ${['ALL','TW','ABW','MF','ST'].map(pos => `<button type="button" class="lineup-chip ${lineupPosFilter===pos?'active':''}" onclick="lineupPosFilter='${pos}'; renderCurrentTab();">${pos==='ALL'?'Alle':pos}</button>`).join('')}
+            </div>
+            ${lineupListTab !== 'starters' ? `
+              <select style="width:auto; padding:3.5px 6px; font-size:10.5px;" onchange="lineupSort=this.value; renderCurrentTab();">
+                <option value="str" ${lineupSort==='str'?'selected':''}>Sort: ⚡ Stärke</option>
+                <option value="fit" ${lineupSort==='fit'?'selected':''}>Sort: 💚 Fitness</option>
+                <option value="age" ${lineupSort==='age'?'selected':''}>Sort: 📅 Alter</option>
+                <option value="goals" ${lineupSort==='goals'?'selected':''}>Sort: ⚽ Tore</option>
+              </select>
+            ` : ''}
+          </div>
+
+          ${listItems.length ? listItems.map(it => row(it.p, it.idx, it.isSt)).join('') : '<div class="mono text-muted" style="text-align:center; padding:12px; font-size:11px;">Keine Spieler für diesen Filter.</div>'}
         </div>
       </div>
     </div>`;
@@ -14687,15 +14937,30 @@ function tapSquad(idx) {
   else if (selSwapIdx === idx) { selSwapIdx = null; renderCurrentTab(); }
   else { [uc.squad[selSwapIdx], uc.squad[idx]] = [uc.squad[idx], uc.squad[selSwapIdx]]; selSwapIdx = null; saveGame(); showToast('Spieler getauscht!'); renderCurrentTab(); }
 }
-function autoPickLineup() {
+function autoPickLineup(mode = 'best') {
   const uc = getUC(), req = FORMATIONS[uc.formation];
-  const avail = uc.squad.filter(p => !isPlayerUnavailable(p)).sort((a,b)=>(b.str*b.fit)-(a.str*a.fit));
+  const scoreFn = (p) => {
+    if (mode === 'fresh') return (p.fit * 1.45) + (p.str * 0.65);
+    if (mode === 'youth') return p.str + (p.age <= 21 ? 9 : p.age <= 23 ? 5 : 0) + (p.fit * 0.12);
+    return (p.str * 0.85) + (p.str * (p.fit / 100) * 0.35);
+  };
+  const avail = uc.squad.filter(p => !isPlayerUnavailable(p)).sort((a, b) => scoreFn(b) - scoreFn(a));
   const unavail = uc.squad.filter(p => isPlayerUnavailable(p));
   const pool = [...avail], picked = [];
-  for (const pos of ['TW','ABW','MF','ST']) { let n = req[pos]; for (let i=0; i<pool.length && n>0; i++) if (pool[i].pos===pos) { picked.push(pool.splice(i,1)[0]); i--; n--; } }
+  for (const pos of ['TW','ABW','MF','ST']) {
+    let n = req[pos];
+    for (let i = 0; i < pool.length && n > 0; i++) {
+      if (pool[i].pos === pos) { picked.push(pool.splice(i, 1)[0]); i--; n--; }
+    }
+  }
   while (picked.length < 11 && pool.length) picked.push(pool.shift());
   while (picked.length < 11 && unavail.length) picked.push(unavail.shift());
-  uc.squad = [...picked, ...pool, ...unavail]; saveGame(); showToast('Beste fitte 11 aufgestellt!'); renderCurrentTab();
+  uc.squad = [...picked, ...pool, ...unavail];
+  selSwapIdx = null;
+  saveGame();
+  const msg = mode === 'fresh' ? '💚 Frischeste 11 aufgestellt!' : mode === 'youth' ? '🌱 Jugend-Mix aufgestellt!' : '⚡ Beste 11 aufgestellt!';
+  showToast(msg);
+  renderCurrentTab();
 }
 
 function ensureSubCfg() {
@@ -19378,11 +19643,20 @@ function triggerSetPieceEvent(kind, isHomeTeam, instant = false) {
   const side = isHomeTeam ? 'right' : 'left';
   const curMinLbl = getMatchMinStr();
 
-  // Schützen wählen (ST oder MF)
-  let takerName = team.short + ' Schütze';
+  // Schützen wählen (bevorzugt festgelegter Elfmeter-/Freistoßschütze, sonst stärkster ST/MF)
+  let takerName = team.short + ' Schütze', isDesignatedTaker = false;
   if (state.clubs[team.id]) {
-    const cands = state.clubs[team.id].squad.slice(0, 11).filter(p => p.pos === 'ST' || p.pos === 'MF').sort((a, b) => b.str - a.str);
-    if (cands.length) takerName = cands[0].name;
+    const clubObj = state.clubs[team.id];
+    const xi = clubObj.squad.slice(0, 11);
+    const roleId = clubObj.roles ? (kind === 'penalty' ? clubObj.roles.penId : clubObj.roles.fkId) : null;
+    const designated = roleId ? xi.find(p => p.id === roleId) : null;
+    if (designated) {
+      takerName = designated.name;
+      isDesignatedTaker = true;
+    } else {
+      const cands = xi.filter(p => p.pos === 'ST' || p.pos === 'MF').sort((a, b) => b.str - a.str);
+      if (cands.length) takerName = cands[0].name;
+    }
   } else if (state.nat && state.nat.active && state.nat.team && state.nat.team.id === team.id) {
     const cands = state.nat.team.squad.slice(0, 11).filter(p => p.pos === 'ST' || p.pos === 'MF').sort((a, b) => b.str - a.str);
     if (cands.length) takerName = cands[0].name;
@@ -19409,7 +19683,7 @@ function triggerSetPieceEvent(kind, isHomeTeam, instant = false) {
     if (!matchCtx || matchCtx.finished) return;
     matchCtx.setPiecePending = false;
 
-    const hitChance = kind === 'penalty' ? 0.76 : 0.26;
+    const hitChance = (kind === 'penalty' ? 0.76 : 0.26) + (isDesignatedTaker ? 0.04 : 0);
     const scored = Math.random() < hitChance;
 
     if (scored) {
