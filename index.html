@@ -3090,10 +3090,68 @@ function calcSalary(str, lg) {
 /* ==========================================================================
    WAPPEN-RENDERER
    ========================================================================== */
-function loadLogos() { try { customLogos = JSON.parse(localStorage.getItem(LOGO_KEY) || '{}'); } catch (e) { customLogos = {}; } }
-function loadCustomSquads() { try { customSquads = JSON.parse(localStorage.getItem(KADER_KEY) || '{}'); } catch (e) { customSquads = {}; } }
-function saveCustomSquads() { try { localStorage.setItem(KADER_KEY, JSON.stringify(customSquads)); } catch (e) { showToast('⚠️ Speicher voll – ggf. nur Liga 1–3 laden.'); } }
-function saveLogos() { try { localStorage.setItem(LOGO_KEY, JSON.stringify(customLogos)); } catch (e) {} }
+async function loadLogos() {
+  let lsObj = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(LOGO_KEY) || '{}');
+    if (raw && typeof raw === 'object') lsObj = raw;
+  } catch (e) {}
+  let idbObj = null;
+  try {
+    const raw = await idbSlotGet('media_logos');
+    if (raw && typeof raw === 'object') idbObj = raw;
+    else if (typeof raw === 'string') idbObj = JSON.parse(raw);
+  } catch (e) {}
+  customLogos = { ...(lsObj || {}), ...(idbObj || {}) };
+  // Altdaten aus dem 5-MB-localStorage nach IndexedDB migrieren & Platz freigeben!
+  if (Object.keys(lsObj).length > 0) {
+    const ok = await idbSlotPut('media_logos', customLogos);
+    if (ok) { try { localStorage.removeItem(LOGO_KEY); } catch (e) {} }
+  }
+}
+
+async function saveLogos() {
+  const ok = await idbSlotPut('media_logos', customLogos);
+  if (ok) {
+    try { localStorage.removeItem(LOGO_KEY); } catch (e) {}
+    return true;
+  }
+  try { localStorage.setItem(LOGO_KEY, JSON.stringify(customLogos)); return true; } catch (e) { return false; }
+}
+
+async function loadCustomSquads() {
+  let lsObj = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(KADER_KEY) || '{}');
+    if (raw && typeof raw === 'object') lsObj = raw;
+  } catch (e) {}
+  let idbObj = null;
+  try {
+    const raw = await idbSlotGet('media_squads');
+    if (raw && typeof raw === 'object') idbObj = raw;
+    else if (typeof raw === 'string') idbObj = JSON.parse(raw);
+  } catch (e) {}
+  customSquads = { ...(lsObj || {}), ...(idbObj || {}) };
+  if (Object.keys(lsObj).length > 0) {
+    const ok = await idbSlotPut('media_squads', customSquads);
+    if (ok) { try { localStorage.removeItem(KADER_KEY); } catch (e) {} }
+  }
+}
+
+async function saveCustomSquads() {
+  const ok = await idbSlotPut('media_squads', customSquads);
+  if (ok) {
+    try { localStorage.removeItem(KADER_KEY); } catch (e) {}
+    return true;
+  }
+  try {
+    localStorage.setItem(KADER_KEY, JSON.stringify(customSquads));
+    return true;
+  } catch (e) {
+    showToast('⚠️ Browser-Speicher voll — Kader konnten nicht gesichert werden.');
+    return false;
+  }
+}
 function getClubInfo(id) {
   if (state && state.clubs[id]) return state.clubs[id];
   if (state && state.euroClubs[id]) return state.euroClubs[id];
@@ -3928,7 +3986,185 @@ function createInitialState(mgrName, userClubId) {
   };
 }
 
-function saveGame() { if (state) { if (Array.isArray(state.managers) && state.managers.length) state.managers[state.activeMgrIdx || 0] = extractCurrentManagerSnapshot(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} } }
+let _savesDbCache = null;
+let _savesDbPromise = null;
+let _saveSlotsMetaCache = null;
+let _autoSavePending = null;
+let _autoSavePromise = null;
+let _lastSaveBackend = 'IndexedDB';
+let _lastSaveSizeKb = 0;
+
+function openSavesDb() {
+  if (_savesDbCache) return Promise.resolve(_savesDbCache);
+  if (_savesDbPromise) return _savesDbPromise;
+  _savesDbPromise = new Promise(res => {
+    if (typeof indexedDB === 'undefined') { _savesDbPromise = null; res(null); return; }
+    try {
+      const req = indexedDB.open(SAVE_SLOTS_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('slots')) req.result.createObjectStore('slots');
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        _savesDbCache = db;
+        db.onclose = () => { _savesDbCache = null; _savesDbPromise = null; };
+        db.onversionchange = () => { try { db.close(); } catch (e) {} _savesDbCache = null; _savesDbPromise = null; };
+        res(db);
+      };
+      req.onerror = () => { _savesDbPromise = null; res(null); };
+      req.onblocked = () => { _savesDbPromise = null; res(null); };
+    } catch (e) { _savesDbPromise = null; res(null); }
+  });
+  return _savesDbPromise;
+}
+
+async function idbSlotGet(key) {
+  try {
+    const db = await openSavesDb();
+    if (!db) return null;
+    return await new Promise(resolve => {
+      try {
+        const tx = db.transaction('slots', 'readonly');
+        const req = tx.objectStore('slots').get(key);
+        req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  } catch (e) { return null; }
+}
+
+async function idbSlotPut(key, val) {
+  try {
+    const db = await openSavesDb();
+    if (!db) return false;
+    return await new Promise(resolve => {
+      try {
+        const tx = db.transaction('slots', 'readwrite');
+        tx.objectStore('slots').put(val, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  } catch (e) { return false; }
+}
+
+async function idbSlotDelete(key) {
+  try {
+    const db = await openSavesDb();
+    if (!db) return false;
+    return await new Promise(resolve => {
+      try {
+        const tx = db.transaction('slots', 'readwrite');
+        tx.objectStore('slots').delete(key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  } catch (e) { return false; }
+}
+
+function buildSaveSummaryFromState(stObj, savedAtStr = null) {
+  const uc = stObj && stObj.clubs && stObj.clubs[stObj.userClubId];
+  if (!uc) return null;
+  const uLid = getClubLid(uc);
+  const lg = stObj.leagues && stObj.leagues[uLid];
+  return {
+    clubId: uc.id, clubName: uc.name, lg: uc.lg || 1, leagueShort: getLeagueShort(uLid),
+    managerName: stObj.managerName || 'Manager',
+    season: `${stObj.year || 2026}/${((stObj.year || 2026) + 1) % 100}`,
+    md: Math.min((lg ? lg.md : 0) + 1, lg ? lg.max : 34),
+    maxMd: lg ? lg.max : 34,
+    budget: uc.budget || 0,
+    savedAt: savedAtStr || fmtNowTimestamp(),
+    savedAtMs: stObj._savedAtMs || Date.now()
+  };
+}
+
+function serializeGameState(stObj = state) {
+  if (!stObj) return null;
+  if (stObj === state && Array.isArray(state.managers) && state.managers.length > 1) {
+    state.managers[state.activeMgrIdx || 0] = extractCurrentManagerSnapshot();
+  }
+  stObj._savedAtMs = Date.now();
+  // Im Solo-Modus keine doppelte Kopie in state.managers mitschleppen (~35% kleiner & schneller!)
+  const objToSave = (Array.isArray(stObj.managers) && stObj.managers.length <= 1)
+    ? (() => { const copy = { ...stObj }; delete copy.managers; copy.activeMgrIdx = 0; return copy; })()
+    : stObj;
+  const seen = new WeakSet();
+  return JSON.stringify(objToSave, (k, v) => {
+    if (v instanceof Set) return Array.from(v);
+    if (v && typeof v === 'object') {
+      if (seen.has(v)) return undefined;
+      seen.add(v);
+    }
+    return v;
+  });
+}
+
+function _drainAutoSaveQueue() {
+  if (_autoSavePromise) return _autoSavePromise;
+  _autoSavePromise = (async () => {
+    let lastRes = { ok: false, backend: 'none', sizeKb: 0, ts: '' };
+    while (_autoSavePending) {
+      const job = _autoSavePending;
+      _autoSavePending = null;
+      const idbOk = await idbSlotPut('autosave', job.payload);
+      if (idbOk) {
+        if (job.meta) await idbSlotPut('autosave_meta', job.meta);
+        _lastSaveBackend = 'IndexedDB';
+        _lastSaveSizeKb = job.sizeKb;
+        lastManualSaveTs = job.ts;
+        lastRes = { ok: true, backend: 'IndexedDB', sizeKb: job.sizeKb, ts: job.ts };
+        // Falls localStorage voll war, alten großen Auto-Save dort sauber entfernen
+        if (!job.lsOk) {
+          try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+        }
+      } else if (job.lsOk) {
+        _lastSaveBackend = 'localStorage';
+        _lastSaveSizeKb = job.sizeKb;
+        lastManualSaveTs = job.ts;
+        lastRes = { ok: true, backend: 'localStorage', sizeKb: job.sizeKb, ts: job.ts };
+      } else {
+        _lastSaveBackend = 'FEHLER';
+        lastRes = { ok: false, backend: 'none', sizeKb: job.sizeKb, ts: job.ts };
+      }
+    }
+    _autoSavePromise = null;
+    return lastRes;
+  })();
+  return _autoSavePromise;
+}
+
+function saveGame() {
+  if (!state || !state.clubs || !state.userClubId) return Promise.resolve({ ok: false, backend: 'none', sizeKb: 0 });
+  let payload = null;
+  try {
+    payload = serializeGameState(state);
+  } catch (e) {
+    console.error('saveGame serialize error:', e);
+    return Promise.resolve({ ok: false, backend: 'serialize_error', error: String(e) });
+  }
+  if (!payload) return Promise.resolve({ ok: false, backend: 'empty' });
+  const sizeKb = Math.round(payload.length / 1024);
+  const ts = fmtNowTimestamp();
+  const meta = buildSaveSummaryFromState(state, ts);
+
+  // Best-effort synchroner Spiegel in localStorage (nur falls Platz reicht — IndexedDB ist Hauptspeicher!)
+  let lsOk = false;
+  if (payload.length < 2400000) {
+    try { localStorage.setItem(SAVE_KEY, payload); lsOk = true; } catch (e) { lsOk = false; }
+  }
+
+  _autoSavePending = { payload, meta, sizeKb, ts, lsOk };
+  return _drainAutoSaveQueue();
+}
+
+async function flushSaveGameNow() {
+  const res = await saveGame();
+  if (_autoSavePromise) return await _autoSavePromise;
+  return res;
+}
 function getUC() { return state.clubs[state.userClubId]; }
 
 function ensureStaffMeta() {
@@ -8407,28 +8643,72 @@ function toggleTransferWindowsSetting() {
   saveGame(); refreshSettingsModal(); renderCurrentTab();
   showToast('Transferfenster: ' + (state.transferWindowsEnabled ? 'AN (Sommer & Winter)' : 'AUS (Immer offen)'));
 }
-function confirmNewGame() { closeModal('modal-settings'); openConfirm('Neues Spiel?', 'Aktueller Spielstand wird gelöscht.', () => { localStorage.removeItem(SAVE_KEY); state = null; showStartScreen(); }); }
-function openSavesDb() {
-  return new Promise(res => {
-    if (typeof indexedDB === 'undefined') { res(null); return; }
-    try {
-      const req = indexedDB.open(SAVE_SLOTS_DB_NAME, 1);
-      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('slots')) req.result.createObjectStore('slots'); };
-      req.onsuccess = () => res(req.result);
-      req.onerror = () => res(null);
-    } catch (e) { res(null); }
+function confirmNewGame() {
+  closeModal('modal-settings');
+  openConfirm('Neues Spiel?', 'Der aktuelle Auto-Spielstand wird gelöscht (deine 5 manuellen Slots bleiben erhalten).', async () => {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    await idbSlotDelete('autosave');
+    await idbSlotDelete('autosave_meta');
+    state = null;
+    showStartScreen();
   });
 }
 
 function getSaveSlotsMeta() {
+  if (_saveSlotsMetaCache && typeof _saveSlotsMetaCache === 'object') return _saveSlotsMetaCache;
   try {
     const raw = JSON.parse(localStorage.getItem(SAVE_SLOTS_META_KEY) || '{}');
-    return (raw && typeof raw === 'object') ? raw : {};
-  } catch (e) { return {}; }
+    _saveSlotsMetaCache = (raw && typeof raw === 'object') ? raw : {};
+  } catch (e) { _saveSlotsMetaCache = {}; }
+  return _saveSlotsMetaCache;
 }
 
-function setSaveSlotsMeta(meta) {
-  try { localStorage.setItem(SAVE_SLOTS_META_KEY, JSON.stringify(meta)); } catch (e) {}
+async function setSaveSlotsMeta(meta) {
+  _saveSlotsMetaCache = (meta && typeof meta === 'object') ? meta : {};
+  await idbSlotPut('slots_meta', _saveSlotsMetaCache);
+  try { localStorage.setItem(SAVE_SLOTS_META_KEY, JSON.stringify(_saveSlotsMetaCache)); } catch (e) {}
+}
+
+async function loadSaveSlotsMetaAsync() {
+  let lsMeta = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVE_SLOTS_META_KEY) || '{}');
+    if (raw && typeof raw === 'object') lsMeta = raw;
+  } catch (e) {}
+  let idbMeta = {};
+  try {
+    const raw = await idbSlotGet('slots_meta');
+    if (raw && typeof raw === 'object') idbMeta = raw;
+    else if (typeof raw === 'string') idbMeta = JSON.parse(raw);
+  } catch (e) {}
+
+  const merged = { ...lsMeta, ...idbMeta };
+  let changed = false;
+
+  // Selbstheilung: Alle 5 Slots real in IndexedDB / localStorage prüfen & verlorene Meta-Einträge wiederherstellen!
+  for (let i = 1; i <= MAX_SAVE_SLOTS; i++) {
+    const key = 'slot_' + i;
+    let raw = await idbSlotGet(key);
+    if (!raw) {
+      try { raw = localStorage.getItem(SAVE_KEY + '_' + key); } catch (e) {}
+    }
+    if (raw && !merged[key]) {
+      try {
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        const summary = buildSaveSummaryFromState(parsed, 'Wiederhergestellt');
+        if (summary) { merged[key] = summary; changed = true; }
+      } catch (e) {}
+    } else if (!raw && merged[key]) {
+      delete merged[key];
+      changed = true;
+    }
+  }
+
+  _saveSlotsMetaCache = merged;
+  if (changed || Object.keys(idbMeta).length !== Object.keys(merged).length) {
+    await setSaveSlotsMeta(merged);
+  }
+  return merged;
 }
 
 function fmtNowTimestamp() {
@@ -8437,7 +8717,7 @@ function fmtNowTimestamp() {
   return `${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-function openSaveManager(fromStart = false) {
+async function openSaveManager(fromStart = false) {
   closeModal('modal-settings');
   const ta = document.getElementById('import-json-area');
   if (ta) ta.value = '';
@@ -8447,27 +8727,84 @@ function openSaveManager(fromStart = false) {
   if (qBox) qBox.classList.toggle('hidden', !hasState);
   if (cpBtn) cpBtn.disabled = !hasState;
   const tsEl = document.getElementById('save-last-time');
-  if (tsEl) tsEl.textContent = lastManualSaveTs ? `Zuletzt gespeichert: ${lastManualSaveTs}` : 'Auto-Speicher aktiv';
-  renderSaveSlotsList(hasState);
+  if (tsEl) {
+    const sizeTxt = _lastSaveSizeKb > 0 ? ` • ${(_lastSaveSizeKb / 1024).toFixed(2).replace('.', ',')} MB` : '';
+    tsEl.textContent = lastManualSaveTs
+      ? `✅ ${_lastSaveBackend} (${lastManualSaveTs}${sizeTxt})`
+      : `✅ ${_lastSaveBackend} Auto-Speicher aktiv`;
+  }
+  const slotsEl = document.getElementById('save-slots-list');
+  if (slotsEl) slotsEl.innerHTML = '<div class="mono text-muted" style="padding:10px; text-align:center;">⏳ Speicher-Slots werden geladen...</div>';
   document.getElementById('modal-backup').classList.add('open');
+
+  await loadSaveSlotsMetaAsync();
+  const autoMeta = fromStart ? await getAutoSaveMetaAsync() : null;
+  renderSaveSlotsList(hasState, autoMeta);
 }
 
 function openBackupModal() { openSaveManager(false); }
 
-function manualQuickSave() {
+async function manualQuickSave() {
   if (!state) return;
-  saveGame();
-  lastManualSaveTs = fmtNowTimestamp();
   const tsEl = document.getElementById('save-last-time');
-  if (tsEl) tsEl.textContent = `Gespeichert: ${lastManualSaveTs}`;
-  showToast(`💾 Spielstand gespeichert (${lastManualSaveTs})!`);
+  if (tsEl) tsEl.textContent = '⏳ Speichere...';
+  const res = await flushSaveGameNow();
+  if (res && res.ok) {
+    lastManualSaveTs = res.ts || fmtNowTimestamp();
+    const mb = (res.sizeKb / 1024).toFixed(2).replace('.', ',');
+    if (tsEl) tsEl.textContent = `✅ ${res.backend}: ${lastManualSaveTs} (${mb} MB)`;
+    showToast(`💾 Sicher gespeichert in ${res.backend} (${mb} MB)!`);
+  } else {
+    if (tsEl) tsEl.textContent = '❌ Speichern fehlgeschlagen — bitte .json exportieren!';
+    showToast('⚠️ Browser blockiert Speicher! Bitte "⬇️ Als .json-Datei" sichern.');
+  }
 }
 
-function renderSaveSlotsList(canSave) {
+async function getAutoSaveMetaAsync() {
+  const m = await idbSlotGet('autosave_meta');
+  if (m && m.clubId) {
+    const raw = await idbSlotGet('autosave');
+    if (raw) return m;
+  }
+  const rawIdb = await idbSlotGet('autosave');
+  let raw = rawIdb;
+  if (!raw) {
+    try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  }
+  if (!raw) return null;
+  try {
+    const p = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    return buildSaveSummaryFromState(p, 'Auto-Speicher');
+  } catch (e) { return null; }
+}
+
+async function loadFromAutoSave() {
+  const raw = await loadNewestAutoSaveRaw();
+  if (!raw) { showToast('Kein Auto-Speicher gefunden.'); return; }
+  await applyLoadedSaveObject(raw, 'Auto-Speicher');
+}
+
+function renderSaveSlotsList(canSave, autoMeta = null) {
   const el = document.getElementById('save-slots-list');
   if (!el) return;
   const meta = getSaveSlotsMeta();
   let out = '';
+  if (autoMeta && !canSave) {
+    out += `
+      <div class="save-slot-card filled" style="border-color:var(--green); background:rgba(34,197,94,0.10);">
+        <div class="flex-between" style="margin-bottom:5px; gap:6px;">
+          <div class="flex-center" style="justify-content:flex-start; gap:7px; min-width:0;">
+            ${renderClubLogo(autoMeta.clubId, 26)}
+            <div style="min-width:0;">
+              <div style="font-weight:800; font-size:11.5px; color:var(--green);">⚡ Auto-Speicher: ${autoMeta.clubName} <span class="pill lp-${autoMeta.lg||1}">${autoMeta.leagueShort||''}</span></div>
+              <div class="mono text-muted" style="font-size:9.5px;">${autoMeta.managerName} • ${autoMeta.season} • SpT ${autoMeta.md}/${autoMeta.maxMd} • ${fmtShort(autoMeta.budget)}</div>
+              <div class="mono text-muted" style="font-size:9px;">🕒 ${autoMeta.savedAt}</div>
+            </div>
+          </div>
+          <button class="btn btn-xs btn-green" onclick="loadFromAutoSave()">📂 Fortsetzen</button>
+        </div>
+      </div>`;
+  }
   for (let i = 1; i <= MAX_SAVE_SLOTS; i++) {
     const key = 'slot_' + i;
     const m = meta[key];
@@ -8506,116 +8843,130 @@ function renderSaveSlotsList(canSave) {
 
 async function saveToSlot(slotNum) {
   if (!state) return;
-  saveGame();
-  const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
   const key = 'slot_' + slotNum;
-  const payload = JSON.stringify(state);
-  const ts = fmtNowTimestamp();
-  let stored = false;
-
+  let payload = null;
   try {
-    const db = await openSavesDb();
-    if (db) {
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction('slots', 'readwrite');
-        tx.objectStore('slots').put(payload, key);
-        tx.oncomplete = () => { stored = true; resolve(); };
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-  } catch (e) {}
+    payload = serializeGameState(state);
+  } catch (e) {
+    console.error('saveToSlot serialize error:', e);
+    showToast('❌ Fehler beim Serialisieren des Spielstands!');
+    return;
+  }
+  const ts = fmtNowTimestamp();
+  let stored = await idbSlotPut(key, payload);
+  let backend = 'IndexedDB';
 
   if (!stored) {
     try {
       localStorage.setItem(SAVE_KEY + '_' + key, payload);
       stored = true;
+      backend = 'localStorage';
     } catch (e) {
       showToast('⚠️ Browser-Speicher voll! Nutze "⬇️ Als .json-Datei".');
       return;
     }
+  } else {
+    try { localStorage.removeItem(SAVE_KEY + '_' + key); } catch (e) {}
   }
 
   const meta = getSaveSlotsMeta();
-  meta[key] = {
-    clubId: uc.id, clubName: uc.name, lg: uc.lg, leagueShort: getLeagueShort(uLid),
-    managerName: state.managerName || 'Manager',
-    season: `${state.year}/${(state.year+1)%100}`,
-    md: Math.min((lg ? lg.md : 0) + 1, lg ? lg.max : 34),
-    maxMd: lg ? lg.max : 34,
-    budget: uc.budget,
-    savedAt: ts
-  };
-  setSaveSlotsMeta(meta);
+  meta[key] = buildSaveSummaryFromState(state, ts);
+  await setSaveSlotsMeta(meta);
+  await flushSaveGameNow();
   lastManualSaveTs = ts;
+  const tsEl = document.getElementById('save-last-time');
+  if (tsEl) tsEl.textContent = `✅ ${backend}: ${ts} (${(payload.length/1048576).toFixed(2).replace('.',',')} MB)`;
   renderSaveSlotsList(true);
-  showToast(`💾 Spielstand in Slot ${slotNum} gespeichert!`);
+  showToast(`💾 Spielstand sicher in Slot ${slotNum} (${backend}) gespeichert!`);
 }
 
 async function loadFromSlot(slotNum) {
   const key = 'slot_' + slotNum;
-  let raw = null;
-  try {
-    const db = await openSavesDb();
-    if (db) {
-      raw = await new Promise(resolve => {
-        const tx = db.transaction('slots', 'readonly');
-        const req = tx.objectStore('slots').get(key);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => resolve(null);
-      });
-    }
-  } catch (e) {}
+  let raw = await idbSlotGet(key);
   if (!raw) {
     try { raw = localStorage.getItem(SAVE_KEY + '_' + key); } catch (e) {}
   }
-  if (!raw) { showToast(`Slot ${slotNum} enthält keine Daten.`); return; }
-  applyLoadedSaveObject(raw, `Slot ${slotNum}`);
+  if (!raw) {
+    showToast(`Slot ${slotNum} enthält keine gespeicherten Daten.`);
+    return;
+  }
+  await applyLoadedSaveObject(raw, `Slot ${slotNum}`);
 }
 
 async function deleteSaveSlot(slotNum) {
   openConfirm(`Slot ${slotNum} löschen?`, 'Der gespeicherte Spielstand in diesem Slot wird dauerhaft entfernt.', async () => {
     const key = 'slot_' + slotNum;
-    try {
-      const db = await openSavesDb();
-      if (db) {
-        await new Promise(resolve => {
-          const tx = db.transaction('slots', 'readwrite');
-          tx.objectStore('slots').delete(key);
-          tx.oncomplete = resolve; tx.onerror = resolve;
-        });
-      }
-    } catch (e) {}
+    await idbSlotDelete(key);
     try { localStorage.removeItem(SAVE_KEY + '_' + key); } catch (e) {}
     const meta = getSaveSlotsMeta();
     delete meta[key];
-    setSaveSlotsMeta(meta);
+    await setSaveSlotsMeta(meta);
     renderSaveSlotsList(!!(state && state.clubs));
     showToast(`🗑️ Slot ${slotNum} gelöscht.`);
   });
 }
 
-function applyLoadedSaveObject(rawStr, sourceLabel) {
+async function applyLoadedSaveObject(rawStr, sourceLabel) {
+  let p = null;
   try {
-    const p = typeof rawStr === 'string' ? JSON.parse(rawStr) : rawStr;
-    if (!p || !p.clubs || !p.userClubId) throw new Error('Invalid');
+    if (typeof rawStr === 'string') {
+      const cleaned = rawStr.replace(/^﻿/, '').trim();
+      p = JSON.parse(cleaned);
+    } else {
+      p = rawStr;
+    }
+    if (p && p.state && p.state.clubs && p.state.userClubId) p = p.state;
+    if (!p || typeof p !== 'object' || !p.clubs || !p.userClubId || !p.clubs[p.userClubId]) {
+      throw new Error('Fehlende Vereins- oder Managerdaten');
+    }
+  } catch (e) {
+    console.error('Parse error loading save:', e);
+    showToast(`❌ Ungültiger Spielstand (${e.message || 'JSON-Fehler'})!`);
+    return false;
+  }
+
+  try {
     state = p;
     migrateStateIfNeeded();
     statsFilter = getClubLid(getUC());
     euroComp = getUserUefaComp() || 'ucl';
-    saveGame();
+    await flushSaveGameNow();
     closeModal('modal-backup');
     enterGame();
     showToast(`📂 Spielstand aus ${sourceLabel} geladen!`);
+    return true;
   } catch (e) {
-    showToast('❌ Ungültiger Spielstand!');
+    console.error('Runtime error initializing loaded save:', e);
+    showToast(`❌ Ladefehler: ${e.message || e}`);
+    return false;
+  }
+}
+
+async function loadNewestAutoSaveRaw() {
+  const idbRaw = await idbSlotGet('autosave');
+  let lsRaw = null;
+  try { lsRaw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (idbRaw && !lsRaw) return idbRaw;
+  if (lsRaw && !idbRaw) return lsRaw;
+  if (!idbRaw && !lsRaw) return null;
+  // Beide vorhanden -> den neueren Spielstand anhand _savedAtMs wählen!
+  try {
+    const pIdb = typeof idbRaw === 'string' ? JSON.parse(idbRaw) : idbRaw;
+    const pLs = typeof lsRaw === 'string' ? JSON.parse(lsRaw) : lsRaw;
+    const tIdb = (pIdb && pIdb._savedAtMs) || 0;
+    const tLs = (pLs && pLs._savedAtMs) || 0;
+    return tLs > tIdb ? pLs : pIdb;
+  } catch (e) {
+    return idbRaw || lsRaw;
   }
 }
 
 function copySaveJson() {
   if (!state) return;
+  const payload = serializeGameState(state);
   saveGame();
   const ta = document.createElement('textarea');
-  ta.value = JSON.stringify(state);
+  ta.value = payload;
   document.body.appendChild(ta); ta.select();
   try { document.execCommand('copy'); showToast('📋 Spielstand-JSON kopiert!'); } catch (e) {}
   document.body.removeChild(ta);
@@ -8623,11 +8974,12 @@ function copySaveJson() {
 
 function downloadSaveJson() {
   if (!state) return;
+  const payload = serializeGameState(state);
   saveGame();
   const d = new Date();
   const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type:'application/json' }));
+  a.href = URL.createObjectURL(new Blob([payload], { type:'application/json' }));
   a.download = `blm_spielstand_${getUC().short}_${state.year}_${stamp}.json`;
   a.click();
   lastManualSaveTs = fmtNowTimestamp();
@@ -8641,7 +8993,7 @@ function importSaveFromFile(ev) {
   ev.target.value = '';
   if (!f) return;
   const r = new FileReader();
-  r.onload = e => applyLoadedSaveObject(String(e.target.result || ''), f.name);
+  r.onload = e => { applyLoadedSaveObject(String(e.target.result || ''), f.name); };
   r.onerror = () => showToast('❌ Datei konnte nicht gelesen werden.');
   r.readAsText(f);
 }
@@ -9830,19 +10182,36 @@ function openTrophyById(tid) {
 }
 
 /* ---------- EIGENE POKAL- & TROPHÄEN-BILDER (MEISTERSCHALE, DFB-POKAL, UEFA) ---------- */
-function loadTrophyImgs() {
+async function loadTrophyImgs() {
+  let lsObj = {};
   try {
     const raw = JSON.parse(localStorage.getItem(TROPHY_IMG_KEY) || '{}');
-    customTrophyImgs = (raw && typeof raw === 'object') ? raw : {};
-  } catch (e) { customTrophyImgs = {}; }
+    if (raw && typeof raw === 'object') lsObj = raw;
+  } catch (e) {}
+  let idbObj = null;
+  try {
+    const raw = await idbSlotGet('media_trophies');
+    if (raw && typeof raw === 'object') idbObj = raw;
+    else if (typeof raw === 'string') idbObj = JSON.parse(raw);
+  } catch (e) {}
+  customTrophyImgs = { ...(lsObj || {}), ...(idbObj || {}) };
+  if (Object.keys(lsObj).length > 0) {
+    const ok = await idbSlotPut('media_trophies', customTrophyImgs);
+    if (ok) { try { localStorage.removeItem(TROPHY_IMG_KEY); } catch (e) {} }
+  }
   updateStartTrophyBtn();
 }
 
-function saveTrophyImgs() {
-  try {
-    localStorage.setItem(TROPHY_IMG_KEY, JSON.stringify(customTrophyImgs));
-  } catch (e) {
-    showToast('⚠️ Speicher voll — bitte ein kleineres Bild wählen.');
+async function saveTrophyImgs() {
+  const ok = await idbSlotPut('media_trophies', customTrophyImgs);
+  if (ok) {
+    try { localStorage.removeItem(TROPHY_IMG_KEY); } catch (e) {}
+  } else {
+    try {
+      localStorage.setItem(TROPHY_IMG_KEY, JSON.stringify(customTrophyImgs));
+    } catch (e) {
+      showToast('⚠️ Speicher voll — bitte ein kleineres Bild wählen.');
+    }
   }
   updateStartTrophyBtn();
 }
@@ -20746,9 +21115,10 @@ function applyCustomSquadsToRunningGame() {
 }
 
 function resetCustomSquads() {
-  openConfirm('Original-Kader entfernen?', 'Das importierte Kader-Paket wird aus dem Browser entfernt.', () => {
+  openConfirm('Original-Kader entfernen?', 'Das importierte Kader-Paket wird aus dem Browser entfernt.', async () => {
     customSquads = {};
     try { localStorage.removeItem(KADER_KEY); } catch (e) {}
+    await idbSlotDelete('media_squads');
     renderKaderStatus();
     showToast('Kader-Paket zurückgesetzt.');
   });
@@ -22290,31 +22660,52 @@ function renderChantsManagerList() {
   }).join('') || '<div class="mono text-muted" style="text-align:center; padding:12px;">Kein Verein gefunden.</div>';
 }
 
-// APP-START
-window.onload = function() {
-  loadLogos();
-  loadCustomSquads();
-  loadCustomStadiums();
-  loadTrophyImgs();
-  loadCustomChantsMeta();
+// Sicherheits-Speichern beim Verlassen / Tab-Wechsel (besonders wichtig für Safari & iOS!)
+window.addEventListener('pagehide', () => { if (state && state.clubs) saveGame(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && state && state.clubs) saveGame();
+});
+
+// APP-START (lädt zuverlässig aus IndexedDB + localStorage-Fallback)
+window.onload = async function() {
   try {
-    const saved = localStorage.getItem(SAVE_KEY);
+    await Promise.all([
+      loadLogos(),
+      loadCustomSquads(),
+      loadTrophyImgs(),
+      loadSaveSlotsMetaAsync()
+    ]);
+  } catch (e) { console.error('Media init error:', e); }
+  loadCustomStadiums();
+  loadCustomChantsMeta();
+
+  try {
+    const saved = await loadNewestAutoSaveRaw();
     if (saved) {
-      state = JSON.parse(saved);
-      migrateStateIfNeeded();
-      statsFilter = getClubLid(getUC());
-      euroComp = getUserUefaComp() || 'ucl';
-      enterGame();
-      try {
-        const rCode = new URLSearchParams(location.search).get('room');
-        if (rCode) {
-          onlineCtx.joinCode = normalizeRoomCode(rCode);
-          openOnlineLobbyModal('join');
-        }
-      } catch (e) {}
-      return;
+      const parsed = typeof saved === 'string' ? JSON.parse(saved.replace(/^﻿/, '').trim()) : saved;
+      if (parsed && parsed.clubs && parsed.userClubId && parsed.clubs[parsed.userClubId]) {
+        state = parsed;
+        migrateStateIfNeeded();
+        statsFilter = getClubLid(getUC());
+        euroComp = getUserUefaComp() || 'ucl';
+        // Sicherstellen, dass der geladene Spielstand ab sofort auch in IndexedDB liegt
+        saveGame();
+        enterGame();
+        try {
+          const rCode = new URLSearchParams(location.search).get('room');
+          if (rCode) {
+            onlineCtx.joinCode = normalizeRoomCode(rCode);
+            openOnlineLobbyModal('join');
+          }
+        } catch (e) {}
+        return;
+      }
     }
-  } catch (e) {}
+  } catch (e) {
+    console.error('Auto-load error:', e);
+    showToast('⚠️ Auto-Speicher konnte nicht automatisch geladen werden — prüfe 📂 Spielstand laden!');
+  }
+
   showStartScreen();
   try {
     const rCode = new URLSearchParams(location.search).get('room');
