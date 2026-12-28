@@ -3189,7 +3189,7 @@ let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, cust
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSound = true, startChants = true;
 let view2dOpts = { names: true, fit: true, fx: true };
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
-let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
+let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', reportRightTab = 'table', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, lineupListTab = 'bench', lineupPosFilter = 'ALL', lineupSort = 'str', buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
 let logoFilter = 1, logoLid = 'bl1', pendingLogoCid = null, confirmCb = null;
@@ -3794,7 +3794,7 @@ const MARKET_POOLS = [
   { c:'SA', fl:'🇧🇷', lgLow:'Série B / Primera', lgHigh:'Südamerika', clubs:['Santos FC','Sport Recife','Ceará','Coritiba','Goiás','Belgrano','Lanús','Banfield','Peñarol','Nacional'], fn:['Matheus','Gabriel','Lucas','Pedro','Thiago','Nicolás','Santiago','Lautaro','Facundo','Tomás'], ln:['Silva','Santos','Oliveira','Souza','Costa','Gómez','Fernández','López','Díaz','Romero'] }
 ];
 
-function buildExtendedTransferMarket(seasonYear) {
+function buildExtendedTransferMarket(seasonYear, existingClubs = null) {
   let seed = hashStr('blm_market_v2_' + seasonYear);
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
@@ -3802,11 +3802,29 @@ function buildExtendedTransferMarket(seasonYear) {
     const r = rnd();
     return r < 0.13 ? 'TW' : r < 0.45 ? 'ABW' : r < 0.78 ? 'MF' : 'ST';
   };
+  const ownedIds = new Set();
+  const ownedNames = new Set();
+  const clubsSrc = existingClubs || (state && state.clubs ? state.clubs : null);
+  if (clubsSrc) {
+    Object.values(clubsSrc).forEach(c => {
+      (c.squad || []).forEach(p => {
+        if (p.id) ownedIds.add(p.id);
+        if (p.name) ownedNames.add(p.name.trim().toLowerCase());
+      });
+    });
+  }
   const usedNames = new Set(INTL_PLAYERS.map(p => p.name));
-  const out = INTL_PLAYERS.map(p => ({
-    ...p, cat:'intl', fit:96, morale:76, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
-    val:calcValue(p.str, p.age), sal:calcSalary(p.str, p.str>=74?1:p.str>=65?2:p.str>=58?3:p.str>=53?4:5)
-  }));
+  ownedNames.forEach(nm => usedNames.add(nm));
+  const ageOffset = Math.max(0, (seasonYear || 2026) - 2026);
+  const out = INTL_PLAYERS
+    .filter(p => !ownedIds.has(p.id) && !ownedNames.has(p.name.trim().toLowerCase()))
+    .map(p => {
+      const curAge = Math.min(39, p.age + ageOffset);
+      return {
+        ...p, age: curAge, cat:'intl', fit:96, morale:76, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+        val:calcValue(p.str, curAge), sal:calcSalary(p.str, p.str>=74?1:p.str>=65?2:p.str>=58?3:p.str>=53?4:5)
+      };
+    });
 
   const mkEntry = (id, name, pos, str, age, c, fl, cl, lg, cat) => {
     const lgTier = str >= 74 ? 1 : str >= 66 ? 2 : str >= 59 ? 3 : str >= 53 ? 4 : 5;
@@ -3830,7 +3848,7 @@ function buildExtendedTransferMarket(seasonYear) {
   for (const b of freeBands) {
     for (let i = 0; i < b.n; i++) {
       let nm = '';
-      for (let t = 0; t < 10; t++) { nm = `${pick(freeFn)} ${pick(freeLn)}`; if (!usedNames.has(nm)) break; }
+      for (let t = 0; t < 10; t++) { nm = `${pick(freeFn)} ${pick(freeLn)}`; if (!usedNames.has(nm) && !ownedNames.has(nm.trim().toLowerCase())) break; }
       usedNames.add(nm);
       const str = b.min + Math.floor(rnd() * (b.max - b.min + 1));
       const age = b.minAge + Math.floor(rnd() * (b.maxAge - b.minAge + 1));
@@ -3848,7 +3866,7 @@ function buildExtendedTransferMarket(seasonYear) {
   for (const b of deBands) {
     for (let i = 0; i < b.n; i++) {
       let nm = '';
-      for (let t = 0; t < 10; t++) { nm = `${pick(freeFn)} ${pick(freeLn)}`; if (!usedNames.has(nm)) break; }
+      for (let t = 0; t < 10; t++) { nm = `${pick(freeFn)} ${pick(freeLn)}`; if (!usedNames.has(nm) && !ownedNames.has(nm.trim().toLowerCase())) break; }
       usedNames.add(nm);
       const str = b.min + Math.floor(rnd() * (b.max - b.min + 1));
       const age = 18 + Math.floor(rnd() * 14);
@@ -3860,7 +3878,7 @@ function buildExtendedTransferMarket(seasonYear) {
   for (const mp of MARKET_POOLS) {
     for (let i = 0; i < 14; i++) {
       let nm = '';
-      for (let t = 0; t < 10; t++) { nm = `${pick(mp.fn)} ${pick(mp.ln)}`; if (!usedNames.has(nm)) break; }
+      for (let t = 0; t < 10; t++) { nm = `${pick(mp.fn)} ${pick(mp.ln)}`; if (!usedNames.has(nm) && !ownedNames.has(nm.trim().toLowerCase())) break; }
       usedNames.add(nm);
       let str;
       if (i < 5) str = 50 + Math.floor(rnd() * 8);       // 50–57 (OL / RL)
@@ -15567,6 +15585,9 @@ function applyMarketPreset(preset) {
 
 function collectTransferCandidates() {
   const uc = getUC();
+  const myIds = new Set((uc.squad || []).map(p => p.id));
+  const myNames = new Set((uc.squad || []).map(p => (p.name || '').trim().toLowerCase()));
+  const isAlreadyMine = (p) => myIds.has(p.id) || myNames.has((p.name || '').trim().toLowerCase());
   const list = [];
   const wantClubs = ['ALL','DE','DE1','DE2','DE3','DE4','DE5'].includes(buySource);
   if (wantClubs) {
@@ -15576,12 +15597,14 @@ function collectTransferCandidates() {
       if (reqTier && c.lg !== reqTier) return;
       const lgLbl = getLeagueShort(getClubLid(c));
       c.squad.forEach(p => {
+        if (isAlreadyMine(p)) return;
         const fee = getBuyTotalPrice(p, false);
         list.push({ p, intl:false, cid:c.id, cl:c.name, short:c.short, lg:lgLbl, fl:'🇩🇪', fee, cat:'club' });
       });
     });
   }
   (state.intlMarket || []).forEach(p => {
+    if (isAlreadyMine(p)) return;
     const pCat = p.cat || (p.c === 'FREE' ? 'free' : 'intl');
     if (buySource === 'DEADLINE' && pCat !== 'deadline') return;
     if (buySource === 'FREE' && pCat !== 'free') return;
@@ -15853,6 +15876,10 @@ let pendingBuyNeg = null;
 function openBuyDialog(intl, cid, pid, negPrice = null, negTried = false) {
   const uc = getUC(), p = intl ? state.intlMarket.find(x=>x.id===pid) : (state.clubs[cid] ? state.clubs[cid].squad.find(x=>x.id===pid) : null);
   if (!p) return;
+  if (uc.squad.some(x => x.id === p.id || (x.name||'').trim().toLowerCase() === (p.name||'').trim().toLowerCase())) {
+    showToast(`⚠️ ${p.name} spielt bereits in deinem Kader!`);
+    return;
+  }
   const pCat = intl ? (p.cat || (p.c === 'FREE' ? 'free' : 'intl')) : 'club';
   const tw = getTransferWindowStatus();
   if (!tw.open && pCat !== 'free') {
@@ -16986,9 +17013,9 @@ function renderStatsTab() {
     body = `
       ${buildLeaguePicker(lid)}
       <div class="mode-pill-bar">
-        <button class="mode-pill-btn ${standingsMode==='all'?'active':''}" onclick="standingsMode='all'; renderCurrentTab();">📊 Gesamt</button>
-        <button class="mode-pill-btn ${standingsMode==='home'?'active':''}" onclick="standingsMode='home'; renderCurrentTab();">🏠 Heim</button>
-        <button class="mode-pill-btn ${standingsMode==='away'?'active':''}" onclick="standingsMode='away'; renderCurrentTab();">🚌 Auswärts</button>
+        <button class="mode-pill-btn ${standingsMode==='all'?'active':''}" onclick="standingsMode='all'; renderCurrentTab();">📊 Gesamttabelle</button>
+        <button class="mode-pill-btn ${standingsMode==='home'?'active':''}" onclick="standingsMode='home'; renderCurrentTab();">🏠 Heimtabelle</button>
+        <button class="mode-pill-btn ${standingsMode==='away'?'active':''}" onclick="standingsMode='away'; renderCurrentTab();">🚌 Auswärtstabelle</button>
       </div>
       <div class="flex-between mono text-muted" style="font-size:10px; margin-bottom:5px; flex-wrap:wrap; gap:6px;">
         <span class="flex-center" style="justify-content:flex-start; gap:5px;">
@@ -19247,6 +19274,23 @@ function getLiveUserTeam() {
   return (matchCtx && matchCtx.mode === 'nat' && state && state.nat && state.nat.active && state.nat.team) ? state.nat.team : getUC();
 }
 
+function getPreMatchRankLabel(cid, mode, ck) {
+  if (!state || !cid) return '';
+  if (mode === 'euro' && ck && state.europa && state.europa[ck] && state.europa[ck].stage < 8) {
+    const idx = getUefaStandings(ck).findIndex(r => r.id === cid);
+    return idx >= 0 ? `#${idx + 1}` : '';
+  }
+  if (mode === 'nat' && state.nat && state.nat.active && state.nat.season) {
+    const idx = getNatGroupStandings(state.nat.season).findIndex(r => r.id === cid);
+    return idx >= 0 ? `#${idx + 1}` : '';
+  }
+  if (state.clubs && state.clubs[cid]) {
+    const idx = getStandings(getClubLid(state.clubs[cid])).findIndex(c => c.id === cid);
+    return idx >= 0 ? `#${idx + 1}` : '';
+  }
+  return '';
+}
+
 function launchLiveMatch(cfg) {
   if (!cfg.isOnlineMirror && !guardHotseatBeforeMatchStart()) return;
   if (!cfg._skipPkCheck && !cfg.isOnlineMirror && isPkEnabled()) {
@@ -19306,8 +19350,12 @@ function launchLiveMatch(cfg) {
   updateMatchTimeline(true);
   document.getElementById('match-home-logo').innerHTML = renderClubLogo(hc.id, 26);
   document.getElementById('match-away-logo').innerHTML = renderClubLogo(ac.id, 26);
-  document.getElementById('match-home-name').textContent = hc.name;
-  document.getElementById('match-away-name').textContent = ac.name;
+  const _mMode = (typeof cfg !== 'undefined' && cfg) ? cfg.mode : (matchCtx ? matchCtx.mode : 'league');
+  const _mCk = (typeof cfg !== 'undefined' && cfg) ? cfg.ck : (matchCtx ? matchCtx.ck : null);
+  const _rH = getPreMatchRankLabel(hc.id, _mMode, _mCk);
+  const _rA = getPreMatchRankLabel(ac.id, _mMode, _mCk);
+  document.getElementById('match-home-name').innerHTML = `${_rH ? `<span class="mono text-gold" style="font-size:10.5px; margin-right:3px;">${_rH}</span>` : ''}${escHtml(hc.name)}`;
+  document.getElementById('match-away-name').innerHTML = `${escHtml(ac.name)}${_rA ? `<span class="mono text-gold" style="font-size:10.5px; margin-left:3px;">${_rA}</span>` : ''}`;
   document.getElementById('match-home-meta').textContent = `⚡${getTeamStr(hc.id)} ${moraleEmoji(hc.morale||75)}${hc.morale||75}%`;
   document.getElementById('match-away-meta').textContent = `⚡${getTeamStr(ac.id)} ${moraleEmoji(ac.morale||75)}${ac.morale||75}%`;
   document.getElementById('match-score').textContent = '0 : 0';
@@ -21789,16 +21837,14 @@ function buildReportTableHtml(r) {
   if (r.mode === 'nat' && state.nat && state.nat.active && state.nat.season) {
     const rowsN = getNatGroupStandings(state.nat.season);
     return `
-      <div class="panel-navy" style="padding:9px; margin-bottom:0;">
-        <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🌐 Nations League Gruppe</div>
-        <table class="league-table mono">
-          <thead><tr><th>#</th><th>Nation</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
-          <tbody>${rowsN.map((row, i) => {
-            const info = getClubInfo(row.id), d = row.gf - row.ga;
-            return `<tr class="${row.id===state.nat.natId?'user-row':''}"><td>${i+1}</td><td style="font-family:sans-serif;">${info.flag||''} ${info.name}</td><td>${row.p}</td><td style="white-space:nowrap;">${row.gf}:${row.ga}</td><td>${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900;">${row.pts}</td></tr>`;
-          }).join('')}</tbody>
-        </table>
-      </div>`;
+      <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🌐 Nations League Gruppe</div>
+      <table class="league-table mono">
+        <thead><tr><th>#</th><th>Nation</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
+        <tbody>${rowsN.map((row, i) => {
+          const info = getClubInfo(row.id), d = row.gf - row.ga;
+          return `<tr class="${row.id===state.nat.natId?'user-row':''}"><td>${i+1}</td><td style="font-family:sans-serif;">${info.flag||''} ${info.name}</td><td>${row.p}</td><td style="white-space:nowrap;">${row.gf}:${row.ga}</td><td>${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900;">${row.pts}</td></tr>`;
+        }).join('')}</tbody>
+      </table>`;
   }
   const uc = getUC(), uid = uc.id;
   const oppId = r.hId === uid ? r.aId : r.hId;
@@ -21809,62 +21855,53 @@ function buildReportTableHtml(r) {
     const rows = getUefaStandings(r.ck);
     const uefa = UEFA_CFG[r.ck];
     return `
-      <div class="panel-navy" style="padding:9px; margin-bottom:0;">
-        <div class="flex-between" style="margin-bottom:6px;">
-          <span class="retro-title" style="color:${uefa.color}; font-size:11.5px;">🌍 ${uefa.short} 36er-Tabelle</span>
-          <span class="mono text-muted" style="font-size:9.5px;">🟢1-8 • 🔵9-24 • 🔴25-36</span>
-        </div>
-        <div class="report-table-scroll">
-          <table class="league-table mono">
-            <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
-            <tbody>${rows.map((row, i) => {
-              const info = getClubInfo(row.id), z = i<8?'zone-cl':i<24?'zone-po':'zone-down', d = row.gf - row.ga;
-              const isOpp = row.id === oppId;
-              return `<tr class="${row.id===uid?'user-row':''}" style="${isOpp?'background:rgba(56,189,248,0.14);':''}">
-                <td class="${z}" style="padding-left:4px;">${i+1}</td>
-                <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(row.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:125px;">${info.country||'🇩🇪'} ${info.name}</span></div></td>
-                <td>${row.p}</td><td style="white-space:nowrap;">${row.gf}:${row.ga}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${row.pts}</td>
-              </tr>`;
-            }).join('')}</tbody>
-          </table>
-        </div>
+      <div class="flex-between" style="margin-bottom:6px;">
+        <span class="retro-title" style="color:${uefa.color}; font-size:11.5px;">🌍 ${uefa.short} 36er-Tabelle</span>
+        <span class="mono text-muted" style="font-size:9.5px;">🟢1-8 • 🔵9-24 • 🔴25-36</span>
+      </div>
+      <div class="report-table-scroll">
+        <table class="league-table mono">
+          <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
+          <tbody>${rows.map((row, i) => {
+            const info = getClubInfo(row.id), z = i<8?'zone-cl':i<24?'zone-po':'zone-down', d = row.gf - row.ga;
+            const isOpp = row.id === oppId;
+            return `<tr class="${row.id===uid?'user-row':''}" style="${isOpp?'background:rgba(56,189,248,0.14);':''}">
+              <td class="${z}" style="padding-left:4px;">${i+1}</td>
+              <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(row.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:125px;">${info.country||'🇩🇪'} ${info.name}</span></div></td>
+              <td>${row.p}</td><td style="white-space:nowrap;">${row.gf}:${row.ga}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${row.pts}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
       </div>`;
   } else {
     const uLid = r.lid || getClubLid(uc);
-    const rows = getStandingsByMode(uLid, reportTableMode);
+    const rows = getStandingsByMode(uLid, 'all');
     const uPos = rows.findIndex(x => x.club.id === uid) + 1;
     return `
-      <div class="panel-navy" style="padding:9px; margin-bottom:0;">
-        <div class="flex-between" style="margin-bottom:5px;">
-          <span class="retro-title text-gold" style="font-size:11.5px;">🏆 ${reportTableMode==='home'?'Heim':reportTableMode==='away'?'Auswärts':'Tabelle'} • ${getLeagueShort(uLid)}</span>
-          <span class="mono text-muted" style="font-size:10px;">Platz ${uPos}</span>
-        </div>
-        <div class="mode-pill-bar">
-          <button class="mode-pill-btn ${reportTableMode==='all'?'active':''}" onclick="setReportTableMode('all')">Gesamt</button>
-          <button class="mode-pill-btn ${reportTableMode==='home'?'active':''}" onclick="setReportTableMode('home')">🏠 Heim</button>
-          <button class="mode-pill-btn ${reportTableMode==='away'?'active':''}" onclick="setReportTableMode('away')">🚌 Ausw.</button>
-        </div>
-        <div class="report-table-scroll">
-          <table class="league-table mono">
-            <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
-            <tbody>${rows.map((row, i) => {
-              const c = row.club, rank = i + 1, z = reportTableMode === 'all' ? getZoneClass(uLid, rank) : '', d = row.gf - row.ga, isOpp = c.id === oppId;
-              return `<tr class="${c.id===uid?'user-row':''}" style="${isOpp?'background:rgba(56,189,248,0.14);':''}">
-                <td class="${z}" style="padding-left:4px;">${rank}</td>
-                <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px;">${c.name}${c.u23?' *':''}</span></div></td>
-                <td>${row.p}</td><td style="white-space:nowrap;">${row.gf}:${row.ga}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${row.pts}</td>
-              </tr>`;
-            }).join('')}</tbody>
-          </table>
-        </div>
+      <div class="flex-between" style="margin-bottom:5px;">
+        <span class="retro-title text-gold" style="font-size:11.5px;">🏆 Tabelle Gesamt • ${getLeagueShort(uLid)}</span>
+        <span class="mono text-muted" style="font-size:10px;">Platz ${uPos}</span>
+      </div>
+      <div class="report-table-scroll">
+        <table class="league-table mono">
+          <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
+          <tbody>${rows.map((row, i) => {
+            const c = row.club, rank = i + 1, z = getZoneClass(uLid, rank), d = row.gf - row.ga, isOpp = c.id === oppId;
+            return `<tr class="${c.id===uid?'user-row':''}" style="${isOpp?'background:rgba(56,189,248,0.14);':''}">
+              <td class="${z}" style="padding-left:4px;">${rank}</td>
+              <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px;">${c.name}${c.u23?' *':''}</span></div></td>
+              <td>${row.p}</td><td style="white-space:nowrap;">${row.gf}:${row.ga}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${row.pts}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
       </div>`;
   }
 }
 
-function setReportTableMode(mode) {
-  reportTableMode = mode;
-  const wrap = document.getElementById('report-table-wrap');
-  if (wrap && state && state.lastReport) wrap.innerHTML = buildReportTableHtml(state.lastReport);
+function setReportRightTab(tab) {
+  reportRightTab = tab;
+  const wrap = document.getElementById('report-right-wrap');
+  if (wrap && state && state.lastReport) wrap.innerHTML = buildReportRightTabbedHtml(state.lastReport);
 }
 
 function buildReportOtherResultsHtml(r) {
@@ -21912,36 +21949,56 @@ function buildReportOtherResultsHtml(r) {
 }
 
 function buildReportScorersHtml(r) {
-  if (!r || r.mode === 'friendly' || r.mode === 'euro' || r.mode === 'uefa_supercup' || r.mode === 'club_wc') return '';
+  if (!r || r.mode === 'friendly') return '';
   const uc = getUC(), uid = uc.id;
   let title = '';
   let rows = [];
 
   if (r.mode === 'nat' && state.nat && state.nat.active && state.nat.team) {
-    title = `${state.nat.team.flag} Torjäger (${state.nat.team.short})`;
+    title = `${state.nat.team.flag} Torjäger &amp; Vorlagen (${state.nat.team.short})`;
     rows = (state.nat.team.squad || [])
-      .filter(p => (p.goals || 0) > 0)
+      .filter(p => (p.goals || 0) > 0 || (p.assists || 0) > 0)
       .sort((a, b) => ((b.goals || 0) - (a.goals || 0)) || ((b.assists || 0) - (a.assists || 0)) || (b.str - a.str))
-      .slice(0, 8)
+      .slice(0, 15)
       .map(p => ({ name: p.name, clubShort: p.clubShort || state.nat.team.short, clubId: uid, goals: p.goals || 0, assists: p.assists || 0, isUser: true }));
+  } else if (r.mode === 'euro' && r.ck && state.europa[r.ck]) {
+    const comp = state.europa[r.ck];
+    title = `🌍 ${UEFA_CFG[r.ck].short} Torjäger &amp; Vorlagen`;
+    (comp.teams || []).forEach(tid => {
+      if (state.clubs[tid]) {
+        const c = state.clubs[tid];
+        c.squad.forEach(p => {
+          if ((p.euGoals || 0) > 0) rows.push({ name: p.name, clubShort: c.short, clubId: c.id, goals: p.euGoals, assists: p.assists || 0, str: p.str, isUser: c.id === uid });
+        });
+      } else if (state.euroClubs[tid]) {
+        const ec = state.euroClubs[tid];
+        (ec.scorers || []).forEach(p => {
+          if ((p.euGoals || 0) > 0) rows.push({ name: p.name, clubShort: ec.short, clubId: ec.id, goals: p.euGoals, assists: p.assists || 0, str: ec.str || 75, isUser: false });
+        });
+      }
+    });
+    rows.sort((a, b) => (b.goals - a.goals) || (b.assists - a.assists) || ((b.str || 0) - (a.str || 0)));
+    rows = rows.slice(0, 15);
   } else {
-    const uLid = getClubLid(uc);
-    title = `⚽ Torjägerliste — ${getLeagueShort(uLid)} (Top 10)`;
+    const uLid = r.lid || getClubLid(uc);
+    title = `⚽ Torjäger &amp; Vorlagen — ${getLeagueShort(uLid)} (Top 15)`;
     Object.values(state.clubs).filter(c => getClubLid(c) === uLid).forEach(c => {
       c.squad.forEach(p => {
-        if ((p.lgGoals || 0) > 0) rows.push({ name: p.name, clubShort: c.short, clubId: c.id, goals: p.lgGoals, assists: p.assists || 0, str: p.str, isUser: c.id === uid });
+        if ((p.lgGoals || 0) > 0 || (p.assists || 0) > 0) {
+          rows.push({ name: p.name, clubShort: c.short, clubId: c.id, goals: p.lgGoals || 0, assists: p.assists || 0, str: p.str, isUser: c.id === uid });
+        }
       });
     });
     rows.sort((a, b) => (b.goals - a.goals) || (b.assists - a.assists) || ((b.str || 0) - (a.str || 0)));
-    rows = rows.slice(0, 10);
+    rows = rows.slice(0, 15);
   }
 
   return `
-    <div class="panel-navy" style="padding:9px; margin-bottom:0;">
-      <div class="retro-title text-gold" style="font-size:11px; margin-bottom:5px;">${title}</div>
-      ${rows.length ? `
+    <div class="retro-title text-gold" style="font-size:11px; margin-bottom:5px;">${title}</div>
+    ${rows.length ? `
+      <div class="report-table-scroll">
         <table class="league-table mono">
-          <thead><tr><th>#</th><th>Spieler</th><th>Klub</th><th style="text-align:right;">Tore</th><th style="text-align:right;">Vorl.</th></tr></thead>
+          <thead><tr><th>#</th><th>Spieler</th><th>Klub</th><th style="text-align:right;">⚽ Tore</th><th style="text-align:right;">🅰️ Vorl.</th><th style="text-align:right;">Σ</th></tr></thead>
           <tbody>
             ${rows.map((p, i) => `
               <tr class="${p.isUser ? 'user-row' : ''}">
@@ -21949,18 +22006,38 @@ function buildReportScorersHtml(r) {
                 <td style="font-family:sans-serif; font-weight:${p.isUser?800:600}; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</td>
                 <td class="text-muted" style="white-space:nowrap;">${p.clubShort}</td>
                 <td class="text-gold" style="font-weight:900; text-align:right;">${p.goals}</td>
-                <td class="text-muted" style="text-align:right;">${p.assists}</td>
+                <td class="text-blue" style="font-weight:800; text-align:right;">${p.assists}</td>
+                <td class="text-green" style="font-weight:800; text-align:right;">${p.goals + p.assists}</td>
               </tr>
             `).join('')}
           </tbody>
         </table>
-      ` : '<div class="mono text-muted" style="font-size:10.5px; text-align:center; padding:8px;">Noch keine Torschützen in diesem Wettbewerb.</div>'}
-    </div>`;
+      </div>
+    ` : '<div class="mono text-muted" style="font-size:10.5px; text-align:center; padding:12px;">Noch keine Torschützen in diesem Wettbewerb.</div>'}`;
+}
+
+function buildReportRightTabbedHtml(r) {
+  const tableInner = buildReportTableHtml(r);
+  const scorersInner = buildReportScorersHtml(r);
+  if (!tableInner && !scorersInner) return '';
+  if (tableInner && scorersInner) {
+    const activeTab = (reportRightTab === 'scorers') ? 'scorers' : 'table';
+    return `
+      <div class="panel-navy" style="padding:9px; margin-bottom:0; flex:1; display:flex; flex-direction:column;">
+        <div class="sub-tabs" style="margin-bottom:7px;">
+          <button type="button" class="sub-tab ${activeTab==='table'?'active':''}" onclick="setReportRightTab('table')">🏆 Tabelle Gesamt</button>
+          <button type="button" class="sub-tab ${activeTab==='scorers'?'active':''}" onclick="setReportRightTab('scorers')">⚽ Torjäger &amp; Vorl.</button>
+        </div>
+        ${activeTab === 'table' ? tableInner : scorersInner}
+      </div>`;
+  }
+  return `<div class="panel-navy" style="padding:9px; margin-bottom:0; flex:1; display:flex; flex-direction:column;">${tableInner || scorersInner}</div>`;
 }
 
 function openMatchReport() {
   closeModal('modal-match');
   const r = state.lastReport; if (!r) return;
+  reportRightTab = 'table';
   const pH = Math.max(30, Math.min(70, r.stats.possH)), pA = 100 - pH;
   const bar = (lbl, vH, vA) => {
     const sum = (vH + vA) || 1, wH = Math.round((vH / sum) * 100);
@@ -21984,8 +22061,7 @@ function openMatchReport() {
 
     ${(() => {
       const otherHtml = buildReportOtherResultsHtml(r);
-      const tableHtml = buildReportTableHtml(r);
-      const scorersHtml = buildReportScorersHtml(r);
+      const rightTabbedHtml = buildReportRightTabbedHtml(r);
       const statsPanel = `
         <div class="panel-navy" style="padding:9px;">
           <div class="retro-title text-gold" style="font-size:11px; margin-bottom:6px;">📊 Spielstatistiken</div>
@@ -22021,7 +22097,7 @@ function openMatchReport() {
             <div class="stat-box"><div class="stat-label">Team-Moral</div><div class="mono" style="font-size:12px; margin-top:2px;">${moraleEmoji(r.moraleNow)} <strong style="color:${moraleColor(r.moraleNow)}">${r.moraleNow}%</strong> (${r.moraleDelta>=0?'+':''}${r.moraleDelta}%)</div></div>
           </div>${recHtml}
         </div>`;
-      if (tableHtml) {
+      if (rightTabbedHtml) {
         return `<div class="desktop-report-grid">
           <div class="report-col">
             ${statsPanel}
@@ -22030,15 +22106,14 @@ function openMatchReport() {
             ${otherHtml ? `<div class="report-col-grow">${otherHtml}</div>` : ''}
           </div>
           <div class="report-col">
-            <div id="report-table-wrap" class="report-col-grow">${tableHtml}</div>
-            ${scorersHtml}
+            <div id="report-right-wrap" class="report-col-grow">${rightTabbedHtml}</div>
           </div>
         </div>`;
       }
-      if (otherHtml || scorersHtml) {
+      if (otherHtml) {
         return `<div class="desktop-report-grid">
           <div class="report-col">${statsPanel}${gradesPanel}<div class="report-col-grow">${metaPanel}</div></div>
-          <div class="report-col">${otherHtml ? `<div class="report-col-grow">${otherHtml}</div>` : ''}${scorersHtml}</div>
+          <div class="report-col"><div class="report-col-grow">${otherHtml}</div></div>
         </div>`;
       }
       return `<div class="desktop-report-grid">
@@ -22722,7 +22797,7 @@ function startNextSeason() {
     state.leagues[ld.id] = { md:0, max:maxMd, sched:genSchedule(ids) };
   });
 
-  state.intlMarket = buildExtendedTransferMarket(state.year);
+  state.intlMarket = buildExtendedTransferMarket(state.year, state.clubs);
   state.marketVer = 2;
   const seed = state.year * 1337 + Math.floor(Math.random() * 999);
   state.pokal = buildPokalSeason(state.clubs, state.userClubId, seed);
@@ -23029,7 +23104,7 @@ function migrateStateIfNeeded() {
   ensureSquadContracts();
   if (!Array.isArray(state.trophies)) { state.trophies = []; dirty = true; }
   if (!state.marketVer || state.marketVer < 2 || !Array.isArray(state.intlMarket) || state.intlMarket.length < 150) {
-    state.intlMarket = buildExtendedTransferMarket(state.year || 2026);
+    state.intlMarket = buildExtendedTransferMarket(state.year || 2026, state.clubs);
     Object.values(state.clubs).forEach(c => {
       if (Array.isArray(c.squad)) c.squad.forEach(p => { p.val = calcValue(p.str, p.age); });
     });
@@ -23920,8 +23995,12 @@ function onlineGuestOpenH2HMirror(msg) {
   updateMatchTimeline(true);
   document.getElementById('match-home-logo').innerHTML = renderClubLogo(hc.id, 26);
   document.getElementById('match-away-logo').innerHTML = renderClubLogo(ac.id, 26);
-  document.getElementById('match-home-name').textContent = hc.name;
-  document.getElementById('match-away-name').textContent = ac.name;
+  const _mMode = (typeof cfg !== 'undefined' && cfg) ? cfg.mode : (matchCtx ? matchCtx.mode : 'league');
+  const _mCk = (typeof cfg !== 'undefined' && cfg) ? cfg.ck : (matchCtx ? matchCtx.ck : null);
+  const _rH = getPreMatchRankLabel(hc.id, _mMode, _mCk);
+  const _rA = getPreMatchRankLabel(ac.id, _mMode, _mCk);
+  document.getElementById('match-home-name').innerHTML = `${_rH ? `<span class="mono text-gold" style="font-size:10.5px; margin-right:3px;">${_rH}</span>` : ''}${escHtml(hc.name)}`;
+  document.getElementById('match-away-name').innerHTML = `${escHtml(ac.name)}${_rA ? `<span class="mono text-gold" style="font-size:10.5px; margin-left:3px;">${_rA}</span>` : ''}`;
   document.getElementById('match-home-meta').textContent = `⚡${getTeamStr(hc.id)} ${moraleEmoji(hc.morale||75)}${hc.morale||75}%`;
   document.getElementById('match-away-meta').textContent = `⚡${getTeamStr(ac.id)} ${moraleEmoji(ac.morale||75)}${ac.morale||75}%`;
   document.getElementById('match-score').textContent = '0 : 0';
