@@ -2943,6 +2943,49 @@ function getLeagueDatesForClub(lgTier, maxMd, seasonYear) {
   while (out.length < maxMd) out.push(addDaysIso(out[out.length - 1] || `${y}-08-29`, 7));
   return out;
 }
+function getLeagueMatchSlot(lid, md, matchIdx, baseIso, totalMatches = 9, maxMd = 34) {
+  const tier = getLeagueTier(lid);
+  const dt = parseIsoUtc(baseIso);
+  const dow = dt.getUTCDay(); // 0=So, 2=Di, 3=Mi, 4=Do, 6=Sa
+  const isMidweek = dow >= 2 && dow <= 4;
+
+  // Englische Woche: erste Hälfte Dienstag 20:30, zweite Hälfte Mittwoch 20:30
+  if (isMidweek) {
+    const half = Math.ceil(totalMatches / 2);
+    const isTue = matchIdx < half;
+    const iso = isTue ? addDaysIso(baseIso, dow === 3 ? -1 : 0) : addDaysIso(baseIso, dow === 2 ? 1 : 0);
+    const short = isTue ? 'Di 20:30' : 'Mi 20:30';
+    return { iso, time: '20:30 Uhr', short, label: `${short} (Englische Woche)`, isMidweek: true };
+  }
+
+  // Letzter Spieltag: Alle Spiele zeitgleich (Saisonfinale-Konferenz)
+  if (md >= maxMd - 1) {
+    const t = tier === 2 ? '15:30' : '15:30';
+    const dTag = dow === 0 ? 'So' : 'Sa';
+    return { iso: baseIso, time: `${t} Uhr`, short: `${dTag} ${t}`, label: `${dTag} ${t} Uhr (Saisonfinale)`, isMidweek: false };
+  }
+
+  // Reguläres Bundesliga-Wochenende (Fr / Sa 15:30 / Sa Topspiel / So)
+  const satBase = dow === 0 ? addDaysIso(baseIso, -1) : baseIso;
+  if (matchIdx === 0) {
+    const t = tier === 2 ? '18:30' : (tier >= 3 ? '19:00' : '20:30');
+    return { iso: addDaysIso(satBase, -1), time: `${t} Uhr`, short: `Fr ${t}`, label: `Fr ${t} Uhr (Freitagsspiel)`, isMidweek: false };
+  }
+  if (matchIdx === totalMatches - 1) {
+    const t = tier === 2 ? '13:30' : (tier >= 3 ? '16:30' : '17:30');
+    return { iso: addDaysIso(satBase, 1), time: `${t} Uhr`, short: `So ${t}`, label: `So ${t} Uhr (Sonntagsspiel)`, isMidweek: false };
+  }
+  if (matchIdx === totalMatches - 2 && totalMatches >= 6) {
+    const t = tier === 2 ? '13:30' : (tier >= 3 ? '13:30' : '15:30');
+    return { iso: addDaysIso(satBase, 1), time: `${t} Uhr`, short: `So ${t}`, label: `So ${t} Uhr (Sonntagsspiel)`, isMidweek: false };
+  }
+  if (matchIdx === totalMatches - 3 && totalMatches >= 5) {
+    const t = tier === 2 ? '20:30' : (tier >= 3 ? '16:30' : '18:30');
+    return { iso: satBase, time: `${t} Uhr`, short: `Sa ${t}`, label: `Sa ${t} Uhr (Topspiel)`, isMidweek: false };
+  }
+  const tSat = tier === 2 ? '13:00' : (tier >= 3 ? '14:00' : '15:30');
+  return { iso: satBase, time: `${tSat} Uhr`, short: `Sa ${tSat}`, label: `Sa ${tSat} Uhr (Konferenz)`, isMidweek: false };
+}
 function getSupercupDate(seasonYear) {
   const y = seasonYear || (state ? state.year : 2026);
   return shiftSeasonIso(REAL_DATES_2627.supercup, y);
@@ -12658,10 +12701,13 @@ function buildSeasonCalendar() {
     });
   }
 
-  // 1. Liga-Spieltage (exakte Rahmentermine)
+  // 1. Liga-Spieltage (Freitagsspiel, Samstag 15:30/18:30, Sonntagsspiele & Englische Wochen)
   for (let md = 0; md < lg.max; md++) {
-    const iso = lgDates[md];
-    const m = lg.sched[md].find(x => x.h === uc.id || x.a === uc.id);
+    const baseIso = lgDates[md];
+    const roundList = lg.sched[md] || [];
+    const mIdx = roundList.findIndex(x => x.h === uc.id || x.a === uc.id);
+    const m = roundList[mIdx];
+    if (!m) continue;
     const isH = m.h === uc.id;
     const opp = state.clubs[isH ? m.a : m.h];
     const done = m.hg !== null;
@@ -12670,9 +12716,9 @@ function buildSeasonCalendar() {
       const ug = isH ? m.hg : m.ag, og = isH ? m.ag : m.hg;
       res = { txt: `${m.hg}:${m.ag}`, cls: ug > og ? 'w' : ug < og ? 'l' : 'd' };
     }
-    const dt = parseIsoUtc(iso);
-    const isMidweek = dt.getUTCDay() >= 2 && dt.getUTCDay() <= 4;
-    const kickoff = isMidweek ? '20:30 Uhr (Englische Woche)' : (dt.getUTCDay() === 0 ? '15:30 Uhr' : '15:30 Uhr');
+    const slot = getLeagueMatchSlot(uLid, md, mIdx, baseIso, roundList.length, lg.max);
+    const iso = slot.iso;
+    const kickoff = slot.label;
     items.push({
       iso, type:'liga', date:fmtDateShortDe(iso), kickoff,
       shortTag: `${isH?'H':'A'} ${opp.short}`,
@@ -18758,6 +18804,13 @@ function renderRoundResultsListHtml(type, lidOrComp, roundIdx) {
   }
   if (!matches.length) return '<div class="text-muted mono" style="padding:10px; text-align:center;">Keine Begegnungen vorhanden.</div>';
 
+  let baseIsoLg = null, maxMdLg = 34;
+  if (type === 'league' && state.leagues[lidOrComp]) {
+    const loLg = state.leagues[lidOrComp];
+    maxMdLg = loLg.max || 34;
+    const lgDs = getLeagueDatesForClub(getLeagueTier(lidOrComp), maxMdLg, state.year || 2026);
+    baseIsoLg = lgDs[roundIdx] || null;
+  }
   return matches.map((m, idx) => {
     const h = getClubInfo(m.h), a = getClubInfo(m.a);
     const isU = m.h === uc.id || m.a === uc.id;
@@ -18768,8 +18821,12 @@ function renderRoundResultsListHtml(type, lidOrComp, roundIdx) {
     const clickAttr = played ? `onclick="openMatchStatsModal('${type}','${lidOrComp}',${roundIdx},${idx})"` : '';
     const hWin = played && ((m.winner && m.winner === m.h) || (!m.winner && m.hg > m.ag));
     const aWin = played && ((m.winner && m.winner === m.a) || (!m.winner && m.ag > m.hg));
+    const slotTag = (type === 'league' && baseIsoLg)
+      ? `<span class="mono text-muted" style="font-size:9px; min-width:50px; flex-shrink:0;">${getLeagueMatchSlot(lidOrComp, roundIdx, idx, baseIsoLg, matches.length, maxMdLg).short}</span>`
+      : '';
     return `
       <div class="match-res-row mono ${played?'clickable':''} ${isU?'user-match':''}" ${clickAttr} title="${played?'Klicken für Spielstatistik':''}">
+        ${slotTag}
         <span style="flex:1; display:flex; align-items:center; gap:4px; min-width:0; ${hWin?'font-weight:900; color:var(--green);':''}">
           ${renderClubLogo(m.h, 16)}
           <span style="font-family:sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${h.country?h.country+' ':''}${h.name}</span>
