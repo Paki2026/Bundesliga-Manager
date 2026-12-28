@@ -2592,15 +2592,27 @@ const STAFF_ROLES = [
   { key:'tw',   title:'Torwarttrainer', icon:'🧤', desc:'Paraden-Bonus (-1,5% Gegentore/★) & gezieltes TW-Training', boost:9 },
   { key:'ath',  title:'Athletiktrainer', icon:'🏃', desc:'Weniger Fitness-Verlust im Spiel & +2%/★ Regeneration', boost:8 },
   { key:'off',  title:'Offensivtrainer', icon:'🎯', desc:'Abschluss-Bonus (+1,5% eigene Tore/★) & MF/ST-Training', boost:9 },
-  { key:'jug',  title:'Jugendtrainer', icon:'🌱', desc:'U19-Talent-Scouting (alle 5 SpT) & Entwicklung ≤22 J.', boost:10 }
+  { key:'jug',  title:'Jugendtrainer', icon:'🌱', desc:'U19-Talent-Scouting (alle 5 SpT) & Entwicklung ≤22 J.', boost:10 },
+  { key:'phys', title:'Physiotherapeut', icon:'💆', desc:'Massage, Tapen & +4%/★ Frische-Erholung nach Spielen', boost:8 },
+  { key:'doc',  title:'Vereinsarzt', icon:'🩺', desc:'-10%/★ Verletzungsrisiko & schnellere Diagnostik', boost:9 },
+  { key:'surg', title:'Sportchirurg (Klinik)', icon:'🏥', desc:'-15%/★ Ausfalldauer & OP-Komfort im Krankenhaus', boost:9 },
+  { key:'fin',  title:'Finanzdirektor', icon:'💼', desc:'+2,5%/★ Sponsoren-/Transfer-Optimierung & Zinsrabatt', boost:8 },
+  { key:'ment', title:'Mentalcoach', icon:'🧠', desc:'+1,5%/★ Moral-Stabilität & Nervenstärke in K.-o.-Spielen', boost:7 },
+  { key:'scout',title:'Chefscout', icon:'🔭', desc:'Bessere Schnäppchen-Treffer & Marktwert-Einblick', boost:7 }
 ];
 const STAFF_CANDS = {
-  chef: [{id:'c1',name:'Ede Meyer',stars:1,fee:30000,sal:4000},{id:'c2',name:'Dirk Taktik',stars:3,fee:320000,sal:22000},{id:'c3',name:'Julian Meister',stars:4,fee:950000,sal:48000},{id:'c4',name:'Pepino World',stars:5,fee:2600000,sal:95000}],
-  co:   [{id:'co1',name:'Kalle Assi',stars:1,fee:18000,sal:2800},{id:'co2',name:'Hermann Co',stars:3,fee:180000,sal:14000},{id:'co3',name:'Peter Krawietz-Pro',stars:5,fee:1100000,sal:42000}],
-  tw:   [{id:'tw1',name:'Sepp Fanghand',stars:1,fee:15000,sal:2500},{id:'tw2',name:'Gerry Ehrmann-Stil',stars:3,fee:160000,sal:12000},{id:'tw3',name:'Toni Tapalović-Pro',stars:5,fee:900000,sal:36000}],
-  ath:  [{id:'at1',name:'Uwe Medizinball',stars:1,fee:15000,sal:2500},{id:'at2',name:'Holger Sprint',stars:3,fee:170000,sal:13000},{id:'at3',name:'Antonio Pintus-Pro',stars:5,fee:1050000,sal:39000}],
-  off:  [{id:'of1',name:'Manni Flanke',stars:1,fee:18000,sal:2800},{id:'of2',name:'Miro Torjäger',stars:3,fee:220000,sal:15000},{id:'of3',name:'Thierry Finesse',stars:5,fee:1200000,sal:45000}],
-  jug:  [{id:'ju1',name:'Horst Bolzplatz',stars:1,fee:15000,sal:2500},{id:'ju2',name:'Norbert Elgert-Stil',stars:3,fee:240000,sal:16000},{id:'ju3',name:'La Masia Guru',stars:5,fee:1300000,sal:46000}]
+  chef:  [{id:'c1',name:'Ede Meyer',stars:1,fee:30000,sal:4000},{id:'c2',name:'Dirk Taktik',stars:3,fee:320000,sal:22000},{id:'c3',name:'Julian Meister',stars:4,fee:950000,sal:48000},{id:'c4',name:'Pepino World',stars:5,fee:2600000,sal:95000}],
+  co:    [{id:'co1',name:'Kalle Assi',stars:1,fee:18000,sal:2800},{id:'co2',name:'Hermann Co',stars:3,fee:180000,sal:14000},{id:'co3',name:'Peter Krawietz-Pro',stars:5,fee:1100000,sal:42000}],
+  tw:    [{id:'tw1',name:'Sepp Fanghand',stars:1,fee:15000,sal:2500},{id:'tw2',name:'Gerry Ehrmann-Stil',stars:3,fee:160000,sal:12000},{id:'tw3',name:'Toni Tapalović-Pro',stars:5,fee:900000,sal:36000}],
+  ath:   [{id:'at1',name:'Uwe Medizinball',stars:1,fee:15000,sal:2500},{id:'at2',name:'Holger Sprint',stars:3,fee:170000,sal:13000},{id:'at3',name:'Antonio Pintus-Pro',stars:5,fee:1050000,sal:39000}],
+  off:   [{id:'of1',name:'Manni Flanke',stars:1,fee:18000,sal:2800},{id:'of2',name:'Miro Torjäger',stars:3,fee:220000,sal:15000},{id:'of3',name:'Thierry Finesse',stars:5,fee:1200000,sal:45000}],
+  jug:   [{id:'ju1',name:'Horst Bolzplatz',stars:1,fee:15000,sal:2500},{id:'ju2',name:'Norbert Elgert-Stil',stars:3,fee:240000,sal:16000},{id:'ju3',name:'La Masia Guru',stars:5,fee:1300000,sal:46000}],
+  phys:  [{id:'ph1',name:'Benni Tape',stars:1,fee:14000,sal:2200},{id:'ph2',name:'Dr. Lara Faszien',stars:3,fee:190000,sal:13500},{id:'ph3',name:'Hans-Wilhelm Physio',stars:5,fee:980000,sal:38000}],
+  doc:   [{id:'dc1',name:'Dr. Klein',stars:1,fee:18000,sal:2900},{id:'dc2',name:'Dr. Müller-Wohl',stars:3,fee:260000,sal:18000},{id:'dc3',name:'Prof. Orthopädie',stars:5,fee:1250000,sal:47000}],
+  surg:  [{id:'sg1',name:'Klinik Nord',stars:1,fee:22000,sal:3200},{id:'sg2',name:'Dr. Skalpell',stars:3,fee:310000,sal:21000},{id:'sg3',name:'Uni-Sportklinik',stars:5,fee:1450000,sal:54000}],
+  fin:   [{id:'fn1',name:'Buchhalter Kunz',stars:1,fee:16000,sal:2600},{id:'fn2',name:'Uli Kassenwart',stars:3,fee:240000,sal:17000},{id:'fn3',name:'Jan-Christian CFO',stars:5,fee:1200000,sal:46000}],
+  ment:  [{id:'mn1',name:'Coach Ruhe',stars:1,fee:12000,sal:2000},{id:'mn2',name:'Dr. Fokus',stars:3,fee:160000,sal:11500},{id:'mn3',name:'Mental-Meister',stars:5,fee:820000,sal:32000}],
+  scout: [{id:'sc1',name:'Späher Kurt',stars:1,fee:14000,sal:2200},{id:'sc2',name:'Sven Radar',stars:3,fee:210000,sal:14500},{id:'sc3',name:'Global-Scout',stars:5,fee:1050000,sal:40000}]
 };
 
 const UEFA_CFG = {
@@ -4351,6 +4363,14 @@ function getStaffEffects() {
     matchFitDrain: Math.max(2, 3 - Math.floor(athS * 0.35)), // 3 -> 2 pro 10 Min
     regenBonus: athS * 2,                // +0% bis +10% Extra-Regeneration
     youthDevMult: 1 + jugS * 0.20,       // bis 2.0x Entwicklung für <=22J
+    physStars: (st.phys?st.phys.stars:0), docStars: (st.doc?st.doc.stars:0),
+    surgStars: (st.surg?st.surg.stars:0), finStars: (st.fin?st.fin.stars:0),
+    mentStars: (st.ment?st.ment.stars:0), scoutStars: (st.scout?st.scout.stars:0),
+    physRegenPct: (st.phys?st.phys.stars*4:0),
+    docInjRiskRed: Math.min(0.50, (st.doc?st.doc.stars*0.10:0)),
+    surgHealMult: Math.max(0.25, 1 - (st.surg?st.surg.stars*0.15:0)),
+    finBoostPct: (st.fin?st.fin.stars*2.5:0),
+    mentMoraleBonus: (st.ment?st.ment.stars*1.5:0),
     scoutActive: scoutBonus > 0,
     talkActive: talkBonus > 0
   };
@@ -14969,7 +14989,7 @@ function renderLineupView() {
             ${p.retiring?` <span class="pill lp-4" title="Beendet nach dieser Saison die Karriere">🏁 Rente</span>`:''}
             ${mismatch?`<span class="text-orange" style="font-size:10px;">(auf ${slotPos})</span>`:''}
           </div>
-          <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • ⚽${p.lgGoals+p.euGoals} • 🅰️${p.assists} • ${moraleEmoji(p.morale)}${p.morale}% • Fit ${Math.round(p.fit)}%</div>
+          <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • 🎽${p.apps||0} Sp. • ⚽${p.lgGoals+p.euGoals} • 🅰️${p.assists} • ${moraleEmoji(p.morale)}${p.morale}% • Fit ${Math.round(p.fit)}%</div>
         </div>
       </div>
       <div class="flex-center" style="gap:6px; flex-shrink:0;">
@@ -15315,6 +15335,12 @@ function renderStaffView() {
         <div class="effect-chip ${eff.offStars?'active':''}">🎯 Abschluss: <strong class="text-green">+${Math.round(eff.offGoalBoost*100)}%</strong><br><span class="text-muted">Eigene Tor-Chance</span></div>
         <div class="effect-chip ${eff.athStars?'active':''}">🏃 Ausdauer: <strong class="text-gold">-${eff.matchFitDrain}%/10'</strong><br><span class="text-muted">Regen. +${eff.regenBonus}%</span></div>
         <div class="effect-chip ${eff.jugStars?'active':''}">🌱 Jugend: <strong class="text-purple">×${eff.youthDevMult.toFixed(1)}</strong><br><span class="text-muted">${eff.jugStars?(youthCd===0?'Talent bereit!':'In '+youthCd+' SpT'):'Kein Scout'}</span></div>
+        <div class="effect-chip ${eff.physStars?'active':''}">💆 Physio: <strong class="text-green">+${eff.physRegenPct}%</strong><br><span class="text-muted">Massage &amp; Frische</span></div>
+        <div class="effect-chip ${eff.docStars?'active':''}">🩺 Arzt: <strong class="text-blue">-${Math.round(eff.docInjRiskRed*100)}%</strong><br><span class="text-muted">Verletzungsrisiko</span></div>
+        <div class="effect-chip ${eff.surgStars?'active':''}">🏥 Klinik: <strong class="text-purple">${Math.round(eff.surgHealMult*100)}%</strong><br><span class="text-muted">Ausfalldauer</span></div>
+        <div class="effect-chip ${eff.finStars?'active':''}">💼 Finanzen: <strong class="text-gold">+${eff.finBoostPct}%</strong><br><span class="text-muted">Sponsoren &amp; Zinsen</span></div>
+        <div class="effect-chip ${eff.mentStars?'active':''}">🧠 Mental: <strong class="text-green">+${eff.mentMoraleBonus}%</strong><br><span class="text-muted">Moral &amp; Nerven</span></div>
+        <div class="effect-chip ${eff.scoutStars?'active':''}">🔭 Scouting: <strong class="text-blue">${eff.scoutStars?'★'.repeat(eff.scoutStars):'—'}</strong><br><span class="text-muted">Markt-Radar</span></div>
       </div>
 
       <div class="grid-3" style="margin-bottom:7px;">
@@ -15414,6 +15440,13 @@ function hireStaff(rk, cid) {
   if (!c || uc.budget < c.fee) { showToast('Zu wenig Geld!'); return; }
   uc.budget -= c.fee; state.staff[rk] = { ...c }; const fnSt = ensureFinances().season; fnSt.staff = (fnSt.staff || 0) + c.fee; fnSt.exp += c.fee; addLedgerEntry(`🎓 Handgeld ${c.name}`, -c.fee); if (rk === 'chef') state.autoTraining = true;
   saveGame(); showToast(`${c.name} eingestellt!`); renderCurrentTab();
+}
+function fireStaff(rk) {
+  if (!state || !state.staff || !state.staff[rk]) return;
+  const nm = state.staff[rk].name;
+  state.staff[rk] = null;
+  if (rk === 'chef') state.autoTraining = false;
+  saveGame(); showToast(`${nm} entlassen.`); renderCurrentTab();
 }
 function doManualTrain(t) { if (state.trainedThisWeek) return; state.trainedThisWeek = true; applyTrain(t); saveGame(); renderCurrentTab(); }
 function applyTrain(focus) {
@@ -17225,15 +17258,18 @@ function renderEuropaTab() {
 const STAND_KEYS = ['nord', 'sued', 'ost', 'west'];
 
 const BMH_PERIPHERY_DEF = [
-  { k:'imbiss',     n:'🌭 Würstchenbuden',      d:'+2,50 €/Fan Gastronomie am Heimspiel',       baseCost:320000,  minLvl:1 },
-  { k:'fanshop',    n:'🧣 Fanshop & Lager',     d:'+Merch-Lagerkapazität & Absatz-Multiplik.',  baseCost:480000,  minLvl:1 },
-  { k:'parkhaus',   n:'🅿️ Parkhaus',            d:'+2,2% Stadion-Auslastung pro Stufe',         baseCost:650000,  minLvl:1 },
-  { k:'jugend',     n:'🌱 Jugendzentrum (NLZ)', d:'+Stärke für gescoutete U19-Talente',         baseCost:850000,  minLvl:1 },
-  { k:'restaurant', n:'🍽️ Stadion-Restaurant',  d:'+3,50 €/Fan Premium-Gastro am Heimspiel',    baseCost:580000,  minLvl:0 },
-  { k:'hotel',      n:'🏨 Stadion-Hotel',       d:'+Wochen-Einnahme & +1% Frische nach Heimsp.',baseCost:1200000, minLvl:0 },
-  { k:'clubhaus',   n:'🏛️ Vereins-Clubhaus',    d:'+Moral-Halt & +Beliebtheit nach Heimspiel',  baseCost:460000,  minLvl:0 },
-  { k:'park',       n:'🌳 Parkanlage',          d:'+Beliebtheit & +1,4% Auslastung pro Stufe',  baseCost:340000,  minLvl:0 },
-  { k:'verkehr',    n:'🚆 ÖPNV & Anbindung',    d:'+2,8% Auslastung pro Stufe (Mega-Arena!)',   baseCost:950000,  minLvl:0 }
+  { k:'imbiss',     n:'🌭 Würstchenbuden',       d:'+2,50 €/Fan Gastronomie am Heimspiel',       baseCost:320000,  minLvl:1 },
+  { k:'fanshop',    n:'🧣 Fanshop & Lager',      d:'+Merch-Lagerkapazität & Absatz-Multiplik.',  baseCost:480000,  minLvl:1 },
+  { k:'parkhaus',   n:'🅿️ Parkhäuser',           d:'+Zuschauer-Komfort & Anreise-Puffer',        baseCost:550000,  minLvl:1 },
+  { k:'jugend',     n:'🌱 NLZ / Jugendcampus',   d:'Talent-Nachwuchs & bessere U19-Qualität',    baseCost:750000,  minLvl:1 },
+  { k:'restaurant', n:'🍽️ VIP-Restaurant',       d:'+3,50 €/Fan Business-Umsatz am Heimspiel',   baseCost:900000,  minLvl:0 },
+  { k:'trainings',  n:'🏋️ Trainingsplätze 1–3',  d:'Rasentraining, Kunstrasen & Technik-Käfig',  baseCost:850000,  minLvl:0 },
+  { k:'med',        n:'🏥 Krankenhaus & Klinik', d:'OP-Säle, MRT & -18%/Stufe Ausfallzeit',      baseCost:950000,  minLvl:0 },
+  { k:'reha',       n:'🩺 Reha- & Physio-Zentr.', d:'Kryo-Kammer, Hydrotherapie & +Frische',      baseCost:780000,  minLvl:0 },
+  { k:'metro',      n:'🚇 Stadion-Anbindung',    d:'Mehr Auslastung bei Top- & Abendspielen',    baseCost:1100000, minLvl:0 },
+  { k:'hotel',      n:'🏨 Vereins-Hotel',        d:'Bessere Moral & Heimvorteil vor Spielen',     baseCost:1250000, minLvl:0 },
+  { k:'press',      n:'🎙️ Presse- & TV-Zentrum', d:'+PR-Reichweite & Sponsoren-Attraktivität',   baseCost:680000,  minLvl:0 },
+  { k:'museum',     n:'🏛️ Vereinsmuseum',        d:'Tradition, Fan-Bindung & Souvenir-Bonus',    baseCost:620000,  minLvl:0 }
 ];
 
 const STADIUM_NAME_ALIASES = {
@@ -17605,7 +17641,40 @@ function renderStadiumSvg(uc) {
     <circle cx="58" cy="138" r="${flGlow}" fill="#facc15"/><circle cx="282" cy="138" r="${flGlow}" fill="#facc15"/>
     <!-- STATUSZEILE -->
     <text x="170" y="178" font-family="monospace" font-size="9" font-weight="900" fill="#facc15" text-anchor="middle">AKTIV: ${capInfo.activeTotal.toLocaleString('de-DE')} / ${capInfo.total.toLocaleString('de-DE')} • DACH ${getStadiumRoofCount(uc)}/4 • RASEN ${sd.pitch}%</text>
-  </svg>`;
+  </svg>
+  ${(() => {
+    const inf = uc.infra || {};
+    const pLv = inf.trainings || 0;
+    const hLv = inf.med || 0;
+    const rLv = inf.reha || 0;
+    const hoLv = inf.hotel || 0;
+    const fsLv = inf.fanshop || 0;
+    const pkLv = inf.parkhaus || 0;
+    const pCol = pLv >= 2 ? '#16a34a' : pLv === 1 ? '#15803d' : '#1e293b';
+    const hCol = hLv > 0 ? '#dc2626' : '#334155';
+    return `<svg viewBox="0 0 340 66" style="width:100%; height:auto; display:block; margin-top:4px; border-top:1px dashed rgba(255,255,255,0.16); padding-top:4px;" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="108" height="56" rx="4" fill="${pCol}" stroke="#86efac" stroke-width="1.5"/>
+      <line x1="58" y1="4" x2="58" y2="60" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
+      <circle cx="58" cy="32" r="9" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
+      <text x="58" y="18" font-family="monospace" font-size="8.5" font-weight="900" fill="#fff" text-anchor="middle">⚽ PLATZ 1–${Math.max(1,pLv+1)}</text>
+      <text x="58" y="53" font-family="monospace" font-size="7.5" fill="#dcfce7" text-anchor="middle">${pLv>0?'Ausgebaut Lv.'+pLv:'Basis-Rasen'}</text>
+
+      <rect x="118" y="4" width="72" height="56" rx="4" fill="#0f172a" stroke="${hCol}" stroke-width="1.8"/>
+      <rect x="148" y="10" width="12" height="4" fill="#ef4444"/><rect x="152" y="6" width="4" height="12" fill="#ef4444"/>
+      <text x="154" y="33" font-family="monospace" font-size="8.5" font-weight="900" fill="#fecaca" text-anchor="middle">🏥 KLINIK</text>
+      <text x="154" y="46" font-family="monospace" font-size="7.5" fill="#94a3b8" text-anchor="middle">Lv.${hLv} • Reha ${rLv}</text>
+
+      <rect x="196" y="4" width="70" height="56" rx="4" fill="#1e293b" stroke="#facc15" stroke-width="1.4"/>
+      <text x="231" y="22" font-family="monospace" font-size="8.5" font-weight="900" fill="#facc15" text-anchor="middle">🏨 HOTEL</text>
+      <text x="231" y="35" font-family="monospace" font-size="7.5" fill="#e2e8f0" text-anchor="middle">Lv.${hoLv} • Shop ${fsLv}</text>
+      <text x="231" y="49" font-family="monospace" font-size="7" fill="#94a3b8" text-anchor="middle">Parken Lv.${pkLv}</text>
+
+      <rect x="272" y="4" width="64" height="56" rx="4" fill="#172554" stroke="#38bdf8" stroke-width="1.4"/>
+      <text x="304" y="22" font-family="monospace" font-size="8.5" font-weight="900" fill="#7dd3fc" text-anchor="middle">🏟️ CAMPUS</text>
+      <text x="304" y="36" font-family="monospace" font-size="7.5" fill="#e2e8f0" text-anchor="middle">NLZ Lv.${inf.jugend||1}</text>
+      <text x="304" y="49" font-family="monospace" font-size="7" fill="#94a3b8" text-anchor="middle">TV/Mus. ${inf.press||0}/${inf.museum||0}</text>
+    </svg>`;
+  })()}`;
 }
 
 function renderStadiumTab() {
@@ -17658,7 +17727,7 @@ function renderStadiumTab() {
     <div class="sub-tabs" style="margin-bottom:8px;">
       <button class="sub-tab ${stadSub==='stands'?'active':''}" onclick="stadSub='stands'; renderCurrentTab();">🏗️ 4 Tribünen &amp; Preise</button>
       <button class="sub-tab ${stadSub==='tech'?'active':''}" onclick="stadSub='tech'; renderCurrentTab();">🔧 Zustand &amp; Technik</button>
-      <button class="sub-tab ${stadSub==='infra'?'active':''}" onclick="stadSub='infra'; renderCurrentTab();">🏨 Peripherie (9)</button>
+      <button class="sub-tab ${stadSub==='infra'?'active':''}" onclick="stadSub='infra'; renderCurrentTab();">🏨 Peripherie (12)</button>
     </div>
   `;
 
