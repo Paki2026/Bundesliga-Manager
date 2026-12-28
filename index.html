@@ -1327,9 +1327,31 @@
     }
     .desktop-report-grid {
       display: grid;
-      grid-template-columns: 1.12fr 0.88fr;
-      gap: 14px;
-      align-items: start;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .report-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .report-col > .panel-navy,
+    .report-col > #report-table-wrap,
+    .report-col > #report-table-wrap > .panel-navy {
+      margin-bottom: 0 !important;
+    }
+    .report-col-grow {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .report-col-grow > .panel-navy {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 0 !important;
     }
     .desktop-match-grid {
       display: grid;
@@ -21846,7 +21868,7 @@ function buildReportScorersHtml(r) {
   }
 
   return `
-    <div class="panel-navy" style="padding:9px; margin-top:9px; margin-bottom:0;">
+    <div class="panel-navy" style="padding:9px; margin-bottom:0;">
       <div class="retro-title text-gold" style="font-size:11px; margin-bottom:5px;">${title}</div>
       ${rows.length ? `
         <table class="league-table mono">
@@ -21905,11 +21927,6 @@ function openMatchReport() {
           ${bar('Ecken', r.stats.cornersH, r.stats.cornersA)}
           ${bar('Fouls', r.stats.foulsH, r.stats.foulsA)}
         </div>`;
-      const eventsPanel = `
-        <div class="panel-navy" style="padding:9px;">
-          <div class="retro-title text-gold" style="font-size:11px; margin-bottom:5px;">⏱️ Spielverlauf &amp; Höhepunkte</div>
-          ${r.events.length ? r.events.map(e => `<div class="mono" style="font-size:11px; padding:2px 0;"><strong>${e.min}'</strong> ${e.text}</div>`).join('') : '<div class="text-muted" style="font-size:11px;">Keine besonderen Vorkommnisse.</div>'}
-        </div>`;
       const gradesPanel = `
         <div class="panel-navy" style="padding:9px;">
           <div class="flex-between" style="margin-bottom:6px;">
@@ -21921,7 +21938,7 @@ function openMatchReport() {
           </div>
         </div>`;
       const recHtml = (r.recovery && r.recovery.restDays > 0)
-        ? `<div class="stat-box mono" style="margin-bottom:8px; border-color:rgba(34,197,94,0.45); font-size:10.5px;">
+        ? `<div class="stat-box mono" style="margin-top:6px; border-color:rgba(34,197,94,0.45); font-size:10.5px;">
             🔋 <strong class="text-green">Regeneration (${r.recovery.restDays} ${r.recovery.restDays===1?'Tag':'Tage'} Pause bis ${fmtDateShortDe(r.recovery.nextDateIso)}):</strong>
             ${r.mode === 'nat'
               ? `Vereinskader Ø <strong class="text-green">+${r.recovery.avgAllGain}%</strong> Frische`
@@ -21929,19 +21946,35 @@ function openMatchReport() {
           </div>`
         : '';
       const metaPanel = `
-        <div class="grid-2" style="margin-bottom:8px;">
-          <div class="stat-box"><div class="stat-label">Zuschauer &amp; Kasse</div><div class="mono" style="font-size:11px; margin-top:2px;">👥 ${r.att.toLocaleString('de-DE')}<br>Saldo: <strong class="${r.net>=0?'text-green':'text-red'}">${r.net>=0?'+':''}${fmtShort(r.net)}</strong></div></div>
-          <div class="stat-box"><div class="stat-label">Team-Moral</div><div class="mono" style="font-size:12px; margin-top:2px;">${moraleEmoji(r.moraleNow)} <strong style="color:${moraleColor(r.moraleNow)}">${r.moraleNow}%</strong> (${r.moraleDelta>=0?'+':''}${r.moraleDelta}%)</div></div>
-        </div>${recHtml}`;
-      if (otherHtml || tableHtml || scorersHtml) {
+        <div class="panel-navy" style="padding:8px;">
+          <div class="grid-2">
+            <div class="stat-box"><div class="stat-label">Zuschauer &amp; Kasse</div><div class="mono" style="font-size:11px; margin-top:2px;">👥 ${r.att.toLocaleString('de-DE')}<br>Saldo: <strong class="${r.net>=0?'text-green':'text-red'}">${r.net>=0?'+':''}${fmtShort(r.net)}</strong></div></div>
+            <div class="stat-box"><div class="stat-label">Team-Moral</div><div class="mono" style="font-size:12px; margin-top:2px;">${moraleEmoji(r.moraleNow)} <strong style="color:${moraleColor(r.moraleNow)}">${r.moraleNow}%</strong> (${r.moraleDelta>=0?'+':''}${r.moraleDelta}%)</div></div>
+          </div>${recHtml}
+        </div>`;
+      if (tableHtml) {
         return `<div class="desktop-report-grid">
-          <div>${statsPanel}${eventsPanel}${gradesPanel}${metaPanel}</div>
-          <div>${otherHtml}${tableHtml ? `<div id="report-table-wrap">${tableHtml}</div>` : ''}${scorersHtml}</div>
+          <div class="report-col">
+            ${statsPanel}
+            ${gradesPanel}
+            ${metaPanel}
+            ${otherHtml ? `<div class="report-col-grow">${otherHtml}</div>` : ''}
+          </div>
+          <div class="report-col">
+            <div id="report-table-wrap" class="report-col-grow">${tableHtml}</div>
+            ${scorersHtml}
+          </div>
+        </div>`;
+      }
+      if (otherHtml || scorersHtml) {
+        return `<div class="desktop-report-grid">
+          <div class="report-col">${statsPanel}${gradesPanel}<div class="report-col-grow">${metaPanel}</div></div>
+          <div class="report-col">${otherHtml ? `<div class="report-col-grow">${otherHtml}</div>` : ''}${scorersHtml}</div>
         </div>`;
       }
       return `<div class="desktop-report-grid">
-        <div>${statsPanel}${metaPanel}</div>
-        <div>${eventsPanel}${gradesPanel}</div>
+        <div class="report-col"><div class="report-col-grow">${statsPanel}</div></div>
+        <div class="report-col">${gradesPanel}<div class="report-col-grow">${metaPanel}</div></div>
       </div>`;
     })()}
   `;
