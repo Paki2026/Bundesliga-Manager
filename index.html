@@ -1606,6 +1606,47 @@
       border-left: 3px solid var(--gold);
     }
   }
+
+  /* Büro-Dashboard: Klare Priorisierung & einklappbare Retro-Boxen */
+  .office-col-hdr {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-family: "Courier New", Courier, monospace; font-size: 10.5px; font-weight: 900;
+    letter-spacing: 0.9px; text-transform: uppercase; color: var(--gold);
+    padding: 0 2px 5px 2px; margin-bottom: 7px;
+    border-bottom: 1.5px solid rgba(250, 204, 21, 0.32);
+  }
+  .retro-fold-card {
+    background: linear-gradient(180deg, #11281c 0%, #0c1d14 100%);
+    border-radius: 3px;
+    border-top: 2px solid #3f6a53; border-left: 2px solid #3f6a53;
+    border-right: 2px solid #030906; border-bottom: 2px solid #030906;
+    box-shadow: inset 1px 1px 0 rgba(255,255,255,0.05), 0 3px 8px rgba(0,0,0,0.38);
+    margin-bottom: 9px; overflow: hidden;
+  }
+  .retro-fold-hdr {
+    width: 100%; background: transparent; border: none; color: var(--text);
+    padding: 8px 10px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    text-align: left; transition: background 0.12s ease;
+  }
+  .retro-fold-hdr:hover { background: rgba(250, 204, 21, 0.07); }
+  .retro-fold-caret {
+    display: inline-block; width: 14px; font-family: monospace; font-weight: 900;
+    color: var(--gold); text-align: center; flex-shrink: 0;
+  }
+  .retro-fold-body {
+    padding: 8px 10px 10px 10px;
+    border-top: 1px dashed rgba(255,255,255,0.10);
+  }
+  .office-right-lamps .warn-lamp-bar {
+    grid-template-columns: repeat(3, 1fr);
+    margin-bottom: 9px;
+  }
+  .warn-lamp-fix {
+    display: inline-block; margin-top: 2px; padding: 1px 4px; border-radius: 2px;
+    background: rgba(250,204,21,0.22); border: 1px solid var(--gold);
+    color: var(--gold); font-size: 8.5px; font-weight: 900; line-height: 1.1;
+  }
 </style>
 </head>
 <body>
@@ -3440,7 +3481,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, customAudioMeta = {}, pendingTrophyType = null, pendingAudioSlot = null, chantMgrFilter = 1, chantMgrLid = 'bl1', chantMgrSearch = '', lastManualSaveTs = '';
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSound = true, startChants = true;
 let view2dOpts = { names: true, fit: true, fx: true };
-let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
+let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', officeFoldState = { weekly: false, trophies: false, strFormula: false }, finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', reportRightTab = 'table', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, lineupListTab = 'bench', lineupPosFilter = 'ALL', lineupSort = 'str', buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
@@ -8125,6 +8166,47 @@ function runModularAutoAssistants(phase) {
 }
 
 /* ---------- 2. BMH-WARNLAMPEN-SYSTEM (6 LEDs IM BÜRO) ---------- */
+function toggleOfficeFold(key) {
+  if (!officeFoldState) officeFoldState = { weekly: false, trophies: false, strFormula: false };
+  officeFoldState[key] = !officeFoldState[key];
+  renderCurrentTab();
+}
+
+function quickFixUnavailableStarters() {
+  const uc = getUC();
+  if (!uc || !Array.isArray(uc.squad) || uc.squad.length < 11) return;
+  const coords = FORMATION_COORDS[uc.formation] || FORMATION_COORDS['4-4-2'];
+  const swaps = [];
+  for (let i = 0; i < 11; i++) {
+    const p = uc.squad[i];
+    if (!isPlayerUnavailable(p)) continue;
+    const needPos = (coords[i] && coords[i].pos) ? coords[i].pos : p.pos;
+    let bestIdx = -1, bestScore = -1;
+    for (let j = 11; j < uc.squad.length; j++) {
+      const cand = uc.squad[j];
+      if (isPlayerUnavailable(cand)) continue;
+      const posBonus = cand.pos === needPos ? 200 : (needPos !== 'TW' && cand.pos !== 'TW' ? 40 : 0);
+      const sc = posBonus + cand.str + (cand.fit || 80) * 0.2;
+      if (sc > bestScore) { bestScore = sc; bestIdx = j; }
+    }
+    if (bestIdx >= 11) {
+      const rep = uc.squad[bestIdx];
+      uc.squad[bestIdx] = p;
+      uc.squad[i] = rep;
+      swaps.push(`${rep.name} für ${p.name}`);
+    }
+  }
+  if (swaps.length) {
+    selSwapIdx = null;
+    saveGame();
+    showToast(`⚡ Auto-Ersatz: ${swaps.join(', ')}`);
+    renderCurrentTab();
+  } else {
+    showToast('⚠️ Kein einsatzbereiter Ersatz auf der Bank gefunden — Kader prüfen!');
+    switchTab('squad');
+  }
+}
+
 function computeOfficeWarningLamps() {
   const uc = getUC(), m = ensureMarketing(), sd = ensureStadiumData(uc), spMap = ensureSponsors();
   const uLid = getClubLid(uc), lg = state.leagues[uLid], md = lg ? lg.md : 0, maxMd = lg ? lg.max : 34;
@@ -8175,24 +8257,25 @@ function computeOfficeWarningLamps() {
   else if (freeSpons > 0) { pLvl = 'yellow'; pDetail = `${4-freeSpons}/4 frei`; }
 
   return [
-    { id:'fin',  label:'Kasse',    detail:kDetail, lvl:kLvl, action:"officeSub='finances'; renderCurrentTab();" },
-    { id:'sqd',  label:'Kader',    detail:qDetail, lvl:qLvl, action:"switchTab('squad'); squadSub='lineup'; renderCurrentTab();" },
-    { id:'ctr',  label:'Verträge', detail:cDetail, lvl:cLvl, action:"switchTab('squad'); squadSub='contracts'; renderCurrentTab();" },
-    { id:'std',  label:'Stadion',  detail:sDetail, lvl:sLvl, action:"switchTab('stadium'); stadSub='tech'; renderCurrentTab();" },
-    { id:'mkt',  label:'Fanshop',  detail:mDetail, lvl:mLvl, action:`officeSub='marketing'; mktSub='${dkOpen?'season':'merch'}'; renderCurrentTab();` },
-    { id:'spn',  label:'Deals',    detail:pDetail, lvl:pLvl, action:twLamp.isDeadlineDay?"switchTab('transfers'); transSub='buy'; applyMarketPreset('deadline');":offersCnt>0?"switchTab('transfers'); transSub='offers'; renderCurrentTab();":"officeSub='sponsors'; renderCurrentTab();" }
+    { id:'fin',  label:'Kasse',    detail:kDetail, lvl:kLvl, fixTag: kLvl==='red' ? 'Bank ▶' : '', action:`officeSub='finances'; finSub='${uc.budget<0?'bank':'tax'}'; renderCurrentTab();` },
+    { id:'sqd',  label:'Kader',    detail:qDetail, lvl:qLvl, fixTag: unavailStarters > 0 ? '⚡ Auto-Fix' : '', action: unavailStarters > 0 ? "quickFixUnavailableStarters();" : "switchTab('squad'); squadSub='lineup'; renderCurrentTab();" },
+    { id:'ctr',  label:'Verträge', detail:cDetail, lvl:cLvl, fixTag: cLvl==='red' ? 'Verläng. ▶' : '', action:"switchTab('squad'); squadSub='contracts'; renderCurrentTab();" },
+    { id:'std',  label:'Stadion',  detail:sDetail, lvl:sLvl, fixTag: sLvl==='red' ? 'Pflege ▶' : '', action:"switchTab('stadium'); stadSub='tech'; renderCurrentTab();" },
+    { id:'mkt',  label:'Fanshop',  detail:mDetail, lvl:mLvl, fixTag: mLvl==='red' ? (dkOpen ? 'DK ▶' : 'Lager ▶') : '', action:`officeSub='marketing'; mktSub='${dkOpen?'season':'merch'}'; renderCurrentTab();` },
+    { id:'spn',  label:'Deals',    detail:pDetail, lvl:pLvl, fixTag: pLvl==='red' ? (twLamp.isDeadlineDay ? 'Deals ▶' : 'Spons. ▶') : '', action:twLamp.isDeadlineDay?"switchTab('transfers'); transSub='buy'; applyMarketPreset('deadline');":offersCnt>0?"switchTab('transfers'); transSub='offers'; renderCurrentTab();":"officeSub='sponsors'; renderCurrentTab();" }
   ];
 }
 
 function renderWarningLampsBar() {
   const lamps = computeOfficeWarningLamps();
   return `
-    <div class="warn-lamp-bar" title="BMH-Kontrolltafel: Klicke eine Lampe für den Direktsprung">
+    <div class="warn-lamp-bar" title="BMH-Kontrolltafel: Klicke eine Lampe für Direktsprung oder 1-Klick-Fix">
       ${lamps.map(l => `
         <button type="button" class="warn-lamp lvl-${l.lvl}" onclick="${l.action}">
           <span class="led-dot led-${l.lvl}"></span>
           <span>${l.label}</span>
-          <span class="text-muted" style="font-size:8.5px; font-weight:700;">${l.detail}</span>
+          <span style="font-size:8.5px; font-weight:700; color:${l.lvl==='red'?'#fca5a5':l.lvl==='yellow'?'var(--gold)':'var(--muted)'};">${l.detail}</span>
+          ${l.fixTag ? `<span class="warn-lamp-fix">${l.fixTag}</span>` : ''}
         </button>
       `).join('')}
     </div>`;
@@ -13613,41 +13696,41 @@ function renderOfficeOverview() {
     </div>`;
 
   const onlineTopHtml = isOnlineMode ? renderOnlineStatusBar() : '';
-  return onlineTopHtml + renderWarningLampsBar() + latestNewsHtml + `
-    <div class="desktop-2col">
-      <div>
-        ${hotseatBarHtml}
-        ${(() => {
-          const dynOv = ensureBmhDyn();
-          let alerts = '';
-          if (dynOv && dynOv.pendingEvent) {
-            alerts += `<div class="panel" style="border-color:var(--gold); background:linear-gradient(135deg, rgba(250,204,21,0.16), rgba(15,23,42,0.9)); cursor:pointer;" onclick="openDilemmaModal()">
-              <div class="flex-between" style="gap:6px;">
-                <div><div class="retro-title text-gold" style="font-size:11px;">${dynOv.pendingEvent.icon} OFFENE ENTSCHEIDUNG: ${dynOv.pendingEvent.tag}</div><div style="font-weight:800; font-size:12px; margin-top:2px;">${dynOv.pendingEvent.title}</div></div>
-                <button type="button" class="btn btn-xs btn-gold">Entscheiden ▶</button>
-              </div>
-            </div>`;
-          }
-          if (dynOv && dynOv.pendingOffer) {
-            alerts += `<div class="panel" style="border-color:var(--blue); background:linear-gradient(135deg, rgba(56,189,248,0.16), rgba(15,23,42,0.9)); cursor:pointer;" onclick="openPoachModal()">
-              <div class="flex-between" style="gap:6px;">
-                <div class="flex-center" style="justify-content:flex-start; gap:7px;">${renderClubLogo(dynOv.pendingOffer.clubId, 26)}<div><div class="retro-title text-blue" style="font-size:11px;">📩 ABWERBE-ANGEBOT: ${dynOv.pendingOffer.name}</div><div class="mono text-muted" style="font-size:10px;">${dynOv.pendingOffer.leagueShort} • Budget ${fmtShort(dynOv.pendingOffer.budget + dynOv.pendingOffer.signBonus)}</div></div></div>
-                <button type="button" class="btn btn-xs btn-blue">Prüfen ▶</button>
-              </div>
-            </div>`;
-          }
-          return alerts;
-        })()}
-        ${nextHtml}
-        ${renderBoardTrustPanel()}
-        ${state.lastTrainReport ? `<div class="panel" style="border-color:var(--green); padding:8px;"><div class="stat-label text-green">🎓 Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
-
-        <!-- WÖCHENTLICHE EINNAHMEN & AUSGABEN -->
-        <div class="panel">
-          <div class="flex-between" style="margin-bottom:6px;">
-            <span class="retro-title text-gold" style="font-size:11.5px;">💶 Wöchentliche Einnahmen &amp; Ausgaben</span>
-            <button class="btn btn-xs btn-blue" onclick="officeSub='finances'; renderCurrentTab();">🏦 Bank &amp; Anlagen →</button>
+  const unavailStarters = isInjuriesEnabled() ? uc.squad.slice(0, 11).filter(isPlayerUnavailable) : [];
+  const lineupAlertHtml = unavailStarters.length ? `
+    <div class="panel" style="border-color:var(--red); background:linear-gradient(135deg, rgba(239,68,68,0.18), rgba(15,23,42,0.9)); padding:8px 10px;">
+      <div class="flex-between" style="gap:6px; flex-wrap:wrap;">
+        <div style="min-width:0; flex:1;">
+          <div class="retro-title text-red" style="font-size:11px;">⚠️ STARTELF-WARNUNG (${unavailStarters.length} AUSFALL${unavailStarters.length>1?'E':''})</div>
+          <div class="mono" style="font-size:10px; color:#fecaca; margin-top:2px;">
+            ${unavailStarters.map(p => `${p.name} (${(p.inj||0)>0 ? `🏥 ${p.inj} SpT` : `🟥 ${p.ban} SpT`})`).join(' • ')}
           </div>
+        </div>
+        <div class="flex-center" style="gap:4px; flex-shrink:0;">
+          <button type="button" class="btn btn-xs btn-gold" onclick="quickFixUnavailableStarters()">⚡ Auto-Ersatz</button>
+          <button type="button" class="btn btn-xs" onclick="switchTab('squad'); squadSub='lineup'; renderCurrentTab();">👕 Kader</button>
+        </div>
+      </div>
+    </div>` : '';
+
+  const foldSt = officeFoldState || { weekly: false, trophies: false, strFormula: false };
+  const rtQuick = getBankRating(), txQuick = calcTaxPreview(), fnQuick = ensureFinances();
+  const weeklyFoldHtml = `
+    <div class="retro-fold-card">
+      <button type="button" class="retro-fold-hdr" onclick="toggleOfficeFold('weekly')">
+        <span class="flex-center" style="justify-content:flex-start; gap:5px;">
+          <span class="retro-fold-caret">${foldSt.weekly ? '▾' : '▸'}</span>
+          <span class="retro-title text-gold" style="font-size:11px;">📊 Wochen-Bilanz &amp; Aktionen</span>
+        </span>
+        <span class="mono" style="font-size:10px;">
+          <span class="${wk.netHome>=0?'text-green':'text-red'}">H ${wk.netHome>=0?'+':''}${fmtShort(wk.netHome)}</span>
+          <span class="text-muted"> • </span>
+          <span class="${wk.netAway>=0?'text-green':'text-red'}">A ${wk.netAway>=0?'+':''}${fmtShort(wk.netAway)}</span>
+          <span class="pill" style="margin-left:4px; background:rgba(0,0,0,0.5); color:${rtQuick.color}; border:1px solid ${rtQuick.color};">${rtQuick.code}</span>
+        </span>
+      </button>
+      ${foldSt.weekly ? `
+        <div class="retro-fold-body">
           <div class="grid-2" style="margin-bottom:6px;">
             <div class="stat-box">
               <div class="stat-label text-green">Einnahmen / Woche</div>
@@ -13670,59 +13753,108 @@ function renderOfficeOverview() {
               </div>
             </div>
           </div>
-          <div class="grid-2 mono" style="font-size:11px;">
-            <div class="stat-box flex-between"><span>🏠 Heim-Saldo:</span><strong class="${wk.netHome>=0?'text-green':'text-red'}">${wk.netHome>=0?'+':''}${fmtShort(wk.netHome)}</strong></div>
-            <div class="stat-box flex-between"><span>🚌 Ausw.-Saldo:</span><strong class="${wk.netAway>=0?'text-green':'text-red'}">${wk.netAway>=0?'+':''}${fmtShort(wk.netAway)}</strong></div>
-          </div>
-          ${(() => { const rt = getBankRating(), tx = calcTaxPreview(), fn = ensureFinances(); return `<div class="flex-center mono" style="justify-content:flex-start; flex-wrap:wrap; gap:4px; margin-top:6px; font-size:9.5px;">
-            <span class="pill" style="background:rgba(0,0,0,0.5); color:${rt.color}; border:1px solid ${rt.color};">Bank ${rt.code}</span>
-            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='toto'; renderCurrentTab();">🎰 Toto ${fn.toto.active?'(Aktiv ✓)':'tippen'}</button>
-            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='tax'; renderCurrentTab();">🏅 Prämie ${fn.bonuses.nextWinTier>0?'+'+WIN_BONUS_TIERS[fn.bonuses.nextWinTier].str+'⚡':'Aus'}</button>
-            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='tax'; renderCurrentTab();">🏛️ Steuer ${fmtShort(tx.taxDue)}</button>
+          <div class="flex-center mono" style="justify-content:flex-start; flex-wrap:wrap; gap:4px; font-size:9.5px;">
+            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='toto'; renderCurrentTab();">🎰 Toto ${fnQuick.toto.active?'(Aktiv ✓)':'tippen'}</button>
+            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='tax'; renderCurrentTab();">🏅 Prämie ${fnQuick.bonuses.nextWinTier>0?'+'+WIN_BONUS_TIERS[fnQuick.bonuses.nextWinTier].str+'⚡':'Aus'}</button>
+            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='tax'; renderCurrentTab();">🏛️ Steuer ${fmtShort(txQuick.taxDue)}</button>
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='marketing'; mktSub='pr'; renderCurrentTab();">❤️ Beliebt. ${ensureMarketing().popularity}%</button>
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='marketing'; mktSub='season'; renderCurrentTab();">🎟️ DK ${ensureMarketing().seasonTickets.sold?'✓':'verkaufen!'}</button>
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="switchTab('squad'); squadSub='training'; renderCurrentTab();">🏕️ Camp ${ensureTrainingData().campsUsed}/3</button>
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='calendar'; renderCurrentTab();">🤝 Test/Halle</button>
-          </div>`; })()}
-          ${state.lastReport ? `<div class="mono text-muted" style="font-size:10px; margin-top:5px;">Letzter Spieltag: <span class="text-green">+${fmtShort(state.lastReport.inc)}</span> / <span class="text-red">-${fmtShort(state.lastReport.sal)}</span> = <strong class="${state.lastReport.net>=0?'text-green':'text-red'}">${state.lastReport.net>=0?'+':''}${fmtShort(state.lastReport.net)}</strong></div>` : ''}
+          </div>
+          ${state.lastReport ? `<div class="mono text-muted" style="font-size:10px; margin-top:6px;">Letzter Spieltag: <span class="text-green">+${fmtShort(state.lastReport.inc)}</span> / <span class="text-red">-${fmtShort(state.lastReport.sal)}</span> = <strong class="${state.lastReport.net>=0?'text-green':'text-red'}">${state.lastReport.net>=0?'+':''}${fmtShort(state.lastReport.net)}</strong></div>` : ''}
         </div>
-      </div>
+      ` : ''}
+    </div>`;
 
-      <div>
-        <div class="panel">
-          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:7px;">💼 Vereins-Übersicht (${state.managerName})</div>
-          <div class="grid-2">
-            <div class="stat-box"><div class="stat-label">Kontostand</div><div class="stat-val mono ${uc.budget<0?'text-red':'text-gold'}">${fmtEuro(uc.budget)}</div></div>
-            <div class="stat-box"><div class="stat-label">Stärke &amp; Moral</div><div class="stat-val mono">⚡${strBd.total} • <span style="color:${moraleColor(uc.morale)}">${moraleEmoji(uc.morale)}${uc.morale}%</span></div></div>
-            <div class="stat-box"><div class="stat-label">Geldanlagen</div><div class="stat-val mono text-green">${fmtShort(totalInv)}</div></div>
-            <div class="stat-box"><div class="stat-label">UEFA / Pokal</div><div class="stat-val mono text-blue">${fmtShort(state.uefaEarnings + (ensurePokal().earnings||0))}</div></div>
-          </div>
-          <div class="stat-box mono text-muted" style="margin-top:6px; font-size:10px; border-color:rgba(34,197,94,0.3);">
-            ⚡ <strong class="text-green">Stärke-Formel:</strong> ${strExplain}
-          </div>
-          <div class="stat-box flex-between" style="margin-top:6px;">
-            <div><div class="stat-label">Form (letzte 5)</div><div class="mono" style="margin-top:2px;">${formStr}</div></div>
-            <div style="text-align:right;"><div class="stat-label">Schulden: ${fmtShort(totalDebt)}</div><div style="margin-top:2px;"><button class="btn btn-xs btn-blue" onclick="officeSub='finances'; renderCurrentTab();">🏦 Bank verwalten</button></div></div>
-          </div>
-        </div>
-
-        <!-- TROPHÄEN-VITRINE -->
-        <div class="panel" style="border-color:${trophies.length?'var(--gold)':'var(--bl)'};">
-          <div class="flex-between" style="margin-bottom:6px; gap:5px; flex-wrap:wrap;">
-            <span class="retro-title text-gold" style="font-size:11.5px;">${renderTrophyIcon('meisterschale', 16, '🏆')} Trophäen-Vitrine (${trophies.length})</span>
+  const trophyFoldHtml = `
+    <div class="retro-fold-card" style="border-color:${trophies.length?'var(--gold-d)':'var(--bl)'};">
+      <button type="button" class="retro-fold-hdr" onclick="toggleOfficeFold('trophies')">
+        <span class="flex-center" style="justify-content:flex-start; gap:5px;">
+          <span class="retro-fold-caret">${foldSt.trophies ? '▾' : '▸'}</span>
+          <span class="retro-title text-gold" style="font-size:11px;">${renderTrophyIcon('meisterschale', 15, '🏆')} Trophäen-Vitrine (${trophies.length})</span>
+        </span>
+        <span class="mono text-muted" style="font-size:10px;">${trophies.length ? trophies.slice(0, 3).map(t => t.season).join(' • ') : 'Noch keine Titel'}</span>
+      </button>
+      ${foldSt.trophies ? `
+        <div class="retro-fold-body">
+          <div class="flex-between" style="margin-bottom:6px;">
+            <span class="mono text-muted" style="font-size:10px;">Klicke eine Trophäe für die Siegerehrung</span>
             <button class="btn btn-xs btn-blue" onclick="openTrophyImageManager()">📷 Pokal-Bilder</button>
           </div>
           ${trophies.length ? `<div style="display:flex; flex-wrap:wrap; gap:5px;">
             ${trophies.map(t => `<button class="trophy-chip" onclick="openTrophyById('${t.id}')">${renderTrophyIcon(t.type, 16, '🏆')} ${t.title} <span class="mono text-gold">${t.season}</span></button>`).join('')}
           </div>` : `<div class="text-muted mono" style="font-size:10.5px;">Noch keine Trophäen gewonnen. Hol dir die Meisterschaft, den DFB-Pokal oder einen UEFA-Titel für dein Sieger-Titelbild!</div>`}
         </div>
+      ` : ''}
+    </div>`;
 
-        ${state.lastReport ? `<button class="btn btn-sm btn-block" onclick="openMatchReport()">📋 Letzten Spielbericht &amp; Tabelle ansehen</button>` : ''}
+  return onlineTopHtml + `
+    <div class="desktop-2col">
+      <div>
+        <div class="office-col-hdr">
+          <span>🎯 Heute wichtig</span>
+          <span class="text-muted" style="font-size:9.5px;">${curDateLbl}</span>
+        </div>
+        ${hotseatBarHtml}
+        ${(() => {
+          const dynOv = ensureBmhDyn();
+          let alerts = '';
+          if (dynOv && dynOv.pendingEvent) {
+            alerts += `<div class="panel" style="border-color:var(--gold); background:linear-gradient(135deg, rgba(250,204,21,0.16), rgba(15,23,42,0.9)); cursor:pointer;" onclick="openDilemmaModal()">
+              <div class="flex-between" style="gap:6px;">
+                <div><div class="retro-title text-gold" style="font-size:11px;">${dynOv.pendingEvent.icon} OFFENE ENTSCHEIDUNG: ${dynOv.pendingEvent.tag}</div><div style="font-weight:800; font-size:12px; margin-top:2px;">${dynOv.pendingEvent.title}</div></div>
+                <button type="button" class="btn btn-xs btn-gold">Entscheiden ▶</button>
+              </div>
+            </div>`;
+          }
+          if (dynOv && dynOv.pendingOffer) {
+            alerts += `<div class="panel" style="border-color:var(--blue); background:linear-gradient(135deg, rgba(56,189,248,0.16), rgba(15,23,42,0.9)); cursor:pointer;" onclick="openPoachModal()">
+              <div class="flex-between" style="gap:6px;">
+                <div class="flex-center" style="justify-content:flex-start; gap:7px;">${renderClubLogo(dynOv.pendingOffer.clubId, 26)}<div><div class="retro-title text-blue" style="font-size:11px;">📩 ABWERBE-ANGEBOT: ${dynOv.pendingOffer.name}</div><div class="mono text-muted" style="font-size:10px;">${dynOv.pendingOffer.leagueShort} • Budget ${fmtShort(dynOv.pendingOffer.budget + dynOv.pendingOffer.signBonus)}</div></div></div>
+                <button type="button" class="btn btn-xs btn-blue">Prüfen ▶</button>
+              </div>
+            </div>`;
+          }
+          return alerts;
+        })()}
+        ${lineupAlertHtml}
+        ${nextHtml}
+        ${latestNewsHtml}
+        ${state.lastTrainReport ? `<div class="panel" style="border-color:var(--green); padding:8px;"><div class="stat-label text-green">🎓 Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
+        ${state.lastReport ? `<button class="btn btn-sm btn-block" style="margin-bottom:9px;" onclick="openMatchReport()">📋 Letzten Spielbericht &amp; Tabelle ansehen</button>` : ''}
+      </div>
+
+      <div class="office-right-lamps">
+        <div class="office-col-hdr">
+          <span>🏛️ Verein &amp; Status</span>
+          <span class="text-muted" style="font-size:9.5px;">${state.managerName}</span>
+        </div>
+        ${renderWarningLampsBar()}
+        ${renderBoardTrustPanel()}
+        <div class="panel">
+          <div class="flex-between" style="margin-bottom:7px;">
+            <span class="retro-title text-gold" style="font-size:11.5px;">💼 Vereins-Übersicht</span>
+            <button type="button" class="btn btn-xs" style="padding:2px 6px; font-size:9.5px;" onclick="toggleOfficeFold('strFormula')">${foldSt.strFormula ? '▾' : '▸'} ⚡ Formel</button>
+          </div>
+          <div class="grid-2">
+            <div class="stat-box"><div class="stat-label">Kontostand</div><div class="stat-val mono ${uc.budget<0?'text-red':'text-gold'}">${fmtEuro(uc.budget)}</div></div>
+            <div class="stat-box"><div class="stat-label">Stärke &amp; Moral</div><div class="stat-val mono">⚡${strBd.total} • <span style="color:${moraleColor(uc.morale)}">${moraleEmoji(uc.morale)}${uc.morale}%</span></div></div>
+            <div class="stat-box"><div class="stat-label">Geldanlagen</div><div class="stat-val mono text-green">${fmtShort(totalInv)}</div></div>
+            <div class="stat-box"><div class="stat-label">UEFA / Pokal</div><div class="stat-val mono text-blue">${fmtShort(state.uefaEarnings + (ensurePokal().earnings||0))}</div></div>
+          </div>
+          ${foldSt.strFormula ? `<div class="stat-box mono text-muted" style="margin-top:6px; font-size:10px; border-color:rgba(34,197,94,0.3);">⚡ <strong class="text-green">Stärke-Formel:</strong> ${strExplain}</div>` : ''}
+          <div class="stat-box flex-between" style="margin-top:6px;">
+            <div><div class="stat-label">Form (letzte 5)</div><div class="mono" style="margin-top:2px;">${formStr}</div></div>
+            <div style="text-align:right;"><div class="stat-label">Schulden: ${fmtShort(totalDebt)}</div><div style="margin-top:2px;"><button class="btn btn-xs btn-blue" onclick="officeSub='finances'; renderCurrentTab();">🏦 Bank verwalten</button></div></div>
+          </div>
+        </div>
+        ${weeklyFoldHtml}
+        ${trophyFoldHtml}
       </div>
     </div>
   `;
 }
-
 
 /* ==========================================================================
    BMH PUNKT 4: VERLETZUNGSARTEN, TRAININGSPLAN, CAMPS, VERTRÄGE & TESTSPIELE
