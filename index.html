@@ -1218,6 +1218,7 @@
           <button type="button" id="start-kader-btn" class="btn btn-xs btn-green" onclick="openKaderManager()">📋 Kader (.json)</button>
           <button type="button" id="start-stad-btn" class="btn btn-xs btn-gold" onclick="openStadiumManager()">🏟️ Stadien (ZIP/JSON)</button>
           <button type="button" id="start-trophy-btn" class="btn btn-xs" style="background:linear-gradient(180deg,#a855f7,#7e22ce); color:#fff;" onclick="openTrophyImageManager()">🏆 Pokale</button>
+          <button type="button" id="start-chants-btn" class="btn btn-xs" style="background:linear-gradient(180deg,#f97316,#c2410c); color:#fff;" onclick="openChantsManager()">📣 Fangesänge</button>
         </div>
       </div>
       <div class="sub-tabs" style="margin-bottom:7px;">
@@ -1410,6 +1411,13 @@
             <span id="set-cnt-trophies" class="set-tile-sub">0/10 • PNG/SVG</span>
           </button>
         </div>
+        <button type="button" class="set-tile" style="border-color:var(--orange); margin-top:7px;" onclick="closeModal('modal-settings'); openChantsManager();">
+          <div class="flex-between" style="width:100%;">
+            <span class="set-tile-title text-orange">📣 Fangesänge &amp; Torhymnen (MP3 / ZIP)</span>
+            <span id="set-cnt-chants" class="pill lp-5">0 AUDIOS</span>
+          </div>
+          <span class="set-tile-sub">Echte Vereins-Fangesänge &amp; Torhymnen lokal hochladen (fangesaenge_pack.zip)</span>
+        </button>
       </div>
       <button type="button" class="set-tile" style="border-color:var(--gold);" onclick="closeModal('modal-settings'); openEditorModal();">
         <span class="set-tile-title text-gold">🛠️ In-Game-Editor (384 Vereine &amp; Spieler)</span>
@@ -1650,6 +1658,53 @@
       </div>
     </div>
     <button class="btn btn-gold btn-block btn-sm" onclick="closeModal('modal-stad-finder')">Schließen</button>
+  </div>
+</div>
+
+<!-- MODAL: FANGESÄNGE & TORHYMNEN MANAGER (INDEXEDDB + ZIP + MP3/OGG/WAV/M4A) -->
+<div id="modal-chants" class="modal-overlay" style="z-index:166;">
+  <div class="modal-box" style="max-width:650px; border-color:var(--orange);">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-orange" style="margin:0; font-size:15px;">📣 Fangesänge &amp; Torhymnen (384 Klubs)</h2>
+      <button class="btn btn-sm" onclick="closeChantsManager()">✕</button>
+    </div>
+    <div id="chants-drop-zone" class="drop-zone" style="border-color:var(--orange);"
+         ondragover="event.preventDefault(); this.classList.add('drag-over');"
+         ondragleave="this.classList.remove('drag-over');"
+         ondrop="handleChantsDropZone(event)">
+      <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:4px;">⚡ ZIP-Paket (<code>fangesaenge_pack.zip</code>) oder MP3/M4A/WAV/OGG laden</div>
+      <div class="text-muted" style="font-size:10.5px; margin-bottom:7px;">
+        Erstellt mit <code>python3 fangesaenge_downloader.py</code> oder eigene Dateien (z.B. <code>fcb_chant.mp3</code>, <code>fcb_goal.mp3</code>). Wird 100% lokal im Browser (IndexedDB) gespeichert!
+      </div>
+      <input type="file" id="bulk-chants-input" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.webm,.zip,application/zip" class="hidden" onchange="handleBulkChantsInput(event)">
+      <input type="file" id="zip-chants-input" accept=".zip,application/zip,application/x-zip-compressed" class="hidden" onchange="handleBulkChantsInput(event)">
+      <div class="grid-2">
+        <button class="btn btn-gold btn-sm" onclick="document.getElementById('bulk-chants-input').click()">🎵 Audios wählen</button>
+        <button class="btn btn-green btn-sm" onclick="document.getElementById('zip-chants-input').click()">📦 ZIP-Paket laden</button>
+      </div>
+    </div>
+    <div id="chants-upload-status" class="hidden stat-box" style="margin-bottom:7px; border-color:var(--green); font-size:11px;"></div>
+    <div class="flex-between" style="margin-bottom:6px; gap:6px; flex-wrap:wrap;">
+      <span id="chants-count-lbl" class="mono text-muted" style="font-size:10.5px;">0 Fangesänge • 0 Torhymnen geladen</span>
+      <button class="btn btn-xs btn-red" id="btn-stop-preview" onclick="stopAudioPreview()">⏹ Vorschau stoppen</button>
+    </div>
+    <div class="sub-tabs" style="margin-bottom:6px;">
+      <button class="sub-tab active" id="cm-1" onclick="setChantMgrFilter(1)">1.BL</button>
+      <button class="sub-tab" id="cm-2" onclick="setChantMgrFilter(2)">2.BL</button>
+      <button class="sub-tab" id="cm-3" onclick="setChantMgrFilter(3)">3.L</button>
+      <button class="sub-tab" id="cm-4" onclick="setChantMgrFilter(4)">4×RL</button>
+      <button class="sub-tab" id="cm-5" onclick="setChantMgrFilter(5)">16×OL</button>
+    </div>
+    <div class="grid-2" style="margin-bottom:6px;">
+      <select id="chants-subleague-sel" class="hidden" onchange="chantMgrLid=this.value; renderChantsManagerList();" style="font-size:11.5px;"></select>
+      <input type="text" id="chants-mgr-search" placeholder="🔍 Verein suchen (alle 384)..." oninput="chantMgrSearch=this.value; renderChantsManagerList();" style="font-size:11px; grid-column:span 2;">
+    </div>
+    <input type="file" id="hidden-chant-input" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.webm" class="hidden" onchange="handleSingleChantFile(event)">
+    <div id="chants-manager-list" class="flex-col" style="max-height:40vh; overflow-y:auto; margin-bottom:8px;"></div>
+    <div class="grid-2">
+      <button class="btn btn-sm btn-red" onclick="resetAllCustomAudio()">Alle löschen</button>
+      <button class="btn btn-sm btn-gold" onclick="closeChantsManager()">Fertig</button>
+    </div>
   </div>
 </div>
 
@@ -2063,6 +2118,8 @@ const LOGO_KEY = 'blm_ult_2627_logos_v1';
 const KADER_KEY = 'blm_ult_2627_kader_v1';
 const STAD_META_KEY = 'blm_ult_2627_stad_meta_v1';
 const STAD_DB_NAME = 'blm_ult_2627_stad_db_v1';
+const CHANTS_META_KEY = 'blm_ult_2627_chants_meta_v1';
+const CHANTS_DB_NAME = 'blm_ult_2627_chants_db_v1';
 const TROPHY_IMG_KEY = 'blm_ult_2627_trophies_v1';
 const SAVE_SLOTS_META_KEY = 'blm_ult_2627_slots_meta_v1';
 const SAVE_SLOTS_DB_NAME = 'blm_ult_2627_saves_db_v1';
@@ -2781,7 +2838,7 @@ const FNAMES = ['Lukas','Jonas','Leon','Felix','Tim','Noah','Paul','Max','Julian
 const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagner','Becker','Schulz','Hoffmann','Schäfer','Koch','Bauer','Richter','Klein','Wolf','Schröder','Neumann','Schwarz','Zimmermann','Braun','Krüger','Hofmann','Hartmann','Lange','Schmitt','Werner','Schmitz','Krause','Meier'];
 
 // UI-Zustand
-let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, pendingTrophyType = null, lastManualSaveTs = '';
+let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, customAudioMeta = {}, pendingTrophyType = null, pendingAudioSlot = null, chantMgrFilter = 1, chantMgrLid = 'bl1', chantMgrSearch = '', lastManualSaveTs = '';
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSound = true, startChants = true;
 let view2dOpts = { names: true, fit: true, fx: true };
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
@@ -5088,6 +5145,9 @@ let _noiseBufCache = null;
 let _audioUnlocked = false;
 let _iosKeepAliveEl = null;
 let _stadiumAmb = { active: false, src: null, gain: null, lfo: null, filter: null, chantTimer: null, mode: 'normal', baseVol: 0.14 };
+let _customChantAudio = null, _customChantUrl = null, _customChantMode = 'normal', _customChantClubId = null;
+let _customGoalAudio = null, _customGoalUrl = null, _customGoalTimer = null;
+let _previewAudio = null, _previewUrl = null;
 
 function isSoundEnabled() {
   if (state && typeof state.soundEnabled === 'boolean') return state.soundEnabled;
@@ -5117,6 +5177,8 @@ function setSoundVolume(pct) {
   if (_masterGain && _retroAudioCtx) {
     try { _masterGain.gain.setValueAtTime(v, _retroAudioCtx.currentTime); } catch (e) {}
   }
+  applyCustomChantVolume();
+  if (_customGoalAudio) { try { _customGoalAudio.volume = Math.min(1, v * 0.95); } catch (e) {} }
   const lbl = document.getElementById('set-vol-lbl');
   if (lbl) lbl.textContent = Math.round(v * 100) + '%';
   saveGame();
@@ -5360,12 +5422,58 @@ function playStadiumChantSnippet(kind = 'auto', force = false) {
   });
 }
 
-function startStadiumAmbience(att = 35000) {
+function applyCustomChantVolume() {
+  if (!_customChantAudio) return;
+  const master = getSoundVolume();
+  const mult = _customChantMode === 'paused' ? 0 : _customChantMode === 'halftime' ? 0.14 : _customChantMode === 'goal' ? 0.18 : 0.58;
+  try { _customChantAudio.volume = Math.max(0, Math.min(1, master * mult)); } catch (e) {}
+}
+
+function startStadiumAmbience(att = 35000, homeClubId = null, userClubId = null) {
   stopStadiumAmbience();
+  if (!isChantsEnabled()) return;
+  const hId = homeClubId || (matchCtx && matchCtx.hc ? matchCtx.hc.id : null);
+  const uId = userClubId || (state ? state.userClubId : null);
+  const chosenCid = (hId && customAudioMeta[hId] && customAudioMeta[hId].chant)
+    ? hId
+    : ((uId && customAudioMeta[uId] && customAudioMeta[uId].chant) ? uId : null);
+
+  // 1. Echter hochgeladener Vereins-Fangesang (aus IndexedDB) hat Vorrang!
+  if (chosenCid) {
+    _customChantClubId = chosenCid;
+    _customChantMode = 'normal';
+    getClubAudioBlob(chosenCid, 'chant').then(blob => {
+      if (!blob || !isChantsEnabled() || (matchCtx && matchCtx.finished) || _customChantClubId !== chosenCid) return;
+      try {
+        if (_customChantUrl) { try { URL.revokeObjectURL(_customChantUrl); } catch (e) {} }
+        _customChantUrl = URL.createObjectURL(blob);
+        const a = new Audio(_customChantUrl);
+        a.loop = true;
+        a.setAttribute('playsinline', '');
+        _customChantAudio = a;
+        applyCustomChantVolume();
+        const p = a.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (_customChantAudio === a) startSynthStadiumAmbience(att);
+          });
+        }
+      } catch (e) {
+        startSynthStadiumAmbience(att);
+      }
+    }).catch(() => startSynthStadiumAmbience(att));
+    return;
+  }
+
+  // 2. Fallback: eingebaute Offline-Stadion-Synthese
+  startSynthStadiumAmbience(att);
+}
+
+function startSynthStadiumAmbience(att = 35000) {
   if (!isChantsEnabled()) return;
   withAudioCtx((ctx, out) => {
     if (!isChantsEnabled() || (matchCtx && matchCtx.finished)) return;
-    stopStadiumAmbience();
+    stopSynthStadiumAmbience();
     const now = ctx.currentTime;
     const src = ctx.createBufferSource();
     src.buffer = getSharedNoiseBuffer(ctx);
@@ -5415,6 +5523,20 @@ function startStadiumAmbience(att = 35000) {
 }
 
 function setStadiumAmbienceMode(mode) {
+  _customChantMode = mode;
+  if (_customChantAudio) {
+    try {
+      if (mode === 'paused') {
+        _customChantAudio.pause();
+      } else {
+        applyCustomChantVolume();
+        if (_customChantAudio.paused && isChantsEnabled()) {
+          const p = _customChantAudio.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      }
+    } catch (e) {}
+  }
   if (!_stadiumAmb.active || !_stadiumAmb.gain || !_retroAudioCtx) return;
   try {
     _stadiumAmb.mode = mode;
@@ -5424,12 +5546,72 @@ function setStadiumAmbienceMode(mode) {
   } catch (e) {}
 }
 
-function stopStadiumAmbience() {
+function stopSynthStadiumAmbience() {
   if (_stadiumAmb.chantTimer) { clearTimeout(_stadiumAmb.chantTimer); _stadiumAmb.chantTimer = null; }
   try { if (_stadiumAmb.src) _stadiumAmb.src.stop(); } catch (e) {}
   try { if (_stadiumAmb.lfo) _stadiumAmb.lfo.stop(); } catch (e) {}
   try { if (_stadiumAmb.gain) _stadiumAmb.gain.disconnect(); } catch (e) {}
   _stadiumAmb = { active: false, src: null, gain: null, lfo: null, filter: null, chantTimer: null, mode: 'normal', baseVol: 0.125 };
+}
+
+function stopCustomGoalAudio() {
+  if (_customGoalTimer) { clearTimeout(_customGoalTimer); _customGoalTimer = null; }
+  if (_customGoalAudio) {
+    try { _customGoalAudio.pause(); _customGoalAudio.currentTime = 0; } catch (e) {}
+    _customGoalAudio = null;
+  }
+  if (_customGoalUrl) {
+    try { URL.revokeObjectURL(_customGoalUrl); } catch (e) {}
+    _customGoalUrl = null;
+  }
+}
+
+function stopStadiumAmbience() {
+  _customChantClubId = null;
+  if (_customChantAudio) {
+    try { _customChantAudio.pause(); _customChantAudio.currentTime = 0; } catch (e) {}
+    _customChantAudio = null;
+  }
+  if (_customChantUrl) {
+    try { URL.revokeObjectURL(_customChantUrl); } catch (e) {}
+    _customChantUrl = null;
+  }
+  stopCustomGoalAudio();
+  stopSynthStadiumAmbience();
+}
+
+function playClubGoalHymnOrSfx(clubId, isUserGoal) {
+  if (!isSoundEnabled()) return;
+  if (clubId && customAudioMeta[clubId] && customAudioMeta[clubId].goal) {
+    stopCustomGoalAudio();
+    getClubAudioBlob(clubId, 'goal').then(blob => {
+      if (!blob) { playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp'); return; }
+      try {
+        _customGoalUrl = URL.createObjectURL(blob);
+        const a = new Audio(_customGoalUrl);
+        a.setAttribute('playsinline', '');
+        a.volume = Math.min(1, getSoundVolume() * 0.95);
+        _customGoalAudio = a;
+        withAudioCtx((ctx, out) => playCrowdBurst(ctx, out, 0.0, 1.4, 0.30, 420, 1450, 520));
+        const p = a.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp'));
+        }
+        a.onended = () => {
+          stopCustomGoalAudio();
+          if (matchCtx && !matchCtx.paused && !matchCtx.finished && !matchCtx.goalAnim) setStadiumAmbienceMode('normal');
+        };
+        _customGoalTimer = setTimeout(() => {
+          stopCustomGoalAudio();
+          if (matchCtx && !matchCtx.paused && !matchCtx.finished && !matchCtx.goalAnim) setStadiumAmbienceMode('normal');
+        }, 10500);
+      } catch (e) {
+        playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp');
+      }
+    }).catch(() => playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp'));
+    return;
+  }
+  playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp');
 }
 
 function playRetroSfx(type, force = false) {
@@ -7319,6 +7501,9 @@ function refreshSettingsModal() {
   if (sEl) sEl.textContent = `${Object.keys(customStadiums || {}).length} Stadien • Suche/ZIP`;
   const tEl = document.getElementById('set-cnt-trophies');
   if (tEl) tEl.textContent = `${Object.keys(customTrophyImgs || {}).length}/${TROPHY_IMG_SLOTS.length} • PNG/SVG`;
+  const chCnt = countCustomAudios();
+  const cEl = document.getElementById('set-cnt-chants');
+  if (cEl) cEl.textContent = `${chCnt.total} AUDIOS (${chCnt.chants}📣/${chCnt.goals}🚨)`;
   const hEl = document.getElementById('set-cnt-hotseat');
   if (hEl && state) {
     const mc = ensureManagers().length;
@@ -7351,7 +7536,7 @@ function toggleSoundSetting() {
   else startSound = !startSound;
   if (isSoundEnabled()) {
     playRetroSfx('cash', true);
-    if (matchCtx && !matchCtx.finished && isChantsEnabled()) startStadiumAmbience(matchCtx.att || 35000);
+    if (matchCtx && !matchCtx.finished && isChantsEnabled()) startStadiumAmbience(matchCtx.att || 35000, matchCtx.hc?.id, getLiveUserTeam()?.id);
   } else {
     stopStadiumAmbience();
   }
@@ -7369,7 +7554,7 @@ function toggleChantsSetting() {
     else startSound = true;
   }
   if (next && matchCtx && !matchCtx.finished) {
-    startStadiumAmbience(matchCtx.att || 35000);
+    startStadiumAmbience(matchCtx.att || 35000, matchCtx.hc?.id, getLiveUserTeam()?.id);
     if (matchCtx.paused) setStadiumAmbienceMode(matchCtx.min === 45 ? 'halftime' : 'paused');
   } else if (!next) {
     stopStadiumAmbience();
@@ -15459,7 +15644,7 @@ function launchLiveMatch(cfg) {
   }
   syncLive2dBarUi();
   updateLiveMiniStats();
-  if (!cfg.isOnlineMirror) { unlockRetroAudio(); setMatchSpeed(1); playRetroSfx('kickoff'); startStadiumAmbience(att); } // STANDARD: 1x!
+  if (!cfg.isOnlineMirror) { unlockRetroAudio(); setMatchSpeed(1); playRetroSfx('kickoff'); startStadiumAmbience(att, hc.id, uc.id); } // STANDARD: 1x!
 
   document.getElementById('modal-match').classList.add('open');
   resizeMatchCanvas();
@@ -15603,7 +15788,7 @@ function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
   const scoringClub = side === 'right' ? matchCtx.hc : matchCtx.ac;
   spawnGoalConfetti(side, scoringClub.c1, scoringClub.c2);
   const isUserGoal = (side === 'right' && matchCtx.hc.id === getLiveUserTeam().id) || (side === 'left' && matchCtx.ac.id === getLiveUserTeam().id);
-  playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp');
+  playClubGoalHymnOrSfx(scoringClub ? scoringClub.id : null, isUserGoal);
   setStadiumAmbienceMode('goal');
   document.getElementById('goal-banner-sub').textContent = `${matchCtx.min}' ${scorerName} (${teamShort})`;
   document.getElementById('goal-banner').classList.remove('hidden');
@@ -19403,12 +19588,371 @@ function renderOnlineOfficeActionCard(origHtml, flags) {
     </div>`;
 }
 
+
+/* ==========================================================================
+   FANGESANG- & TORHYMNEN-MANAGER (INDEXEDDB + OFFLINE ZIP-IMPORT + VORSCHAU)
+   ========================================================================== */
+function openChantsDb() {
+  return new Promise(res => {
+    if (typeof indexedDB === 'undefined') { res(null); return; }
+    try {
+      const req = indexedDB.open(CHANTS_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('audios')) req.result.createObjectStore('audios');
+      };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+
+function countCustomAudios() {
+  let chants = 0, goals = 0;
+  Object.values(customAudioMeta || {}).forEach(v => {
+    if (v && v.chant) chants++;
+    if (v && v.goal) goals++;
+  });
+  return { chants, goals, total: chants + goals };
+}
+
+function updateStartChantsBtn() {
+  const b = document.getElementById('start-chants-btn');
+  if (!b) return;
+  const c = countCustomAudios();
+  b.textContent = c.total > 0 ? `📣 Fangesänge (${c.total})` : '📣 Fangesänge';
+}
+
+function loadCustomChantsMeta() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CHANTS_META_KEY) || '{}');
+    customAudioMeta = (raw && typeof raw === 'object') ? raw : {};
+  } catch (e) { customAudioMeta = {}; }
+  updateStartChantsBtn();
+}
+
+function saveCustomChantsMeta() {
+  try { localStorage.setItem(CHANTS_META_KEY, JSON.stringify(customAudioMeta)); } catch (e) {}
+  updateStartChantsBtn();
+}
+
+async function putClubAudioBlob(cid, kind, blob, fileName) {
+  const db = await openChantsDb();
+  if (!db) throw new Error('IndexedDB nicht verfügbar');
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('audios', 'readwrite');
+    tx.objectStore('audios').put(blob, `${cid}_${kind}`);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('Speicherfehler'));
+  });
+  if (!customAudioMeta[cid]) customAudioMeta[cid] = {};
+  customAudioMeta[cid][kind] = fileName || `${cid}_${kind}.mp3`;
+  saveCustomChantsMeta();
+}
+
+async function getClubAudioBlob(cid, kind) {
+  try {
+    const db = await openChantsDb();
+    if (!db) return null;
+    return await new Promise(resolve => {
+      const tx = db.transaction('audios', 'readonly');
+      const req = tx.objectStore('audios').get(`${cid}_${kind}`);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) { return null; }
+}
+
+async function deleteClubAudio(cid, kind) {
+  stopAudioPreview();
+  try {
+    const db = await openChantsDb();
+    if (db) {
+      await new Promise(resolve => {
+        const tx = db.transaction('audios', 'readwrite');
+        tx.objectStore('audios').delete(`${cid}_${kind}`);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+  } catch (e) {}
+  if (customAudioMeta[cid]) {
+    delete customAudioMeta[cid][kind];
+    if (!customAudioMeta[cid].chant && !customAudioMeta[cid].goal) delete customAudioMeta[cid];
+    saveCustomChantsMeta();
+  }
+  renderChantsManagerList();
+  showToast('Audio gelöscht.');
+}
+
+async function resetAllCustomAudio() {
+  openConfirm('Alle Fangesänge & Torhymnen löschen?', 'Alle lokal hochgeladenen Audiodateien aus dem Browser-Speicher entfernen?', async () => {
+    stopAudioPreview();
+    stopStadiumAmbience();
+    try {
+      const db = await openChantsDb();
+      if (db) {
+        await new Promise(resolve => {
+          const tx = db.transaction('audios', 'readwrite');
+          tx.objectStore('audios').clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+    } catch (e) {}
+    customAudioMeta = {};
+    saveCustomChantsMeta();
+    renderChantsManagerList();
+    showToast('🗑️ Alle Vereins-Audios entfernt.');
+  });
+}
+
+function stopAudioPreview() {
+  if (_previewAudio) {
+    try { _previewAudio.pause(); _previewAudio.currentTime = 0; } catch (e) {}
+    _previewAudio = null;
+  }
+  if (_previewUrl) {
+    try { URL.revokeObjectURL(_previewUrl); } catch (e) {}
+    _previewUrl = null;
+  }
+}
+
+async function previewClubAudio(cid, kind) {
+  unlockRetroAudio();
+  stopAudioPreview();
+  const blob = await getClubAudioBlob(cid, kind);
+  if (!blob) { showToast('Keine Audiodatei gespeichert.'); return; }
+  try {
+    _previewUrl = URL.createObjectURL(blob);
+    const a = new Audio(_previewUrl);
+    a.setAttribute('playsinline', '');
+    a.volume = Math.min(1, getSoundVolume() * 0.9);
+    _previewAudio = a;
+    a.onended = () => stopAudioPreview();
+    const p = a.play();
+    if (p && typeof p.catch === 'function') p.catch(() => showToast('⚠️ Browser hat Wiedergabe blockiert.'));
+    const c = getClubInfo(cid);
+    showToast(`▶ ${c.short}: ${kind === 'goal' ? 'Torhymne' : 'Fangesang'} läuft...`);
+  } catch (e) {
+    showToast('⚠️ Audio konnte nicht abgespielt werden.');
+  }
+}
+
+// Offline-ZIP-Entpacker für Audio-Dateien (fangesaenge_pack.zip)
+async function extractAudioFromZip(zipFile) {
+  const buf = await zipFile.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  const len = bytes.length;
+  let eocd = -1;
+  const minPos = Math.max(0, len - 65557);
+  for (let i = len - 22; i >= minPos; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('Ungültige ZIP-Datei');
+  const cdCount = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder('utf-8');
+  const mimeMap = { mp3:'audio/mpeg', ogg:'audio/ogg', wav:'audio/wav', m4a:'audio/mp4', aac:'audio/aac', webm:'audio/webm' };
+  const outFiles = [];
+
+  for (let i = 0; i < cdCount && off + 46 <= len; i++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const compSize = dv.getUint32(off + 20, true);
+    const nameLen = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const commentLen = dv.getUint16(off + 32, true);
+    const localOff = dv.getUint32(off + 42, true);
+    const rawName = dec.decode(bytes.subarray(off + 46, off + 46 + nameLen));
+    off += 46 + nameLen + extraLen + commentLen;
+
+    const baseName = rawName.split('/').pop();
+    if (!baseName || rawName.endsWith('/') || rawName.includes('__MACOSX/') || baseName.startsWith('._')) continue;
+    const ext = baseName.toLowerCase().split('.').pop();
+    if (!mimeMap[ext]) continue;
+
+    if (localOff + 30 > len || dv.getUint32(localOff, true) !== 0x04034b50) continue;
+    const lNameLen = dv.getUint16(localOff + 26, true);
+    const lExtraLen = dv.getUint16(localOff + 28, true);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    if (dataStart + compSize > len) continue;
+    const compBytes = bytes.subarray(dataStart, dataStart + compSize);
+
+    let plainBytes = null;
+    if (method === 0) {
+      plainBytes = compBytes;
+    } else if (method === 8) {
+      if (typeof DecompressionStream === 'undefined') throw new Error('Browser unterstützt kein ZIP-Deflate');
+      const ds = new DecompressionStream('deflate-raw');
+      const ab = await new Response(new Blob([compBytes]).stream().pipeThrough(ds)).arrayBuffer();
+      plainBytes = new Uint8Array(ab);
+    } else {
+      continue;
+    }
+    outFiles.push(new File([plainBytes], baseName, { type: mimeMap[ext] }));
+  }
+  return outFiles;
+}
+
+function matchAudioFileToClub(fileName) {
+  const stem = String(fileName || '').replace(/\.[^.]+$/, '');
+  const low = stem.toLowerCase();
+  const isGoal = /(^|[_\-\s])(goal|tor|torhymne|tormusik|horn|jubel|hymne)($|[_\-\s])/.test(low)
+    || low.endsWith('_goal') || low.endsWith('_tor');
+  const kind = isGoal ? 'goal' : 'chant';
+  const cleaned = low
+    .replace(/([_\-\s]+(chant|fangesang|kurve|stadion|fans|goal|torhymne|tormusik|tor|hymne|horn|jubel))+$/g, '')
+    .trim();
+  const cid = matchClub(cleaned) || matchClub(low);
+  return { cid, kind };
+}
+
+async function processBulkAudioFiles(fileList) {
+  const st = document.getElementById('chants-upload-status');
+  if (st) { st.classList.remove('hidden'); st.style.borderColor = 'var(--blue)'; st.textContent = '⏳ Entpacke & speichere Audiodateien...'; }
+  const audioFiles = [];
+  for (const f of Array.from(fileList || [])) {
+    if (f.name.toLowerCase().endsWith('.zip')) {
+      try {
+        const extracted = await extractAudioFromZip(f);
+        audioFiles.push(...extracted);
+      } catch (err) {
+        if (st) { st.style.borderColor = 'var(--red)'; st.textContent = `❌ ZIP-Fehler (${f.name}): ${err.message}`; }
+      }
+    } else if (/\.(mp3|ogg|wav|m4a|aac|webm)$/i.test(f.name) || (f.type && f.type.startsWith('audio/'))) {
+      audioFiles.push(f);
+    }
+  }
+  let okC = 0, okG = 0, skipped = 0;
+  for (const af of audioFiles) {
+    const { cid, kind } = matchAudioFileToClub(af.name);
+    if (!cid) { skipped++; continue; }
+    try {
+      await putClubAudioBlob(cid, kind, af, af.name);
+      if (kind === 'goal') okG++; else okC++;
+    } catch (e) { skipped++; }
+  }
+  if (st) {
+    st.style.borderColor = (okC + okG > 0) ? 'var(--green)' : 'var(--orange)';
+    st.innerHTML = `✅ Fertig! <strong>${okC} Fangesänge</strong> &amp; <strong>${okG} Torhymnen</strong> gespeichert${skipped ? ` (${skipped} nicht zugeordnet)` : ''}.`;
+  }
+  renderChantsManagerList();
+  if (okC + okG > 0) showToast(`📣 ${okC} Fangesänge & ${okG} Torhymnen importiert!`);
+}
+
+async function handleBulkChantsInput(ev) {
+  const files = ev.target.files;
+  if (!files || !files.length) return;
+  await processBulkAudioFiles(files);
+  ev.target.value = '';
+}
+
+async function handleChantsDropZone(ev) {
+  ev.preventDefault();
+  const dz = document.getElementById('chants-drop-zone');
+  if (dz) dz.classList.remove('drag-over');
+  if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) {
+    await processBulkAudioFiles(ev.dataTransfer.files);
+  }
+}
+
+function triggerSingleChantUpload(cid, kind) {
+  pendingAudioSlot = { cid, kind };
+  document.getElementById('hidden-chant-input').click();
+}
+
+async function handleSingleChantFile(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!f || !pendingAudioSlot) return;
+  const { cid, kind } = pendingAudioSlot;
+  pendingAudioSlot = null;
+  try {
+    await putClubAudioBlob(cid, kind, f, f.name);
+    renderChantsManagerList();
+    showToast(`✅ ${getClubInfo(cid).short}: ${kind === 'goal' ? 'Torhymne' : 'Fangesang'} gespeichert!`);
+  } catch (e) {
+    showToast('⚠️ Fehler beim Speichern der Audiodatei.');
+  }
+}
+
+function setChantMgrFilter(f) {
+  chantMgrFilter = f;
+  [1,2,3,4,5].forEach(i => { const el = document.getElementById(`cm-${i}`); if (el) el.classList.toggle('active', i === f); });
+  const lgs = getLeaguesByTier(f);
+  chantMgrLid = f === 4 ? 'rl_sw' : (f === 5 ? 'ol_bw' : lgs[0].id);
+  renderChantsManagerList();
+}
+
+function openChantsManager() {
+  if (state) {
+    const uc = getUC();
+    chantMgrFilter = uc.lg;
+    chantMgrLid = getClubLid(uc);
+  }
+  [1,2,3,4,5].forEach(i => { const el = document.getElementById(`cm-${i}`); if (el) el.classList.toggle('active', i === chantMgrFilter); });
+  renderChantsManagerList();
+  document.getElementById('modal-chants').classList.add('open');
+}
+
+function closeChantsManager() {
+  stopAudioPreview();
+  closeModal('modal-chants');
+}
+
+function renderChantsManagerList() {
+  if (!LEAGUE_MAP[chantMgrLid] || getLeagueTier(chantMgrLid) !== chantMgrFilter) {
+    chantMgrLid = getLeaguesByTier(chantMgrFilter)[0].id;
+  }
+  populateSubleagueSelect('chants-subleague-sel', chantMgrFilter, chantMgrLid);
+  const srchInp = document.getElementById('chants-mgr-search');
+  if (srchInp) {
+    const hasSub = getLeaguesByTier(chantMgrFilter).length > 1;
+    srchInp.style.gridColumn = hasSub ? 'span 1' : 'span 2';
+  }
+  const c = countCustomAudios();
+  const lbl = document.getElementById('chants-count-lbl');
+  if (lbl) lbl.textContent = `${c.chants} Fangesänge • ${c.goals} Torhymnen gespeichert`;
+
+  const q = (chantMgrSearch || '').trim().toLowerCase();
+  const list = q
+    ? DE_CLUBS_RAW.filter(r => r[2].toLowerCase().includes(q) || r[3].toLowerCase().includes(q) || r[0].toLowerCase().includes(q)).slice(0, 60)
+    : DE_CLUBS_RAW.filter(r => r[12] === chantMgrLid);
+
+  const box = document.getElementById('chants-manager-list');
+  if (!box) return;
+  box.innerHTML = list.map(r => {
+    const cid = r[0], name = r[2], meta = customAudioMeta[cid] || {};
+    const hasC = !!meta.chant, hasG = !!meta.goal;
+    return `
+      <div class="stat-box" style="padding:6px 8px; border-color:${(hasC || hasG) ? 'var(--green)' : 'rgba(255,255,255,0.08)'};">
+        <div class="flex-between" style="gap:6px; flex-wrap:wrap;">
+          <div class="flex-center" style="justify-content:flex-start; gap:7px; min-width:0; flex:1;">
+            ${renderClubLogo(cid, 24)}
+            <div style="min-width:0;">
+              <div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${name}</div>
+              <div class="mono text-muted" style="font-size:9.5px;">ID: <code>${cid}</code> • ${hasC ? '📣 Gesang ✓' : '📣 Synth'} • ${hasG ? '🚨 Hymne ✓' : '🚨 Standard'}</div>
+            </div>
+          </div>
+          <div class="flex-center" style="gap:4px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-xs ${hasC?'btn-green':''}" onclick="triggerSingleChantUpload('${cid}','chant')" title="Fangesang hochladen">📣 ${hasC?'Ersetzen':'Gesang'}</button>
+            ${hasC ? `<button type="button" class="btn btn-xs btn-blue" onclick="previewClubAudio('${cid}','chant')" title="Fangesang anhören">▶</button><button type="button" class="btn btn-xs btn-red" onclick="deleteClubAudio('${cid}','chant')" title="Löschen">✕</button>` : ''}
+            <button type="button" class="btn btn-xs ${hasG?'btn-gold':''}" onclick="triggerSingleChantUpload('${cid}','goal')" title="Torhymne hochladen">🚨 ${hasG?'Ersetzen':'Tor'}</button>
+            ${hasG ? `<button type="button" class="btn btn-xs btn-blue" onclick="previewClubAudio('${cid}','goal')" title="Torhymne anhören">▶</button><button type="button" class="btn btn-xs btn-red" onclick="deleteClubAudio('${cid}','goal')" title="Löschen">✕</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+  }).join('') || '<div class="mono text-muted" style="text-align:center; padding:12px;">Kein Verein gefunden.</div>';
+}
+
 // APP-START
 window.onload = function() {
   loadLogos();
   loadCustomSquads();
   loadCustomStadiums();
   loadTrophyImgs();
+  loadCustomChantsMeta();
   try {
     const saved = localStorage.getItem(SAVE_KEY);
     if (saved) {
