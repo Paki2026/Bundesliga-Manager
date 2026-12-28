@@ -4556,7 +4556,11 @@ function simNatRoundQuick(silent = false) {
     const ph = 4 + Math.floor(Math.random() * 2), pa = ph === 5 ? 4 : 5;
     penScore = Math.random() < 0.55 ? [ph, pa] : [pa, ph];
   }
+  const beforeIsoNat = nm.dateIso || getCurrentGameDateIso();
   const tr = settleNatMatchResult(nm, hg, ag, pen, penScore);
+  const afterIsoNat = getCurrentGameDateIso();
+  const restNat = Math.max(0, Math.min(28, diffDaysIso(beforeIsoNat, afterIsoNat)));
+  if (restNat > 0) applyCalendarFitnessRecovery(getUC(), restNat, false, afterIsoNat);
   saveGame();
   if (!silent) {
     const hc = getClubInfo(nm.h), ac = getClubInfo(nm.a);
@@ -6952,6 +6956,64 @@ function getNextMatchScheduleInfo() {
 function getCurrentGameDateIso() {
   return state ? getNextMatchScheduleInfo().currentDate : '2026-08-22';
 }
+
+// Kalenderbasierte Regeneration zwischen zwei Spielterminen (Englische Woche vs. Normalwoche vs. Länderspiel-/Winterpause)
+function applyCalendarFitnessRecovery(club, restDays, playedMatch = true, nextDateIso = null) {
+  const days = Math.max(0, Math.min(28, Number(restDays) || 0));
+  if (!club || !Array.isArray(club.squad) || !club.squad.length) {
+    return { restDays: days, nextDateIso, avgStarterGain: 0, avgBenchGain: 0, avgAllGain: 0 };
+  }
+  const isUser = !!(state && club.id === state.userClubId);
+  const athStars = isUser ? getStaffEffects().athStars : 0;
+
+  let stSum = 0, stCnt = 0, bnSum = 0, bnCnt = 0, allSum = 0, allCnt = 0;
+
+  club.squad.forEach((p, idx) => {
+    const before = typeof p.fit === 'number' ? p.fit : 85;
+    const ageFactor = p.age <= 23 ? 1.12 : p.age >= 33 ? 0.86 : 1.0;
+    let gain = 0;
+
+    if (playedMatch) {
+      if (idx < 11) {
+        // Startelf: echte tagesbasierte Erholung nach der Spielpause
+        if (days >= 12) {
+          gain = Math.max(45, Math.round(days * (4.0 + athStars * 0.35) * ageFactor));
+        } else if (days >= 1) {
+          const perDay = 3.6 + athStars * 0.35;
+          gain = Math.round(days * perDay * ageFactor);
+        }
+      } else {
+        // Ersatzbank: schnellere Erholung (mind. +12% bei >=1 Tag Pause, +6% am selben Tag)
+        if (days === 0) {
+          gain = 6;
+        } else {
+          const perDay = 5.4 + athStars * 0.45;
+          gain = Math.max(12 + athStars * 2, Math.round(days * perDay * ageFactor));
+        }
+      }
+    } else if (days >= 1) {
+      // Spielfreier Zeitraum (z.B. Pokal-/UEFA-Abend ohne eigene Beteiligung oder Länderspielpause)
+      const perDay = 5.0 + athStars * 0.40;
+      gain = Math.round(days * perDay * ageFactor);
+    }
+
+    const after = Math.min(100, Math.round(before + gain));
+    const actualGain = Math.max(0, after - before);
+    p.fit = after;
+
+    if (idx < 11) { stSum += actualGain; stCnt++; }
+    else { bnSum += actualGain; bnCnt++; }
+    allSum += actualGain; allCnt++;
+  });
+
+  return {
+    restDays: days,
+    nextDateIso: nextDateIso || getCurrentGameDateIso(),
+    avgStarterGain: stCnt ? Math.round(stSum / stCnt) : 0,
+    avgBenchGain: bnCnt ? Math.round(bnSum / bnCnt) : 0,
+    avgAllGain: allCnt ? Math.round(allSum / allCnt) : 0
+  };
+}
 function isPokalNightNext() { return getNextMatchScheduleInfo().nextType === 'pokal'; }
 function isEuroNightNext()  { return getNextMatchScheduleInfo().nextType === 'euro'; }
 function isRelegationNext() { return getNextMatchScheduleInfo().nextType === 'relegation'; }
@@ -7616,8 +7678,13 @@ function settleOtherHotseatManagersAfterLeagueMatchday() {
       addLedgerEntry(`⚽ SpT ${lg.md} (${isHome?'Heim':'Ausw.'})`, giroNet);
       settleTotoForMatchday(uLid, mdIdx);
 
-      uc.squad.slice(0,11).forEach(p => { p.apps++; p.fit = Math.max(48, p.fit - 9); });
-      uc.squad.slice(11).forEach(p => { p.fit = Math.min(100, p.fit + 14 + getStaffEffects().regenBonus); });
+      const hsDrain = Math.max(12, getStaffEffects().matchFitDrain * 9);
+      uc.squad.slice(0,11).forEach(p => { p.apps++; p.fit = Math.max(38, p.fit - hsDrain); });
+      const hsLgDates = getLeagueDatesForClub(uc.lg, lg.max, state.year || 2026);
+      const hsPlayedIso = hsLgDates[mdIdx] || getCurrentGameDateIso();
+      const hsNextIso = getCurrentGameDateIso();
+      const hsRestDays = Math.max(0, Math.min(28, diffDaysIso(hsPlayedIso, hsNextIso)));
+      applyCalendarFitnessRecovery(uc, hsRestDays, true, hsNextIso);
       uc.squad.forEach(p => { if ((p.inj||0)>0) { p.inj--; if (p.inj<=0) { p.injName=''; p.injIcon=''; } } if ((p.ban||0)>0) p.ban--; });
       uc.morale = Math.max(20, Math.min(100, uc.morale + (won?5:draw?1:-5)));
       state.trainedThisWeek = false;
@@ -16893,15 +16960,21 @@ function closeDrawModal() {
 }
 
 function simEuroNightQuick() {
+  const beforeIso = getCurrentGameDateIso();
   ['ucl','uel','uecl'].forEach(k => {
     const c = state.europa[k], sk = getUefaDrawStageKey(c.stage);
     if (sk) { if (!c.drawnStages) c.drawnStages = {}; c.drawnStages[sk] = true; }
     advanceUefaStage(k, false);
   });
   state.euroStep++;
+  const afterIso = getCurrentGameDateIso();
+  const restDays = Math.max(0, Math.min(28, diffDaysIso(beforeIso, afterIso)));
+  const rec = restDays > 0 ? applyCalendarFitnessRecovery(getUC(), restDays, false, afterIso) : null;
   syncTransferWindowEvents();
   if (typeof onlineHostAfterCupQuickSim === 'function') onlineHostAfterCupQuickSim('euro');
-  saveGame(); showToast('UEFA-Abend simuliert!'); renderCurrentTab();
+  saveGame();
+  showToast(`UEFA-Abend simuliert!${rec && rec.avgAllGain > 0 ? ` 🔋 Kader +${rec.avgAllGain}% Frische (${restDays}T Pause)` : ''}`);
+  renderCurrentTab();
 }
 
 function simKoMatchQuick(hId, aId, isEuro = false) {
@@ -16953,14 +17026,18 @@ function advancePokalRound(skipUser = false) {
 }
 
 function simPokalRoundQuick() {
+  const beforeIso = getCurrentGameDateIso();
   const pk = ensurePokal();
   if (!pk.drawnRounds) pk.drawnRounds = {};
   pk.drawnRounds[pk.round] = true;
   advancePokalRound(false);
+  const afterIso = getCurrentGameDateIso();
+  const restDays = Math.max(0, Math.min(28, diffDaysIso(beforeIso, afterIso)));
+  const rec = restDays > 0 ? applyCalendarFitnessRecovery(getUC(), restDays, false, afterIso) : null;
   syncTransferWindowEvents();
   if (typeof onlineHostAfterCupQuickSim === 'function') onlineHostAfterCupQuickSim('pokal');
   saveGame();
-  showToast('🏆 DFB-Pokalrunde simuliert!');
+  showToast(`🏆 DFB-Pokalrunde simuliert!${rec && rec.avgAllGain > 0 ? ` 🔋 Kader +${rec.avgAllGain}% Frische (${restDays}T Pause)` : ''}`);
   renderCurrentTab();
 }
 
@@ -17057,8 +17134,9 @@ function launchLiveMatch(cfg) {
   const cap = cfg.mode==='nat' ? 68000 : ((cfg.mode==='pokal' && cfg.um.isFinal) ? 74475 : ((hc.st||15000)+(hc.si||35000)+(hc.vp||3000)));
   const att = cfg.mode==='nat' ? Math.round(cap * (0.86 + Math.random()*0.13)) : ((cfg.mode==='friendly' && cfg.um.attOverride) ? cfg.um.attOverride : ((cfg.mode==='pokal' && cfg.um.isFinal) ? Math.round(cap * 0.98) : calcExpectedHomeAttendance(hc.id, cfg.mode)));
 
+  const playedDateIso = (cfg.um && cfg.um.dateIso) ? cfg.um.dateIso : getCurrentGameDateIso();
   matchCtx = {
-    ...cfg, hc, ac, min:0, hg:0, ag:0, htH:0, htA:0, speed:1, paused:false, finished:false, htDone:false,
+    ...cfg, playedDateIso, hc, ac, min:0, hg:0, ag:0, htH:0, htA:0, speed:1, paused:false, finished:false, htDone:false,
     att, subsUsed:0, windowsUsed:0, lastSubMin:-1, inExtraTime:false, pen:false, penScore:null, penState:null,
     userYcIds: new Set(), events: [],
     stats: { shotsH:0, shotsA:0, onTargetH:0, onTargetA:0, xgH:0, xgA:0, cornersH:0, cornersA:0, foulsH:0, foulsA:0, possH:50 },
@@ -17770,6 +17848,11 @@ function concludeMatch() {
       stats: matchCtx.stats, events: matchCtx.events, grades: gradesNat, motm: motmNat,
       wonTrophy: wonTrophyNat, _paperShown: false
     };
+    const nextIsoNat = getCurrentGameDateIso();
+    const restNat = Math.max(0, Math.min(28, diffDaysIso(matchCtx.playedDateIso || nextIsoNat, nextIsoNat)));
+    if (restNat > 0) {
+      state.lastReport.recovery = applyCalendarFitnessRecovery(getUC(), restNat, false, nextIsoNat);
+    }
     state.lastNewspaper = buildNewspaperEdition(state.lastReport);
     saveGame();
     document.getElementById('btn-to-report').classList.remove('hidden');
@@ -18083,7 +18166,11 @@ function concludeMatch() {
     if (!fin.bonuses.keepWinBonus) fin.bonuses.nextWinTier = 0;
   }
   uc.morale = Math.max(20, Math.min(100, moraleBefore + (won?5:draw?1:-5) + winBonusMorale));
-  const bReg = 14 + getStaffEffects().regenBonus; uc.squad.slice(11).forEach(p => p.fit = Math.min(100, p.fit + bReg));
+  const nextDateIso = getCurrentGameDateIso();
+  const restDays = matchCtx.mode === 'friendly'
+    ? 0
+    : Math.max(0, Math.min(28, diffDaysIso(matchCtx.playedDateIso || nextDateIso, nextDateIso)));
+  const recInfo = applyCalendarFitnessRecovery(uc, restDays, true, nextDateIso);
   if (matchCtx.mode !== 'friendly') {
     state.trainedThisWeek = false;
     if (state.autoTraining) applyDetailedTrainingPlan();
@@ -18141,6 +18228,7 @@ function concludeMatch() {
     hg: matchCtx.hg, ag: matchCtx.ag, htH: matchCtx.htH, htA: matchCtx.htA, et: matchCtx.inExtraTime, pen: matchCtx.pen, penScore: matchCtx.penScore,
     att: matchCtx.att, inc, sal, net: inc - sal,
     moraleDelta: uc.morale - moraleBefore, moraleNow: uc.morale,
+    recovery: recInfo,
     stats: matchCtx.stats, events: matchCtx.events, grades, motm, wonTrophy: wonTrophyObj,
     _paperShown: false
   };
@@ -18878,11 +18966,19 @@ function openMatchReport() {
             ${r.grades.map(g => `<span style="background:rgba(255,255,255,0.06); padding:2px 5px; border-radius:3px; font-size:10px;">${g.name.split(' ').pop()} <span class="grade-pill ${gCls(g.grade)}">${g.grade.toFixed(1).replace('.',',')}</span></span>`).join('')}
           </div>
         </div>`;
+      const recHtml = (r.recovery && r.recovery.restDays > 0)
+        ? `<div class="stat-box mono" style="margin-bottom:8px; border-color:rgba(34,197,94,0.45); font-size:10.5px;">
+            🔋 <strong class="text-green">Regeneration (${r.recovery.restDays} ${r.recovery.restDays===1?'Tag':'Tage'} Pause bis ${fmtDateShortDe(r.recovery.nextDateIso)}):</strong>
+            ${r.mode === 'nat'
+              ? `Vereinskader Ø <strong class="text-green">+${r.recovery.avgAllGain}%</strong> Frische`
+              : `Startelf Ø <strong class="text-green">+${r.recovery.avgStarterGain}%</strong> • Bank Ø <strong class="text-green">+${r.recovery.avgBenchGain}%</strong> Frische`}
+          </div>`
+        : '';
       const metaPanel = `
         <div class="grid-2" style="margin-bottom:8px;">
           <div class="stat-box"><div class="stat-label">Zuschauer &amp; Kasse</div><div class="mono" style="font-size:11px; margin-top:2px;">👥 ${r.att.toLocaleString('de-DE')}<br>Saldo: <strong class="${r.net>=0?'text-green':'text-red'}">${r.net>=0?'+':''}${fmtShort(r.net)}</strong></div></div>
           <div class="stat-box"><div class="stat-label">Team-Moral</div><div class="mono" style="font-size:12px; margin-top:2px;">${moraleEmoji(r.moraleNow)} <strong style="color:${moraleColor(r.moraleNow)}">${r.moraleNow}%</strong> (${r.moraleDelta>=0?'+':''}${r.moraleDelta}%)</div></div>
-        </div>`;
+        </div>${recHtml}`;
       if (otherHtml || tableHtml) {
         return `<div class="desktop-report-grid">
           <div>${statsPanel}${eventsPanel}${gradesPanel}${metaPanel}</div>
