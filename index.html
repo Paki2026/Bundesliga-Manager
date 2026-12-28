@@ -1711,6 +1711,13 @@
   </div>
 </div>
 
+<!-- MODAL: VEREINSZIELE & VORSTANDS-BRIEFING (BEI KARRIERESTART / SAISONSTART) -->
+<div id="modal-club-goals" class="modal-overlay" style="z-index:168;">
+  <div class="modal-box" style="max-width:560px; border-color:var(--gold); background:linear-gradient(180deg,#0f172a 0%,#07140d 100%);">
+    <div id="club-goals-body"></div>
+  </div>
+</div>
+
 <!-- MODAL: SPONSOR -->
 <div id="modal-sponsor" class="modal-overlay">
   <div class="modal-box">
@@ -5112,7 +5119,9 @@ function acceptNewClubAfterSacking(newClubId) {
   euroComp = getUserUefaComp() || 'ucl';
   saveGame();
   closeModal('modal-sacked');
+  officeSub = 'overview';
   switchTab('office');
+  openClubGoalsModal('new_club');
   showToast(`🤝 Willkommen bei ${newClub.name}! Neues Ziel: ${state.board.goal.label}`);
 }
 
@@ -5124,7 +5133,10 @@ function renderBoardTrustPanel() {
     <div class="panel" style="border-color:${b.ultimatum ? 'var(--red)' : b.trust < 35 ? 'var(--orange)' : 'var(--bl)'};">
       <div class="flex-between" style="margin-bottom:4px; flex-wrap:wrap; gap:4px;">
         <span class="retro-title text-gold" style="font-size:11px;">👔 Vorstand &amp; Saisonziel</span>
-        <span class="mono" style="font-size:10.5px; font-weight:800; color:${col};">${mood} (${b.trust}%)</span>
+        <div class="flex-center" style="gap:6px;">
+          <span class="mono" style="font-size:10.5px; font-weight:800; color:${col};">${mood} (${b.trust}%)</span>
+          <button type="button" class="btn btn-xs" style="padding:2px 6px; font-size:9.5px;" onclick="openClubGoalsModal('view')">🎯 Briefing</button>
+        </div>
       </div>
       <div class="board-bar-bg"><div class="board-bar-fill" style="width:${b.trust}%; background:${col};"></div></div>
       <div class="flex-between mono" style="font-size:10px; margin-top:4px; flex-wrap:wrap; gap:4px;">
@@ -5137,6 +5149,144 @@ function renderBoardTrustPanel() {
         </div>
       ` : `<div class="mono text-muted" style="font-size:10px; margin-top:4px;">${b.lastNote || ''}</div>`}
     </div>`;
+}
+
+function calcDetailedClubGoals(club) {
+  const uc = club || getUC();
+  const b = ensureBoard();
+  const lid = getClubLid(uc);
+  const peers = Object.values(state.clubs || {}).filter(c => getClubLid(c) === lid);
+  const n = peers.length || 18;
+  const sortedByStr = [...peers].sort((a, b2) => getTeamStr(b2.id) - getTeamStr(a.id));
+  const strRank = Math.max(1, sortedByStr.findIndex(c => c.id === uc.id) + 1);
+  const myStr = getTeamStr(uc.id);
+
+  // DFB-Pokal-Ziel berechnen
+  const pk = ensurePokal();
+  const inPokal = !!(pk && pk.rounds && pk.rounds[0] && pk.rounds[0].some(m => m.h === uc.id || m.a === uc.id));
+  let pokalGoal = 'Nicht qualifiziert (Fokus auf die Liga)';
+  if (inPokal) {
+    if (uc.lg === 1 && strRank <= 3) pokalGoal = 'Mindestens Halbfinale / Berlin-Traum';
+    else if (uc.lg === 1 && strRank <= 8) pokalGoal = 'Mindestens Viertelfinale erreichen';
+    else if (uc.lg === 1) pokalGoal = 'Mindestens Achtelfinale erreichen';
+    else if (uc.lg === 2) pokalGoal = '2. Hauptrunde erreichen & Erstligist ärgern';
+    else pokalGoal = '1. Runde genießen & Pokalsensation jagen';
+  }
+
+  // Europapokal-Ziel berechnen
+  const euKey = getUserUefaComp();
+  let euroGoal = null;
+  if (euKey && UEFA_CFG[euKey]) {
+    const cfg = UEFA_CFG[euKey];
+    const targetTxt = myStr >= 84
+      ? 'Top 8 in der Ligaphase (Direkt-Achtelfinale)'
+      : myStr >= 79
+        ? 'Mindestens Top 24 (K.-o.-Playoffs erreichen)'
+        : 'International Punkte & Prämien sammeln';
+    euroGoal = { compShort: cfg.short, compName: cfg.name, badge: cfg.badge, text: targetTxt };
+  }
+
+  return {
+    leagueGoal: b.goal,
+    leagueName: getLeagueName(lid),
+    leagueShort: getLeagueShort(lid),
+    strRank,
+    totalClubs: n,
+    myStr,
+    inPokal,
+    pokalGoal,
+    euroGoal
+  };
+}
+
+function openClubGoalsModal(context = 'start') {
+  if (!state) return;
+  const uc = getUC(), b = ensureBoard();
+  const g = calcDetailedClubGoals(uc);
+  const seasonLbl = `${state.year}/${(state.year + 1) % 100}`;
+  const spMap = ensureSponsors();
+  const freeSpons = SPONSOR_SLOTS.filter(sl => !spMap[sl.key]).length;
+  const isStart = context === 'start' || context === 'new_club';
+  const heading = context === 'season'
+    ? `🎯 NEUE SAISONZIELE ${seasonLbl}`
+    : context === 'new_club'
+      ? `🤝 AMTSANTRITT & VEREINSZIELE`
+      : context === 'view'
+        ? `🎯 VEREINSZIELE ${seasonLbl}`
+        : `🎯 WILLKOMMEN BEI ${uc.short} — SAISONZIELE ${seasonLbl}`;
+
+  const introTxt = context === 'season'
+    ? `Der Vorstand hat die Erwartungen für die neue Spielzeit <strong>${seasonLbl}</strong> in der <strong>${g.leagueName}</strong> festgelegt.`
+    : context === 'new_club'
+      ? `Herzlich willkommen bei <strong>${uc.name}</strong>, ${state.managerName}! Das Präsidium erwartet vollen Einsatz für folgende Ziele:`
+      : `Herzlich willkommen auf der Trainerbank von <strong>${uc.name}</strong>, ${state.managerName}! Der Vorstand gibt dir folgende Ziele für die Saison <strong>${seasonLbl}</strong> mit auf den Weg:`;
+
+  document.getElementById('club-goals-body').innerHTML = `
+    <div class="flex-between" style="margin-bottom:8px;">
+      <span class="mono text-gold" style="font-size:10px; font-weight:800;">👔 VORSTANDS-BRIEFING • ${seasonLbl}</span>
+      <button type="button" class="btn btn-xs" onclick="closeModal('modal-club-goals')">✕</button>
+    </div>
+
+    <div class="stat-box" style="text-align:center; border-color:var(--gold-d); margin-bottom:9px; background:linear-gradient(135deg, rgba(16,38,27,0.9), rgba(15,23,42,0.9));">
+      <div style="margin-bottom:5px;">${renderClubLogo(uc.id, 52)}</div>
+      <h2 class="retro-title text-gold" style="margin:0 0 3px 0; font-size:15.5px;">${heading}</h2>
+      <div class="mono text-muted" style="font-size:10.5px;">
+        <span class="pill lp-${uc.lg}">${g.leagueShort}</span> • Stärke <strong class="text-green">⚡${g.myStr}</strong> (Liga-Rang #${g.strRank}/${g.totalClubs}) • Budget <strong class="text-gold">${fmtShort(uc.budget)}</strong>
+      </div>
+      <p style="margin:7px 0 0 0; font-size:11.5px; color:#e2e8f0; line-height:1.4;">${introTxt}</p>
+    </div>
+
+    <div class="flex-col" style="gap:6px; margin-bottom:9px;">
+      <div class="stat-box" style="border-left:4px solid var(--gold); background:rgba(250,204,21,0.08);">
+        <div class="flex-between" style="margin-bottom:2px;">
+          <span class="retro-title text-gold" style="font-size:11px;">🏟️ Hauptziel • ${g.leagueName}</span>
+          <span class="mono text-gold" style="font-size:10px; font-weight:800;">Soll: Platz ≤ ${g.leagueGoal.targetRank}</span>
+        </div>
+        <div style="font-weight:800; font-size:13px; color:#fff;">${g.leagueGoal.label}</div>
+        <div class="mono text-muted" style="font-size:10px; margin-top:2px;">Mindest-Toleranz des Vorstands: Platz ${g.leagueGoal.minRank} • Start-Vertrauen: <strong class="text-green">${b.trust}%</strong></div>
+      </div>
+
+      <div class="stat-box" style="border-left:4px solid var(--purple);">
+        <div class="flex-between" style="margin-bottom:2px;">
+          <span class="retro-title text-purple" style="font-size:11px;">🏆 DFB-Pokal</span>
+          <span class="mono text-muted" style="font-size:9.5px;">${g.inPokal ? 'Qualifiziert ✓' : 'Nicht dabei'}</span>
+        </div>
+        <div style="font-weight:700; font-size:12px;">${g.pokalGoal}</div>
+      </div>
+
+      ${g.euroGoal ? `
+        <div class="stat-box" style="border-left:4px solid var(--blue); background:rgba(56,189,248,0.08);">
+          <div class="flex-between" style="margin-bottom:2px;">
+            <span class="retro-title text-blue" style="font-size:11px;">🌍 ${g.euroGoal.compName}</span>
+            <span class="pill ${g.euroGoal.badge}">${g.euroGoal.compShort}</span>
+          </div>
+          <div style="font-weight:700; font-size:12px;">${g.euroGoal.text}</div>
+        </div>
+      ` : ''}
+
+      <div class="stat-box" style="border-left:4px solid var(--green);">
+        <div class="flex-between" style="margin-bottom:2px;">
+          <span class="retro-title text-green" style="font-size:11px;">💼 Finanzen &amp; Büro-Check</span>
+          <span class="mono text-gold" style="font-size:10px;">${4 - freeSpons}/4 Sponsoren aktiv</span>
+        </div>
+        <div class="mono text-muted" style="font-size:10.5px; line-height:1.4;">
+          ${freeSpons > 0
+            ? `💡 <strong>${freeSpons} freie Sponsoren-Slots</strong> (Trikot, Ausrüster, Banden, Stadion) warten im Büro unter <strong>💼 Sponsoring</strong> auf deine Unterschrift!`
+            : `Alle 4 Sponsoren-Slots sind besetzt — halte die Kasse stabil und vermeide den Dispo!`}
+        </div>
+      </div>
+    </div>
+
+    ${freeSpons > 0 ? `
+      <div class="grid-2" style="gap:7px;">
+        <button type="button" class="btn btn-blue btn-sm" onclick="closeModal('modal-club-goals'); officeSub='sponsors'; switchTab('office');">💼 Zum Sponsoring</button>
+        <button type="button" class="btn btn-gold retro-title" style="padding:10px;" onclick="closeModal('modal-club-goals');">${isStart ? '✅ LOS GEHT’S — INS BÜRO ▶' : '✅ ZIELE BESTÄTIGEN ▶'}</button>
+      </div>
+    ` : `
+      <button type="button" class="btn btn-gold btn-block retro-title" style="padding:10px;" onclick="closeModal('modal-club-goals');">${isStart ? '✅ LOS GEHT’S — INS BÜRO ▶' : '✅ ZIELE BESTÄTIGEN ▶'}</button>
+    `}
+  `;
+  document.getElementById('modal-club-goals').classList.add('open');
 }
 
 /* ==========================================================================
@@ -7255,7 +7405,7 @@ function switchActiveManager(idx, showHandover = false, summaryHtml = '') {
       <h2 class="retro-title text-gold" style="margin:4px 0;">🔄 ${state.managerName} IST AM ZUG!</h2>
       <div class="mono" style="font-size:12px; margin-bottom:8px;"><strong>${uc.name}</strong> (${getLeagueShort(getClubLid(uc))} • Platz ${getUserRank()} • ${fmtShort(uc.budget)})</div>
       ${summaryHtml ? `<div class="stat-box" style="text-align:left; margin-bottom:9px; font-size:10.5px;">${summaryHtml}</div>` : ''}
-      <button class="btn btn-gold btn-block retro-title" style="padding:11px;" onclick="closeModal('modal-hotseat-turn'); switchTab('office'); if(!ensureSponsors().main) openSponsorModal();">✅ BEREIT — INS BÜRO ▶</button>
+      <button class="btn btn-gold btn-block retro-title" style="padding:11px;" onclick="closeModal('modal-hotseat-turn'); officeSub='overview'; switchTab('office');">✅ BEREIT — INS BÜRO ▶</button>
     `;
     document.getElementById('modal-hotseat-turn').classList.add('open');
   } else {
@@ -7759,7 +7909,8 @@ function startNewGame() {
 
   statsFilter = getClubLid(getUC());
   euroComp = getUserUefaComp() || 'ucl';
-  saveGame(); enterGame(); openSponsorModal();
+  officeSub = 'overview';
+  saveGame(); enterGame(); openClubGoalsModal('start');
 }
 function enterGame() {
   buyPresetInit = false;
@@ -18458,7 +18609,18 @@ function startNextSeason() {
     onlineCtx.guestReady = false;
     onlineHostBroadcastState(false, `🆕 Neue Saison ${state.year}/${(state.year+1)%100} gestartet!`);
   } showToast(`Saison ${state.year}/${(state.year+1)%100} gestartet!${userRetiredNames.length?` (🏁 ${userRetiredNames.length} Karriereende)`:''}${userLeftNames.length?` (${userLeftNames.length} Verträge ausgelaufen)`:''}`);
-  renderCurrentTab(); if (!ensureSponsors().main) openSponsorModal();
+  {
+    const bNx = ensureBoard();
+    bNx.year = state.year;
+    bNx.goal = calcBoardGoalForClub(getUC());
+    bNx.ultimatum = null;
+    bNx.trust = Math.max(60, Math.min(88, Math.round((bNx.trust + 75) / 2)));
+    bNx.lastNote = `Neue Saison ${state.year}/${(state.year+1)%100}: Das Saisonziel lautet „${bNx.goal.label}“.`;
+  }
+  saveGame();
+  officeSub = 'overview';
+  switchTab('office');
+  openClubGoalsModal('season');
 }
 
 /* ==========================================================================
@@ -19398,8 +19560,9 @@ function onlineHostStartMatchCareer() {
   onlineCtx.guestReady = false;
   saveGame();
   closeModal('modal-online');
+  officeSub = 'overview';
   enterGame();
-  if (!ensureSponsors().main) openSponsorModal();
+  openClubGoalsModal('start');
   onlineHostBroadcastState(false, '🚀 Online-Karriere gestartet! Stelle dein Team auf & klicke Bereit.');
   showToast('🌐 Online-Karriere gestartet!');
 }
@@ -20411,7 +20574,6 @@ window.onload = function() {
       statsFilter = getClubLid(getUC());
       euroComp = getUserUefaComp() || 'ucl';
       enterGame();
-      if (!state.sponsor) openSponsorModal();
       try {
         const rCode = new URLSearchParams(location.search).get('room');
         if (rCode) {
