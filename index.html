@@ -98,6 +98,26 @@
   .set-tile:hover { border-color: var(--gold); background: rgba(250,204,21,0.08); }
   .set-tile-title { font-weight: 800; font-size: 12px; display: flex; align-items: center; gap: 5px; }
   .set-tile-sub { font-size: 10px; color: var(--muted); font-family: "Courier New", monospace; }
+  .pk-q-box {
+    background: rgba(15, 23, 42, 0.85); border: 1.5px solid var(--blue);
+    border-radius: 5px; padding: 9px 10px; margin-bottom: 8px;
+  }
+  .pk-opt-btn {
+    display: block; width: 100%; text-align: left; padding: 8px 9px; margin-bottom: 5px;
+    background: rgba(0,0,0,0.38); border: 1.5px solid var(--bl); border-radius: 4px;
+    color: var(--text); cursor: pointer; font-size: 11.5px; line-height: 1.35;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+  .pk-opt-btn:hover { border-color: var(--gold); background: rgba(250,204,21,0.1); }
+  .pk-opt-btn.picked { border-color: var(--green); background: rgba(34,197,94,0.18); }
+  .draw-pair-row.pending-away {
+    border-color: var(--gold); background: rgba(250,204,21,0.12);
+    border-style: dashed;
+  }
+  .rec-card {
+    background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.1);
+    border-left: 3px solid var(--gold); border-radius: 4px; padding: 8px 9px;
+  }
   .chron-card {
     background: rgba(0,0,0,0.32); border: 1.5px solid var(--bl);
     border-left: 4px solid var(--gold); border-radius: 4px; padding: 9px 10px; margin-bottom: 8px;
@@ -1148,6 +1168,22 @@
         </div>
         <button id="start-sack-btn" type="button" class="switch-btn switch-on" onclick="startSacking=!startSacking; this.className='switch-btn '+(startSacking?'switch-on':'switch-off'); this.textContent=startSacking?'AN':'AUS';">AN</button>
       </div>
+      <div class="grid-2" style="margin-top:6px;">
+        <div class="stat-box flex-between">
+          <div>
+            <div style="font-weight:700; font-size:11px;">🎙️ Pressekonferenzen</div>
+            <div class="text-muted" style="font-size:9.5px;">Vor Topspielen &amp; Derbys</div>
+          </div>
+          <button id="start-pk-btn" type="button" class="switch-btn switch-on" onclick="startPk=!startPk; this.className='switch-btn '+(startPk?'switch-on':'switch-off'); this.textContent=startPk?'AN':'AUS';">AN</button>
+        </div>
+        <div class="stat-box flex-between">
+          <div>
+            <div style="font-weight:700; font-size:11px;">🔊 Retro-Sounds</div>
+            <div class="text-muted" style="font-size:9.5px;">Pfiff, Tor, Kasse, Los</div>
+          </div>
+          <button id="start-sfx-btn" type="button" class="switch-btn switch-on" onclick="startSound=!startSound; this.className='switch-btn '+(startSound?'switch-on':'switch-off'); this.textContent=startSound?'AN':'AUS'; if(startSound) playRetroSfx('cash', true);">AN</button>
+        </div>
+      </div>
     </div>
 
     <div class="panel">
@@ -1199,6 +1235,7 @@
           <div id="top-budget" class="mono text-gold" style="font-weight:800; font-size:12.5px;">0 €</div>
           <div id="top-rank" class="mono text-muted" style="font-size:10px;">Platz 1</div>
         </div>
+        <button id="top-sfx-btn" class="gear-btn" title="Retro-Soundeffekte ein/aus" onclick="toggleSoundSetting()">🔊</button>
         <button class="gear-btn" title="Spielstand speichern &amp; laden" onclick="openSaveManager()">💾</button>
         <button class="gear-btn" title="Einstellungen" onclick="openSettingsModal()">⚙️</button>
       </div>
@@ -1272,6 +1309,20 @@
               <div class="mono text-muted" style="font-size:9.5px;">Saisonziel &amp; Ultimatum + neue Job-Angebote</div>
             </div>
             <button id="set-sack-btn" class="switch-btn switch-on" onclick="toggleSackingSetting()">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">🎙️ Pressekonferenzen (Topspiele)</span>
+              <div class="mono text-muted" style="font-size:9.5px;">2 Fragen vor Derbys, Spitzenspielen &amp; Pokal-Krachern</div>
+            </div>
+            <button id="set-pk-btn" class="switch-btn switch-on" onclick="togglePkSetting()">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">🔊 Retro-Soundeffekte (Offline-Synth)</span>
+              <div class="mono text-muted" style="font-size:9.5px;">Pfiff, Tor-Fanfare, Kassenklingeln &amp; Lostrommel</div>
+            </div>
+            <button id="set-sfx-btn" class="switch-btn switch-on" onclick="toggleSoundSetting()">AN</button>
           </div>
         </div>
       </div>
@@ -1858,13 +1909,28 @@
       </div>
     </div>
     <div id="draw-user-highlight" class="draw-highlight-box hidden"></div>
-    <div class="grid-3" style="margin-bottom:7px;">
-      <button id="btn-draw-next" class="btn btn-sm btn-gold" onclick="drawNextBall()">🎱 Nächstes Los</button>
+    <div class="grid-3" style="margin-bottom:6px;">
+      <button id="btn-draw-next" class="btn btn-sm btn-gold" onclick="drawNextBall()">🎱 Nächste Kugel</button>
       <button id="btn-draw-auto" class="btn btn-sm btn-blue" onclick="toggleAutoDraw()">▶️ Auto-Ziehung</button>
       <button id="btn-draw-all" class="btn btn-sm btn-green" onclick="drawAllBallsInstant()">⚡ Alle ziehen</button>
     </div>
+    <div class="flex-between" style="margin-bottom:7px; gap:4px;">
+      <span class="mono text-muted" style="font-size:9.5px;">⏱️ Ziehungstempo:</span>
+      <div class="flex-center" style="gap:4px;">
+        <button type="button" id="draw-spd-slow" class="btn btn-xs" onclick="setDrawSpeed('slow')">🐢 TV-Live</button>
+        <button type="button" id="draw-spd-norm" class="btn btn-xs btn-gold" onclick="setDrawSpeed('norm')">⚖️ Normal</button>
+        <button type="button" id="draw-spd-fast" class="btn btn-xs" onclick="setDrawSpeed('fast')">⚡ Schnell</button>
+      </div>
+    </div>
     <div id="draw-pairs-list" style="max-height:42vh; overflow-y:auto; margin-bottom:8px;"></div>
     <button id="btn-draw-done" class="btn btn-gold btn-block retro-title" onclick="closeDrawModal()">✅ AUSLOSUNG ÜBERNEHMEN ▶</button>
+  </div>
+</div>
+
+<!-- MODAL: PRESSEKONFERENZ VOR TOPSPIELEN -->
+<div id="modal-pk" class="modal-overlay" style="z-index:182;">
+  <div class="modal-box" style="border-color:var(--blue); max-width:580px; background:linear-gradient(180deg,#0c1c2e 0%,#07140d 100%);">
+    <div id="pk-modal-body"></div>
   </div>
 </div>
 
@@ -2616,7 +2682,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 
 // UI-Zustand
 let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, pendingTrophyType = null, lastManualSaveTs = '';
-let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true;
+let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSound = true;
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, buySource = 'ALL', buyPos = 'ALL', buySearch = '';
@@ -3490,7 +3556,7 @@ function createInitialState(mgrName, userClubId) {
   });
   return {
     year: 2026, marketVer: 2, _schedFixedV1: true, _uefaNatFixedV1: true, _retirePlanYear: 2026, managerName: mgrName || 'Manager', userClubId,
-    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, transferMeta: {}, pokal, supercup, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
+    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, pkEnabled: true, soundEnabled: true, pkState: null, clubRecords: {}, ewigeBl1: buildInitialEwigeBl1(), transferMeta: {}, pokal, supercup, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
     autoTraining: false, trainedThisWeek: false, lastTrainReport: null,
@@ -4912,6 +4978,521 @@ function renderBoardTrustPanel() {
     </div>`;
 }
 
+/* ==========================================================================
+   RETRO-SOUNDEFFEKTE (100% OFFLINE WEB AUDIO API — KEINE EXTERNEN DATEIEN!)
+   ========================================================================== */
+let _retroAudioCtx = null;
+
+function isSoundEnabled() {
+  if (state && typeof state.soundEnabled === 'boolean') return state.soundEnabled;
+  return startSound;
+}
+
+function getRetroAudioCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!_retroAudioCtx) _retroAudioCtx = new AC();
+  if (_retroAudioCtx.state === 'suspended') {
+    try { _retroAudioCtx.resume(); } catch (e) {}
+  }
+  return _retroAudioCtx;
+}
+
+function playRetroSfx(type, force = false) {
+  if (!force && !isSoundEnabled()) return;
+  try {
+    const ctx = getRetroAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const tone = (freq, startOff, dur, wave = 'triangle', vol = 0.08, endFreq = null) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = wave;
+      o.frequency.setValueAtTime(freq, now + startOff);
+      if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, now + startOff + dur);
+      g.gain.setValueAtTime(0.0001, now + startOff);
+      g.gain.linearRampToValueAtTime(vol, now + startOff + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + startOff + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now + startOff); o.stop(now + startOff + dur + 0.02);
+    };
+
+    const whistleBlast = (startOff, dur) => {
+      const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lfoG = ctx.createGain(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(2880, now + startOff);
+      lfo.type = 'sine'; lfo.frequency.setValueAtTime(36, now + startOff);
+      lfoG.gain.setValueAtTime(160, now + startOff);
+      lfo.connect(lfoG); lfoG.connect(o.frequency);
+      g.gain.setValueAtTime(0.0001, now + startOff);
+      g.gain.linearRampToValueAtTime(0.085, now + startOff + 0.02);
+      g.gain.setValueAtTime(0.085, now + startOff + Math.max(0.03, dur - 0.04));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + startOff + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now + startOff); lfo.start(now + startOff);
+      o.stop(now + startOff + dur + 0.02); lfo.stop(now + startOff + dur + 0.02);
+    };
+
+    if (type === 'kickoff' || type === 'whistle') {
+      whistleBlast(0, 0.36);
+    } else if (type === 'fulltime') {
+      whistleBlast(0, 0.16);
+      whistleBlast(0.22, 0.16);
+      whistleBlast(0.45, 0.42);
+    } else if (type === 'goal_user') {
+      tone(523.25, 0.00, 0.14, 'square', 0.075);
+      tone(659.25, 0.11, 0.14, 'square', 0.075);
+      tone(783.99, 0.22, 0.16, 'square', 0.085);
+      tone(1046.5, 0.35, 0.42, 'sawtooth', 0.09);
+      tone(523.25, 0.35, 0.42, 'triangle', 0.07);
+    } else if (type === 'goal_opp') {
+      tone(392.0, 0.00, 0.18, 'sawtooth', 0.065);
+      tone(311.1, 0.16, 0.20, 'sawtooth', 0.065);
+      tone(261.6, 0.34, 0.32, 'triangle', 0.07);
+    } else if (type === 'cash') {
+      tone(1318.5, 0.00, 0.12, 'sine', 0.085);
+      tone(1975.5, 0.08, 0.28, 'sine', 0.095);
+    } else if (type === 'ball') {
+      tone(340, 0.00, 0.05, 'triangle', 0.06, 180);
+      tone(520, 0.06, 0.09, 'sine', 0.075, 760);
+    } else if (type === 'ball_user') {
+      tone(587.3, 0.00, 0.11, 'square', 0.075);
+      tone(880.0, 0.10, 0.13, 'square', 0.08);
+      tone(1174.7, 0.21, 0.32, 'triangle', 0.09);
+    } else if (type === 'trophy') {
+      tone(523.25, 0.00, 0.13, 'square', 0.07);
+      tone(659.25, 0.12, 0.13, 'square', 0.07);
+      tone(783.99, 0.24, 0.13, 'square', 0.075);
+      tone(1046.5, 0.36, 0.16, 'square', 0.08);
+      tone(783.99, 0.50, 0.12, 'square', 0.07);
+      tone(1046.5, 0.62, 0.50, 'sawtooth', 0.09);
+    } else if (type === 'pk') {
+      tone(720, 0.00, 0.06, 'sine', 0.055, 520);
+    }
+  } catch (e) {}
+}
+
+/* ==========================================================================
+   PRESSEKONFERENZ VOR TOPSPIELEN (SCHALTBAR — WIRKT AUF SPIEL & ZEITUNG!)
+   ========================================================================== */
+const CLASSIC_DERBIES = [
+  ['fcb','bvb'],['s04','bvb'],['hsv','stp'],['koe','bmg'],['koe','lev'],
+  ['vfb','ksc'],['vfb','scf'],['fcu','bsc'],['svw','hsv'],['h96','ebs'],
+  ['fcn','sgf'],['m60','fcb'],['sge','m05'],['sge','d98'],['fck','wma'],
+  ['rbl','fcb'],['rwe','msv'],['lok','chl'],['hro','sgd'],['fcs','svs'],
+  ['f95','koe'],['boc','s04'],['boc','bvb'],['ksv','hsv']
+];
+
+let pendingPkLaunchCfg = null;
+let pkDraft = null;
+
+function isPkEnabled() {
+  return !state || state.pkEnabled !== false;
+}
+
+function isClassicDerby(idA, idB) {
+  return CLASSIC_DERBIES.some(([x, y]) => (x === idA && y === idB) || (x === idB && y === idA));
+}
+
+function detectTopMatchForPk(mode, hId, aId, ck = null) {
+  if (!state || !isPkEnabled()) return null;
+  if (mode === 'friendly' || mode === 'nat') return null;
+  if (typeof onlineCtx !== 'undefined' && onlineCtx.active) return null;
+  const uc = getUC(), uid = uc.id;
+  if (hId !== uid && aId !== uid) return null;
+  const oppId = hId === uid ? aId : hId;
+  const opp = getClubInfo(oppId);
+  const uLid = getClubLid(uc), lg = state.leagues[uLid];
+  const md = lg ? lg.md : 0, maxMd = lg ? lg.max : 34;
+
+  if (mode === 'supercup') {
+    return { key: `sc_${state.year}`, tag: '⚡ DFL-SUPERCUP', reason: 'Saisonauftakt-Titelduell', oppId, oppName: opp.name, isHome: hId === uid };
+  }
+  if (mode === 'relegation') {
+    return { key: `rel_${state.year}_${hId}_${aId}`, tag: '🔥 RELEGATIONS-THRILLER', reason: 'Alles-oder-Nichts in der Relegation', oppId, oppName: opp.name, isHome: hId === uid };
+  }
+  if (mode === 'pokal') {
+    const pk = ensurePokal();
+    if (pk.round >= 3 || isClassicDerby(hId, aId) || (uc.lg >= 3 && opp.lg === 1)) {
+      return { key: `pk_${state.year}_${pk.round}`, tag: `🏆 DFB-POKAL • ${POKAL_ROUND_NAMES[pk.round].toUpperCase()}`, reason: pk.round === 5 ? 'Pokalfinale in Berlin' : 'Pokal-Kracher', oppId, oppName: opp.name, isHome: hId === uid };
+    }
+    return null;
+  }
+  if (mode === 'euro' && ck && state.europa && state.europa[ck]) {
+    const stg = state.europa[ck].stage;
+    if (stg >= 8 || getTeamStr(oppId) >= 85) {
+      return { key: `eu_${state.year}_${ck}_${stg}`, tag: `🌍 ${UEFA_CFG[ck].short} FLUTLICHT-KRACHER`, reason: stg >= 8 ? 'Europapokal K.-o.-Runde' : 'Duell gegen einen Europa-Giganten', oppId, oppName: opp.name, isHome: hId === uid };
+    }
+    return null;
+  }
+  if (mode === 'league') {
+    const st = getStandings(uLid);
+    const myRank = st.findIndex(c => c.id === uid) + 1;
+    const oppRank = st.findIndex(c => c.id === oppId) + 1;
+    const n = st.length || 18;
+    const key = `lg_${state.year}_${uLid}_${md}`;
+    if (isClassicDerby(hId, aId)) {
+      return { key, tag: '🔥 DERBY / KLASSIKER', reason: `Prestige-Duell gegen ${opp.name}`, oppId, oppName: opp.name, isHome: hId === uid };
+    }
+    if (md >= 3 && myRank <= 4 && oppRank <= 4) {
+      return { key, tag: '👑 TOPSPIEL DER LIGA', reason: `Platz ${myRank} gegen Platz ${oppRank}`, oppId, oppName: opp.name, isHome: hId === uid };
+    }
+    if (md >= Math.floor(maxMd * 0.55) && myRank >= n - 4 && oppRank >= n - 4) {
+      return { key, tag: '🚨 ABSTIEGSKRIMI', reason: `6-Punkte-Spiel im Keller (Platz ${myRank} vs ${oppRank})`, oppId, oppName: opp.name, isHome: hId === uid };
+    }
+    if (md === 0) {
+      return { key, tag: '🎬 SAISONAUFTAKT-PK', reason: '1. Spieltag der neuen Saison', oppId, oppName: opp.name, isHome: hId === uid };
+    }
+    if (md === maxMd - 1) {
+      return { key, tag: '🏁 SAISONFINALE-PK', reason: 'Letzter Spieltag der Saison', oppId, oppName: opp.name, isHome: hId === uid };
+    }
+  }
+  return null;
+}
+
+function getNextUpcomingTopMatchPkInfo() {
+  if (!state || !isPkEnabled()) return null;
+  const uc = getUC(), sched = getNextMatchScheduleInfo();
+  if (sched.nextType === 'supercup') {
+    const sc = ensureSupercup();
+    return sc ? detectTopMatchForPk('supercup', sc.h, sc.a) : null;
+  }
+  if (sched.nextType === 'relegation') {
+    const rm = findUserRelegationMatch();
+    return rm ? detectTopMatchForPk('relegation', rm.h, rm.a) : null;
+  }
+  if (sched.nextType === 'pokal') {
+    const pm = findUserPokalMatch();
+    return (pm && !isPokalRoundDrawPending()) ? detectTopMatchForPk('pokal', pm.h, pm.a) : null;
+  }
+  if (sched.nextType === 'euro') {
+    const ck = getUserUefaComp(), em = ck ? findUserUefaMatch(ck) : null;
+    return (em && !isUefaStageDrawPending(ck)) ? detectTopMatchForPk('euro', em.h, em.a, ck) : null;
+  }
+  if (sched.nextType === 'league') {
+    const uLid = getClubLid(uc), lg = state.leagues[uLid];
+    const um = (lg && lg.md < lg.max) ? lg.sched[lg.md].find(m => m.h === uc.id || m.a === uc.id) : null;
+    return um ? detectTopMatchForPk('league', um.h, um.a) : null;
+  }
+  return null;
+}
+
+function buildPkQuestions(info) {
+  const uc = getUC(), opp = info.oppName, mgr = state.managerName;
+  const topStar = [...uc.squad.slice(0, 11)].sort((a, b) => b.str - a.str)[0];
+  const starName = topStar ? topStar.name : 'die Mannschaft';
+  return [
+    {
+      reporter: 'Kicker-Reporter',
+      q: `Herr ${mgr}, ${info.reason} gegen ${opp} steht an! Wie schätzen Sie die Chancen Ihrer Mannschaft ein?`,
+      opts: [
+        {
+          style: 'calm', icon: '🧘', label: 'Sachlich & Respektvoll',
+          text: `„${opp} hat enorme Qualität. Wir müssen 90 Minuten hellwach sein und als Team arbeiten.“`,
+          effDesc: '+2 Moral • +1 Beliebt. • Neutraler Gegner',
+          userStr: 0.2, oppStr: 0, morale: 2, pop: 1
+        },
+        {
+          style: 'bold', icon: '💪', label: 'Selbstbewusst',
+          text: `„Wir kennen unsere Stärke! Wenn ${starName} und das Team unser Spiel durchziehen, bleiben die Punkte bei uns.“`,
+          effDesc: '+0,7 ⚡ Team • +3 Moral • Gegner +0,2 ⚡',
+          userStr: 0.7, oppStr: 0.2, morale: 3, pop: 1
+        },
+        {
+          style: 'fire', icon: '🔥', label: 'Kampfansage / Provokation',
+          text: `„${opp} redet viel, aber auf dem Platz werden wir ihnen heute die Grenzen aufzeigen!“`,
+          effDesc: '+1,2 ⚡ Team • +2 Beliebt. • ⚠️ Gegner +0,8 ⚡!',
+          userStr: 1.2, oppStr: 0.8, morale: 2, pop: 2
+        }
+      ]
+    },
+    {
+      reporter: 'TV-Fieldreporter',
+      q: `Die Fans sind elektrisiert vor diesem Duell. Was geben Sie der Kabine als letztes Motto mit auf den Rasen?`,
+      opts: [
+        {
+          style: 'calm', icon: '🛡️', label: 'Ruhe & Taktik-Disziplin',
+          text: `„Kühlen Kopf bewahren, keine dummen Fehler — dann schlagen wir eiskalt zu.“`,
+          effDesc: '+0,4 ⚡ Team • +2 Moral',
+          userStr: 0.4, oppStr: 0, morale: 2, pop: 0
+        },
+        {
+          style: 'fans', icon: '🏟️', label: 'Für die Fans brennen',
+          text: `„Dieses Spiel gehört unseren Anhängern! Wir wollen jeden Zweikampf gewinnen und das Stadion anzünden!“`,
+          effDesc: `${info.isHome ? '+0,8 ⚡ (Heim-Push)' : '+0,5 ⚡'} • +2 Beliebt.`,
+          userStr: info.isHome ? 0.8 : 0.5, oppStr: 0.1, morale: 2, pop: 2
+        },
+        {
+          style: 'provoke', icon: '💣', label: 'Druck auf den Gegner schieben',
+          text: `„Der ganze Druck liegt bei ${opp}. Wenn die heute patzen, brennt dort der Baum!“`,
+          effDesc: '+0,9 ⚡ Team • ⚠️ Gegner +0,6 ⚡ • Heiße Schlagzeile',
+          userStr: 0.9, oppStr: 0.6, morale: 1, pop: 1
+        }
+      ]
+    }
+  ];
+}
+
+function openPressConferenceModal(info, launchCfgAfter = null) {
+  if (!info) return;
+  pendingPkLaunchCfg = launchCfgAfter;
+  pkDraft = { info, qs: buildPkQuestions(info), picks: [null, null] };
+  renderPkModal();
+  document.getElementById('modal-pk').classList.add('open');
+}
+
+function pickPkAnswer(qIdx, oIdx) {
+  if (!pkDraft) return;
+  pkDraft.picks[qIdx] = oIdx;
+  playRetroSfx('pk');
+  renderPkModal();
+}
+
+function renderPkModal() {
+  if (!pkDraft) return;
+  const { info, qs, picks } = pkDraft;
+  const opp = getClubInfo(info.oppId), uc = getUC();
+  const ready = picks[0] !== null && picks[1] !== null;
+
+  document.getElementById('pk-modal-body').innerHTML = `
+    <div class="flex-between" style="margin-bottom:8px;">
+      <div>
+        <div class="mono text-blue" style="font-size:10px; font-weight:800;">${info.tag}</div>
+        <h2 class="retro-title text-gold" style="margin:2px 0 0 0; font-size:15px;">🎙️ PRESSEKONFERENZ VOR DEM SPIEL</h2>
+      </div>
+      <button class="btn btn-xs" onclick="skipPressConference()">✕</button>
+    </div>
+
+    <div class="stat-box flex-between" style="margin-bottom:9px; border-color:var(--gold-d);">
+      <div class="flex-center" style="gap:6px;">${renderClubLogo(uc.id, 24)} <strong>${uc.short}</strong></div>
+      <span class="mono text-muted" style="font-size:10.5px;">${info.reason}</span>
+      <div class="flex-center" style="gap:6px;"><strong>${opp.short}</strong> ${renderClubLogo(opp.id, 24)}</div>
+    </div>
+
+    ${qs.map((qObj, qi) => `
+      <div class="pk-q-box">
+        <div class="mono text-blue" style="font-size:9.5px; margin-bottom:3px;">🎤 Frage ${qi + 1}/2 • ${qObj.reporter}</div>
+        <div style="font-weight:800; font-size:12px; margin-bottom:7px;">${qObj.q}</div>
+        ${qObj.opts.map((opt, oi) => `
+          <button type="button" class="pk-opt-btn ${picks[qi]===oi?'picked':''}" onclick="pickPkAnswer(${qi}, ${oi})">
+            <div class="flex-between" style="margin-bottom:2px; gap:4px; flex-wrap:wrap;">
+              <strong>${opt.icon} ${opt.label}</strong>
+              <span class="mono text-gold" style="font-size:9.5px;">${opt.effDesc}</span>
+            </div>
+            <div style="font-style:italic; color:#cbd5e1; font-size:11px;">${opt.text}</div>
+          </button>
+        `).join('')}
+      </div>
+    `).join('')}
+
+    <div class="grid-2" style="margin-top:8px;">
+      <button class="btn btn-sm" onclick="skipPressConference()">⏭ ${pendingPkLaunchCfg ? 'Überspringen & Anpfiff' : 'Später'}</button>
+      <button class="btn btn-gold btn-sm retro-title" ${ready?'':'disabled'} onclick="confirmPressConference()">${pendingPkLaunchCfg ? '🎙️ ABSCHLIESSEN & ANPFIFF ▶' : '🎙️ PK ABSCHLIESSEN ✓'}</button>
+    </div>
+  `;
+}
+
+function confirmPressConference() {
+  if (!pkDraft || pkDraft.picks[0] === null || pkDraft.picks[1] === null) return;
+  const { info, qs, picks } = pkDraft;
+  const o1 = qs[0].opts[picks[0]], o2 = qs[1].opts[picks[1]];
+  const userStrMod = +(o1.userStr + o2.userStr).toFixed(1);
+  const oppStrMod  = +(o1.oppStr + o2.oppStr).toFixed(1);
+  const moraleMod  = o1.morale + o2.morale;
+  const popMod     = o1.pop + o2.pop;
+
+  const uc = getUC();
+  uc.morale = Math.max(20, Math.min(100, uc.morale + moraleMod));
+  const mkt = ensureMarketing();
+  mkt.popularity = Math.max(10, Math.min(100, (mkt.popularity ?? 65) + popMod));
+
+  const isProvoke = (o1.style === 'fire' || o2.style === 'provoke');
+  const mainQuote = o1.style === 'fire' ? o1.text : (o2.style === 'provoke' ? o2.text : o1.text);
+  state.pkState = {
+    matchKey: info.key,
+    done: true,
+    tag: info.tag,
+    oppName: info.oppName,
+    userStrMod, oppStrMod, moraleMod, popMod,
+    isProvoke,
+    quoteText: mainQuote,
+    quoteAuthor: `🎙️ ${state.managerName} auf der Pressekonferenz vor dem Spiel`
+  };
+  addNews('club', '🎙️', `PK vor ${info.oppName}: ${isProvoke ? 'Kampfansage sorgt für Zündstoff!' : 'Klare Worte vor dem Kracher'}`, `${mainQuote} (Effekt: +${userStrMod.toFixed(1)} ⚡ Team, +${moraleMod} Moral${oppStrMod >= 0.6 ? `, Gegner angestachelt +${oppStrMod.toFixed(1)} ⚡` : ''})`);
+  saveGame();
+
+  const cfgToLaunch = pendingPkLaunchCfg;
+  pendingPkLaunchCfg = null;
+  pkDraft = null;
+  closeModal('modal-pk');
+  showToast(`🎙️ PK beendet! +${userStrMod.toFixed(1)} ⚡ & +${moraleMod} Moral`);
+  if (cfgToLaunch) {
+    launchLiveMatch({ ...cfgToLaunch, _skipPkCheck: true });
+  } else {
+    renderCurrentTab();
+  }
+}
+
+function skipPressConference() {
+  const cfgToLaunch = pendingPkLaunchCfg;
+  pendingPkLaunchCfg = null;
+  pkDraft = null;
+  closeModal('modal-pk');
+  if (cfgToLaunch) {
+    launchLiveMatch({ ...cfgToLaunch, _skipPkCheck: true });
+  }
+}
+
+/* ==========================================================================
+   EWIGE 1.-BUNDESLIGA-TABELLE (HISTORISCH BIS 2025/26 + LIVE-FORTSCHREIBUNG)
+   ========================================================================== */
+// [clubId, Spiele, S, U, N, Tore+, Tore-, Punkte (3-Pkt-Regel)] — Stand vor Saison 2026/27
+const EWIGE_BL1_SEED = [
+  ['fcb',2078,1255,442,381,4665,2248,4207],
+  ['bvb',1998,925,500,573,3650,2785,3275],
+  ['svw',2066,842,520,704,3395,3055,3046],
+  ['vfb',1998,815,486,697,3300,2945,2931],
+  ['bmg',1964,785,512,667,3310,2915,2867],
+  ['hsv',1900,756,505,639,2985,2720,2773],
+  ['s04',1866,708,472,686,2680,2675,2596],
+  ['sge',1930,715,495,720,3015,2970,2640],
+  ['koe',1798,690,462,646,2875,2705,2532],
+  ['lev',1600,722,424,454,2745,2055,2590],
+  ['fck',1492,575,372,545,2348,2344,2097],
+  ['bsc',1352,472,337,543,1887,2102,1753],
+  ['boc',1294,394,344,556,1770,2175,1526],
+  ['fcn',1118,344,286,488,1428,1794,1318],
+  ['wob',986,374,256,356,1475,1445,1378],
+  ['h96',1016,308,250,458,1385,1734,1174],
+  ['scf',884,286,232,366,1138,1375,1090],
+  ['msv',948,296,259,393,1291,1520,1147],
+  ['f95',854,264,232,358,1245,1518,1024],
+  ['ksc',812,241,230,341,1093,1408,953],
+  ['m05',680,236,178,266,918,998,886],
+  ['m60',672,238,170,264,1022,1059,884],
+  ['tsg',612,226,162,224,965,945,840],
+  ['ebs',706,242,177,287,937,1086,903],
+  ['dsc',612,167,160,285,698,988,661],
+  ['rbl',340,192,76,72,670,382,652],
+  ['fca',510,152,134,224,625,815,590],
+  ['hro',412,124,107,181,492,621,479],
+  ['fcu',238,94,64,80,312,315,346],
+  ['stp',340,74,98,168,358,568,320],
+  ['fce',204,56,43,105,211,338,211],
+  ['d98',170,36,41,93,182,334,149],
+  ['hdh',102,28,28,46,132,174,112],
+  ['scp',68,11,18,39,68,139,51],
+  ['sgf',68,7,18,43,54,142,39],
+  ['ksv',34,7,8,19,44,72,29]
+];
+
+function buildInitialEwigeBl1() {
+  const map = {};
+  EWIGE_BL1_SEED.forEach(([id, p, w, d, l, gf, ga, pts]) => {
+    map[id] = { id, p, w, d, l, gf, ga, pts };
+  });
+  return map;
+}
+
+function ensureEwigeBl1() {
+  if (!state) return {};
+  if (!state.ewigeBl1 || typeof state.ewigeBl1 !== 'object') {
+    state.ewigeBl1 = buildInitialEwigeBl1();
+    // Laufende 1.-BL-Saison direkt einrechnen, falls Migration mitten in der Saison stattfindet
+    Object.values(state.clubs || {}).filter(c => c.lg === 1 && c.stats && c.stats.p > 0).forEach(c => {
+      const e = state.ewigeBl1[c.id] || { id: c.id, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 };
+      e.p += c.stats.p; e.w += c.stats.w; e.d += c.stats.d; e.l += c.stats.l;
+      e.gf += c.stats.gf; e.ga += c.stats.ga; e.pts += c.stats.pts;
+      state.ewigeBl1[c.id] = e;
+    });
+  }
+  return state.ewigeBl1;
+}
+
+function updateEwigeBl1Match(hc, ac, hg, ag) {
+  if (!state || !hc || !ac || hc.lg !== 1 || ac.lg !== 1) return;
+  const ew = ensureEwigeBl1();
+  const eh = ew[hc.id] || (ew[hc.id] = { id: hc.id, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 });
+  const ea = ew[ac.id] || (ew[ac.id] = { id: ac.id, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 });
+  eh.p++; ea.p++; eh.gf += hg; eh.ga += ag; ea.gf += ag; ea.ga += hg;
+  if (hg > ag) { eh.w++; eh.pts += 3; ea.l++; }
+  else if (hg < ag) { ea.w++; ea.pts += 3; eh.l++; }
+  else { eh.d++; ea.d++; eh.pts++; ea.pts++; }
+}
+
+/* ==========================================================================
+   VEREINSREKORDE (TRANSFER, ZUSCHAUER, SERIEN, TORE & BUDGET)
+   ========================================================================== */
+function ensureClubRecords(clubId = null) {
+  if (!state) return {};
+  if (!state.clubRecords || typeof state.clubRecords !== 'object') state.clubRecords = {};
+  const cid = clubId || state.userClubId;
+  if (!state.clubRecords[cid]) {
+    state.clubRecords[cid] = {
+      recordBuy: null,
+      recordSell: null,
+      recordAtt: null,
+      curWinStreak: 0,
+      bestWinStreak: { count: 0, season: '' },
+      curUnbeaten: 0,
+      bestUnbeaten: { count: 0, season: '' },
+      bestBudget: null,
+      biggestWin: null,
+      mostGoalsSeason: null
+    };
+  }
+  return state.clubRecords[cid];
+}
+
+function trackClubRecordTransfer(kind, playerObj, fee, counterparty) {
+  if (!state || !playerObj || !(fee > 0)) return;
+  const rec = ensureClubRecords(), season = `${state.year}/${(state.year + 1) % 100}`;
+  if (kind === 'buy') {
+    if (!rec.recordBuy || fee > rec.recordBuy.fee) {
+      rec.recordBuy = { name: playerObj.name, pos: playerObj.pos, str: playerObj.str, fee: Math.round(fee), from: counterparty || '', season };
+    }
+  } else if (kind === 'sell') {
+    if (!rec.recordSell || fee > rec.recordSell.fee) {
+      rec.recordSell = { name: playerObj.name, pos: playerObj.pos || '', str: playerObj.str || 0, fee: Math.round(fee), to: counterparty || '', season };
+    }
+  }
+}
+
+function trackClubRecordsAfterMatch(mode, isHome, won, draw, hg, ag, oppName, att) {
+  if (!state || mode === 'friendly' || mode === 'nat') return;
+  const uc = getUC(), rec = ensureClubRecords(uc.id);
+  const season = `${state.year}/${(state.year + 1) % 100}`;
+  const myG = isHome ? hg : ag, opG = isHome ? ag : hg, diff = myG - opG;
+
+  if (isHome && att > 0 && (!rec.recordAtt || att > rec.recordAtt.att)) {
+    rec.recordAtt = { att: Math.round(att), opp: oppName, mode, season };
+  }
+  if (won) {
+    rec.curWinStreak = (rec.curWinStreak || 0) + 1;
+    rec.curUnbeaten = (rec.curUnbeaten || 0) + 1;
+    if (rec.curWinStreak > (rec.bestWinStreak?.count || 0)) rec.bestWinStreak = { count: rec.curWinStreak, season };
+    if (rec.curUnbeaten > (rec.bestUnbeaten?.count || 0)) rec.bestUnbeaten = { count: rec.curUnbeaten, season };
+  } else if (draw) {
+    rec.curWinStreak = 0;
+    rec.curUnbeaten = (rec.curUnbeaten || 0) + 1;
+    if (rec.curUnbeaten > (rec.bestUnbeaten?.count || 0)) rec.bestUnbeaten = { count: rec.curUnbeaten, season };
+  } else {
+    rec.curWinStreak = 0;
+    rec.curUnbeaten = 0;
+  }
+
+  if (diff > 0 && (!rec.biggestWin || diff > rec.biggestWin.diff || (diff === rec.biggestWin.diff && myG > rec.biggestWin.myG))) {
+    rec.biggestWin = { diff, myG, opG, score: `${myG}:${opG}`, opp: oppName, mode, season };
+  }
+  if (!rec.bestBudget || uc.budget > rec.bestBudget.amount) {
+    rec.bestBudget = { amount: Math.round(uc.budget), season };
+  }
+  const seasonTop = [...(uc.squad || [])].sort((a, b) => ((b.lgGoals||0)+(b.euGoals||0)) - ((a.lgGoals||0)+(a.euGoals||0)))[0];
+  const topG = seasonTop ? ((seasonTop.lgGoals || 0) + (seasonTop.euGoals || 0)) : 0;
+  if (topG > 0 && (!rec.mostGoalsSeason || topG > rec.mostGoalsSeason.goals)) {
+    rec.mostGoalsSeason = { name: seasonTop.name, pos: seasonTop.pos, goals: topG, season };
+  }
+}
+
 /* ---------- SAISON-CHRONIK & HALL OF FAME ENGINE ---------- */
 function defaultCareerStats() {
   return {
@@ -5115,7 +5696,7 @@ const MANAGER_STATE_FIELDS = [
   'userClubId','managerName','sponsor','sponsors','staff','staffMeta',
   'autoTraining','trainedThisWeek','lastTrainReport','subCfg',
   'uefaEarnings','offers','lastReport','fin','mkt','training',
-  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board'
+  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState'
 ];
 
 const AUTO_MODULES_DEF = [
@@ -6080,7 +6661,11 @@ function startNewGame() {
   state.injuriesEnabled = startInjuries;
   state.transferWindowsEnabled = startTransferWindows;
   state.sackingEnabled = startSacking;
+  state.pkEnabled = startPk;
+  state.soundEnabled = startSound;
   ensureBoard(true);
+  ensureEwigeBl1();
+  ensureClubRecords();
   ensureSponsors(); ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureAutoCfg(); ensureNews(); ensureStadiumData(getUC());
   {
     const initRet = getUC().squad.filter(p => p.retiring);
@@ -6123,6 +6708,7 @@ function updateTopBar() {
   document.getElementById('top-season-info').textContent = `${fmtDateShortDe(getCurrentGameDateIso())} • ${getLeagueShort(uLid)} • SpT ${Math.min(lg.md+1, lg.max)}/${lg.max}`;
   document.getElementById('top-budget').textContent = fmtShort(uc.budget);
   document.getElementById('top-rank').textContent = `Platz ${getUserRank()}`;
+  const sfxTop = document.getElementById('top-sfx-btn'); if (sfxTop) sfxTop.textContent = isSoundEnabled() ? '🔊' : '🔇';
 
   // Moral immer neben der Teamstärke!
   document.getElementById('top-str').textContent = getTeamStr(uc.id);
@@ -6189,6 +6775,18 @@ function refreshSettingsModal() {
     skBtn.className = 'switch-btn ' + (skOn ? 'switch-on' : 'switch-off');
     skBtn.textContent = skOn ? 'AN' : 'AUS';
   }
+  const pkBtn = document.getElementById('set-pk-btn');
+  if (pkBtn) {
+    const pkOn = isPkEnabled();
+    pkBtn.className = 'switch-btn ' + (pkOn ? 'switch-on' : 'switch-off');
+    pkBtn.textContent = pkOn ? 'AN' : 'AUS';
+  }
+  const sfxBtn = document.getElementById('set-sfx-btn');
+  if (sfxBtn) {
+    const sfxOn = isSoundEnabled();
+    sfxBtn.className = 'switch-btn ' + (sfxOn ? 'switch-on' : 'switch-off');
+    sfxBtn.textContent = sfxOn ? 'AN' : 'AUS';
+  }
   const autoB = document.getElementById('set-auto-badge');
   if (autoB && state) {
     const cfg = ensureAutoCfg();
@@ -6222,6 +6820,19 @@ function toggleSackingSetting() {
   state.sackingEnabled = !isSackingEnabled();
   saveGame(); refreshSettingsModal(); renderCurrentTab();
   showToast('Trainerentlassung: ' + (state.sackingEnabled ? 'AN' : 'AUS'));
+}
+function togglePkSetting() {
+  if (!state) return;
+  state.pkEnabled = !isPkEnabled();
+  saveGame(); refreshSettingsModal(); renderCurrentTab();
+  showToast('Pressekonferenzen: ' + (state.pkEnabled ? 'AN' : 'AUS'));
+}
+function toggleSoundSetting() {
+  if (state) state.soundEnabled = !isSoundEnabled();
+  else startSound = !startSound;
+  if (isSoundEnabled()) playRetroSfx('cash', true);
+  saveGame(); refreshSettingsModal(); updateTopBar();
+  showToast('Retro-Sounds: ' + (isSoundEnabled() ? 'AN 🔊' : 'AUS 🔇'));
 }
 function openSettingsModal() { setSettingsTab('rules'); refreshSettingsModal(); document.getElementById('modal-settings').classList.add('open'); }
 function setDifficulty(d) {
@@ -7652,6 +8263,7 @@ function renderTrophyPosterSvg(t) {
 
 function openTrophyModal(trophy) {
   if (!trophy) return;
+  playRetroSfx('trophy');
   document.getElementById('trophy-modal-heading').textContent = `🏆 ${trophy.title}`;
   document.getElementById('trophy-modal-body').innerHTML = renderTrophyPosterSvg(trophy);
   document.getElementById('modal-trophy').classList.add('open');
@@ -9340,6 +9952,29 @@ function renderOfficeOverview() {
 
   const fmtSign = v => (v >= 0 ? '+' : '') + v.toFixed(1).replace('.', ',');
   const strExplain = `Ø Startelf ${strBd.rawAvg.toFixed(1).replace('.',',')} ${strBd.fitPosMod<-0.1?`• Fit/Pos ${fmtSign(strBd.fitPosMod)}`:''} • Moral ${fmtSign(strBd.moraleMod)} • Stab ${fmtSign(strBd.staffMod)}${strBd.bonusMod>0?` • Prämie ${fmtSign(strBd.bonusMod)}`:''} = ⚡${strBd.total}`;
+
+  // Pressekonferenz-Banner vor Topspielen (falls aktiviert)
+  const pkInfoOv = getNextUpcomingTopMatchPkInfo();
+  if (pkInfoOv) {
+    const pkHeld = state.pkState && state.pkState.done && state.pkState.matchKey === pkInfoOv.key;
+    if (pkHeld) {
+      nextHtml = `
+        <div class="stat-box flex-between" style="margin-bottom:8px; border-color:var(--green); font-size:10.5px;">
+          <span>🎙️ <strong class="text-green">PK vor ${pkInfoOv.oppName} gehalten</strong> • +${state.pkState.userStrMod.toFixed(1)} ⚡ Team${state.pkState.oppStrMod>=0.5?` (Gegner +${state.pkState.oppStrMod.toFixed(1)} ⚡)`:''}</span>
+          <span class="pill lp-3">BEREIT ✓</span>
+        </div>` + nextHtml;
+    } else {
+      nextHtml = `
+        <div class="panel-navy" style="margin-bottom:8px; border-color:var(--blue); padding:8px 9px;">
+          <div class="flex-between" style="margin-bottom:4px; flex-wrap:wrap; gap:4px;">
+            <span class="retro-title text-blue" style="font-size:11px;">🎙️ ${pkInfoOv.tag} • PRESSEKONFERENZ</span>
+            <span class="pill lp-2">2 FRAGEN</span>
+          </div>
+          <div class="mono text-muted" style="font-size:10px; margin-bottom:6px;">${pkInfoOv.reason} gegen <strong>${pkInfoOv.oppName}</strong> — deine Antworten beeinflussen Teamstärke, Moral &amp; die Sportzeitung!</div>
+          <button class="btn btn-xs btn-blue btn-block" onclick="openPressConferenceModal(getNextUpcomingTopMatchPkInfo(), null)">🎙️ Pressekonferenz jetzt halten ▶</button>
+        </div>` + nextHtml;
+    }
+  }
 
   // Vorzeitige Live-Auslosung 2–3 Wochen VOR dem DFB-Pokal- oder Europapokalspiel direkt im Büro anzeigen!
   const pkOv = ensurePokal();
@@ -11508,7 +12143,7 @@ function execBuy(intl, cid, pid, total) {
     }
   }
   uc.budget -= total;
-  if (total > 0) { ensureFinances().season.transfersNet -= total; addLedgerEntry(`🤝 Kauf ${p.name}`, -total); }
+  if (total > 0) { ensureFinances().season.transfersNet -= total; addLedgerEntry(`🤝 Kauf ${p.name}`, -total); trackClubRecordTransfer('buy', p, total, intl ? (p.cl || p.lg) : (state.clubs[cid]?.name || '')); playRetroSfx('cash'); }
   const newPlayer = {
     id:`${uc.id}_b_${Date.now()}_${Math.floor(Math.random()*999)}`,
     name:p.name, pos:p.pos, str:p.str, age:p.age, fit:96, morale:80,
@@ -11610,6 +12245,8 @@ function acceptOffer(i) {
     uc.budget += o.price;
     ensureFinances().season.transfersNet += o.price;
     addLedgerEntry(`💰 Verkauf ${o.pName}`, o.price);
+    trackClubRecordTransfer('sell', sold || { name: o.pName, pos: '', str: o.pStr }, o.price, o.buyer);
+    playRetroSfx('cash');
     if (o.buyerClubId && state.clubs[o.buyerClubId] && o.buyerClubId !== uc.id) {
       const bc = state.clubs[o.buyerClubId];
       bc.budget = Math.max(250000, Math.round(bc.budget - o.price));
@@ -11652,10 +12289,122 @@ function renderChronicleAndHofView() {
   const trophies = ensureTrophies();
 
   const subNav = `
-    <div class="grid-2" style="margin-bottom:8px;">
-      <button class="btn btn-xs ${chronSub==='seasons'?'btn-gold':''}" onclick="chronSub='seasons'; renderCurrentTab();">📅 Saison-Chronik (${hist.length})</button>
-      <button class="btn btn-xs ${chronSub==='hof'?'btn-gold':''}" onclick="chronSub='hof'; renderCurrentTab();">🏛️ Hall of Fame &amp; Rekorde</button>
+    <div class="sub-tabs" style="margin-bottom:8px;">
+      <button class="sub-tab ${chronSub==='seasons'?'active':''}" onclick="chronSub='seasons'; renderCurrentTab();">📅 Chronik (${hist.length})</button>
+      <button class="sub-tab ${chronSub==='ewige'?'active':''}" onclick="chronSub='ewige'; renderCurrentTab();">🏆 Ewige 1. BL</button>
+      <button class="sub-tab ${chronSub==='records'?'active':''}" onclick="chronSub='records'; renderCurrentTab();">🥇 Rekorde</button>
+      <button class="sub-tab ${chronSub==='hof'?'active':''}" onclick="chronSub='hof'; renderCurrentTab();">🏛️ Hall of Fame</button>
     </div>`;
+
+  if (chronSub === 'ewige') {
+    const ewMap = ensureEwigeBl1();
+    const ewRows = Object.values(ewMap).sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+    const uIdx = ewRows.findIndex(r => r.id === uc.id);
+    const uRow = uIdx >= 0 ? ewRows[uIdx] : null;
+    const aboveRow = uIdx > 0 ? ewRows[uIdx - 1] : null;
+    return subNav + `
+      <div class="stat-box" style="margin-bottom:8px; border-color:var(--gold);">
+        <div class="flex-between" style="flex-wrap:wrap; gap:4px;">
+          <span class="retro-title text-gold" style="font-size:11.5px;">🏆 Ewige Tabelle der 1. Bundesliga (seit 1963 • 3-Pkt-Regel)</span>
+          <span class="pill lp-1">LIVE-UPDATE</span>
+        </div>
+        <div class="mono text-muted" style="font-size:10px; margin-top:3px;">
+          ${uRow
+            ? `Dein Verein <strong>${uc.name}</strong>: <strong class="text-gold">Platz ${uIdx + 1}</strong> (${uRow.pts} Pkt)${aboveRow ? ` • Noch <strong>${aboveRow.pts - uRow.pts} Pkt</strong> bis ${getClubInfo(aboveRow.id).short} (Platz ${uIdx})` : ' • 👑 Ewiger Spitzenreiter!'}`
+            : `Steige mit <strong>${uc.name}</strong> in die 1. Bundesliga auf, um in der Ewigen Tabelle Geschichte zu schreiben!`}
+        </div>
+      </div>
+      <div class="panel-navy" style="padding:7px; margin-bottom:0; overflow-x:auto;">
+        <table class="league-table mono">
+          <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>S-U-N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
+          <tbody>${ewRows.slice(0, 45).map((r, i) => {
+            const ci = getClubInfo(r.id), d = r.gf - r.ga;
+            return `<tr class="${r.id===uc.id?'user-row':''}">
+              <td class="${i<3?'zone-cl':''}" style="padding-left:4px;">${i + 1}</td>
+              <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:5px;">${renderClubLogo(r.id, 16)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:135px;">${ci.name}</span></div></td>
+              <td>${r.p}</td>
+              <td class="text-muted" style="font-size:9.5px; white-space:nowrap;">${r.w}-${r.d}-${r.l}</td>
+              <td style="font-size:10px; white-space:nowrap;">${r.gf}:${r.ga}</td>
+              <td>${d>0?'+'+d:d}</td>
+              <td class="text-gold" style="font-weight:900;">${r.pts}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>`;
+  }
+
+  if (chronSub === 'records') {
+    const rec = ensureClubRecords(uc.id);
+    const pastMapR = (ensureClubAllTime()[uc.id]) || {};
+    const mergedR = {};
+    Object.values(pastMapR).forEach(r => { mergedR[r.name] = { ...r }; });
+    (uc.squad || []).forEach(p => {
+      const prev = mergedR[p.name] || { name: p.name, pos: p.pos, goals: 0, assists: 0, apps: 0, lastYear: 0 };
+      if (prev.lastYear < state.year) {
+        mergedR[p.name] = { ...prev, pos: p.pos, goals: prev.goals + (p.lgGoals||0) + (p.euGoals||0), apps: prev.apps + (p.apps||0) };
+      }
+    });
+    const topAllScorer = Object.values(mergedR).filter(x => x.goals > 0).sort((a,b) => b.goals - a.goals)[0];
+    const topAllApps = Object.values(mergedR).filter(x => x.apps > 0).sort((a,b) => b.apps - a.apps)[0];
+    const bestBud = rec.bestBudget ? rec.bestBudget : { amount: Math.round(uc.budget), season: `${state.year}/${(state.year+1)%100}` };
+
+    return subNav + `
+      <div class="stat-box" style="margin-bottom:8px; border-color:var(--gold);">
+        <div class="flex-between" style="flex-wrap:wrap; gap:6px;">
+          <div class="flex-center" style="gap:7px;">
+            ${renderClubLogo(uc.id, 26)}
+            <div>
+              <div class="retro-title text-gold" style="font-size:12px;">🥇 VEREINSREKORDE • ${uc.name}</div>
+              <div class="mono text-muted" style="font-size:10px;">Aktive Serie: <strong class="text-green">${rec.curWinStreak||0} Siege</strong> • <strong class="text-blue">${rec.curUnbeaten||0} Spiele ungeschlagen</strong></div>
+            </div>
+          </div>
+          <span class="pill lp-5">🏆 ${trophies.length} Titel</span>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:7px;">
+        <div class="rec-card">
+          <div class="stat-label">💸 Rekord-Einkauf</div>
+          <div style="font-weight:800; font-size:12px; margin-top:2px;">${rec.recordBuy ? `${rec.recordBuy.name} (${rec.recordBuy.pos})` : 'Noch kein Kauf'}</div>
+          <div class="mono text-gold" style="font-size:11px;">${rec.recordBuy ? `${fmtEuro(rec.recordBuy.fee)} • ${rec.recordBuy.season}` : '—'}</div>
+        </div>
+        <div class="rec-card" style="border-left-color:var(--green);">
+          <div class="stat-label">💰 Rekord-Verkauf</div>
+          <div style="font-weight:800; font-size:12px; margin-top:2px;">${rec.recordSell ? `${rec.recordSell.name}` : 'Noch kein Verkauf'}</div>
+          <div class="mono text-green" style="font-size:11px;">${rec.recordSell ? `${fmtEuro(rec.recordSell.fee)} • ${rec.recordSell.season}` : '—'}</div>
+        </div>
+        <div class="rec-card" style="border-left-color:var(--blue);">
+          <div class="stat-label">🏟️ Zuschauerrekord (Heim)</div>
+          <div style="font-weight:800; font-size:12px; margin-top:2px;">${rec.recordAtt ? `${rec.recordAtt.att.toLocaleString('de-DE')} Fans` : 'Noch kein Heimspiel'}</div>
+          <div class="mono text-muted" style="font-size:10px;">${rec.recordAtt ? `vs ${rec.recordAtt.opp} (${rec.recordAtt.season})` : '—'}</div>
+        </div>
+        <div class="rec-card" style="border-left-color:var(--green);">
+          <div class="stat-label">🔥 Längste Siegesserie</div>
+          <div style="font-weight:800; font-size:12px; margin-top:2px;">${rec.bestWinStreak?.count || 0} Siege in Folge</div>
+          <div class="mono text-muted" style="font-size:10px;">${rec.bestWinStreak?.season ? `Saison ${rec.bestWinStreak.season}` : '—'} • Ungeschlagen: <strong>${rec.bestUnbeaten?.count || 0}</strong></div>
+        </div>
+        <div class="rec-card" style="border-left-color:var(--orange);">
+          <div class="stat-label">⚡ Höchster Pflichtspielsieg</div>
+          <div style="font-weight:800; font-size:12px; margin-top:2px;">${rec.biggestWin ? `${rec.biggestWin.score} vs ${rec.biggestWin.opp}` : 'Noch kein Sieg'}</div>
+          <div class="mono text-muted" style="font-size:10px;">${rec.biggestWin ? `Saison ${rec.biggestWin.season}` : '—'}</div>
+        </div>
+        <div class="rec-card" style="border-left-color:var(--purple);">
+          <div class="stat-label">⚽ Rekord-Torschütze (Gesamt)</div>
+          <div style="font-weight:800; font-size:12px; margin-top:2px;">${topAllScorer ? `${topAllScorer.name} (${topAllScorer.goals} Tore)` : 'Noch keine Tore'}</div>
+          <div class="mono text-muted" style="font-size:10px;">${rec.mostGoalsSeason ? `Saison-Bestwert: ${rec.mostGoalsSeason.name} (${rec.mostGoalsSeason.goals}, ${rec.mostGoalsSeason.season})` : '—'}</div>
+        </div>
+        <div class="rec-card" style="border-left-color:var(--blue);">
+          <div class="stat-label">👕 Rekord-Spieler (Einsätze)</div>
+          <div style="font-weight:800; font-size:12px; margin-top:2px;">${topAllApps ? `${topAllApps.name} (${topAllApps.apps} Sp.)` : 'Noch keine Spiele'}</div>
+          <div class="mono text-muted" style="font-size:10px;">Pflichtspiele im ${uc.short}-Trikot</div>
+        </div>
+        <div class="rec-card" style="border-left-color:var(--gold);">
+          <div class="stat-label">🏦 Höchster Kontostand</div>
+          <div style="font-weight:800; font-size:12px; margin-top:2px;">${fmtShort(bestBud.amount)}</div>
+          <div class="mono text-muted" style="font-size:10px;">Saison ${bestBud.season}</div>
+        </div>
+      </div>`;
+  }
 
   if (chronSub === 'seasons') {
     const scCard = sc ? `
@@ -13467,6 +14216,7 @@ function openMatchStatsModal(type, lidOrComp, roundIdx, matchIdx) {
 }
 
 function applyLgRes(hc, ac, hg, ag) {
+  updateEwigeBl1Match(hc, ac, hg, ag);
   hc.stats.p++; ac.stats.p++; hc.stats.gf += hg; hc.stats.ga += ag; ac.stats.gf += ag; ac.stats.ga += hg;
   if (hg > ag) { hc.stats.w++; hc.stats.pts += 3; ac.stats.l++; hc.form.push('S'); ac.form.push('N'); hc.morale=Math.min(96,hc.morale+2); ac.morale=Math.max(42,ac.morale-2); }
   else if (hg < ag) { ac.stats.w++; ac.stats.pts += 3; hc.stats.l++; hc.form.push('N'); ac.form.push('S'); ac.morale=Math.min(96,ac.morale+2); hc.morale=Math.max(42,hc.morale-2); }
@@ -13710,28 +14460,43 @@ function openUefaDraw(ck) {
   });
 }
 
+let drawSpeedMode = 'norm';
+const DRAW_SPEED_MS = { slow: 1450, norm: 950, fast: 420 };
+
+function setDrawSpeed(mode) {
+  if (!DRAW_SPEED_MS[mode]) return;
+  drawSpeedMode = mode;
+  ['slow','norm','fast'].forEach(k => {
+    const el = document.getElementById('draw-spd-' + k);
+    if (el) el.classList.toggle('btn-gold', k === mode);
+  });
+}
+
 function launchDrawModal(cfg) {
   stopAutoDraw();
-  drawCtx = { ...cfg, revealed: 0 };
+  const isLeagueOppOnly = cfg.kind === 'euro' && cfg.pairs.length > 0 && cfg.pairs[0].tag.startsWith('SpT');
+  const totalSteps = isLeagueOppOnly ? cfg.pairs.length : cfg.pairs.length * 2;
+  drawCtx = { ...cfg, isLeagueOppOnly, step: 0, totalSteps, revealed: 0 };
   document.getElementById('draw-modal-box').style.borderColor = cfg.borderColor || 'var(--gold)';
   document.getElementById('draw-modal-title').textContent = cfg.title;
   document.getElementById('draw-subtitle').textContent = cfg.subtitle;
-  document.getElementById('draw-last-ball').innerHTML = '<span class="draw-ball">🎱 Lostrommel gemischt — ziehe das 1. Los!</span>';
+  document.getElementById('draw-last-ball').innerHTML = '<span class="draw-ball">🎱 Lostrommel gemischt — ziehe die 1. Kugel!</span>';
   document.getElementById('draw-user-highlight').classList.add('hidden');
   document.getElementById('draw-pairs-list').innerHTML = '';
+  setDrawSpeed(drawSpeedMode);
   updateDrawModalButtons();
   document.getElementById('modal-draw').classList.add('open');
 }
 
 function stopAutoDraw() {
-  if (drawAutoTimer) { clearInterval(drawAutoTimer); drawAutoTimer = null; }
+  if (drawAutoTimer) { clearTimeout(drawAutoTimer); drawAutoTimer = null; }
   const b = document.getElementById('btn-draw-auto');
   if (b) b.textContent = '▶️ Auto-Ziehung';
 }
 
 function updateDrawModalButtons() {
   if (!drawCtx) return;
-  const done = drawCtx.revealed >= drawCtx.pairs.length;
+  const done = drawCtx.step >= drawCtx.totalSteps;
   const bNext = document.getElementById('btn-draw-next');
   const bAuto = document.getElementById('btn-draw-auto');
   const bAll  = document.getElementById('btn-draw-all');
@@ -13741,10 +14506,11 @@ function updateDrawModalButtons() {
   if (done) stopAutoDraw();
 }
 
-function renderDrawPairHtml(p) {
-  const hc = getClubInfo(p.hId), ac = getClubInfo(p.aId);
+function renderDrawPairHtml(p, awayRevealed = true) {
+  const hc = getClubInfo(p.hId), ac = awayRevealed ? getClubInfo(p.aId) : null;
+  const isU = awayRevealed ? p.isUser : (p.hId === state.userClubId);
   return `
-    <div class="draw-pair-row ${p.isUser ? 'is-user' : ''}">
+    <div id="draw-row-${p.idx}" class="draw-pair-row ${isU ? 'is-user' : ''} ${!awayRevealed ? 'pending-away' : ''}">
       <span class="mono text-muted" style="font-size:9.5px; min-width:48px;">${p.tag}</span>
       <div class="flex-center" style="flex:1; justify-content:flex-end; gap:5px; min-width:0;">
         <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right;">${hc.country ? hc.country + ' ' : ''}${hc.name}</span>
@@ -13752,54 +14518,39 @@ function renderDrawPairHtml(p) {
       </div>
       <span class="mono text-gold" style="font-weight:900; padding:0 4px;">vs</span>
       <div class="flex-center" style="flex:1; justify-content:flex-start; gap:5px; min-width:0;">
-        ${renderClubLogo(ac.id, 18)}
-        <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ac.country ? ac.country + ' ' : ''}${ac.name}</span>
+        ${awayRevealed
+          ? `${renderClubLogo(ac.id, 18)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ac.country ? ac.country + ' ' : ''}${ac.name}</span>`
+          : `<span class="mono text-gold" style="font-size:10.5px;">🎱 ??? (Kugel 2...)</span>`}
       </div>
     </div>`;
 }
 
-function drawNextBall() {
-  if (!drawCtx || drawCtx.revealed >= drawCtx.pairs.length) { stopAutoDraw(); return; }
-  const p = drawCtx.pairs[drawCtx.revealed];
-  drawCtx.revealed++;
-  const hc = getClubInfo(p.hId), ac = getClubInfo(p.aId);
-
-  document.getElementById('draw-last-ball').innerHTML = `
-    <span class="draw-ball" style="${p.isUser?'background:linear-gradient(135deg,#22c55e,#15803d); color:#fff;':''}">
-      🎱 ${p.tag}: ${hc.short} vs ${ac.short} (${drawCtx.revealed}/${drawCtx.pairs.length})
-    </span>`;
-
+function drawNextBall(silent = false) {
+  if (!drawCtx || drawCtx.step >= drawCtx.totalSteps) { stopAutoDraw(); return { isUserHit: false }; }
   const listEl = document.getElementById('draw-pairs-list');
-  listEl.insertAdjacentHTML('afterbegin', renderDrawPairHtml(p));
+  const ballEl = document.getElementById('draw-last-ball');
+  const hl = document.getElementById('draw-user-highlight');
+  let isUserHit = false;
 
-  if (p.isUser && drawCtx.kind === 'pokal') {
-    const oppId = p.hId === state.userClubId ? p.aId : p.hId;
+  if (drawCtx.isLeagueOppOnly) {
+    // UEFA 36er-Ligaphase: Ziehe die 8 Gegner einzeln nacheinander
+    const p = drawCtx.pairs[drawCtx.step];
+    drawCtx.step++;
+    drawCtx.revealed = drawCtx.step;
+    const oppId = p.hId === drawCtx.focusClubId ? p.aId : p.hId;
     const opp = getClubInfo(oppId);
-    const isH = p.hId === state.userClubId;
-    const hl = document.getElementById('draw-user-highlight');
-    hl.classList.remove('hidden');
-    hl.innerHTML = `<div class="flex-center" style="justify-content:flex-start; gap:8px;">
-      ${renderClubLogo(oppId, 32)}
-      <div>
-        <div class="retro-title text-gold" style="font-size:11px;">🎯 DEIN LOS GEZOGEN!</div>
-        <div style="font-weight:800; font-size:13px;">${isH ? 'Heimspiel gegen' : 'Auswärts bei'} ${opp.name} <span class="mono text-muted" style="font-size:10.5px;">(${getLeagueShort(getClubLid(opp))} • ⚡${getTeamStr(oppId)})</span></div>
-      </div>
-    </div>`;
-  } else if (p.isUser && drawCtx.kind === 'euro') {
-    const drawnUserPairs = drawCtx.pairs.slice(0, drawCtx.revealed).filter(x => x.isUser);
-    const hl = document.getElementById('draw-user-highlight');
-    hl.classList.remove('hidden');
-    if (drawnUserPairs.length === 1 && drawCtx.pairs.length <= 8 && drawCtx.pairs[0].tag.startsWith('Duell')) {
-      const oppId = p.hId === state.userClubId ? p.aId : p.hId;
-      const opp = getClubInfo(oppId);
-      hl.innerHTML = `<div class="flex-center" style="justify-content:flex-start; gap:8px;">
-        ${renderClubLogo(oppId, 32)}
-        <div>
-          <div class="retro-title text-gold" style="font-size:11px;">🎯 DEIN K.-O.-GEGNER!</div>
-          <div style="font-weight:800; font-size:13px;">${opp.country || '🇩🇪'} ${opp.name} <span class="mono text-muted" style="font-size:10.5px;">(⚡${getTeamStr(oppId)})</span></div>
-        </div>
-      </div>`;
-    } else {
+    const isH = p.hId === drawCtx.focusClubId;
+    isUserHit = p.isUser;
+    if (!silent) playRetroSfx(isUserHit ? 'ball' : 'ball');
+    ballEl.innerHTML = `
+      <span class="draw-ball" style="${isUserHit?'background:linear-gradient(135deg,#38bdf8,#0284c7); color:#04131f;':''}">
+        🎱 ${p.tag}: ${isH?'🏠 Heim vs':'✈️ Auswärts @'} ${opp.country||''} ${opp.name}
+      </span>`;
+    listEl.insertAdjacentHTML('afterbegin', renderDrawPairHtml(p, true));
+
+    if (p.isUser) {
+      const drawnUserPairs = drawCtx.pairs.slice(0, drawCtx.revealed).filter(x => x.isUser);
+      hl.classList.remove('hidden');
       const opps = drawnUserPairs.map(x => {
         const oid = x.hId === state.userClubId ? x.aId : x.hId;
         const oi = getClubInfo(oid);
@@ -13807,30 +14558,115 @@ function drawNextBall() {
       }).join(' • ');
       hl.innerHTML = `<div class="retro-title text-gold" style="font-size:10.5px; margin-bottom:2px;">🎯 DEINE AUSGELOSTEN GEGNER (${drawnUserPairs.length}/8):</div><div class="mono" style="font-size:11px;">${opps}</div>`;
     }
+    updateDrawModalButtons();
+    return { isUserHit: false };
+  }
+
+  // ECHTE EINZELKUGEL-ZIEHUNG: Erst Kugel 1 (Heimteam), dann Kugel 2 (Auswärtsteam)!
+  const pairIdx = Math.floor(drawCtx.step / 2);
+  const isFirstBall = (drawCtx.step % 2 === 0);
+  const p = drawCtx.pairs[pairIdx];
+  drawCtx.step++;
+
+  if (isFirstBall) {
+    const hc = getClubInfo(p.hId);
+    const isHomeUser = p.hId === state.userClubId;
+    isUserHit = isHomeUser;
+    if (!silent) playRetroSfx(isHomeUser ? 'ball_user' : 'ball');
+
+    ballEl.innerHTML = `
+      <span class="draw-ball" style="${isHomeUser?'background:linear-gradient(135deg,#22c55e,#15803d); color:#fff;':''}">
+        🎱 ${p.tag} • Kugel 1: ${hc.country ? hc.country + ' ' : ''}${hc.name} (Heim)
+      </span>`;
+    listEl.insertAdjacentHTML('afterbegin', renderDrawPairHtml(p, false));
+
+    if (isHomeUser) {
+      hl.classList.remove('hidden');
+      hl.innerHTML = `<div class="flex-center" style="justify-content:flex-start; gap:8px;">
+        ${renderClubLogo(hc.id, 32)}
+        <div>
+          <div class="retro-title text-gold" style="font-size:11px;">🎯 DEIN VEREIN GEZOGEN (HEIMRECHT)!</div>
+          <div style="font-weight:800; font-size:12.5px;">${hc.name} wartet gespannt auf Kugel 2 — wer wird der Gegner?</div>
+        </div>
+      </div>`;
+    }
+  } else {
+    drawCtx.revealed = pairIdx + 1;
+    const hc = getClubInfo(p.hId), ac = getClubInfo(p.aId);
+    isUserHit = p.isUser;
+    if (!silent) playRetroSfx(p.isUser ? 'ball_user' : 'ball');
+
+    ballEl.innerHTML = `
+      <span class="draw-ball" style="${p.isUser?'background:linear-gradient(135deg,#22c55e,#15803d); color:#fff;':''}">
+        🎱 ${p.tag} • Kugel 2: ${ac.country ? ac.country + ' ' : ''}${ac.name} → ${hc.short} vs ${ac.short}!
+      </span>`;
+
+    const existingRow = document.getElementById('draw-row-' + p.idx);
+    if (existingRow) existingRow.outerHTML = renderDrawPairHtml(p, true);
+    else listEl.insertAdjacentHTML('afterbegin', renderDrawPairHtml(p, true));
+
+    if (p.isUser) {
+      const oppId = p.hId === state.userClubId ? p.aId : p.hId;
+      const opp = getClubInfo(oppId);
+      const isH = p.hId === state.userClubId;
+      hl.classList.remove('hidden');
+      if (drawCtx.kind === 'pokal') {
+        hl.innerHTML = `<div class="flex-center" style="justify-content:flex-start; gap:8px;">
+          ${renderClubLogo(oppId, 32)}
+          <div>
+            <div class="retro-title text-gold" style="font-size:11px;">🎯 DEIN POKAL-LOS STEHT FEST!</div>
+            <div style="font-weight:800; font-size:13px;">${isH ? 'Heimspiel gegen' : 'Auswärts bei'} ${opp.name} <span class="mono text-muted" style="font-size:10.5px;">(${getLeagueShort(getClubLid(opp))} • ⚡${getTeamStr(oppId)})</span></div>
+          </div>
+        </div>`;
+      } else {
+        hl.innerHTML = `<div class="flex-center" style="justify-content:flex-start; gap:8px;">
+          ${renderClubLogo(oppId, 32)}
+          <div>
+            <div class="retro-title text-gold" style="font-size:11px;">🎯 DEIN K.-O.-GEGNER STEHT FEST!</div>
+            <div style="font-weight:800; font-size:13px;">${opp.country || '🇩🇪'} ${opp.name} <span class="mono text-muted" style="font-size:10.5px;">(⚡${getTeamStr(oppId)})</span></div>
+          </div>
+        </div>`;
+      }
+    }
   }
 
   updateDrawModalButtons();
+  return { isUserHit };
+}
+
+function scheduleNextAutoDrawBall(extraPauseMs = 0) {
+  if (!drawCtx || drawCtx.step >= drawCtx.totalSteps) { stopAutoDraw(); return; }
+  const delay = (DRAW_SPEED_MS[drawSpeedMode] || 950) + extraPauseMs;
+  drawAutoTimer = setTimeout(() => {
+    if (!drawCtx || drawCtx.step >= drawCtx.totalSteps) { stopAutoDraw(); return; }
+    const res = drawNextBall(false);
+    if (drawCtx && drawCtx.step < drawCtx.totalSteps) {
+      scheduleNextAutoDrawBall(res && res.isUserHit ? 950 : 0);
+    } else {
+      stopAutoDraw();
+    }
+  }, delay);
 }
 
 function toggleAutoDraw() {
-  if (!drawCtx || drawCtx.revealed >= drawCtx.pairs.length) return;
+  if (!drawCtx || drawCtx.step >= drawCtx.totalSteps) return;
   if (drawAutoTimer) {
     stopAutoDraw();
     return;
   }
   const b = document.getElementById('btn-draw-auto');
   if (b) b.textContent = '⏸ Stopp';
-  drawNextBall();
-  drawAutoTimer = setInterval(() => {
-    if (!drawCtx || drawCtx.revealed >= drawCtx.pairs.length) { stopAutoDraw(); return; }
-    drawNextBall();
-  }, 320);
+  const firstRes = drawNextBall(false);
+  if (drawCtx && drawCtx.step < drawCtx.totalSteps) {
+    scheduleNextAutoDrawBall(firstRes && firstRes.isUserHit ? 950 : 0);
+  }
 }
 
 function drawAllBallsInstant() {
   stopAutoDraw();
   if (!drawCtx) return;
-  while (drawCtx.revealed < drawCtx.pairs.length) drawNextBall();
+  while (drawCtx.step < drawCtx.totalSteps) drawNextBall(true);
+  playRetroSfx('ball_user');
 }
 
 function closeDrawModal() {
@@ -13990,6 +14826,19 @@ function getLiveUserTeam() {
 }
 
 function launchLiveMatch(cfg) {
+  if (!cfg._skipPkCheck && !cfg.isOnlineMirror && isPkEnabled()) {
+    const pkInfo = detectTopMatchForPk(cfg.mode, cfg.um.h, cfg.um.a, cfg.ck || null);
+    if (pkInfo && !(state.pkState && state.pkState.done && state.pkState.matchKey === pkInfo.key)) {
+      openPressConferenceModal(pkInfo, cfg);
+      return;
+    }
+  }
+  const activePk = (state && state.pkState && state.pkState.done)
+    ? (() => {
+        const curPkInfo = detectTopMatchForPk(cfg.mode, cfg.um.h, cfg.um.a, cfg.ck || null);
+        return (curPkInfo && state.pkState.matchKey === curPkInfo.key) ? state.pkState : null;
+      })()
+    : null;
   const uc = (cfg.mode === 'nat' && state && state.nat && state.nat.team) ? state.nat.team : getUC();
   const hc = getClubInfo(cfg.um.h), ac = getClubInfo(cfg.um.a);
   const cap = cfg.mode==='nat' ? 68000 : ((cfg.mode==='pokal' && cfg.um.isFinal) ? 74475 : ((hc.st||15000)+(hc.si||35000)+(hc.vp||3000)));
@@ -14004,6 +14853,9 @@ function launchLiveMatch(cfg) {
     possTeam:'h', carrierIdx:6, pass:null, nextActionTick:0,
     agentsH:[], agentsA:[], awayKitColor: getContrastKitColor(hc.c1, ac.c1, ac.c2),
     oppFatiguePen: 0,
+    pkUserMod: activePk ? (activePk.userStrMod || 0) : 0,
+    pkOppMod: activePk ? (activePk.oppStrMod || 0) : 0,
+    pkSnap: activePk ? { ...activePk } : null,
     goalAnim: null, // { side:'right'|'left', timer:0 } -> Ball tief im Tornetz!
     otherScores: cfg.others.map(() => ({ hg:0, ag:0 }))
   };
@@ -14035,7 +14887,7 @@ function launchLiveMatch(cfg) {
   if (!cfg.isOnlineMirror && typeof onlineHostOnMatchStart === 'function' && onlineCtx.active && onlineCtx.role === 'host') {
     onlineHostOnMatchStart();
   }
-  if (!cfg.isOnlineMirror) setMatchSpeed(1); // STANDARD: 1x!
+  if (!cfg.isOnlineMirror) { setMatchSpeed(1); playRetroSfx('kickoff'); } // STANDARD: 1x!
 
   document.getElementById('modal-match').classList.add('open');
   resizeMatchCanvas();
@@ -14124,6 +14976,8 @@ function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
   matchCtx.tx = side === 'right' ? 0.975 : 0.025;
   matchCtx.ty = 0.50;
   matchCtx.goalAnim = { side, start: performance.now() };
+  const isUserGoal = (side === 'right' && matchCtx.hc.id === getLiveUserTeam().id) || (side === 'left' && matchCtx.ac.id === getLiveUserTeam().id);
+  playRetroSfx(isUserGoal ? 'goal_user' : 'goal_opp');
   document.getElementById('goal-banner-sub').textContent = `${matchCtx.min}' ${scorerName} (${teamShort})`;
   document.getElementById('goal-banner').classList.remove('hidden');
 
@@ -14154,7 +15008,8 @@ function tickMinute(instant = false) {
   // Realistische Spielstatistiken & Tor-Erwartung (identische Engine wie simQuickMatch!)
   const isNeutralVenue = !!(matchCtx.um && matchCtx.um.isFinal);
   const oppPen = -(matchCtx.oppFatiguePen || 0);
-  const xgInfo = calcMatchExpectedGoals(matchCtx.hc.id, matchCtx.ac.id, isNeutralVenue, isHome ? 0 : oppPen, isHome ? oppPen : 0);
+  const pkU = matchCtx.pkUserMod || 0, pkO = matchCtx.pkOppMod || 0;
+  const xgInfo = calcMatchExpectedGoals(matchCtx.hc.id, matchCtx.ac.id, isNeutralVenue, isHome ? pkU : (oppPen + pkO), isHome ? (oppPen + pkO) : pkU);
   const hs = xgInfo.sH, as = xgInfo.sA;
   matchCtx.stats.possH = Math.max(30, Math.min(72, Math.round(50 + (hs - as) * 1.15 + (isNeutralVenue ? 0 : 2) + (Math.random()*5 - 2.5))));
   const shotRateH = Math.max(0.05, Math.min(0.24, 0.085 * xgInfo.lamH));
@@ -14399,6 +15254,7 @@ function finishMatchInstant() {
 
 function concludeMatch() {
   matchCtx.finished = true; clearInterval(matchTimer); cancelAnimationFrame(animFrameId);
+  playRetroSfx('fulltime');
   if (matchCtx.mode === 'nat') {
     const nt = getLiveUserTeam(), isHomeNat = matchCtx.hc.id === nt.id;
     const penWonNat = matchCtx.pen && matchCtx.penScore ? ((isHomeNat && matchCtx.penScore[0] > matchCtx.penScore[1]) || (!isHomeNat && matchCtx.penScore[1] > matchCtx.penScore[0])) : false;
@@ -14787,7 +15643,7 @@ function concludeMatch() {
         : 0;
 
   state.lastReport = {
-    mode: matchCtx.mode, ck: matchCtx.ck || null,
+    mode: matchCtx.mode, ck: matchCtx.ck || null, pkSnap: matchCtx.pkSnap || null,
     lid: uLidRep, roundIdx: playedRoundIdx,
     dateIso: (matchCtx.um && matchCtx.um.dateIso) ? matchCtx.um.dateIso : null,
     relLeg: (matchCtx.mode === 'relegation' && matchCtx.um) ? matchCtx.um.leg : null,
@@ -14806,6 +15662,7 @@ function concludeMatch() {
   }
 
   recordMatchCareerStats(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, isHome ? matchCtx.ac.name : matchCtx.hc.name);
+  trackClubRecordsAfterMatch(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, isHome ? matchCtx.ac.name : matchCtx.hc.name, matchCtx.att || 0);
   syncTransferWindowEvents();
   syncActiveManagerToSlot();
   if (matchCtx.mode !== 'league' && matchCtx.mode !== 'friendly' && ensureManagers().length > 1 && typeof settleOtherManagersAfterCupNight === 'function') {
@@ -15443,6 +16300,21 @@ function buildNewspaperEdition(r) {
     quoteAuthor = `🎙️ ${state.managerName} nach dem Flutlicht-Abend`;
   }
 
+  if (r.pkSnap && r.pkSnap.quoteText) {
+    const pkReaction = won
+      ? `<strong>Rückblick auf die Pressekonferenz:</strong> Vor dem Spiel sagte ${state.managerName}: ${r.pkSnap.quoteText} — und auf dem Platz lieferte die Mannschaft genau das ab!`
+      : draw
+        ? `<strong>Rückblick auf die Pressekonferenz:</strong> ${state.managerName} hatte vorab erklärt: ${r.pkSnap.quoteText} — am Ende reichte es immerhin zu einem Punkt.`
+        : `<strong>Nachgefragt zur Pressekonferenz:</strong> Vor dem Anpfiff kündigte ${state.managerName} noch an: ${r.pkSnap.quoteText} — nach dem ${r.hg}:${r.ag} dürften diese Worte noch nachhallen.`;
+    statements.unshift(pkReaction);
+    if (r.pkSnap.isProvoke) {
+      quoteText = r.pkSnap.quoteText;
+      quoteAuthor = won
+        ? `🎙️ ${state.managerName} (hatte vor dem Spiel Recht behalten!)`
+        : `🎙️ ${state.managerName} (Zitat aus der Vorab-PK — jetzt in der Kritik)`;
+    }
+  }
+
   return {
     type: r.mode,
     lidOrComp: r.mode === 'euro' ? r.ck : r.mode === 'pokal' ? 'pokal' : lid,
@@ -16074,6 +16946,10 @@ function migrateStateIfNeeded() {
   if (!state.nat) { ensureNatState(); dirty = true; }
   if (typeof state.sackingEnabled !== 'boolean') { state.sackingEnabled = true; dirty = true; }
   if (!state.board) { ensureBoard(); dirty = true; }
+  if (typeof state.pkEnabled !== 'boolean') { state.pkEnabled = true; dirty = true; }
+  if (typeof state.soundEnabled !== 'boolean') { state.soundEnabled = true; dirty = true; }
+  if (!state.ewigeBl1) { ensureEwigeBl1(); dirty = true; }
+  if (!state.clubRecords) { ensureClubRecords(); dirty = true; }
   if (state.year === 2026 && state.supercup && !state.supercup.played && state.supercup.h === 'vfb' && state.supercup.a === 'fcb') {
     state.supercup = buildSupercupSeason('fcb', 'fcb', 'bvb', 2026);
     dirty = true;
