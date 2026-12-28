@@ -8622,6 +8622,22 @@ function updateTopBar() {
   updateGlobalPlayButton();
 }
 
+function isHotseatWaitingForNextPlayer() {
+  if (!state) return false;
+  if (typeof onlineCtx !== 'undefined' && onlineCtx.active) return false;
+  const mgrs = ensureManagers();
+  return mgrs.length > 1 && (state.activeMgrIdx || 0) < mgrs.length - 1;
+}
+
+function guardHotseatBeforeMatchStart() {
+  if (!isHotseatWaitingForNextPlayer()) return true;
+  const mgrs = ensureManagers();
+  const nextIdx = (state.activeMgrIdx || 0) + 1;
+  const nxt = mgrs[nextIdx];
+  showToast(`⏳ Hotseat: Erst Zug beenden und an ${nxt ? nxt.managerName : 'Spieler ' + (nextIdx + 1)} übergeben!`);
+  return false;
+}
+
 function getGlobalNextMatchMeta() {
   const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
   const info = getNextMatchScheduleInfo();
@@ -8633,6 +8649,15 @@ function getGlobalNextMatchMeta() {
       label: onlineCtx.localReady ? '⏳ Warte Host' : '✅ Bereit!',
       cls: onlineCtx.localReady ? 'btn-blue' : 'btn-gold',
       title: 'Online-Modus: Zum Büro / Bereit-Status'
+    };
+  }
+  if (isHotseatWaitingForNextPlayer()) {
+    const mgrs = ensureManagers();
+    const nxt = mgrs[(state.activeMgrIdx || 0) + 1];
+    return {
+      label: `🔄 Zug → M${(state.activeMgrIdx || 0) + 2} ▶`,
+      cls: 'btn-blue',
+      title: `Hotseat: Zug beenden & an ${nxt ? nxt.managerName : 'nächsten Spieler'} übergeben`
     };
   }
   if (t === 'season_end') {
@@ -8702,26 +8727,37 @@ function triggerGlobalNextMatch() {
     if (typeof onlineToggleReady === 'function' && !onlineCtx.localReady) onlineToggleReady();
     return;
   }
+  if (isHotseatWaitingForNextPlayer()) {
+    switchActiveManager((state.activeMgrIdx || 0) + 1, true);
+    return;
+  }
+  const runMatchAction = (fn) => {
+    if (typeof onlineCtx !== 'undefined' && onlineCtx.active && onlineCtx.role === 'host' && typeof onlineHostTryStart === 'function') {
+      onlineHostTryStart(fn);
+    } else {
+      fn();
+    }
+  };
   const info = getNextMatchScheduleInfo();
   const t = info.nextType;
   if (t === 'season_end') { openSeasonEnd(); return; }
-  if (t === 'nat') { startNatLiveMatch(); return; }
-  if (t === 'uefa_supercup') { startUefaSupercupMatch(); return; }
-  if (t === 'supercup') { startSupercupMatch(); return; }
-  if (t === 'club_wc') { startClubWcMatch(); return; }
-  if (t === 'relegation') { startRelegationMatch(); return; }
+  if (t === 'nat') { runMatchAction(startNatLiveMatch); return; }
+  if (t === 'uefa_supercup') { runMatchAction(startUefaSupercupMatch); return; }
+  if (t === 'supercup') { runMatchAction(startSupercupMatch); return; }
+  if (t === 'club_wc') { runMatchAction(startClubWcMatch); return; }
+  if (t === 'relegation') { runMatchAction(startRelegationMatch); return; }
   if (t === 'pokal') {
     if (isPokalDrawDueNow()) { openPokalDraw(); return; }
-    if (findUserPokalMatch()) { startPokalNight(); return; }
-    simPokalRoundQuick(); return;
+    if (findUserPokalMatch()) { runMatchAction(startPokalNight); return; }
+    runMatchAction(simPokalRoundQuick); return;
   }
   if (t === 'euro') {
     const ck = getUserUefaComp();
     if (ck && isUefaDrawDueNow(ck)) { openUefaDraw(ck); return; }
-    if (ck && findUserUefaMatch(ck)) { startEuroNight(); return; }
-    simEuroNightQuick(); return;
+    if (ck && findUserUefaMatch(ck)) { runMatchAction(startEuroNight); return; }
+    runMatchAction(simEuroNightQuick); return;
   }
-  startLeagueMatchday();
+  runMatchAction(startLeagueMatchday);
 }
 
 function switchTab(tab) {
@@ -13166,6 +13202,11 @@ function renderOfficeOverview() {
     nextHtml = renderOnlineOfficeActionCard(nextHtml, { isFinished, relNext, pokalNext, euroNext });
   }
   const nextHotseatMgr = isHotseatWaiting ? mgrsOv[state.activeMgrIdx + 1] : null;
+  if (isHotseatWaiting && nextHtml) {
+    // Im Hotseat darf erst der letzte Manager der Runde den Spieltag starten!
+    const lockedBanner = `<div class="stat-box mono text-blue" style="text-align:center; border-color:var(--blue); font-size:10.5px;">🔒 Spieltag startet erst, nachdem <strong>${nextHotseatMgr.managerName}</strong> (Spieler ${state.activeMgrIdx+2}/${mgrsOv.length}) seinen Zug abgeschlossen hat.</div>`;
+    nextHtml = nextHtml.replace(/<button[^>]*onclick="(?:startLeagueMatchday|startPokalNight|simPokalRoundQuick|startEuroNight|simEuroNightQuick|startSupercupMatch|startUefaSupercupMatch|startClubWcMatch|startRelegationMatch|startNatLiveMatch|simNatRoundQuick|openSeasonEnd)\([^"]*\)"[^>]*>[\s\S]*?<\/button>/g, lockedBanner);
+  }
   const hotseatBarHtml = isHotseatWaiting ? `
     <div class="panel" style="border-color:var(--blue); background:linear-gradient(135deg,#0c1c2e 0%,#10261b 100%);">
       <div class="flex-between" style="margin-bottom:5px;">
@@ -18497,6 +18538,7 @@ function closeDrawModal() {
 }
 
 function simEuroNightQuick() {
+  if (!guardHotseatBeforeMatchStart()) return;
   const beforeIso = getCurrentGameDateIso();
   ['ucl','uel','uecl'].forEach(k => {
     const c = state.europa[k], sk = getUefaDrawStageKey(c.stage);
@@ -18563,6 +18605,7 @@ function advancePokalRound(skipUser = false) {
 }
 
 function simPokalRoundQuick() {
+  if (!guardHotseatBeforeMatchStart()) return;
   const beforeIso = getCurrentGameDateIso();
   const pk = ensurePokal();
   if (!pk.drawnRounds) pk.drawnRounds = {};
@@ -18653,6 +18696,7 @@ function getLiveUserTeam() {
 }
 
 function launchLiveMatch(cfg) {
+  if (!cfg.isOnlineMirror && !guardHotseatBeforeMatchStart()) return;
   if (!cfg._skipPkCheck && !cfg.isOnlineMirror && isPkEnabled()) {
     const pkInfo = detectTopMatchForPk(cfg.mode, cfg.um.h, cfg.um.a, cfg.ck || null);
     if (pkInfo && !(state.pkState && state.pkState.done && state.pkState.matchKey === pkInfo.key)) {
