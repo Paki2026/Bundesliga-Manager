@@ -19563,8 +19563,8 @@ function launchLiveMatch(cfg) {
   const _mCk = (typeof cfg !== 'undefined' && cfg) ? cfg.ck : (matchCtx ? matchCtx.ck : null);
   const _rH = getPreMatchRankLabel(hc.id, _mMode, _mCk);
   const _rA = getPreMatchRankLabel(ac.id, _mMode, _mCk);
-  document.getElementById('match-home-name').innerHTML = `${_rH ? `<span class="mono text-gold" style="font-size:10.5px; margin-right:3px;">${_rH}</span>` : ''}${escHtml(hc.name)}`;
-  document.getElementById('match-away-name').innerHTML = `${escHtml(ac.name)}${_rA ? `<span class="mono text-gold" style="font-size:10.5px; margin-left:3px;">${_rA}</span>` : ''}`;
+  document.getElementById('match-home-name').innerHTML = `${_rH ? `<span class="mono" style="color:#ffffff; font-size:13px; font-weight:900; margin-right:5px; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rH}</span>` : ''}${escHtml(hc.name)}`;
+  document.getElementById('match-away-name').innerHTML = `${escHtml(ac.name)}${_rA ? `<span class="mono" style="color:#ffffff; font-size:13px; font-weight:900; margin-left:5px; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rA}</span>` : ''}`;
   document.getElementById('match-home-meta').textContent = `⚡${getTeamStr(hc.id)} ${moraleEmoji(hc.morale||75)}${hc.morale||75}%`;
   document.getElementById('match-away-meta').textContent = `⚡${getTeamStr(ac.id)} ${moraleEmoji(ac.morale||75)}${ac.morale||75}%`;
   document.getElementById('match-score').textContent = '0 : 0';
@@ -24208,8 +24208,8 @@ function onlineGuestOpenH2HMirror(msg) {
   const _mCk = (typeof cfg !== 'undefined' && cfg) ? cfg.ck : (matchCtx ? matchCtx.ck : null);
   const _rH = getPreMatchRankLabel(hc.id, _mMode, _mCk);
   const _rA = getPreMatchRankLabel(ac.id, _mMode, _mCk);
-  document.getElementById('match-home-name').innerHTML = `${_rH ? `<span class="mono text-gold" style="font-size:10.5px; margin-right:3px;">${_rH}</span>` : ''}${escHtml(hc.name)}`;
-  document.getElementById('match-away-name').innerHTML = `${escHtml(ac.name)}${_rA ? `<span class="mono text-gold" style="font-size:10.5px; margin-left:3px;">${_rA}</span>` : ''}`;
+  document.getElementById('match-home-name').innerHTML = `${_rH ? `<span class="mono" style="color:#ffffff; font-size:13px; font-weight:900; margin-right:5px; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rH}</span>` : ''}${escHtml(hc.name)}`;
+  document.getElementById('match-away-name').innerHTML = `${escHtml(ac.name)}${_rA ? `<span class="mono" style="color:#ffffff; font-size:13px; font-weight:900; margin-left:5px; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rA}</span>` : ''}`;
   document.getElementById('match-home-meta').textContent = `⚡${getTeamStr(hc.id)} ${moraleEmoji(hc.morale||75)}${hc.morale||75}%`;
   document.getElementById('match-away-meta').textContent = `⚡${getTeamStr(ac.id)} ${moraleEmoji(ac.morale||75)}${ac.morale||75}%`;
   document.getElementById('match-score').textContent = '0 : 0';
