@@ -3414,10 +3414,11 @@
       <button class="sub-tab" id="sm-ch" onclick="setStadFilter('ch')">🏴󠁧󠁢󠁥󠁮󠁧󠁿 CH</button>
       <button class="sub-tab" id="sm-es" onclick="setStadFilter('es')">🇪🇸 ES</button>
       <button class="sub-tab" id="sm-it" onclick="setStadFilter('it')">🇮🇹 IT</button>
+      <button class="sub-tab" id="sm-6" onclick="setStadFilter(6)">🌍 Intl.</button>
     </div>
     <div class="grid-2" style="margin-bottom:6px;">
       <select id="stad-subleague-sel" class="hidden" onchange="stadMgrLid=this.value; renderStadiumManagerList();" style="font-size:11.5px;"></select>
-      <input type="text" id="stad-mgr-search" placeholder="🔍 Verein oder Stadion suchen (alle 384)..." oninput="stadMgrSearch=this.value; renderStadiumManagerList();" style="font-size:11px; grid-column:span 2;">
+      <input type="text" id="stad-mgr-search" placeholder="🔍 Verein oder Stadion suchen (alle 573 DE + Intl.)..." oninput="stadMgrSearch=this.value; renderStadiumManagerList();" style="font-size:11px; grid-column:span 2;">
     </div>
     <input type="file" id="hidden-stad-input" accept="image/*,.svg" class="hidden" onchange="handleSingleStadiumFile(event)">
     <div id="stad-manager-list" class="flex-col" style="max-height:38vh; overflow-y:auto; margin-bottom:8px;"></div>
@@ -3463,7 +3464,7 @@
 <div id="modal-chants" class="modal-overlay" style="z-index:166;">
   <div class="modal-box" style="max-width:650px; border-color:var(--orange);">
     <div class="flex-between" style="margin-bottom:8px;">
-      <h2 class="retro-title text-orange" style="margin:0; font-size:15px;">📣 Fangesänge &amp; Torhymnen (384 Klubs)</h2>
+      <h2 class="retro-title text-orange" style="margin:0; font-size:15px;">📣 Fangesänge &amp; Torhymnen (384 DE + 189 Intl.)</h2>
       <button class="btn btn-sm" onclick="closeChantsManager()">✕</button>
     </div>
     <div id="chants-drop-zone" class="drop-zone" style="border-color:var(--orange);"
@@ -3497,10 +3498,11 @@
       <button class="sub-tab" id="cm-ch" onclick="setChantMgrFilter('ch')">🏴󠁧󠁢󠁥󠁮󠁧󠁿 CH</button>
       <button class="sub-tab" id="cm-es" onclick="setChantMgrFilter('es')">🇪🇸 ES</button>
       <button class="sub-tab" id="cm-it" onclick="setChantMgrFilter('it')">🇮🇹 IT</button>
+      <button class="sub-tab" id="cm-6" onclick="setChantMgrFilter(6)">🌍 Intl.</button>
     </div>
     <div class="grid-2" style="margin-bottom:6px;">
       <select id="chants-subleague-sel" class="hidden" onchange="chantMgrLid=this.value; renderChantsManagerList();" style="font-size:11.5px;"></select>
-      <input type="text" id="chants-mgr-search" placeholder="🔍 Verein suchen (alle 384)..." oninput="chantMgrSearch=this.value; renderChantsManagerList();" style="font-size:11px; grid-column:span 2;">
+      <input type="text" id="chants-mgr-search" placeholder="🔍 Verein suchen (alle 573 DE + Intl.)..." oninput="chantMgrSearch=this.value; renderChantsManagerList();" style="font-size:11px; grid-column:span 2;">
     </div>
     <input type="file" id="hidden-chant-input" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.webm" class="hidden" onchange="handleSingleChantFile(event)">
     <div id="chants-manager-list" class="flex-col" style="max-height:40vh; overflow-y:auto; margin-bottom:8px;"></div>
@@ -10916,12 +10918,15 @@ function startStadiumAmbience(att = 35000, homeClubId = null, userClubId = null)
   const hId = homeClubId || (matchCtx && matchCtx.hc ? matchCtx.hc.id : null);
   const aId = (matchCtx && matchCtx.ac) ? matchCtx.ac.id : null;
   const stdChantSlot = pickRandomStdAudioSlot('chant');
+  const _resolveAudioCid = (id, k) => {
+    if (!id) return null;
+    if (customAudioMeta[id] && customAudioMeta[id][k]) return id;
+    const rev = { pl_mci:'eu_ucl_1', pl_liv:'eu_ucl_2', pl_ars:'eu_ucl_3', pl_che:'eu_ucl_10', pl_avl:'eu_ucl_13', pl_mun:'eu_uel_0', pl_tot:'eu_uel_1', pl_bha:'eu_uecl_2', pl_whu:'eu_uecl_3' };
+    if (rev[id] && customAudioMeta[rev[id]] && customAudioMeta[rev[id]][k]) return rev[id];
+    return null;
+  };
   // Priorität: 1. Fangesang Heimmannschaft -> 2. Fangesang Auswärtsmannschaft -> 3. allgemeiner Stadion-Fangesang
-  const chosenCid = (hId && customAudioMeta[hId] && customAudioMeta[hId].chant)
-    ? hId
-    : ((aId && customAudioMeta[aId] && customAudioMeta[aId].chant)
-      ? aId
-      : (stdChantSlot ? '_std' : null));
+  const chosenCid = _resolveAudioCid(hId, 'chant') || _resolveAudioCid(aId, 'chant') || (stdChantSlot ? '_std' : null);
   const chosenKind = chosenCid === '_std' ? stdChantSlot : 'chant';
 
   // 1. Echter hochgeladener Vereins- oder Standard-Fangesang (aus IndexedDB) hat Vorrang!
@@ -11361,9 +11366,12 @@ function playRealisticGoalSfx(isUserGoal, opts = {}) {
 function playClubGoalHymnOrSfx(clubId, isUserGoal, opts = {}) {
   const force = !!opts.force;
   if (!force && !isSoundEnabled()) return;
-  // 1. Echte Vereins-Torhymne (wenn für diesen Klub hochgeladen)
-  if (clubId && customAudioMeta[clubId] && customAudioMeta[clubId].goal) {
-    playBlobClipWithFallback(clubId, 'goal', 10500, true, () => playRealisticGoalSfx(isUserGoal, opts));
+  // 1. Echte Vereins-Torhymne (wenn für diesen Klub hochgeladen, inkl. Legacy eu_* -> pl_* Fallback)
+  const _revGoal = { pl_mci:'eu_ucl_1', pl_liv:'eu_ucl_2', pl_ars:'eu_ucl_3', pl_che:'eu_ucl_10', pl_avl:'eu_ucl_13', pl_mun:'eu_uel_0', pl_tot:'eu_uel_1', pl_bha:'eu_uecl_2', pl_whu:'eu_uecl_3' };
+  const goalCid = (clubId && customAudioMeta[clubId] && customAudioMeta[clubId].goal) ? clubId
+    : (clubId && _revGoal[clubId] && customAudioMeta[_revGoal[clubId]] && customAudioMeta[_revGoal[clubId]].goal) ? _revGoal[clubId] : null;
+  if (goalCid) {
+    playBlobClipWithFallback(goalCid, 'goal', 10500, true, () => playRealisticGoalSfx(isUserGoal, opts));
     return;
   }
   // 2. Echter Standard-Torgeräusche-Pool (zufällig aus std_goal_1..5 bzw. std_opp_1..2!)
@@ -24480,10 +24488,12 @@ function procStadiumImage(file) {
 
 function setStadFilter(f) {
   stadMgrFilter = f;
-  [1,2,3,4,5,'pl','ch','es','it'].forEach(i => { const el = document.getElementById(`sm-${i}`); if (el) el.classList.toggle('active', i === f); });
-  const lgs = getLeaguesByTier(f);
-  const dm = { pl:'pl1', ch:'eng_ch', es:'es1', it:'it1' };
-  stadMgrLid = dm[f] || (f === 4 ? 'rl_sw' : (f === 5 ? 'ol_bw' : lgs[0].id));
+  [1,2,3,4,5,'pl','ch','es','it',6].forEach(i => { const el = document.getElementById(`sm-${i}`); if (el) el.classList.toggle('active', i === f); });
+  if (f !== 6) {
+    const lgs = getLeaguesByTier(f);
+    const dm = { pl:'pl1', ch:'eng_ch', es:'es1', it:'it1' };
+    stadMgrLid = dm[f] || (f === 4 ? 'rl_sw' : (f === 5 ? 'ol_bw' : lgs[0].id));
+  }
   renderStadiumManagerList();
 }
 
@@ -24493,21 +24503,26 @@ function openStadiumManager() {
     stadMgrLid = getClubLid(uc);
     stadMgrFilter = getLeagueFilterKey(stadMgrLid);
   }
-  [1,2,3,4,5,'pl','ch','es','it'].forEach(i => { const el = document.getElementById(`sm-${i}`); if (el) el.classList.toggle('active', i === stadMgrFilter); });
+  [1,2,3,4,5,'pl','ch','es','it',6].forEach(i => { const el = document.getElementById(`sm-${i}`); if (el) el.classList.toggle('active', i === stadMgrFilter); });
   renderStadiumManagerList();
   document.getElementById('modal-stadiums').classList.add('open');
 }
 
 function renderStadiumManagerList() {
   const dm = { pl:'pl1', ch:'eng_ch', es:'es1', it:'it1' };
-  if (dm[stadMgrFilter]) stadMgrLid = dm[stadMgrFilter];
-  else if (!LEAGUE_MAP[stadMgrLid] || getLeagueTier(stadMgrLid) !== stadMgrFilter || isForeignPlayableLeague(stadMgrLid)) {
-    stadMgrLid = getLeaguesByTier(stadMgrFilter)[0].id;
+  const subSelEl = document.getElementById('stad-subleague-sel');
+  if (stadMgrFilter === 6) {
+    if (subSelEl) subSelEl.classList.add('hidden');
+  } else {
+    if (dm[stadMgrFilter]) stadMgrLid = dm[stadMgrFilter];
+    else if (!LEAGUE_MAP[stadMgrLid] || getLeagueTier(stadMgrLid) !== stadMgrFilter || isForeignPlayableLeague(stadMgrLid)) {
+      stadMgrLid = getLeaguesByTier(stadMgrFilter)[0].id;
+    }
+    populateSubleagueSelect('stad-subleague-sel', stadMgrFilter, stadMgrLid);
   }
-  populateSubleagueSelect('stad-subleague-sel', stadMgrFilter, stadMgrLid);
   const srchInp = document.getElementById('stad-mgr-search');
   if (srchInp) {
-    const hasSub = getLeaguesByTier(stadMgrFilter).length > 1;
+    const hasSub = stadMgrFilter !== 6 && getLeaguesByTier(stadMgrFilter).length > 1;
     srchInp.style.gridColumn = hasSub ? 'span 1' : 'span 2';
   }
   const cntPhoto = Object.values(customStadiums).filter(x => x && x.img).length;
@@ -24516,12 +24531,23 @@ function renderStadiumManagerList() {
   if (lbl) lbl.textContent = `${cntPhoto} Fotos • ${cntName} Namen gespeichert`;
 
   const q = (stadMgrSearch || '').trim().toLowerCase();
-  const list = q
-    ? DE_CLUBS_RAW.filter(r => {
-        const cid = r[0], sn = (customStadiums[cid]?.name || FAMOUS_STADIUM_NAMES[cid] || '').toLowerCase();
-        return r[2].toLowerCase().includes(q) || r[3].toLowerCase().includes(q) || sn.includes(q);
-      }).slice(0, 60)
-    : DE_CLUBS_RAW.filter(r => r[12] === stadMgrLid);
+  const intlAll = getIntlClubsForLogos();
+  let list = [];
+  if (q) {
+    const deL = DE_CLUBS_RAW.filter(r => {
+      const cid = r[0], sn = (customStadiums[cid]?.name || FAMOUS_STADIUM_NAMES[cid] || '').toLowerCase();
+      return r[2].toLowerCase().includes(q) || r[3].toLowerCase().includes(q) || r[0].toLowerCase().includes(q) || sn.includes(q);
+    }).map(r => [r[0], r[1], r[2], r[3]]);
+    const inL = intlAll.filter(ic => {
+      const sn = (customStadiums[ic.id]?.name || FAMOUS_STADIUM_NAMES[ic.id] || '').toLowerCase();
+      return ic.name.toLowerCase().includes(q) || ic.short.toLowerCase().includes(q) || ic.id.toLowerCase().includes(q) || sn.includes(q);
+    }).map(ic => [ic.id, 1, `${ic.country ? ic.country + ' ' : ''}${ic.name}`, ic.short]);
+    list = [...deL, ...inL].slice(0, 80);
+  } else if (stadMgrFilter === 6) {
+    list = intlAll.map(ic => [ic.id, 1, `${ic.country ? ic.country + ' ' : ''}${ic.name}`, ic.short]);
+  } else {
+    list = DE_CLUBS_RAW.filter(r => r[12] === stadMgrLid);
+  }
 
   document.getElementById('stad-manager-list').innerHTML = list.length ? list.map(r => {
     const cid = r[0], entry = customStadiums[cid] || {};
@@ -24788,7 +24814,7 @@ async function handleBulkStadiumInput(e) {
   st.innerHTML = '<span class="text-gold">⏳ Stadionbilder / ZIP / JSON werden verarbeitet...</span>';
 
   let imgFiles = [], jsonCount = 0, imgCount = 0, errors = 0;
-  const validIds = new Set(DE_CLUBS_RAW.map(r => r[0]));
+  const validIds = new Set([...DE_CLUBS_RAW.map(r => r[0]), ...getIntlClubsForLogos().map(c => c.id)]);
 
   for (const f of rawFiles) {
     const low = f.name.toLowerCase();
@@ -31837,15 +31863,21 @@ async function extractAudioFromZip(zipFile) {
 }
 
 function matchAudioFileToClub(fileName) {
-  const stem = String(fileName || '').replace(/\.[^.]+$/, '');
-  const low = stem.toLowerCase();
+  const stem = String(fileName || '').split('/').pop().replace(/\.[^.]+$/, '');
+  const low = stem.toLowerCase().trim();
   // 1. Standard-Torgeräusche & Elfmeter-SFX Pool (std_goal_1, std_pen_hit_1, ...)
   for (const s of STD_AUDIO_SLOTS) {
     if (low === s.key || low.startsWith(s.key + '_')) {
       return { cid: '_std', kind: s.key };
     }
   }
-  const isGoal = /(^|[_\-\s])(goal|tor|torhymne|tormusik|horn|jubel|hymne)($|[_\-\s])/.test(low)
+  // 2. Exakte Paket-Endungen (_chant / _goal) zuerst prüfen (verhindert Fehlmatch z.B. bei it_tor_chant.mp3!)
+  const exactSuffix = low.match(/^(.+?)[_\-\s]+(chant|goal)$/);
+  if (exactSuffix) {
+    const cidExact = matchClub(exactSuffix[1].trim());
+    if (cidExact) return { cid: cidExact, kind: exactSuffix[2] };
+  }
+  const isGoal = /(^|[_\-\s])(goal|torhymne|tormusik|horn|jubel|hymne)($|[_\-\s])/.test(low)
     || low.endsWith('_goal') || low.endsWith('_tor');
   const kind = isGoal ? 'goal' : 'chant';
   const cleaned = low
@@ -31934,11 +31966,11 @@ async function handleSingleChantFile(ev) {
 
 function setChantMgrFilter(f) {
   chantMgrFilter = f;
-  [0,1,2,3,4,5,'pl','ch','es','it'].forEach(i => { const el = document.getElementById(`cm-${i}`); if (el) el.classList.toggle('active', i === f); });
+  [0,1,2,3,4,5,'pl','ch','es','it',6].forEach(i => { const el = document.getElementById(`cm-${i}`); if (el) el.classList.toggle('active', i === f); });
   const dm = { pl:'pl1', ch:'eng_ch', es:'es1', it:'it1' };
   if (dm[f]) {
     chantMgrLid = dm[f];
-  } else if (f > 0) {
+  } else if (f > 0 && f !== 6) {
     const lgs = getLeaguesByTier(f);
     chantMgrLid = f === 4 ? 'rl_sw' : (f === 5 ? 'ol_bw' : lgs[0].id);
   }
@@ -31951,7 +31983,7 @@ function openChantsManager() {
     chantMgrLid = getClubLid(uc);
     chantMgrFilter = getLeagueFilterKey(chantMgrLid);
   }
-  [0,1,2,3,4,5,'pl','ch','es','it'].forEach(i => { const el = document.getElementById(`cm-${i}`); if (el) el.classList.toggle('active', i === chantMgrFilter); });
+  [0,1,2,3,4,5,'pl','ch','es','it',6].forEach(i => { const el = document.getElementById(`cm-${i}`); if (el) el.classList.toggle('active', i === chantMgrFilter); });
   renderChantsManagerList();
   document.getElementById('modal-chants').classList.add('open');
 }
@@ -31997,24 +32029,42 @@ function renderChantsManagerList() {
     return;
   }
 
-  const _dmCh = { pl:'pl1', ch:'eng_ch', es:'es1', it:'it1' };
-  if (_dmCh[chantMgrFilter]) chantMgrLid = _dmCh[chantMgrFilter];
-  else if (!LEAGUE_MAP[chantMgrLid] || getLeagueTier(chantMgrLid) !== chantMgrFilter || isForeignPlayableLeague(chantMgrLid)) {
-    chantMgrLid = getLeaguesByTier(chantMgrFilter)[0].id;
-  }
-  populateSubleagueSelect('chants-subleague-sel', chantMgrFilter, chantMgrLid);
-  if (srchInp) {
-    const hasSub = getLeaguesByTier(chantMgrFilter).length > 1;
-    srchInp.style.gridColumn = hasSub ? 'span 1' : 'span 2';
-  }
-
   const q = (chantMgrSearch || '').trim().toLowerCase();
-  const list = q
-    ? DE_CLUBS_RAW.filter(r => r[2].toLowerCase().includes(q) || r[3].toLowerCase().includes(q) || r[0].toLowerCase().includes(q)).slice(0, 60)
-    : DE_CLUBS_RAW.filter(r => r[12] === chantMgrLid);
+  let items = [];
+  if (chantMgrFilter === 6 && !q) {
+    if (subSel) subSel.classList.add('hidden');
+    if (srchInp) srchInp.style.gridColumn = 'span 2';
+    items = getIntlClubsForLogos().map(ic => ({ cid: ic.id, name: `${ic.country ? ic.country + ' ' : ''}${ic.name}` }));
+  } else {
+    const _dmCh = { pl:'pl1', ch:'eng_ch', es:'es1', it:'it1' };
+    if (chantMgrFilter !== 6) {
+      if (_dmCh[chantMgrFilter]) chantMgrLid = _dmCh[chantMgrFilter];
+      else if (!LEAGUE_MAP[chantMgrLid] || getLeagueTier(chantMgrLid) !== chantMgrFilter || isForeignPlayableLeague(chantMgrLid)) {
+        chantMgrLid = getLeaguesByTier(chantMgrFilter)[0].id;
+      }
+      populateSubleagueSelect('chants-subleague-sel', chantMgrFilter, chantMgrLid);
+    } else if (subSel) {
+      subSel.classList.add('hidden');
+    }
+    if (srchInp) {
+      const hasSub = chantMgrFilter !== 6 && getLeaguesByTier(chantMgrFilter).length > 1;
+      srchInp.style.gridColumn = hasSub ? 'span 1' : 'span 2';
+    }
+    if (q) {
+      const deHits = DE_CLUBS_RAW
+        .filter(r => r[2].toLowerCase().includes(q) || r[3].toLowerCase().includes(q) || r[0].toLowerCase().includes(q))
+        .map(r => ({ cid: r[0], name: r[2] }));
+      const intlHits = getIntlClubsForLogos()
+        .filter(ic => ic.name.toLowerCase().includes(q) || ic.short.toLowerCase().includes(q) || ic.id.toLowerCase().includes(q))
+        .map(ic => ({ cid: ic.id, name: `${ic.country ? ic.country + ' ' : ''}${ic.name}` }));
+      items = [...deHits, ...intlHits].slice(0, 80);
+    } else {
+      items = DE_CLUBS_RAW.filter(r => r[12] === chantMgrLid).map(r => ({ cid: r[0], name: r[2] }));
+    }
+  }
 
-  box.innerHTML = list.map(r => {
-    const cid = r[0], name = r[2], meta = customAudioMeta[cid] || {};
+  box.innerHTML = items.map(it => {
+    const cid = it.cid, name = it.name, meta = customAudioMeta[cid] || {};
     const hasC = !!meta.chant, hasG = !!meta.goal;
     return `
       <div class="stat-box" style="padding:6px 8px; border-color:${(hasC || hasG) ? 'var(--green)' : 'rgba(255,255,255,0.08)'};">
