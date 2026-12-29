@@ -2851,6 +2851,13 @@
               <button id="start-sfx-btn" type="button" class="switch-btn switch-on" onclick="startSound=!startSound; this.className='switch-btn '+(startSound?'switch-on':'switch-off'); this.textContent=startSound?'AN':'AUS'; if(startSound) playRetroSfx('cash', true);">AN</button>
             </div>
           </div>
+          <div class="stat-box flex-between">
+            <div>
+              <div style="font-weight:700; font-size:11.5px;">Pokal &amp; UEFA ohne Beteiligung automatisch</div>
+              <div class="text-muted" style="font-size:10px;">AN = Auslosung &amp; Simulation still im Hintergrund • AUS = manuell anzeigen</div>
+            </div>
+            <button id="start-skip-cups-btn" type="button" class="switch-btn switch-on" onclick="startSkipInactiveCups=!startSkipInactiveCups; this.className='switch-btn '+(startSkipInactiveCups?'switch-on':'switch-off'); this.textContent=startSkipInactiveCups?'AN':'AUS';">AN</button>
+          </div>
         </div>
 
         <!-- Einklappbarer Erweitert-Block für optionale Datenpakete -->
@@ -2984,6 +2991,13 @@
               <div class="mono text-muted" style="font-size:9.5px;">2 Fragen vor Derbys, Spitzenspielen &amp; Pokal-Krachern</div>
             </div>
             <button id="set-pk-btn" class="switch-btn switch-on" onclick="togglePkSetting()">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">Pokal &amp; UEFA ohne Beteiligung automatisch</span>
+              <div class="mono text-muted" style="font-size:9.5px;">AN = Auslosung &amp; Simulation still im Hintergrund • AUS = manuell anzeigen</div>
+            </div>
+            <button id="set-skip-cups-btn" class="switch-btn switch-on" onclick="toggleSkipInactiveCupsSetting()">AN</button>
           </div>
           <div class="stat-box flex-between">
             <div>
@@ -4232,6 +4246,7 @@ function isPokalDrawDueNow() {
 function isUefaDrawDueNow(ck) {
   if (!state || !ck || !state.europa || !state.europa[ck]) return false;
   if (!isUefaStageDrawPending(ck)) return false;
+  if (!isClubActiveInUefaStage(ck, state.userClubId)) return false;
   const drawIso = getUefaDrawDate(state.europa[ck].stage, state.year || 2026, ck);
   const curIso = getCurrentGameDateIso();
   return !drawIso || curIso >= drawIso;
@@ -4645,7 +4660,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 
 // UI-Zustand
 let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, customAudioMeta = {}, pendingTrophyType = null, pendingAudioSlot = null, chantMgrFilter = 1, chantMgrLid = 'bl1', chantMgrSearch = '', lastManualSaveTs = '';
-let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSound = true, startChants = true;
+let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSkipInactiveCups = true, startSound = true, startChants = true;
 let view2dOpts = { names: true, fit: true, fx: true };
 let clubSub = 'stadium', compHub = 'league', startWizardStep = 1, showAllWarnLamps = false, postMatchTab = 'report', liveInfoTab = 'stats';
 let pitchInspectIdx = null, buyFilterOpen = false, finExtraSub = 'bank', playerModalTab = 'overview', marketPreviewKey = null;
@@ -5648,7 +5663,7 @@ function createInitialState(mgrName, userClubId) {
   });
   return {
     year: 2026, marketVer: 2, _schedFixedV1: true, _uefaNatFixedV1: true, _retirePlanYear: 2026, managerName: mgrName || 'Manager', userClubId,
-    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, pkEnabled: true, soundEnabled: true, chantsEnabled: true, crtEnabled: false, goalHornStyle: 'mix', pkState: null, clubRecords: {}, ewigeBl1: buildInitialEwigeBl1(), transferMeta: {}, pokal, supercup, uefaSupercup, clubWc: null, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
+    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, pkEnabled: true, skipInactiveCups: true, soundEnabled: true, chantsEnabled: true, crtEnabled: false, goalHornStyle: 'mix', pkState: null, clubRecords: {}, ewigeBl1: buildInitialEwigeBl1(), transferMeta: {}, pokal, supercup, uefaSupercup, clubWc: null, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
     autoTraining: false, trainedThisWeek: false, lastTrainReport: null,
@@ -9132,6 +9147,75 @@ function archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies, seasonAwards = 
   });
 }
 
+function isSkipInactiveCupsEnabled() {
+  return !state || state.skipInactiveCups !== false;
+}
+function isOnlineGuestClient() {
+  return !!(typeof onlineCtx !== 'undefined' && onlineCtx.active && onlineCtx.role === 'guest');
+}
+function getAllHumanClubIds() {
+  const ids = new Set();
+  if (!state) return ids;
+  if (state.userClubId) ids.add(state.userClubId);
+  if (Array.isArray(state.managers) && state.managers.length > 1) {
+    state.managers.forEach(m => { if (m && m.userClubId) ids.add(m.userClubId); });
+  }
+  return ids;
+}
+function hasHumanInPokalRound(roundIdx = null) {
+  const pk = ensurePokal();
+  const r = roundIdx === null ? pk.round : roundIdx;
+  if (!pk || r < 0 || r >= 6 || !pk.rounds[r]) return false;
+  const humans = getAllHumanClubIds();
+  return pk.rounds[r].some(m => m && (humans.has(m.h) || humans.has(m.a)));
+}
+function isClubActiveInUefaStage(ck, cid) {
+  const c = state && state.europa && state.europa[ck];
+  if (!c || !cid || c.stage > 16) return false;
+  const s = c.stage;
+  if (s < 8) return !!(c.leagueRounds[s] && c.leagueRounds[s].some(m => m && (m.h === cid || m.a === cid)));
+  const hasTie = (arr) => Array.isArray(arr) && arr.some(t => t && (t.a === cid || t.b === cid));
+  if (s === 8 || s === 9) return hasTie(c.ko.po);
+  if (s === 10 || s === 11) return hasTie(c.ko.r16);
+  if (s === 12 || s === 13) return hasTie(c.ko.qf);
+  if (s === 14 || s === 15) return hasTie(c.ko.sf);
+  if (s === 16) return !!(c.ko.final && (c.ko.final.h === cid || c.ko.final.a === cid));
+  return false;
+}
+function hasHumanInUefaStage() {
+  const humans = getAllHumanClubIds();
+  for (const ck of ['ucl', 'uel', 'uecl']) {
+    const c = state && state.europa && state.europa[ck];
+    if (!c || c.stage > 16) continue;
+    for (const hid of humans) {
+      if (isClubActiveInUefaStage(ck, hid)) return true;
+    }
+  }
+  return false;
+}
+function autoAdvancePokalRoundSilent() {
+  const pk = ensurePokal();
+  if (!pk || pk.round >= 6) return false;
+  if (!pk.drawnRounds) pk.drawnRounds = {};
+  pk.drawnRounds[pk.round] = true;
+  advancePokalRound(false);
+  return true;
+}
+function autoAdvanceEuroNightSilent() {
+  ['ucl', 'uel', 'uecl'].forEach(k => {
+    const c = state.europa && state.europa[k];
+    if (!c) return;
+    const sk = getUefaDrawStageKey(c.stage);
+    if (sk) {
+      if (!c.drawnStages) c.drawnStages = {};
+      c.drawnStages[sk] = true;
+    }
+    advanceUefaStage(k, false);
+  });
+  state.euroStep++;
+  return true;
+}
+
 function getNextMatchScheduleInfo() {
   const uc = getUC(), uLid = getClubLid(uc), lo = state.leagues[uLid];
   const pk = ensurePokal(), y = state.year || 2026;
@@ -9143,18 +9227,18 @@ function getNextMatchScheduleInfo() {
 
   const lgDone = lo.md >= lo.max;
   const nextLgDate = !lgDone ? lgDates[lo.md] : null;
-  const nextPkDate = pk.round < 6 ? pkDates[pk.round] : null;
-  const nextEuDate = state.euroStep < 17 ? euDates[state.euroStep] : null;
 
   // Nach Ende der Liga (z.B. nach 22.05.): Relegation (Hin-/Rückspiel), Pokal- & UEFA-Finale chronologisch ausspielen!
   if (lgDone) {
+    const nextPkDateEnd = pk.round < 6 ? pkDates[pk.round] : null;
+    const nextEuDateEnd = state.euroStep < 17 ? euDates[state.euroStep] : null;
     const relMatch = findUserRelegationMatch();
     const clubWcMatch = findUserClubWcMatch();
     const natSumMatch = findNextUserNatMatch(true);
     const cands = [];
     if (relMatch) cands.push({ type:'relegation', date:relMatch.dateIso, prio:0 });
-    if (nextPkDate && findUserPokalMatch()) cands.push({ type:'pokal', date:nextPkDate, prio:1 });
-    if (nextEuDate && ck && findUserUefaMatch(ck)) cands.push({ type:'euro', date:nextEuDate, prio:2 });
+    if (nextPkDateEnd && findUserPokalMatch()) cands.push({ type:'pokal', date:nextPkDateEnd, prio:1 });
+    if (nextEuDateEnd && ck && findUserUefaMatch(ck)) cands.push({ type:'euro', date:nextEuDateEnd, prio:2 });
     if (clubWcMatch) cands.push({ type:'club_wc', date:clubWcMatch.dateIso, prio:2.5 });
     if (natSumMatch) cands.push({ type:'nat', date:natSumMatch.dateIso, prio:3 });
     if (cands.length) {
@@ -9165,24 +9249,44 @@ function getNextMatchScheduleInfo() {
   }
 
   // Während der laufenden Saison: Strikte chronologische Reihenfolge anhand echter 2026/27-Kalenderdaten!
-  const usc = ensureUefaSupercup();
-  const sc = ensureSupercup();
-  const cands = [];
-  if (usc && !usc.played && (usc.h === uc.id || usc.a === uc.id)) {
-    cands.push({ type:'uefa_supercup', date:usc.dateIso, prio:-1.5 });
+  const skipInactive = isSkipInactiveCupsEnabled() && !isOnlineGuestClient();
+  let didAutoSkip = false;
+  let best = null;
+  for (let _g = 0; _g < 30; _g++) {
+    const nextPkDate = pk.round < 6 ? pkDates[pk.round] : null;
+    const nextEuDate = state.euroStep < 17 ? euDates[state.euroStep] : null;
+    const usc = ensureUefaSupercup();
+    const sc = ensureSupercup();
+    const cands = [];
+    if (usc && !usc.played && (usc.h === uc.id || usc.a === uc.id)) {
+      cands.push({ type:'uefa_supercup', date:usc.dateIso, prio:-1.5 });
+    }
+    if (sc && !sc.played && (sc.h === uc.id || sc.a === uc.id)) {
+      cands.push({ type:'supercup', date:sc.dateIso, prio:-1 });
+    }
+    const nextNatMatch = findNextUserNatMatch(false);
+    if (nextNatMatch) cands.push({ type:'nat', date:nextNatMatch.dateIso, prio:-0.5 });
+    if (nextPkDate) cands.push({ type:'pokal', date:nextPkDate, prio:0 });
+    if (nextEuDate) cands.push({ type:'euro',  date:nextEuDate, prio:1 });
+    if (nextLgDate) cands.push({ type:'league', date:nextLgDate, prio:2 });
+    cands.sort((a, b) => a.date.localeCompare(b.date) || (a.prio - b.prio));
+    best = cands[0] || { type:'season_end', date:lgDates[lgDates.length - 1] };
+
+    if (skipInactive && best.type === 'pokal' && !hasHumanInPokalRound()) {
+      autoAdvancePokalRoundSilent();
+      didAutoSkip = true;
+      continue;
+    }
+    if (skipInactive && best.type === 'euro' && !hasHumanInUefaStage()) {
+      autoAdvanceEuroNightSilent();
+      didAutoSkip = true;
+      continue;
+    }
+    break;
   }
-  if (sc && !sc.played && (sc.h === uc.id || sc.a === uc.id)) {
-    cands.push({ type:'supercup', date:sc.dateIso, prio:-1 });
-  }
-  const nextNatMatch = findNextUserNatMatch(false);
-  if (nextNatMatch) cands.push({ type:'nat', date:nextNatMatch.dateIso, prio:-0.5 });
-  if (nextPkDate) cands.push({ type:'pokal', date:nextPkDate, prio:0 });
-  if (nextEuDate) cands.push({ type:'euro',  date:nextEuDate, prio:1 });
-  if (nextLgDate) cands.push({ type:'league', date:nextLgDate, prio:2 });
-  cands.sort((a, b) => a.date.localeCompare(b.date) || (a.prio - b.prio));
-  const best = cands[0] || { type:'season_end', date:lgDates[lgDates.length - 1] };
   resolveAiUefaSupercupIfDue(best.date);
   resolveAiSupercupIfDue(best.date);
+  if (didAutoSkip && typeof saveGame === 'function') saveGame();
   return { nextType:best.type, currentDate:best.date, lgDates, pkDates, euDates, relDates };
 }
 
@@ -10365,6 +10469,7 @@ function startNewGame() {
   state.transferWindowsEnabled = startTransferWindows;
   state.sackingEnabled = startSacking;
   state.pkEnabled = startPk;
+  state.skipInactiveCups = startSkipInactiveCups;
   state.soundEnabled = startSound;
   ensureBoard(true);
   ensureEwigeBl1();
@@ -10736,6 +10841,12 @@ function refreshSettingsModal() {
     pkBtn.className = 'switch-btn ' + (pkOn ? 'switch-on' : 'switch-off');
     pkBtn.textContent = pkOn ? 'AN' : 'AUS';
   }
+  const scBtn = document.getElementById('set-skip-cups-btn');
+  if (scBtn) {
+    const scOn = isSkipInactiveCupsEnabled();
+    scBtn.className = 'switch-btn ' + (scOn ? 'switch-on' : 'switch-off');
+    scBtn.textContent = scOn ? 'AN' : 'AUS';
+  }
   const sfxBtn = document.getElementById('set-sfx-btn');
   if (sfxBtn) {
     const sfxOn = isSoundEnabled();
@@ -10812,6 +10923,12 @@ function togglePkSetting() {
   state.pkEnabled = !isPkEnabled();
   saveGame(); refreshSettingsModal(); renderCurrentTab();
   showToast('Pressekonferenzen: ' + (state.pkEnabled ? 'AN' : 'AUS'));
+}
+function toggleSkipInactiveCupsSetting() {
+  if (!state) return;
+  state.skipInactiveCups = !isSkipInactiveCupsEnabled();
+  saveGame(); refreshSettingsModal(); renderCurrentTab();
+  showToast('Pokal & UEFA ohne Beteiligung: ' + (state.skipInactiveCups ? 'AUTO (im Hintergrund)' : 'MANUELL anzeigen'));
 }
 function toggleSoundSetting() {
   unlockRetroAudio();
@@ -14506,13 +14623,18 @@ function buildSeasonCalendar() {
   }
 
   // 2. DFB-Pokal (alle 6 Runden + Auslosungstermine 2–3 Wochen vor dem Spiel!)
+  const skipInactiveCal = isSkipInactiveCupsEnabled();
   for (let rIdx = 0; rIdx < 6; rIdx++) {
     const iso = pkDates[rIdx];
     const drawIso = getPokalDrawDate(rIdx, y);
-    if (drawIso && rIdx < 5) {
+    const pkDone = pk.round > rIdx;
+    const pkIsNext = schedInfo.nextType === 'pokal' && pk.round === rIdx;
+    const rArr = pk.rounds[rIdx] || [];
+    const pm = rArr.find(x => x.h === uc.id || x.a === uc.id);
+    if (drawIso && rIdx < 5 && !(skipInactiveCal && !pm)) {
       const rShortD = ['R1','R2','AF','VF','HF'][rIdx];
       const drawnAlready = !!(pk.drawnRounds && pk.drawnRounds[rIdx]) || pk.round > rIdx;
-      const canDrawNow = rIdx === pk.round && isPokalRoundDrawPending(rIdx) && schedInfo.currentDate >= drawIso;
+      const canDrawNow = rIdx === pk.round && isPokalRoundDrawPending(rIdx) && schedInfo.currentDate >= drawIso && (!skipInactiveCal || !!pm);
       items.push({
         iso: drawIso, type: 'pokal', date: fmtDateShortDe(drawIso), kickoff: '18:00 Uhr',
         shortTag: `🎱 Los ${rShortD}`,
@@ -14522,10 +14644,7 @@ function buildSeasonCalendar() {
         statAction: canDrawNow ? 'openPokalDraw()' : ''
       });
     }
-    const pkDone = pk.round > rIdx;
-    const pkIsNext = schedInfo.nextType === 'pokal' && pk.round === rIdx;
-    const rArr = pk.rounds[rIdx] || [];
-    const pm = rArr.find(x => x.h === uc.id || x.a === uc.id);
+    if (skipInactiveCal && !pm && !pkIsNext && rIdx < 5) continue;
     const rShort = ['R1','R2','AF','VF','HF','FIN'][rIdx];
     let pTitle = `DFB-Pokal: ${POKAL_ROUND_NAMES[rIdx]}`, pSub = pkDone ? 'Ausgeschieden / Abgeschlossen' : 'Noch offen', pOppId = null, pRes = null, shortTag = `🏆 ${rShort}`;
     let hId = null, aId = null, statAction = '';
@@ -19535,17 +19654,21 @@ function renderStatsTab() {
         const dIso = getPokalDrawDate(rIdx, state.year || 2026);
         const mIso = getPokalDates(state.year || 2026)[rIdx];
         const cIso = getCurrentGameDateIso();
+        const userIn = hasHumanInPokalRound(rIdx);
+        const skipOn = isSkipInactiveCupsEnabled() && !userIn;
         const ready = !dIso || cIso >= dIso;
         const waitDays = dIso ? Math.max(0, diffDaysIso(cIso, dIso)) : 0;
         return `
         <div class="panel-pokal" style="text-align:center; padding:16px;">
           <div class="retro-title text-gold" style="font-size:13px; margin-bottom:6px;">🎱 ${POKAL_ROUND_NAMES[rIdx]} noch nicht ausgelost!</div>
           <div class="mono text-muted" style="font-size:10.5px; margin-bottom:10px;">
-            Spieltermin: <strong class="text-gold">${fmtDateShortDe(mIso)}</strong> • Auslosungstermin (2–3 Wochen vorher): <strong class="text-blue">${fmtDateShortDe(dIso)}</strong>
+            Spieltermin: <strong class="text-gold">${fmtDateShortDe(mIso)}</strong> • Auslosungstermin: <strong class="text-blue">${fmtDateShortDe(dIso)}</strong>
           </div>
-          ${ready
-            ? `<button class="btn btn-gold retro-title" onclick="openPokalDraw()">🎱 LIVE-AUSLOSUNG STARTEN ▶</button>`
-            : `<div class="stat-box mono" style="border-color:var(--purple); font-size:11px;">⏳ Die Lostrommel öffnet in <strong>${waitDays} Tagen</strong> (${fmtDateShortDe(dIso)}).</div>`}
+          ${skipOn
+            ? `<div class="stat-box mono" style="border-color:var(--border-slate); font-size:11px;">Dein Verein ist in dieser Runde nicht beteiligt — sie wird automatisch am Termin im Hintergrund simuliert.<br><span class="text-muted" style="font-size:10px;">(Im ☰ Menü unter „Regeln &amp; Optik“ jederzeit umschaltbar.)</span></div>`
+            : ready
+              ? `<button class="btn btn-gold retro-title" onclick="openPokalDraw()">🎱 LIVE-AUSLOSUNG STARTEN ▶</button>`
+              : `<div class="stat-box mono" style="border-color:var(--purple); font-size:11px;">⏳ Die Lostrommel öffnet in <strong>${waitDays} Tagen</strong> (${fmtDateShortDe(dIso)}).</div>`}
         </div>`;
       })() : `<div style="max-height:56vh; overflow-y:auto;">${renderRoundResultsListHtml('pokal', 'pokal', rIdx)}</div>`}
       `;
@@ -19694,12 +19817,14 @@ function renderEuropaTab(embedded = false) {
           <span class="retro-title text-blue" style="font-size:11px;">Ligaphase Spieltag ${rIdx+1} / 8 (Klick = Statistik)</span>
           <button class="btn btn-xs" ${rIdx>=7?'disabled':''} onclick="euroResRound=Math.min(7,euroResRound+1); renderCurrentTab();">▶</button>
         </div>
-        ${isUefaStageDrawPending(euroComp) && c.stage === 0 ? `
-          <div style="text-align:center; padding:16px;">
-            <div class="retro-title text-gold" style="font-size:12px; margin-bottom:6px;">🎱 Ligaphase noch nicht ausgelost!</div>
-            <button class="btn btn-gold btn-sm" onclick="openUefaDraw('${euroComp}')">🎱 ${uefa.short}-Auslosung starten ▶</button>
-          </div>
-        ` : `<div style="max-height:54vh; overflow-y:auto;">${renderRoundResultsListHtml('euro', euroComp, rIdx)}</div>`}
+        ${isUefaStageDrawPending(euroComp) && c.stage === 0 ? (
+          (isSkipInactiveCupsEnabled() && !isClubActiveInUefaStage(euroComp, state.userClubId))
+            ? `<div style="text-align:center; padding:16px;" class="mono text-muted">Dein Verein spielt nicht in der ${uefa.short} — Auslosung &amp; Spieltage laufen automatisch im Hintergrund.</div>`
+            : `<div style="text-align:center; padding:16px;">
+                <div class="retro-title text-gold" style="font-size:12px; margin-bottom:6px;">🎱 Ligaphase noch nicht ausgelost!</div>
+                <button class="btn btn-gold btn-sm" onclick="openUefaDraw('${euroComp}')">🎱 ${uefa.short}-Auslosung starten ▶</button>
+              </div>`
+        ) : `<div style="max-height:54vh; overflow-y:auto;">${renderRoundResultsListHtml('euro', euroComp, rIdx)}</div>`}
       </div>`;
   } else {
     const rTie = (t) => {
@@ -19728,7 +19853,7 @@ function renderEuropaTab(embedded = false) {
         <div><div class="retro-title" style="color:${uefa.color}; font-size:12.5px;">${uefa.name}</div><div class="mono text-muted" style="font-size:10px;">${getUefaStageLabel(euroComp)} • 4H / 4A</div></div>
       </div>
       <div class="flex-center" style="gap:5px;">
-        ${isUefaStageDrawPending(euroComp) ? `<button class="btn btn-xs btn-gold" onclick="openUefaDraw('${euroComp}')">🎱 Auslosung starten</button>` : ''}
+        ${(isUefaStageDrawPending(euroComp) && (!isSkipInactiveCupsEnabled() || isClubActiveInUefaStage(euroComp, state.userClubId))) ? `<button class="btn btn-xs btn-gold" onclick="openUefaDraw('${euroComp}')">🎱 Auslosung starten</button>` : ''}
         ${c.ko.winner?`<span class="pill lp-ucl">🏆 ${getClubInfo(c.ko.winner).short}</span>`:''}
       </div>
     </div>
@@ -25842,6 +25967,7 @@ function migrateStateIfNeeded() {
   if (!state.training || !state.training.plan) { ensureTrainingData(); dirty = true; }
   if (!state.friendlies) { ensureFriendliesData(); dirty = true; }
   if (typeof state.transferWindowsEnabled !== 'boolean') { state.transferWindowsEnabled = true; dirty = true; }
+  if (typeof state.skipInactiveCups !== 'boolean') { state.skipInactiveCups = true; dirty = true; }
   if (!state.transferMeta) { state.transferMeta = {}; dirty = true; }
   if (!state.supercup) { ensureSupercup(); dirty = true; }
   if (!state.uefaSupercup) { ensureUefaSupercup(); dirty = true; }
