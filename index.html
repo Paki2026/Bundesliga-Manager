@@ -4381,6 +4381,45 @@ function refreshAiClubOffseason(c, promoted, relegated) {
   planSeasonRetirementsForClub(c, false, false);
 }
 
+function buildEuroClubSquadAndScorers(id, short, baseStr) {
+  const imported = (customSquads && Array.isArray(customSquads[id]) && customSquads[id].length) ? customSquads[id] : null;
+  if (!imported) {
+    return {
+      squad: null,
+      scorers: [
+        { id:id+'_s1', name:short+' Torjäger', pos:'ST', euGoals:0, assists:0 },
+        { id:id+'_s2', name:short+' Spielmacher', pos:'MF', euGoals:0, assists:0 },
+        { id:id+'_s3', name:short+' Flügel', pos:'ST', euGoals:0, assists:0 }
+      ]
+    };
+  }
+  const squad = imported.map((p, idx) => ({
+    id: `${id}_p_${idx+1}`,
+    name: p[0],
+    pos: p[1],
+    str: Math.max(44, Math.min(94, Number(p[2]) || baseStr)),
+    age: Math.max(16, Math.min(44, Number(p[3]) || 25)),
+    fit: 96, morale: 76, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0
+  }));
+  const attackers = squad.filter(p => p.pos === 'ST' || p.pos === 'MF').sort((a, b) => b.str - a.str);
+  const scorers = attackers.length ? attackers.slice(0, 8) : squad.slice(0, 6);
+  return { squad, scorers };
+}
+
+function getAllValidKaderClubs() {
+  const map = {};
+  DE_CLUBS_RAW.forEach(r => { map[r[0]] = { name: r[2], isIntl: false }; });
+  ['ucl','uel','uecl'].forEach(k => {
+    EURO_RAW[k].forEach((arr, idx) => {
+      map[`eu_${k}_${idx}`] = { name: `${arr[2]} ${arr[0]} (${k.toUpperCase()})`, isIntl: true };
+    });
+  });
+  if (typeof CLUB_WC_TEAMS !== 'undefined') {
+    CLUB_WC_TEAMS.forEach(t => { map[t.id] = { name: `${t.country} ${t.name} (Klub-WM)`, isIntl: true }; });
+  }
+  return map;
+}
+
 function createInitialState(mgrName, userClubId) {
   const clubs = {};
   for (const r of DE_CLUBS_RAW) {
@@ -4403,15 +4442,12 @@ function createInitialState(mgrName, userClubId) {
   ['ucl','uel','uecl'].forEach(k => {
     EURO_RAW[k].forEach((arr, idx) => {
       const id = `eu_${k}_${idx}`;
+      const euBuilt = buildEuroClubSquadAndScorers(id, arr[1], arr[3]);
       euroClubs[id] = {
         id, comp:k, name:arr[0], short:arr[1], country:arr[2], str:arr[3], c1:arr[4], c2:arr[5],
         morale: 75,
-        // 3 Stürmer/MF pro Auslandsverein für echte UEFA-Torschützenliste!
-        scorers: [
-          { id:id+'_s1', name:arr[1]+' Torjäger', pos:'ST', euGoals:0, assists:0 },
-          { id:id+'_s2', name:arr[1]+' Spielmacher', pos:'MF', euGoals:0, assists:0 },
-          { id:id+'_s3', name:arr[1]+' Flügel', pos:'ST', euGoals:0, assists:0 }
-        ]
+        squad: euBuilt.squad,
+        scorers: euBuilt.scorers
       };
     });
   });
@@ -18830,7 +18866,20 @@ function awardGoalToClub(clubId, isEuro) {
     const pick = scs.length ? scs[Math.floor(Math.random() * scs.length)] : { id: clubId+'_s', name: CLUB_WC_MAP[clubId].short + ' Stürmer' };
     return pick;
   } else if (state.euroClubs[clubId]) {
-    const sc = state.euroClubs[clubId].scorers;
+    const ec = state.euroClubs[clubId];
+    if (Array.isArray(ec.squad) && ec.squad.length) {
+      const pool = ec.squad.slice(0, 14);
+      const weights = pool.map(p => (p.pos==='ST'?9.5:p.pos==='MF'?2.6:p.pos==='ABW'?0.55:0) * ((p.str||75)/70));
+      const totalW = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * (totalW || 1);
+      let scorer = pool.find(p => p.pos === 'ST') || pool.find(p => p.pos !== 'TW') || pool[0];
+      for (let i = 0; i < pool.length; i++) { if (weights[i] <= 0) continue; r -= weights[i]; if (r <= 0) { scorer = pool[i]; break; } }
+      scorer.euGoals = (scorer.euGoals || 0) + 1;
+      const assisters = pool.filter(p => p.id !== scorer.id && p.pos !== 'TW');
+      if (assisters.length) { const aP = assisters[Math.floor(Math.random() * assisters.length)]; aP.assists = (aP.assists || 0) + 1; }
+      return scorer;
+    }
+    const sc = ec.scorers;
     const p = sc[Math.floor(Math.random() * sc.length)];
     p.euGoals++;
     return p;
@@ -23693,7 +23742,8 @@ function renderKaderStatus() {
   if (prevWrap && prevSel) {
     prevWrap.classList.toggle('hidden', keys.length === 0);
     if (keys.length) {
-      const nameMap = Object.fromEntries(DE_CLUBS_RAW.map(r => [r[0], r[2]]));
+      const allValidMap = getAllValidKaderClubs();
+      const nameMap = Object.fromEntries(Object.entries(allValidMap).map(([k, v]) => [k, v.name]));
       const prevVal = prevSel.value;
       const defCid = keys.includes(prevVal) ? prevVal : (state && keys.includes(state.userClubId) ? state.userClubId : (keys.includes('fcb') ? 'fcb' : keys[0]));
       const ordered = [...keys].sort((a, b) => (nameMap[a] || a).localeCompare(nameMap[b] || b, 'de'));
@@ -23719,7 +23769,7 @@ function handleKaderFileSelected(e) {
     try {
       const parsed = JSON.parse(String(ev.target.result));
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Format');
-      const validIds = new Set(DE_CLUBS_RAW.map(x => x[0]));
+      const validIds = new Set(Object.keys(getAllValidKaderClubs()));
       const cleaned = {};
       let pCount = 0;
       for (const [cid, arr] of Object.entries(parsed)) {
@@ -23743,18 +23793,31 @@ function handleKaderFileSelected(e) {
 function applyCustomSquadsToRunningGame() {
   if (!state || !state.clubs) return;
   const rawById = Object.fromEntries(DE_CLUBS_RAW.map(r => [r[0], r]));
-  let updated = 0;
+  let updatedDe = 0, updatedIntl = 0;
   for (const [cid, arr] of Object.entries(customSquads || {})) {
-    if (!state.clubs[cid] || !Array.isArray(arr) || !arr.length) continue;
-    const c = state.clubs[cid];
-    const baseStr = rawById[cid] ? rawById[cid][10] : 65;
-    c.squad = buildSquad(cid, c.lg, baseStr, cid === state.userClubId);
-    updated++;
+    if (!Array.isArray(arr) || !arr.length) continue;
+    if (state.clubs[cid]) {
+      const c = state.clubs[cid];
+      const baseStr = rawById[cid] ? rawById[cid][10] : 65;
+      c.squad = buildSquad(cid, c.lg, baseStr, cid === state.userClubId);
+      updatedDe++;
+    } else if (state.euroClubs && state.euroClubs[cid]) {
+      const ec = state.euroClubs[cid];
+      const built = buildEuroClubSquadAndScorers(cid, ec.short, ec.str || 78);
+      ec.squad = built.squad;
+      ec.scorers = built.scorers;
+      updatedIntl++;
+    } else if (typeof CLUB_WC_MAP !== 'undefined' && CLUB_WC_MAP[cid]) {
+      const built = buildEuroClubSquadAndScorers(cid, CLUB_WC_MAP[cid].short, CLUB_WC_MAP[cid].str || 80);
+      CLUB_WC_MAP[cid].squad = built.squad;
+      CLUB_WC_MAP[cid].scorers = built.scorers;
+      updatedIntl++;
+    }
   }
   saveGame();
   closeModal('modal-kader');
   renderCurrentTab();
-  showToast(`✅ Original-Kader für ${updated} Vereine übernommen!`);
+  showToast(`✅ Original-Kader übernommen (${updatedDe} DE + ${updatedIntl} Intl.)!`);
 }
 
 function resetCustomSquads() {
