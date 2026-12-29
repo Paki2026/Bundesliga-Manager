@@ -2530,6 +2530,122 @@
   details.wiz-advanced[open] summary { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.08); }
   #start-step-1 .club-select-grid { max-height: 52vh; }
 
+  /* ==========================================================================
+     UX REDESIGN — SCHRITT 4: KADER, TRANSFERS, FINANZEN & SPIELER-AKTE (19–24)
+     ========================================================================== */
+  /* Punkt 19: Direkt-Inspektionsmenü für angetippte Spieler auf dem Taktikfeld */
+  .pitch-inspect-bar {
+    background: var(--bg-elevated);
+    border: 1px solid var(--gold-d);
+    border-left: 3px solid var(--gold);
+    border-radius: var(--r);
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    animation: retroModalIn 0.12s ease-out;
+  }
+  .pitch-inspect-actions {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px;
+  }
+  .pitch-node.inspected .pitch-jersey {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.50), 0 3px 10px #000;
+    transform: scale(1.10);
+  }
+
+  /* Punkt 20: Einheitliche wiederverwendbare Player-Card-Komponente (.pcard) */
+  .pcard {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6.5px 8px;
+    background: rgba(5, 13, 9, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--r);
+    margin-bottom: 5px;
+    transition: background 0.1s ease, border-color 0.1s ease;
+  }
+  .pcard.clickable { cursor: pointer; }
+  .pcard.clickable:hover { background: rgba(255, 255, 255, 0.055); border-color: rgba(234, 179, 8, 0.45); }
+  .pcard.starter { border-left: 3px solid var(--green); }
+  .pcard.bench { border-left: 3px solid #64748b; }
+  .pcard.gem { border-left: 3px solid var(--gold); background: rgba(234, 179, 8, 0.07); }
+  .pcard.grad { border-left: 3px solid var(--orange); }
+  .pcard.selected { background: rgba(234, 179, 8, 0.18); border-color: var(--gold); }
+  .pcard.fit-match { border-color: var(--green) !important; background: rgba(34, 197, 94, 0.12) !important; }
+  .pcard-main { min-width: 0; }
+  .pcard-top {
+    display: flex; align-items: center; gap: 4px; flex-wrap: nowrap;
+    font-weight: 700; font-size: 12px; color: var(--text);
+  }
+  .pcard-name {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
+  .pcard-meta {
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    font-size: 9.5px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+  .pcard-right {
+    display: flex; align-items: center; gap: 7px; flex-shrink: 0;
+  }
+  .pcard-stat {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 40px;
+  }
+  .pcard-str {
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    font-weight: 900; font-size: 12.5px; color: var(--gold-hi); line-height: 1;
+  }
+  .pcard-sub-bar {
+    width: 38px; height: 4px; background: var(--bg-deep); border-radius: 2px; overflow: hidden;
+  }
+  .pcard-sub-fill { height: 100%; border-radius: 2px; }
+
+  /* Punkt 21: Kompakte Transfermarkt-Toolbar & klappbares Filter-Drawer */
+  .mkt-toolbar {
+    display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;
+  }
+  .mkt-toolbar-row {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .mkt-pos-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  }
+  .mkt-filter-btn {
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .mkt-filter-drawer {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 9px;
+    margin-top: 2px;
+    animation: retroModalIn 0.12s ease-out;
+  }
+
+  /* Punkt 22: Schmaler Transferfenster-Statusbalken & ausgegraute Tabs */
+  .tw-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--green);
+    border-radius: var(--r);
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    font-size: 11px;
+  }
+  .tw-strip.tw-closed { border-left-color: var(--red); border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.06); }
+  .tw-strip.tw-deadline { border-left-color: var(--gold); border-color: rgba(234, 179, 8, 0.55); background: rgba(239, 68, 68, 0.12); }
+  .tw-strip.tw-always { border-left-color: var(--blue); }
+  .sub-tab.sub-tab-muted { opacity: 0.52; }
+  .sub-tab.sub-tab-muted.active { opacity: 1; }
+
+  /* Punkt 23: Finanzen Spieltags-Prognose-Zeile */
+  .fin-forecast-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px;
+  }
+
 </style>
 </head>
 <body>
@@ -4429,6 +4545,7 @@ let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, cust
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSound = true, startChants = true;
 let view2dOpts = { names: true, fit: true, fx: true };
 let clubSub = 'stadium', compHub = 'league', startWizardStep = 1, showAllWarnLamps = false, postMatchTab = 'report', liveInfoTab = 'stats';
+let pitchInspectIdx = null, buyFilterOpen = false, finExtraSub = 'bank', playerModalTab = 'overview';
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', staffCatFilter = 'all', globalMatchFolded = false, officeFoldState = { weekly: false, trophies: false, strFormula: false }, finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', reportRightTab = 'table', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, lineupListTab = 'bench', lineupPosFilter = 'ALL', lineupSort = 'str', buySource = 'ALL', buyPos = 'ALL', buySearch = '';
@@ -6543,30 +6660,29 @@ function renderNationalTeamView() {
         <div class="mono text-muted" style="font-size:10px; margin-bottom:6px;">Tippe 2 Spieler an, um Startelf &amp; Bank zu tauschen.</div>
         <div class="desktop-2col">
           <div>
-            <div class="stat-label text-green" style="margin-bottom:4px;">Startelf (${t.formation} • ⚡${natStr})</div>
+            <div class="stat-label text-green" style="margin-bottom:4px;">Startelf (${t.formation} • Stärke ${natStr})</div>
             ${t.squad.slice(0, 11).map((p, i) => {
               const slotPos = coords[i] ? coords[i].pos : p.pos;
               const wrong = slotPos !== p.pos;
-              return `<div class="player-row starter ${natSwapIdx===i?'selected':''}" onclick="natTapSwap(${i})">
-                <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
-                  <span class="pos-badge pos-${p.pos}">${p.pos}</span>
-                  <div style="min-width:0;"><div style="font-weight:700; font-size:11.5px;">${p.name} ${wrong?`<span class="text-orange" style="font-size:9px;">(${slotPos})</span>`:''}</div><div class="mono text-muted" style="font-size:9.5px;">${p.clubShort} • ${p.age}J • ${p.apps} Sp / ${p.goals} T</div></div>
-                </div>
-                <strong class="mono text-gold">⚡${p.str}</strong>
-              </div>`;
+              return renderPlayerCard({
+                pos: p.pos, name: p.name, age: p.age,
+                badgesHtml: wrong ? `<span class="pill lp-5">auf ${slotPos}</span>` : '',
+                meta: `${p.clubShort} • ${p.apps} Sp • ${p.goals} T`,
+                str: p.str, fit: p.fit ?? 96, variant: 'starter',
+                selected: natSwapIdx === i, onClick: `natTapSwap(${i})`
+              });
             }).join('')}
           </div>
           <div>
             <div class="stat-label text-muted" style="margin-bottom:4px;">Ersatzbank (${t.squad.length - 11} Spieler)</div>
             ${t.squad.slice(11).map((p, i) => {
               const idx = i + 11;
-              return `<div class="player-row bench ${natSwapIdx===idx?'selected':''}" onclick="natTapSwap(${idx})">
-                <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
-                  <span class="pos-badge pos-${p.pos}">${p.pos}</span>
-                  <div style="min-width:0;"><div style="font-weight:700; font-size:11.5px;">${p.name}</div><div class="mono text-muted" style="font-size:9.5px;">${p.clubShort} • ${p.age}J • ${p.apps} Sp / ${p.goals} T</div></div>
-                </div>
-                <strong class="mono text-gold">⚡${p.str}</strong>
-              </div>`;
+              return renderPlayerCard({
+                pos: p.pos, name: p.name, age: p.age,
+                meta: `${p.clubShort} • ${p.apps} Sp • ${p.goals} T`,
+                str: p.str, fit: p.fit ?? 96, variant: 'bench',
+                selected: natSwapIdx === idx, onClick: `natTapSwap(${idx})`
+              });
             }).join('')}
           </div>
         </div>
@@ -10415,7 +10531,7 @@ function switchTab(tab) {
   } else if (tab === 'stats' && (statsSub === 'standings' || statsSub === 'results' || statsSub === 'scorers')) {
     compHub = 'league';
   }
-  activeTab = tab; selSwapIdx = null;
+  activeTab = tab; selSwapIdx = null; pitchInspectIdx = null;
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
   renderCurrentTab();
 }
@@ -13447,6 +13563,138 @@ function renderSeasonAwardsBox(aw, compact = false) {
     </div>`;
 }
 
+function renderFinOverviewSub() {
+  const uc = getUC(), fin = ensureFinances(), spMap = ensureSponsors();
+  const s = fin.season;
+  const wages = uc.squad.reduce((a, p) => a + (p.sal || 0), 0);
+  const staffSal = STAFF_ROLES.reduce((a, r) => a + (state.staff && state.staff[r.key] ? state.staff[r.key].sal : 0), 0);
+  const loanPay = fin.loans.reduce((a, l) => a + (l.weeklyPay || 0), 0);
+  const estExpMd = wages + staffSal + loanPay;
+  const sponHome = (spMap.main ? spMap.main.base : 0) + (spMap.boards ? spMap.boards.base : 0) + (spMap.stadium ? spMap.stadium.base : 0);
+  const sponMd = (spMap.kit ? spMap.kit.base : 0) + Math.round(sponHome * 0.5);
+  const avgTick = s.tickets > 0 && (uc.stats.p || 0) > 0 ? Math.round(s.tickets / uc.stats.p) : Math.round((uc.st * uc.pSt + uc.si * uc.pSi + uc.vp * uc.pVp) * 0.35);
+  const estIncMd = sponMd + avgTick + (s.rentInc > 0 && uc.stats.p > 0 ? Math.round(s.rentInc / uc.stats.p) : 0);
+  const estNetMd = estIncMd - estExpMd;
+  const seasonTotal = s.inc - s.exp - (s.stadBuild || 0) + s.transfersNet + (s.totoNet || 0);
+
+  return `
+    <div class="panel">
+      <div class="panel-hdr">
+        <span class="panel-title">Bilanz-Prognose pro Spieltag</span>
+        <span class="panel-kpi">Schätzwert (Ø Heim/Auswärts)</span>
+      </div>
+      <div class="fin-forecast-grid">
+        <div class="stat-box"><div class="stat-label">Einnahmen / SpT</div><div class="stat-val mono text-green">+${fmtShort(estIncMd)}</div></div>
+        <div class="stat-box"><div class="stat-label">Fixkosten / SpT</div><div class="stat-val mono text-red">-${fmtShort(estExpMd)}</div></div>
+        <div class="stat-box"><div class="stat-label">Saldo / SpT</div><div class="stat-val mono ${estNetMd>=0?'text-green':'text-red'}">${estNetMd>=0?'+':''}${fmtShort(estNetMd)}</div></div>
+      </div>
+      <div class="mono text-muted" style="font-size:10px;">
+        Fixkosten: Kader ${fmtShort(wages)} • Stab ${fmtShort(staffSal)}${loanPay > 0 ? ` • Kredite ${fmtShort(loanPay)}` : ''}
+      </div>
+    </div>
+
+    <div class="desktop-2col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">Saison-Bilanz ${state.year}/${(state.year+1)%100}</span>
+          <span class="panel-kpi ${seasonTotal>=0?'text-green':'text-red'}">${seasonTotal>=0?'+':''}${fmtShort(seasonTotal)}</span>
+        </div>
+        <div class="mono">
+          <div class="fin-line"><span>Ticketing &amp; Umfeld</span><span class="text-green">+${fmtShort(s.tickets)}</span></div>
+          <div class="fin-line"><span>TV-Gelder</span><span class="text-green">+${fmtShort(s.tv)}</span></div>
+          <div class="fin-line"><span>Sponsoren</span><span class="text-green">+${fmtShort(s.spon)}</span></div>
+          <div class="fin-line"><span>Dauerkarten &amp; Fanartikel</span><span class="text-green">+${fmtShort((s.seasonTickInc||0)+(s.merchInc||0))}</span></div>
+          <div class="fin-line"><span>Pokal- &amp; UEFA-Prämien</span><span class="text-blue">+${fmtShort(s.prizes)}</span></div>
+          <div class="fin-line"><span>Mieten &amp; Zinsen</span><span class="text-green">+${fmtShort((s.rentInc||0)+(s.interestInc||0))}</span></div>
+          <div class="fin-line"><span>Spielergehälter &amp; Stab</span><span class="text-red">-${fmtShort((s.wages||0)+(s.staff||0))}</span></div>
+          <div class="fin-line"><span>Stadion (Unterhalt &amp; Bau)</span><span class="text-red">-${fmtShort((s.maint||0)+(s.stadBuild||0))}</span></div>
+          <div class="fin-line"><span>Prämien, PR &amp; Lager</span><span class="text-red">-${fmtShort((s.bonusExp||0)+(s.mktExp||0)+(s.merchExp||0)+(s.otherExp||0))}</span></div>
+          <div class="fin-line"><span>Kreditzinsen / Dispo</span><span class="text-red">-${fmtShort(s.interestExp||0)}</span></div>
+          <div class="fin-line"><span>Transfer- &amp; Toto-Saldo</span><span class="${(s.transfersNet+(s.totoNet||0))>=0?'text-green':'text-red'}">${(s.transfersNet+(s.totoNet||0))>=0?'+':''}${fmtShort(s.transfersNet+(s.totoNet||0))}</span></div>
+          <div class="fin-line fin-total"><span>Saison-Gesamtsaldo</span><span class="${seasonTotal>=0?'text-green':'text-red'}">${seasonTotal>=0?'+':''}${fmtShort(seasonTotal)}</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">Kassenbuch</span>
+          <span class="panel-kpi">Letzte ${Math.min(20, fin.ledger.length)} Buchungen</span>
+        </div>
+        <div style="max-height:300px; overflow-y:auto;">
+          ${fin.ledger.length ? fin.ledger.slice(0, 20).map(e => `
+            <div class="fin-line mono">
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65%;">${e.label}</span>
+              <span class="${e.amount>=0?'text-green':'text-red'}" style="font-weight:800;">${e.amount>=0?'+':''}${fmtShort(e.amount)}</span>
+            </div>
+          `).join('') : '<div class="text-muted mono" style="font-size:10.5px;">Noch keine Buchungen erfasst.</div>'}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderFinIncomeSub() {
+  const uc = getUC(), spMap = ensureSponsors(), m = ensureMarketing(), fin = ensureFinances();
+  const activeSpon = SPONSOR_SLOTS.filter(sl => spMap[sl.key]).length;
+  const merchRev = Object.values(m.items || {}).reduce((s, it) => s + (it.seasonRev || 0), 0);
+  const lowStock = BMH_MERCH_DEF.filter(d => (m.items[d.id]?.stock || 0) === 0).length;
+
+  return `
+    <div class="desktop-2col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">Sponsoring (${activeSpon}/4 aktiv)</span>
+          <button type="button" class="btn btn-xs btn-gold" onclick="officeSub='sponsors'; renderCurrentTab();">Verträge verwalten</button>
+        </div>
+        <div class="flex-col" style="gap:5px;">
+          ${SPONSOR_SLOTS.map(sl => {
+            const cur = spMap[sl.key];
+            return `<div class="stat-box flex-between">
+              <div>
+                <div style="font-weight:700; font-size:11.5px;">${sl.title}</div>
+                <div class="mono text-muted" style="font-size:10px;">${cur ? `${cur.name} • ${fmtShort(cur.base)} ${sl.fixLabel} (${cur.yearsLeft}J)` : 'Noch kein Partner unterschrieben'}</div>
+              </div>
+              <span class="pill ${cur?'lp-3':'lp-1'}">${cur?'AKTIV':'FREI'}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-hdr">
+            <span class="panel-title">Dauerkarten &amp; Fanshop</span>
+            <button type="button" class="btn btn-xs btn-blue" onclick="clubSub='marketing'; switchTab('stadium');">Zu Marketing</button>
+          </div>
+          <div class="grid-2" style="margin-bottom:6px;">
+            <div class="stat-box">
+              <div class="stat-label">Dauerkarten</div>
+              <div class="stat-val mono text-gold">${m.seasonTickets.sold ? fmtShort(m.seasonTickets.revenue) : 'Offen'}</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Fanshop (Saison)</div>
+              <div class="stat-val mono text-green">${fmtShort(merchRev)}</div>
+            </div>
+          </div>
+          <div class="mono text-muted" style="font-size:10px;">
+            Beliebtheit: <strong class="text-gold">${m.popularity}%</strong> • ${lowStock > 0 ? `<strong class="text-red">${lowStock} Artikel ausverkauft</strong>` : 'Lagerbestand ausreichend'}
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <span class="panel-title">Spieltags- &amp; Prämien-Quellen</span>
+            <button type="button" class="btn btn-xs" onclick="finSub='extras'; finExtraSub='tax'; renderCurrentTab();">Steuer &amp; Prämien</button>
+          </div>
+          <div class="mono">
+            <div class="fin-line"><span>Ticketing (Saison)</span><strong class="text-green">+${fmtShort(fin.season.tickets)}</strong></div>
+            <div class="fin-line"><span>TV-Gelder (Saison)</span><strong class="text-green">+${fmtShort(fin.season.tv)}</strong></div>
+            <div class="fin-line"><span>UEFA &amp; DFB-Pokal</span><strong class="text-blue">+${fmtShort(fin.season.prizes)}</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
 function renderFinancesView() {
   const uc = getUC(), fin = ensureFinances();
   const totalDebt = syncClubLoanTotal();
@@ -13455,11 +13703,17 @@ function renderFinancesView() {
   const netWorth = Math.round(uc.budget + totalInv - totalDebt);
   const tax = calcTaxPreview();
 
+  if (['bank','stocks','immo','toto','tax'].includes(finSub)) {
+    finExtraSub = finSub;
+    finSub = (finSub === 'bank' && uc.budget >= 0 && totalDebt === 0) ? 'overview' : 'extras';
+  }
+  if (!['overview','income','extras'].includes(finSub)) finSub = 'overview';
+
   const headerPanel = `
-    <div class="panel" style="border-color:var(--gold);">
-      <div class="flex-between" style="margin-bottom:6px; flex-wrap:wrap; gap:4px;">
-        <span class="retro-title text-gold" style="font-size:12px;">🏦 Vereinsbank &amp; Vermögen</span>
-        <span class="rating-badge" style="background:rgba(0,0,0,0.55); color:${rating.color}; border-color:${rating.color};">Bonität ${rating.code} (${rating.label})</span>
+    <div class="panel">
+      <div class="panel-hdr">
+        <span class="panel-title">Vereinsbank &amp; Vermögen</span>
+        <span class="rating-badge" style="background:rgba(0,0,0,0.45); color:${rating.color}; border-color:${rating.color};">Bonität ${rating.code} (${rating.label})</span>
       </div>
       <div class="grid-4" style="margin-bottom:6px;">
         <div class="stat-box"><div class="stat-label">Girokonto</div><div class="stat-val mono ${uc.budget<0?'text-red':'text-gold'}" style="font-size:11.5px;">${fmtShort(uc.budget)}</div></div>
@@ -13474,20 +13728,34 @@ function renderFinancesView() {
     </div>
 
     <div class="sub-tabs" style="margin-bottom:8px;">
-      <button class="sub-tab ${finSub==='bank'?'active':''}" onclick="finSub='bank'; renderCurrentTab();">💳 Bank</button>
-      <button class="sub-tab ${finSub==='stocks'?'active':''}" onclick="finSub='stocks'; renderCurrentTab();">📈 Börse</button>
-      <button class="sub-tab ${finSub==='immo'?'active':''}" onclick="finSub='immo'; renderCurrentTab();">🏢 Immo (${fin.properties.length})</button>
-      <button class="sub-tab ${finSub==='toto'?'active':''}" onclick="finSub='toto'; renderCurrentTab();">🎰 Toto ${fin.toto.active?'✓':''}</button>
-      <button class="sub-tab ${finSub==='tax'?'active':''}" onclick="finSub='tax'; renderCurrentTab();">🏛️ Steuer &amp; Präm.</button>
+      <button class="sub-tab ${finSub==='overview'?'active':''}" onclick="finSub='overview'; renderCurrentTab();">Übersicht &amp; Kassenbuch</button>
+      <button class="sub-tab ${finSub==='income'?'active':''}" onclick="finSub='income'; renderCurrentTab();">Einnahmen</button>
+      <button class="sub-tab ${finSub==='extras'?'active':''}" onclick="finSub='extras'; renderCurrentTab();">Bank &amp; Extras</button>
     </div>
   `;
 
   let body = '';
-  if (finSub === 'bank') body = renderFinBankSub();
-  else if (finSub === 'stocks') body = renderFinStocksSub();
-  else if (finSub === 'immo') body = renderFinImmoSub();
-  else if (finSub === 'toto') body = renderFinTotoSub();
-  else body = renderFinTaxBonusSub();
+  if (finSub === 'overview') {
+    body = renderFinOverviewSub();
+  } else if (finSub === 'income') {
+    body = renderFinIncomeSub();
+  } else {
+    const extraPills = `
+      <div class="seg-pills">
+        <button class="seg-pill ${finExtraSub==='bank'?'active':''}" onclick="finExtraSub='bank'; renderCurrentTab();">Kredit &amp; Anlagen</button>
+        <button class="seg-pill ${finExtraSub==='stocks'?'active':''}" onclick="finExtraSub='stocks'; renderCurrentTab();">Börse</button>
+        <button class="seg-pill ${finExtraSub==='immo'?'active':''}" onclick="finExtraSub='immo'; renderCurrentTab();">Immobilien (${fin.properties.length})</button>
+        <button class="seg-pill ${finExtraSub==='toto'?'active':''}" onclick="finExtraSub='toto'; renderCurrentTab();">Toto${fin.toto.active?' ✓':''}</button>
+        <button class="seg-pill ${finExtraSub==='tax'?'active':''}" onclick="finExtraSub='tax'; renderCurrentTab();">Steuer &amp; Prämien</button>
+      </div>`;
+    let inner = '';
+    if (finExtraSub === 'bank') inner = renderFinBankSub();
+    else if (finExtraSub === 'stocks') inner = renderFinStocksSub();
+    else if (finExtraSub === 'immo') inner = renderFinImmoSub();
+    else if (finExtraSub === 'toto') inner = renderFinTotoSub();
+    else inner = renderFinTaxBonusSub();
+    body = extraPills + inner;
+  }
 
   return headerPanel + body;
 }
@@ -16147,27 +16415,22 @@ function renderYouthAcademyView() {
           ${sorted.length ? sorted.map(p => {
             const isGem = p.talent >= 4;
             const isGrad = p.age >= 19;
-            return `
-              <div class="youth-card ${isGem?'gem':isGrad?'grad':''}">
-                <div class="flex-between" style="margin-bottom:4px;">
-                  <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
-                    <span class="pos-badge pos-${p.pos}">${p.pos}</span>
-                    <div style="min-width:0;">
-                      <div style="font-weight:800; font-size:12px;">${p.name} <span class="text-gold" style="font-size:10.5px;">${'★'.repeat(p.talent)}</span> ${isGrad?'<span class="pill lp-5">19J</span>':''}</div>
-                      <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • ⚡<strong class="text-green">${p.str}</strong> → Pot <strong class="text-gold">⚡${p.pot}</strong> • ${p.apps||0} Sp / ${p.goals||0} T</div>
-                    </div>
-                  </div>
-                  <div class="mono text-muted" style="font-size:9.5px; text-align:right; flex-shrink:0;">
-                    ${p.str >= p.pot ? '<span class="text-gold">MAX ✓</span>' : `${p.progress||0}%`}
-                  </div>
-                </div>
-                <div class="nlz-prog-bg"><div class="nlz-prog-fill" style="width:${p.str>=p.pot?100:(p.progress||0)}%;"></div></div>
-                <div class="flex-between" style="margin-top:6px; gap:4px;">
-                  <button class="btn btn-xs btn-green" style="flex:1;" ${uc.squad.length>=30?'disabled':''} onclick="promoteYouthPlayer('${p.id}')">⬆️ Zu Profis</button>
-                  <button class="btn btn-xs btn-blue" ${indivWait>0||p.str>=p.pot?'disabled':''} onclick="trainYouthPlayerIndiv('${p.id}')">🎓 Fördern</button>
-                  <button class="btn btn-xs btn-red" onclick="releaseYouthPlayer('${p.id}')">✕</button>
-                </div>
+            const pct = p.str >= p.pot ? 100 : (p.progress || 0);
+            const badges = `<span class="text-gold" style="font-size:10px; flex-shrink:0;">${'★'.repeat(p.talent)}</span>${isGrad ? '<span class="pill lp-5">19J</span>' : ''}`;
+            const actions = `
+              <div class="flex-center" style="gap:4px;">
+                <button class="btn btn-xs btn-green" ${uc.squad.length>=30?'disabled':''} onclick="promoteYouthPlayer('${p.id}')">Profis</button>
+                <button class="btn btn-xs btn-blue" title="Sondertraining" ${indivWait>0||p.str>=p.pot?'disabled':''} onclick="trainYouthPlayerIndiv('${p.id}')">Fördern</button>
+                <button class="btn btn-xs btn-red" title="Entlassen" onclick="releaseYouthPlayer('${p.id}')">✕</button>
               </div>`;
+            return renderPlayerCard({
+              pos: p.pos, name: p.name, age: p.age,
+              badgesHtml: badges,
+              meta: `Pot ${p.pot} • ${p.str>=p.pot?'MAX':pct+'%'} • ${p.apps||0} Sp / ${p.goals||0} T`,
+              str: p.str, barPct: pct, barColor: p.str >= p.pot ? '#eab308' : '#22c55e',
+              variant: isGem ? 'gem' : (isGrad ? 'grad' : 'starter'),
+              actionHtml: actions
+            });
           }).join('') : '<div class="text-muted mono" style="padding:14px; text-align:center;">Keine Talente in der U19 — lade per Scouting neue Spieler ein!</div>'}
         </div>
       </div>
@@ -16578,6 +16841,40 @@ function loadLineupPreset(slotKey) {
   renderCurrentTab();
 }
 
+function renderPlayerCard(opts) {
+  const {
+    pos = 'MF', name = '', age = '', badgesHtml = '', meta = '',
+    str = 60, fit = null, barPct = null, barColor = null,
+    variant = '', selected = false, fitMatch = false,
+    onClick = '', actionHtml = '', extraHtml = ''
+  } = opts || {};
+  const pct = barPct !== null ? Math.max(0, Math.min(100, Math.round(barPct))) : (fit !== null ? Math.max(0, Math.min(100, Math.round(fit))) : null);
+  const bCol = barColor || (fit !== null ? (fit > 70 ? '#22c55e' : fit > 45 ? '#eab308' : '#ef4444') : '#22c55e');
+  const cls = ['pcard', variant, onClick ? 'clickable' : '', selected ? 'selected' : '', fitMatch ? 'fit-match' : ''].filter(Boolean).join(' ');
+  const clickAttr = onClick ? `onclick="${onClick}"` : '';
+  const ageTag = age !== '' && age !== null && age !== undefined ? `<span class="mono text-muted" style="font-size:10px; font-weight:600; flex-shrink:0;">${age}J</span>` : '';
+  return `
+    <div class="${cls}" ${clickAttr}>
+      <span class="pos-badge pos-${pos}">${pos}</span>
+      <div class="pcard-main">
+        <div class="pcard-top">
+          <span class="pcard-name">${name}</span>
+          ${ageTag}
+          ${badgesHtml}
+        </div>
+        ${meta ? `<div class="pcard-meta">${meta}</div>` : ''}
+        ${extraHtml}
+      </div>
+      <div class="pcard-right">
+        <div class="pcard-stat">
+          <span class="pcard-str">${str}</span>
+          ${pct !== null ? `<div class="pcard-sub-bar"><div class="pcard-sub-fill" style="width:${pct}%; background:${bCol};"></div></div>` : ''}
+        </div>
+        ${actionHtml}
+      </div>
+    </div>`;
+}
+
 function renderLineupView() {
   const uc = getUC();
   const roles = ensureClubRoles(uc);
@@ -16614,7 +16911,7 @@ function renderLineupView() {
     const jBg = unavail ? '#7f1d1d' : (slot.pos === 'TW' ? '#eab308' : getKitCssBackground(homeKit));
     const jTxt = unavail ? '#fecaca' : (slot.pos === 'TW' ? '#111' : (colorDist(homeKit.c1, '#ffffff') < 130 ? '#111' : '#fff'));
     return `
-      <div class="pitch-node ${selSwapIdx===i?'selected':''} ${mismatch||unavail?'out-of-pos':''}" style="left:${slot.x}%; top:${slot.y}%;" onclick="tapSquad(${i})">
+      <div class="pitch-node ${selSwapIdx===i?'selected':''} ${pitchInspectIdx===i && selSwapIdx===null?'inspected':''} ${mismatch||unavail?'out-of-pos':''}" style="left:${slot.x}%; top:${slot.y}%;" onclick="tapPitchPlayer(${i})">
         <div class="pitch-jersey" style="background:${jBg}; color:${jTxt};">
           ${effVal}
           <span class="pitch-pos-tag pos-${p.pos}">${p.pos}</span>
@@ -16629,32 +16926,31 @@ function renderLineupView() {
     const slotPos = isSt && coords[idx] ? coords[idx].pos : null;
     const mismatch = slotPos && p.pos !== slotPos;
     const isGoodSub = !isSt && selSwapIdx !== null && selSwapIdx < 11 && targetPosHint && p.pos === targetPosHint && !isPlayerUnavailable(p);
-    const rBadges = `${p.id===roles.captainId?'<span class="pill lp-5" title="Kapitän">©</span> ':''}${p.id===roles.penId?'<span class="pill lp-2" title="Elfmeterschütze">🎯</span> ':''}${p.id===roles.fkId?'<span class="pill lp-3" title="Freistoßschütze">⚡</span> ':''}`;
-    return `
-    <div class="player-row ${isSt?'starter':'bench'} ${selSwapIdx===idx?'selected':''} ${isGoodSub?'fit-match':''}" onclick="tapSquad(${idx})">
-      <div class="flex-center" style="gap:6px; min-width:0; flex:1;">
-        <span class="pos-badge pos-${p.pos}">${p.pos}</span>
-        <div style="min-width:0; flex:1;">
-          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-            ${rBadges}${p.name}
-            ${isGoodSub ? '<span class="pill lp-3">✓ Passend</span>' : ''}
-            ${p.loanIn?`<span class="pill pill-loan" title="Ausgeliehen von ${p.loanIn.fromClubName}">🔄 Leihe</span>`:''}
-            ${(isInjuriesEnabled()&&(p.inj||0)>0)?`<span class="pill lp-1">${p.injIcon||'🏥'} ${p.injName||'Verl.'} (${p.inj})</span>`:''}
-            ${(isInjuriesEnabled()&&(p.ban||0)>0)?`<span class="pill" style="background:#b91c1c;color:#fff;">🟥 Gesp.</span>`:''}
-            ${p.retiring?` <span class="pill lp-4" title="Beendet nach dieser Saison die Karriere">🏁 Rente</span>`:''}
-            ${mismatch?`<span class="text-orange" style="font-size:10px;">(auf ${slotPos})</span>`:''}
-          </div>
-          <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • 🎽${p.apps||0} Sp. • ⚽${p.lgGoals+p.euGoals} • 🅰️${p.assists} • ${moraleEmoji(p.morale)}${p.morale}% • Fit ${Math.round(p.fit)}%</div>
-        </div>
-      </div>
-      <div class="flex-center" style="gap:6px; flex-shrink:0;">
-        <div style="text-align:right;">
-          <div class="mono text-gold" style="font-weight:900; font-size:13px;">⚡${p.str}</div>
-          <div class="bar-bg"><div class="bar-fill" style="width:${p.fit}%; background:${p.fit>70?'#22c55e':p.fit>45?'#facc15':'#ef4444'};"></div></div>
-        </div>
-        <button type="button" class="info-dot-btn" title="Spieler-Akte öffnen" onclick="event.stopPropagation(); openPlayerModal('${p.id}');">ℹ️</button>
-      </div>
-    </div>`;
+    const badges = [
+      p.id === roles.captainId ? '<span class="pill lp-5" title="Kapitän">©</span>' : '',
+      p.id === roles.penId ? '<span class="pill lp-2" title="Elfmeterschütze">🎯</span>' : '',
+      p.id === roles.fkId ? '<span class="pill lp-3" title="Freistoßschütze">⚡</span>' : '',
+      isGoodSub ? '<span class="pill lp-3">Passend</span>' : '',
+      p.loanIn ? `<span class="pill pill-loan" title="Ausgeliehen von ${p.loanIn.fromClubName}">Leihe</span>` : '',
+      (isInjuriesEnabled() && (p.inj || 0) > 0) ? `<span class="pill lp-1">${p.injIcon || '🏥'} ${p.inj} SpT</span>` : '',
+      (isInjuriesEnabled() && (p.ban || 0) > 0) ? '<span class="pill lp-1">🟥 Gesp.</span>' : '',
+      p.retiring ? '<span class="pill lp-4" title="Beendet nach dieser Saison die Karriere">Rente</span>' : '',
+      mismatch ? `<span class="pill lp-5">auf ${slotPos}</span>` : ''
+    ].filter(Boolean).join('');
+    return renderPlayerCard({
+      pos: p.pos,
+      name: p.name,
+      age: p.age,
+      badgesHtml: badges,
+      meta: `${p.apps || 0} Sp • ${(p.lgGoals || 0) + (p.euGoals || 0)} T • ${p.assists || 0} V • Moral ${p.morale}% • Fit ${Math.round(p.fit)}%`,
+      str: p.str,
+      fit: p.fit,
+      variant: isSt ? 'starter' : 'bench',
+      selected: selSwapIdx === idx,
+      fitMatch: isGoodSub,
+      onClick: `tapSquad(${idx})`,
+      actionHtml: `<button type="button" class="info-dot-btn" title="Spieler-Akte öffnen" onclick="event.stopPropagation(); openPlayerModal('${p.id}');">i</button>`
+    });
   };
 
   // Gefilterte & sortierte Spielerliste für rechte Spalte
@@ -16719,12 +17015,41 @@ function renderLineupView() {
             </div>
           </div>
 
-          ${selPlayer ? `
-            <div class="swap-banner">
-              <span>🔄 <strong>${selPlayer.name}</strong> (${selPlayer.pos} • ⚡${selPlayer.str}) gewählt — tippe Tauschpartner an!</span>
-              <button type="button" class="btn btn-xs btn-red" onclick="selSwapIdx=null; renderCurrentTab();">✕</button>
-            </div>
-          ` : '<div class="text-muted" style="font-size:10px; margin-bottom:5px;">Tippe 2 Spieler (Feld/Bank) zum Tauschen • © Kapitän • 🎯 Elfer • ⚡ Freistoß</div>'}
+          ${(() => {
+            if (selPlayer) {
+              return `<div class="swap-banner">
+                <span><strong>${selPlayer.name}</strong> (${selPlayer.pos} • ${selPlayer.str}) gewählt — tippe Tauschpartner auf Feld oder Bank an.</span>
+                <button type="button" class="btn btn-xs btn-red" onclick="selSwapIdx=null; renderCurrentTab();">✕</button>
+              </div>`;
+            }
+            const inspP = (pitchInspectIdx !== null && pitchInspectIdx >= 0 && pitchInspectIdx < 11) ? uc.squad[pitchInspectIdx] : null;
+            if (inspP) {
+              const slotPos = coords[pitchInspectIdx] ? coords[pitchInspectIdx].pos : inspP.pos;
+              const isCap = roles.captainId === inspP.id;
+              const isPen = roles.penId === inspP.id;
+              const isFk  = roles.fkId === inspP.id;
+              return `<div class="pitch-inspect-bar">
+                <div class="flex-between" style="gap:6px;">
+                  <div class="flex-center" style="justify-content:flex-start; gap:7px; min-width:0;">
+                    <span class="pos-badge pos-${inspP.pos}">${inspP.pos}</span>
+                    <div style="min-width:0;">
+                      <div style="font-weight:800; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${inspP.name} <span class="mono text-gold">(${inspP.str})</span></div>
+                      <div class="mono text-muted" style="font-size:9.5px;">Slot: ${slotPos} • ${inspP.age}J • Fit ${Math.round(inspP.fit)}% • Moral ${inspP.morale}%</div>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-xs" onclick="pitchInspectIdx=null; renderCurrentTab();">✕</button>
+                </div>
+                <div class="pitch-inspect-actions">
+                  <button type="button" class="btn btn-xs btn-gold" onclick="startSwapFromPitch(${pitchInspectIdx})">Tauschen</button>
+                  <button type="button" class="btn btn-xs btn-blue" onclick="openPlayerModal('${inspP.id}')">Akte öffnen</button>
+                  <button type="button" class="btn btn-xs ${isCap?'btn-green':''}" onclick="setClubRole('captainId','${inspP.id}')">© Kapitän${isCap?' ✓':''}</button>
+                  ${inspP.pos !== 'TW' ? `<button type="button" class="btn btn-xs ${isPen?'btn-green':''}" onclick="setClubRole('penId','${inspP.id}')">Elfer${isPen?' ✓':''}</button>` : ''}
+                  ${inspP.pos !== 'TW' ? `<button type="button" class="btn btn-xs ${isFk?'btn-green':''}" onclick="setClubRole('fkId','${inspP.id}')">Freistoß${isFk?' ✓':''}</button>` : ''}
+                </div>
+              </div>`;
+            }
+            return '<div class="text-muted" style="font-size:10px; margin-bottom:5px;">Spieler auf dem Feld antippen für Aktionen (Tauschen, Akte, Rollen)</div>';
+          })()}
 
           <div class="tactic-pitch">
             <div class="pitch-line-mid"></div>
@@ -16823,8 +17148,25 @@ function renderLineupView() {
       </div>
     </div>`;
 }
+function tapPitchPlayer(idx) {
+  if (selSwapIdx !== null) {
+    tapSquad(idx);
+    return;
+  }
+  pitchInspectIdx = (pitchInspectIdx === idx) ? null : idx;
+  renderCurrentTab();
+}
+
+function startSwapFromPitch(idx) {
+  pitchInspectIdx = null;
+  selSwapIdx = idx;
+  lineupListTab = 'bench';
+  renderCurrentTab();
+}
+
 function tapSquad(idx) {
   const uc = getUC();
+  pitchInspectIdx = null;
   if (selSwapIdx === null) { selSwapIdx = idx; renderCurrentTab(); }
   else if (selSwapIdx === idx) { selSwapIdx = null; renderCurrentTab(); }
   else { [uc.squad[selSwapIdx], uc.squad[idx]] = [uc.squad[idx], uc.squad[selSwapIdx]]; selSwapIdx = null; saveGame(); showToast('Spieler getauscht!'); renderCurrentTab(); }
@@ -17397,16 +17739,16 @@ function renderTransferResultsInner() {
         : (x.cat === 'bargain' ? '<span class="pill lp-5">-20%</span>' : '');
     const btnCls = winBlocked ? '' : (isFree ? 'btn-green' : (x.cat === 'deadline' ? 'btn-red' : canAfford ? 'btn-gold' : ''));
     const btnTxt = winBlocked ? '🔒 Zu' : (isFree ? '0 € (Frei)' : fmtShort(x.fee));
-    return `<div class="player-row" style="cursor:default;">
-      <div class="flex-center" style="gap:6px; min-width:0; flex:1;">
-        <span class="pos-badge pos-${x.p.pos}">${x.p.pos}</span>
-        <div style="min-width:0; flex:1;">
-          <div style="font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${x.fl} ${x.p.name} <span class="text-gold">(⚡${x.p.str})</span> ${tag}</div>
-          <div class="mono text-muted" style="font-size:9.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${x.short} • ${x.lg} • ${x.p.age}J • ${fmtShort(salHere)}/W</div>
-        </div>
-      </div>
-      <button class="btn btn-xs ${btnCls}" style="flex-shrink:0;" onclick="openBuyDialog(${!!x.intl},'${String(x.cid||'').replace(/'/g,"\\'")}','${String(x.p.id).replace(/'/g,"\\'")}')">${btnTxt}</button>
-    </div>`;
+    return renderPlayerCard({
+      pos: x.p.pos,
+      name: `${x.fl} ${x.p.name}`,
+      age: x.p.age,
+      badgesHtml: tag,
+      meta: `${x.short} • ${x.lg} • ${fmtShort(salHere)}/W`,
+      str: x.p.str,
+      fit: x.p.fit ?? 95,
+      actionHtml: `<button class="btn btn-xs ${btnCls}" style="flex-shrink:0;" onclick="openBuyDialog(${!!x.intl},'${String(x.cid||'').replace(/'/g,"\\'")}','${String(x.p.id).replace(/'/g,"\\'")}')">${btnTxt}</button>`
+    });
   }).join('') || `<div class="text-muted" style="text-align:center; padding:14px;">Keine Spieler für diese Filter gefunden.<br><button class="btn btn-xs btn-blue" style="margin-top:8px;" onclick="applyMarketPreset('all')">Filter zurücksetzen</button></div>`;
 
   return `
@@ -17429,49 +17771,31 @@ function updateTransferResults() {
 function renderTransferWindowBanner() {
   const tw = getTransferWindowStatus();
   if (!tw.enabled) {
-    return `<div class="stat-box flex-between" style="margin-bottom:8px; border-color:var(--bl); font-size:10.5px;">
-      <span>🌍 <strong>Transfermarkt dauerhaft offen</strong> (Transferfenster in ⚙️ deaktiviert)</span>
-      <button class="btn btn-xs" onclick="openSettingsModal()">⚙️</button>
+    return `<div class="tw-strip tw-always">
+      <span><strong class="text-blue">Transfermarkt offen</strong> <span class="text-muted">• Fenster-Regel deaktiviert</span></span>
+      <button class="btn btn-xs" style="padding:2px 7px;" onclick="openSettingsModal()">Regeln</button>
     </div>`;
   }
   if (tw.isDeadlineDay) {
     const ddCnt = (state.intlMarket || []).filter(p => p.cat === 'deadline').length;
-    return `<div class="panel-deadline">
-      <div class="flex-between" style="margin-bottom:4px; flex-wrap:wrap; gap:4px;">
-        <span class="retro-title text-gold" style="font-size:12px;">🔥 ${tw.label}</span>
-        <span class="pill lp-1">${tw.daysLeft === 0 ? 'LETZTER TAG!' : `NOCH ${tw.daysLeft} TAG${tw.daysLeft>1?'E':''}`}</span>
-      </div>
-      <div class="mono" style="font-size:10.5px; margin-bottom:6px; color:#fecaca;">
-        Frist endet am <strong>${fmtDateShortDe(tw.endIso)}</strong> • <strong>${ddCnt} Last-Minute-Deals (-30%)</strong> &amp; erhöhte Panik-Angebote aktiv!
-      </div>
-      <div class="grid-2">
-        <button class="btn btn-xs btn-gold" onclick="transSub='buy'; applyMarketPreset('deadline');">⏰ Deadline-Deals (${ddCnt})</button>
-        <button class="btn btn-xs btn-red" onclick="transSub='offers'; renderCurrentTab();">📩 Panik-Angebote (${state.offers.length})</button>
+    return `<div class="tw-strip tw-deadline">
+      <span><strong class="text-gold">DEADLINE DAY</strong> <span class="mono" style="color:#fecaca;">• ${tw.daysLeft === 0 ? 'Letzter Tag' : `noch ${tw.daysLeft} Tage`} (bis ${fmtDateShortDe(tw.endIso)})</span></span>
+      <div class="flex-center" style="gap:4px;">
+        <button class="btn btn-xs btn-gold" style="padding:2px 7px;" onclick="transSub='buy'; applyMarketPreset('deadline');">Deals -30% (${ddCnt})</button>
+        ${state.offers.length ? `<button class="btn btn-xs btn-red" style="padding:2px 7px;" onclick="transSub='offers'; renderCurrentTab();">Gebote (${state.offers.length})</button>` : ''}
       </div>
     </div>`;
   }
   if (tw.open) {
-    return `<div class="stat-box flex-between" style="margin-bottom:8px; border-color:var(--green); font-size:10.5px;">
-      <div>
-        <strong class="text-green">${tw.label} geöffnet</strong>
-        <div class="mono text-muted" style="font-size:9.5px;">Frist bis <strong>${fmtDateShortDe(tw.endIso)}</strong> (noch ${tw.daysLeft} Tage)</div>
-      </div>
+    const wName = tw.phase === 'winter' ? 'Winterfenster' : 'Sommerfenster';
+    return `<div class="tw-strip">
+      <span><strong class="text-green">${wName} offen</strong> <span class="mono text-muted">• noch ${tw.daysLeft} Tage (bis ${fmtDateShortDe(tw.endIso)})</span></span>
       <span class="pill lp-3">OFFEN</span>
     </div>`;
   }
-  return `<div class="stat-box" style="margin-bottom:8px; border-color:var(--red); font-size:10.5px;">
-    <div class="flex-between" style="margin-bottom:3px; flex-wrap:wrap; gap:4px;">
-      <strong class="text-red">🔒 Transferfenster geschlossen</strong>
-      <span class="pill lp-1">noch ${tw.daysUntilOpen} Tage</span>
-    </div>
-    <div class="mono text-muted" style="font-size:9.5px; margin-bottom:5px;">
-      Nächstes Fenster: <strong class="text-gold">${tw.nextLabel}</strong> ab <strong>${fmtDateShortDe(tw.nextOpenIso)}</strong>.<br>
-      🆓 <strong>Vereinslose Spieler (0 €)</strong> kannst du weiterhin jederzeit verpflichten!
-    </div>
-    <div class="flex-between" style="gap:5px;">
-      <button class="btn btn-xs btn-green" onclick="transSub='buy'; applyMarketPreset('free');">🆓 Vereinslose anzeigen</button>
-      <button class="btn btn-xs" onclick="openSettingsModal()">⚙️ Fenster-Regel</button>
-    </div>
+  return `<div class="tw-strip tw-closed">
+    <span><strong class="text-red">Fenster geschlossen</strong> <span class="mono text-muted">• nur Vereinslose verfügbar • öffnet ${fmtDateShortDe(tw.nextOpenIso)}</span></span>
+    <button class="btn btn-xs btn-green" style="padding:2px 7px;" onclick="transSub='buy'; applyMarketPreset('free');">Vereinslose</button>
   </div>`;
 }
 
@@ -17484,19 +17808,31 @@ function renderTransfersTab() {
     buyMinStr = lo; buyMaxStr = hi; buySort = 'str_desc'; buyAffordable = getUC().budget > 0; buyPage = 1;
   }
   const uc = getUC();
+  const tw = getTransferWindowStatus();
+  const closedCls = !tw.open ? 'sub-tab-muted' : '';
   const loanCnt = uc.squad.filter(p => p.loanIn).length + ensureClubLoans(uc).length;
   const aiCnt = ensureAiTransfers().length;
   return `
     ${renderTransferWindowBanner()}
     <div class="sub-tabs">
       <button class="sub-tab ${transSub==='buy'?'active':''}" onclick="transSub='buy'; renderCurrentTab();">Markt</button>
-      <button class="sub-tab ${transSub==='sell'?'active':''}" onclick="transSub='sell'; renderCurrentTab();">Verkauf</button>
-      <button class="sub-tab ${transSub==='loans'?'active':''}" onclick="transSub='loans'; renderCurrentTab();">Leihen${loanCnt?` (${loanCnt})`:''}</button>
-      <button class="sub-tab ${transSub==='offers'?'active':''}" onclick="transSub='offers'; renderCurrentTab();">Gebote (${state.offers.length})</button>
+      <button class="sub-tab ${transSub==='sell'?'active':''} ${closedCls}" title="${!tw.open?'Transferfenster geschlossen':''}" onclick="transSub='sell'; renderCurrentTab();">${!tw.open?'🔒 ':''}Verkauf</button>
+      <button class="sub-tab ${transSub==='loans'?'active':''} ${closedCls}" title="${!tw.open?'Transferfenster geschlossen':''}" onclick="transSub='loans'; renderCurrentTab();">${!tw.open?'🔒 ':''}Leihen${loanCnt?` (${loanCnt})`:''}</button>
+      <button class="sub-tab ${transSub==='offers'?'active':''} ${closedCls}" title="${!tw.open?'Transferfenster geschlossen':''}" onclick="transSub='offers'; renderCurrentTab();">Gebote (${state.offers.length})</button>
       <button class="sub-tab ${transSub==='ticker'?'active':''}" onclick="transSub='ticker'; renderCurrentTab();">KI (${aiCnt})</button>
     </div>
     ${transSub==='buy'?renderBuyView():transSub==='sell'?renderSellView():transSub==='loans'?renderLoansTabView():transSub==='ticker'?renderAiTransfersTickerView():renderOffersView()}
   `;
+}
+
+function countActiveMarketFilters() {
+  let c = 0;
+  if (buySource !== 'ALL') c++;
+  if (buyMinStr > 45 || buyMaxStr < 95) c++;
+  if (buyAge !== 'ALL') c++;
+  if (buyAffordable) c++;
+  if (buySort !== 'str_desc') c++;
+  return c;
 }
 
 function renderBuyView() {
@@ -17507,88 +17843,93 @@ function renderBuyView() {
   const ensureOpt = (arr, val) => arr.includes(val) ? arr : [...arr, val].sort((a,b)=>a-b);
   const minOpts = ensureOpt(strOptsMin, buyMinStr);
   const maxOpts = ensureOpt(strOptsMax, buyMaxStr);
+  const activeCnt = countActiveMarketFilters();
 
   return `
-    <div class="panel">
-      <div class="flex-center" style="justify-content:flex-start; flex-wrap:wrap; gap:4px; margin-bottom:7px;">
-        ${(state.intlMarket||[]).some(p=>p.cat==='deadline') ? `<button class="btn btn-xs btn-red" onclick="applyMarketPreset('deadline')">⏰ Deadline -30%</button>` : ''}
-        <button class="btn btn-xs btn-gold" onclick="applyMarketPreset('fit')">🎯 Passend (${recLo}–${recHi})</button>
-        <button class="btn btn-xs btn-green" onclick="applyMarketPreset('free')">🆓 Ablösefrei (0 €)</button>
-        <button class="btn btn-xs btn-blue" onclick="applyMarketPreset('bargain')">🏷️ Schnäppchen -20%</button>
-        <button class="btn btn-xs" onclick="applyMarketPreset('talents')">🌱 Talente ≤22J</button>
-        <button class="btn btn-xs" onclick="applyMarketPreset('affordable')">💰 Bezahlbar</button>
-        <button class="btn btn-xs" onclick="applyMarketPreset('all')">🌍 Alle</button>
-      </div>
+    <div class="panel" style="padding:9px 10px;">
+      <div class="mkt-toolbar">
+        <div class="mkt-toolbar-row">
+          <input type="text" placeholder="Spieler, Verein oder Liga suchen..." value="${buySearch.replace(/"/g,'&quot;')}" oninput="buySearch=this.value; buyPage=1; updateTransferResults();" style="flex:1;">
+          <button type="button" class="btn btn-sm mkt-filter-btn ${buyFilterOpen || activeCnt > 0 ? 'btn-gold' : ''}" onclick="buyFilterOpen=!buyFilterOpen; renderCurrentTab();">Filter${activeCnt ? ` (${activeCnt})` : ''} ${buyFilterOpen ? '▴' : '▾'}</button>
+        </div>
 
-      <input type="text" placeholder="🔍 Spieler, Verein oder Liga suchen..." value="${buySearch.replace(/"/g,'&quot;')}" oninput="buySearch=this.value; buyPage=1; updateTransferResults();" style="margin-bottom:6px;">
+        <div class="mkt-pos-row">
+          <div class="flex-center" style="gap:3px; flex-wrap:wrap; justify-content:flex-start;">
+            ${['ALL','TW','ABW','MF','ST'].map(pos => `<button type="button" class="lineup-chip ${buyPos===pos?'active':''}" onclick="buyPos='${pos}'; buyPage=1; renderCurrentTab();">${pos==='ALL'?'Alle':pos}</button>`).join('')}
+          </div>
+          <div class="flex-center" style="gap:4px;">
+            ${(state.intlMarket||[]).some(p=>p.cat==='deadline') ? `<button class="btn btn-xs btn-red" onclick="applyMarketPreset('deadline')">-30%</button>` : ''}
+            <button class="btn btn-xs ${buySource==='FREE'?'btn-green':''}" onclick="applyMarketPreset('free')">Ablösefrei</button>
+            <button class="btn btn-xs ${buySource==='BARGAIN'?'btn-blue':''}" onclick="applyMarketPreset('bargain')">-20%</button>
+          </div>
+        </div>
 
-      <div class="grid-2" style="margin-bottom:6px;">
-        <select onchange="buySource=this.value; buyPage=1; updateTransferResults();" style="font-size:11px;">
-          <option value="ALL" ${buySource==='ALL'?'selected':''}>🌍 Alle Ligen &amp; Märkte</option>
-          <option value="DEADLINE" ${buySource==='DEADLINE'?'selected':''}>⏰ Nur Deadline-Day-Deals (-30%)</option>
-          <option value="FREE" ${buySource==='FREE'?'selected':''}>🆓 Nur Ablösefreie (Vereinslos)</option>
-          <option value="BARGAIN" ${buySource==='BARGAIN'?'selected':''}>🏷️ Nur Transferliste (-20%)</option>
-          <optgroup label="🇩🇪 Deutschland (384 Klubs)">
-            <option value="DE" ${buySource==='DE'?'selected':''}>🇩🇪 Alle 23 deutschen Ligen</option>
-            <option value="DE1" ${buySource==='DE1'?'selected':''}>🇩🇪 1. Bundesliga</option>
-            <option value="DE2" ${buySource==='DE2'?'selected':''}>🇩🇪 2. Bundesliga</option>
-            <option value="DE3" ${buySource==='DE3'?'selected':''}>🇩🇪 3. Liga</option>
-            <option value="DE4" ${buySource==='DE4'?'selected':''}>🇩🇪 4× Regionalliga</option>
-            <option value="DE5" ${buySource==='DE5'?'selected':''}>🇩🇪 16× Oberliga</option>
-          </optgroup>
-          <optgroup label="✈️ International (ab Stärke 50)">
-            <option value="INTL" ${buySource==='INTL'?'selected':''}>✈️ Alle Auslandsligen</option>
-            <option value="AT" ${buySource==='AT'?'selected':''}>🇦🇹 Österreich</option>
-            <option value="CH" ${buySource==='CH'?'selected':''}>🇨🇭 Schweiz</option>
-            <option value="NL" ${buySource==='NL'?'selected':''}>🇳🇱 Niederlande</option>
-            <option value="PL" ${buySource==='PL'?'selected':''}>🇵🇱 Polen</option>
-            <option value="CZ" ${buySource==='CZ'?'selected':''}>🇨🇿 Tschechien</option>
-            <option value="DK" ${buySource==='DK'?'selected':''}>🇩🇰 Dänemark</option>
-            <option value="BE" ${buySource==='BE'?'selected':''}>🇧🇪 Belgien</option>
-            <option value="HR" ${buySource==='HR'?'selected':''}>🇭🇷 Kroatien</option>
-            <option value="EN" ${buySource==='EN'?'selected':''}>🏴󠁧󠁢󠁥󠁮󠁧󠁿 England</option>
-            <option value="ES" ${buySource==='ES'?'selected':''}>🇪🇸 Spanien</option>
-            <option value="IT" ${buySource==='IT'?'selected':''}>🇮🇹 Italien</option>
-            <option value="FR" ${buySource==='FR'?'selected':''}>🇫🇷 Frankreich</option>
-            <option value="PT" ${buySource==='PT'?'selected':''}>🇵🇹 Portugal</option>
-            <option value="TR" ${buySource==='TR'?'selected':''}>🇹🇷 Türkei</option>
-            <option value="SA" ${buySource==='SA'?'selected':''}>🇧🇷 Südamerika</option>
-          </optgroup>
-        </select>
-
-        <select onchange="buyPos=this.value; buyPage=1; updateTransferResults();" style="font-size:11px;">
-          <option value="ALL" ${buyPos==='ALL'?'selected':''}>Alle Positionen</option>
-          <option value="TW" ${buyPos==='TW'?'selected':''}>🧤 Torwart (TW)</option>
-          <option value="ABW" ${buyPos==='ABW'?'selected':''}>🛡️ Abwehr (ABW)</option>
-          <option value="MF" ${buyPos==='MF'?'selected':''}>⚙️ Mittelfeld (MF)</option>
-          <option value="ST" ${buyPos==='ST'?'selected':''}>⚽ Sturm (ST)</option>
-        </select>
-      </div>
-
-      <div class="grid-3" style="margin-bottom:6px;">
-        <select onchange="buyMinStr=Number(this.value); buyPage=1; updateTransferResults();" style="font-size:10.5px;">
-          ${minOpts.map(v => `<option value="${v}" ${buyMinStr===v?'selected':''}>⚡ Ab ${v}</option>`).join('')}
-        </select>
-        <select onchange="buyMaxStr=Number(this.value); buyPage=1; updateTransferResults();" style="font-size:10.5px;">
-          ${maxOpts.map(v => `<option value="${v}" ${buyMaxStr===v?'selected':''}>⚡ Bis ${v}</option>`).join('')}
-        </select>
-        <select onchange="buyAge=this.value; buyPage=1; updateTransferResults();" style="font-size:10.5px;">
-          <option value="ALL" ${buyAge==='ALL'?'selected':''}>Alle Alter</option>
-          <option value="u22" ${buyAge==='u22'?'selected':''}>≤ 22 J (Talent)</option>
-          <option value="mid" ${buyAge==='mid'?'selected':''}>23–28 J</option>
-          <option value="vet" ${buyAge==='vet'?'selected':''}>≥ 29 J</option>
-        </select>
-      </div>
-
-      <div class="grid-2">
-        <select onchange="buySort=this.value; buyPage=1; updateTransferResults();" style="font-size:10.5px;">
-          <option value="str_desc" ${buySort==='str_desc'?'selected':''}>Sort: ⚡ Stärke ↓</option>
-          <option value="str_asc" ${buySort==='str_asc'?'selected':''}>Sort: ⚡ Stärke ↑</option>
-          <option value="fee_asc" ${buySort==='fee_asc'?'selected':''}>Sort: 💰 Preis ↑</option>
-          <option value="fee_desc" ${buySort==='fee_desc'?'selected':''}>Sort: 💰 Preis ↓</option>
-          <option value="age_asc" ${buySort==='age_asc'?'selected':''}>Sort: 🎂 Alter ↑</option>
-        </select>
-        <button type="button" class="btn btn-xs ${buyAffordable?'btn-green':''}" onclick="buyAffordable=!buyAffordable; buyPage=1; renderCurrentTab();">${buyAffordable?'✓ Nur bezahlbar':'💰 Alle Preise'}</button>
+        ${buyFilterOpen ? `
+          <div class="mkt-filter-drawer">
+            <div class="flex-center" style="justify-content:flex-start; flex-wrap:wrap; gap:4px; margin-bottom:7px;">
+              <button class="btn btn-xs btn-gold" onclick="applyMarketPreset('fit')">Passend (${recLo}–${recHi})</button>
+              <button class="btn btn-xs" onclick="applyMarketPreset('talents')">Talente ≤22J</button>
+              <button class="btn btn-xs" onclick="applyMarketPreset('affordable')">Bezahlbar</button>
+              <button class="btn btn-xs" onclick="applyMarketPreset('all')">Zurücksetzen</button>
+            </div>
+            <div class="grid-2" style="margin-bottom:6px;">
+              <select onchange="buySource=this.value; buyPage=1; renderCurrentTab();" style="font-size:11px;">
+                <option value="ALL" ${buySource==='ALL'?'selected':''}>Alle Ligen &amp; Märkte</option>
+                <option value="DEADLINE" ${buySource==='DEADLINE'?'selected':''}>Deadline-Day-Deals (-30%)</option>
+                <option value="FREE" ${buySource==='FREE'?'selected':''}>Ablösefrei (Vereinslos)</option>
+                <option value="BARGAIN" ${buySource==='BARGAIN'?'selected':''}>Transferliste (-20%)</option>
+                <optgroup label="Deutschland (384 Klubs)">
+                  <option value="DE" ${buySource==='DE'?'selected':''}>Alle 23 deutschen Ligen</option>
+                  <option value="DE1" ${buySource==='DE1'?'selected':''}>1. Bundesliga</option>
+                  <option value="DE2" ${buySource==='DE2'?'selected':''}>2. Bundesliga</option>
+                  <option value="DE3" ${buySource==='DE3'?'selected':''}>3. Liga</option>
+                  <option value="DE4" ${buySource==='DE4'?'selected':''}>4× Regionalliga</option>
+                  <option value="DE5" ${buySource==='DE5'?'selected':''}>16× Oberliga</option>
+                </optgroup>
+                <optgroup label="International (ab Stärke 50)">
+                  <option value="INTL" ${buySource==='INTL'?'selected':''}>Alle Auslandsligen</option>
+                  <option value="AT" ${buySource==='AT'?'selected':''}>🇦🇹 Österreich</option>
+                  <option value="CH" ${buySource==='CH'?'selected':''}>🇨🇭 Schweiz</option>
+                  <option value="NL" ${buySource==='NL'?'selected':''}>🇳🇱 Niederlande</option>
+                  <option value="PL" ${buySource==='PL'?'selected':''}>🇵🇱 Polen</option>
+                  <option value="CZ" ${buySource==='CZ'?'selected':''}>🇨🇿 Tschechien</option>
+                  <option value="DK" ${buySource==='DK'?'selected':''}>🇩🇰 Dänemark</option>
+                  <option value="BE" ${buySource==='BE'?'selected':''}>🇧🇪 Belgien</option>
+                  <option value="HR" ${buySource==='HR'?'selected':''}>🇭🇷 Kroatien</option>
+                  <option value="EN" ${buySource==='EN'?'selected':''}>🏴󠁧󠁢󠁥󠁮󠁧󠁿 England</option>
+                  <option value="ES" ${buySource==='ES'?'selected':''}>🇪🇸 Spanien</option>
+                  <option value="IT" ${buySource==='IT'?'selected':''}>🇮🇹 Italien</option>
+                  <option value="FR" ${buySource==='FR'?'selected':''}>🇫🇷 Frankreich</option>
+                  <option value="PT" ${buySource==='PT'?'selected':''}>🇵🇹 Portugal</option>
+                  <option value="TR" ${buySource==='TR'?'selected':''}>🇹🇷 Türkei</option>
+                  <option value="SA" ${buySource==='SA'?'selected':''}>🇧🇷 Südamerika</option>
+                </optgroup>
+              </select>
+              <select onchange="buySort=this.value; buyPage=1; renderCurrentTab();" style="font-size:11px;">
+                <option value="str_desc" ${buySort==='str_desc'?'selected':''}>Sort: Stärke ↓</option>
+                <option value="str_asc" ${buySort==='str_asc'?'selected':''}>Sort: Stärke ↑</option>
+                <option value="fee_asc" ${buySort==='fee_asc'?'selected':''}>Sort: Preis ↑</option>
+                <option value="fee_desc" ${buySort==='fee_desc'?'selected':''}>Sort: Preis ↓</option>
+                <option value="age_asc" ${buySort==='age_asc'?'selected':''}>Sort: Alter ↑</option>
+              </select>
+            </div>
+            <div class="grid-4">
+              <select onchange="buyMinStr=Number(this.value); buyPage=1; renderCurrentTab();" style="font-size:10.5px;">
+                ${minOpts.map(v => `<option value="${v}" ${buyMinStr===v?'selected':''}>Ab ${v}</option>`).join('')}
+              </select>
+              <select onchange="buyMaxStr=Number(this.value); buyPage=1; renderCurrentTab();" style="font-size:10.5px;">
+                ${maxOpts.map(v => `<option value="${v}" ${buyMaxStr===v?'selected':''}>Bis ${v}</option>`).join('')}
+              </select>
+              <select onchange="buyAge=this.value; buyPage=1; renderCurrentTab();" style="font-size:10.5px;">
+                <option value="ALL" ${buyAge==='ALL'?'selected':''}>Alle Alter</option>
+                <option value="u22" ${buyAge==='u22'?'selected':''}>≤ 22 J</option>
+                <option value="mid" ${buyAge==='mid'?'selected':''}>23–28 J</option>
+                <option value="vet" ${buyAge==='vet'?'selected':''}>≥ 29 J</option>
+              </select>
+              <button type="button" class="btn btn-xs ${buyAffordable?'btn-green':''}" onclick="buyAffordable=!buyAffordable; buyPage=1; renderCurrentTab();">${buyAffordable?'✓ Bezahlbar':'Alle Preise'}</button>
+            </div>
+          </div>
+        ` : ''}
       </div>
     </div>
 
@@ -18201,84 +18542,161 @@ function renderAiTransfersTickerView() {
     </div>`;
 }
 
-function openPlayerModal(pid) {
+function setPlayerModalTab(pid, tab) {
+  playerModalTab = tab || 'overview';
+  openPlayerModal(pid, playerModalTab);
+}
+
+function openPlayerModal(pid, tab = null) {
   const uc = getUC(), idx = uc.squad.findIndex(x => x.id === pid);
   if (idx < 0) return;
+  if (tab) playerModalTab = tab;
+  else if (!['overview','contract','actions'].includes(playerModalTab)) playerModalTab = 'overview';
+
   const p = uc.squad[idx];
+  const roles = ensureClubRoles(uc);
   const isStarter = idx < 11;
   const coords = FORMATION_COORDS[uc.formation] || FORMATION_COORDS['4-4-2'];
   const slotPos = isStarter && coords[idx] ? coords[idx].pos : null;
   const mismatch = slotPos && slotPos !== p.pos;
-  const twOpen = getTransferWindowStatus().open;
+  const tw = getTransferWindowStatus();
+  const twOpen = tw.open;
   const curMd = state.leagues[getClubLid(uc)].md;
   const locked = curMd < (p.negLockMd || -10);
   const tr = ensureTrainingData();
   const canIndiv = tr.indivDoneMd !== curMd;
 
   const statusPills = [
-    `<span class="pill ${isStarter?'lp-3':'lp-5'}">${isStarter?'⭐ Startelf':'🪑 Bank'}</span>`,
-    p.loanIn ? `<span class="pill pill-loan">🔄 Leihe (${p.loanIn.fromClubName})</span>` : '',
-    p.retiring ? `<span class="pill lp-4">🏁 Karriereende im Sommer</span>` : '',
+    `<span class="pill ${isStarter?'lp-3':'lp-5'}">${isStarter?'Startelf':'Bank'}</span>`,
+    roles.captainId === p.id ? '<span class="pill lp-5">© Kapitän</span>' : '',
+    roles.penId === p.id ? '<span class="pill lp-2">Elfer</span>' : '',
+    roles.fkId === p.id ? '<span class="pill lp-3">Freistoß</span>' : '',
+    p.loanIn ? `<span class="pill pill-loan">Leihe (${p.loanIn.fromClubName})</span>` : '',
+    p.retiring ? `<span class="pill lp-4">Karriereende</span>` : '',
     (isInjuriesEnabled() && (p.inj||0) > 0) ? `<span class="pill lp-1">${p.injIcon||'🏥'} ${p.injName||'Verletzt'} (${p.inj} SpT)</span>` : '',
-    (isInjuriesEnabled() && (p.ban||0) > 0) ? `<span class="pill" style="background:#b91c1c;color:#fff;">🟥 Gesperrt (${p.ban} SpT)</span>` : '',
-    p.listed ? `<span class="pill lp-2">📋 ${p.listed}</span>` : '',
-    mismatch ? `<span class="pill lp-5">⚠️ Spielt auf ${slotPos}</span>` : ''
+    (isInjuriesEnabled() && (p.ban||0) > 0) ? `<span class="pill lp-1">🟥 Gesperrt (${p.ban} SpT)</span>` : '',
+    p.listed ? `<span class="pill lp-2">${p.listed}</span>` : '',
+    mismatch ? `<span class="pill lp-5">auf ${slotPos}</span>` : ''
   ].filter(Boolean).join(' ');
+
+  let tabBody = '';
+  if (playerModalTab === 'overview') {
+    tabBody = `
+      <div class="grid-3" style="margin-bottom:9px;">
+        <div class="stat-box" style="text-align:center;"><div class="stat-label">Stärke</div><div class="stat-val mono text-gold">${p.str}</div></div>
+        <div class="stat-box" style="text-align:center;"><div class="stat-label">Kondition</div><div class="stat-val mono" style="color:${p.fit>70?'var(--green)':p.fit>45?'var(--gold)':'var(--red)'};">${Math.round(p.fit)}%</div></div>
+        <div class="stat-box" style="text-align:center;"><div class="stat-label">Moral</div><div class="stat-val mono" style="color:${moraleColor(p.morale)};">${p.morale}%</div></div>
+        <div class="stat-box" style="text-align:center;"><div class="stat-label">Marktwert</div><div class="stat-val mono text-blue" style="font-size:12px;">${fmtShort(p.val)}</div></div>
+        <div class="stat-box" style="text-align:center;"><div class="stat-label">Gehalt / W</div><div class="stat-val mono text-red" style="font-size:12px;">${fmtShort(p.sal)}</div></div>
+        <div class="stat-box" style="text-align:center;"><div class="stat-label">Vertrag</div><div class="stat-val mono ${(p.contract||1)<=1&&!p.loanIn?'text-red':'text-green'}" style="font-size:12px;">${p.loanIn ? '1J Leihe' : p.retiring ? 'Ende' : `${p.contract||1} Jahr${(p.contract||1)>1?'e':''}`}</div></div>
+      </div>
+
+      <div class="panel-navy" style="margin-bottom:9px;">
+        <div class="panel-hdr"><span class="panel-title">Saison-Statistik</span><span class="panel-kpi">${state.year}/${(state.year+1)%100}</span></div>
+        <div class="grid-4 mono" style="text-align:center; font-size:11px;">
+          <div class="stat-box"><div class="stat-label">Spiele</div><strong>${p.apps || 0}</strong></div>
+          <div class="stat-box"><div class="stat-label">Tore</div><strong class="text-gold">${(p.lgGoals||0)+(p.euGoals||0)}</strong></div>
+          <div class="stat-box"><div class="stat-label">Vorlagen</div><strong class="text-green">${p.assists || 0}</strong></div>
+          <div class="stat-box"><div class="stat-label">Karten</div><strong>🟨${p.yc||0} 🟥${p.rc||0}</strong></div>
+        </div>
+        <div class="mono text-muted" style="font-size:10px; margin-top:6px; text-align:center;">
+          Liga-Tore: ${p.lgGoals||0} • UEFA-Tore: ${p.euGoals||0}${(p.totwCount||0)>0?` • ${p.totwCount}× Elf des Spieltags`:''}
+        </div>
+      </div>
+
+      <div class="panel-navy" style="margin-bottom:9px;">
+        <div class="panel-hdr"><span class="panel-title">Team-Rollen zuweisen</span></div>
+        <div class="grid-3" style="gap:5px;">
+          <button type="button" class="btn btn-xs ${roles.captainId===p.id?'btn-gold':''}" onclick="setClubRole('captainId','${p.id}'); openPlayerModal('${p.id}','overview');">© Kapitän${roles.captainId===p.id?' ✓':''}</button>
+          <button type="button" class="btn btn-xs ${roles.penId===p.id?'btn-blue':''}" ${p.pos==='TW'?'disabled':''} onclick="setClubRole('penId','${p.id}'); openPlayerModal('${p.id}','overview');">Elfer${roles.penId===p.id?' ✓':''}</button>
+          <button type="button" class="btn btn-xs ${roles.fkId===p.id?'btn-green':''}" ${p.pos==='TW'?'disabled':''} onclick="setClubRole('fkId','${p.id}'); openPlayerModal('${p.id}','overview');">Freistoß${roles.fkId===p.id?' ✓':''}</button>
+        </div>
+      </div>`;
+  } else if (playerModalTab === 'contract') {
+    tabBody = `
+      <div class="panel-navy" style="margin-bottom:9px;">
+        <div class="panel-hdr"><span class="panel-title">Vertragsstatus</span><span class="panel-kpi">${p.loanIn ? 'Leihvertrag' : p.retiring ? 'Karriereende' : `${p.contract||1} Jahr(e)`}</span></div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div class="stat-box"><div class="stat-label">Aktuelles Gehalt</div><div class="stat-val mono text-red">${fmtShort(p.sal)} / W</div></div>
+          <div class="stat-box"><div class="stat-label">Marktwert</div><div class="stat-val mono text-blue">${fmtShort(p.val)}</div></div>
+        </div>
+        ${p.loanIn ? `
+          <div class="stat-box" style="margin-bottom:8px; border-color:var(--blue);">
+            <div class="flex-between" style="gap:6px;">
+              <div class="mono" style="font-size:10.5px;">
+                <strong class="text-blue">Leihvertrag mit ${p.loanIn.fromClubName}</strong><br>
+                Kaufoption: <strong class="text-gold">${fmtEuro(p.loanIn.buyOption)}</strong>
+              </div>
+              <button class="btn btn-xs btn-green" ${uc.budget < p.loanIn.buyOption ? 'disabled' : ''} onclick="exerciseLoanBuyOption('${p.id}')">KO ziehen</button>
+            </div>
+          </div>
+        ` : `
+          <button class="btn btn-sm btn-blue btn-block" ${p.retiring||(p.contract||1)>=5||locked?'disabled':''} onclick="closeModal('modal-player'); openContractModal('${p.id}');">
+            ${p.retiring ? 'Beendet Karriere im Sommer' : (p.contract||1)>=5 ? 'Maximale Laufzeit (5 Jahre)' : locked ? 'Verhandlung gesperrt (Wartezeit)' : 'Vertrag verhandeln & verlängern'}
+          </button>
+        `}
+      </div>
+
+      <div class="panel-navy" style="margin-bottom:9px;">
+        <div class="panel-hdr"><span class="panel-title">Einzeltraining</span><span class="panel-kpi">+${getStaffBoostPct()}% Stab-Boost</span></div>
+        <div class="text-muted" style="font-size:11px; margin-bottom:8px;">
+          Einmal pro Spieltag kannst du einen Spieler gezielt individuell fördern (Chance auf +1 Stärke &amp; Moral-Schub).
+        </div>
+        <button class="btn btn-sm btn-gold btn-block" ${!canIndiv?'disabled':''} onclick="closeModal('modal-player'); runIndividualTraining('${p.id}');">
+          ${canIndiv ? 'Einzeltraining jetzt durchführen' : 'Einzeltraining diese Woche bereits erledigt'}
+        </button>
+      </div>`;
+  } else {
+    tabBody = `
+      <div class="panel-navy" style="margin-bottom:9px;">
+        <div class="panel-hdr">
+          <span class="panel-title">Transferliste &amp; Verkauf</span>
+          <span class="panel-kpi">${p.listed ? p.listed : 'Nicht gelistet'}</span>
+        </div>
+        <div class="text-muted" style="font-size:11px; margin-bottom:8px;">
+          Setze <strong>${p.name}</strong> auf die Transferliste, um gezielt Kaufangebote anderer Klubs einzuholen.
+        </div>
+        <button class="btn btn-sm btn-gold btn-block" ${p.retiring||p.loanIn||uc.squad.length<=14?'disabled':''} onclick="closeModal('modal-player'); openListDialog('${p.id}');">
+          ${p.loanIn ? 'Leihspieler nicht verkaufbar' : p.retiring ? 'Karriereende geplant' : uc.squad.length<=14 ? 'Mindestkader (14) erreicht' : (p.listed ? 'Transferlisten-Status ändern' : 'Auf Transferliste setzen')}
+        </button>
+      </div>
+
+      <div class="panel-navy" style="margin-bottom:9px;">
+        <div class="panel-hdr">
+          <span class="panel-title">Ausleihen (1 Saison)</span>
+          <span class="panel-kpi">${twOpen ? 'Fenster offen' : 'Fenster geschlossen'}</span>
+        </div>
+        <div class="text-muted" style="font-size:11px; margin-bottom:8px;">
+          Verleihe den Spieler für 1 Jahr für Spielpraxis &amp; Leihgebühr — am Saisonende kehrt er stärker zurück.
+        </div>
+        <button class="btn btn-sm btn-green btn-block" ${!twOpen||p.retiring||p.loanIn||uc.squad.length<=14?'disabled':''} onclick="openLoanOutModal('${p.id}');">
+          ${!twOpen ? `Fenster geschlossen (öffnet ${fmtDateShortDe(tw.nextOpenIso)})` : p.loanIn ? 'Bereits Leihspieler' : uc.squad.length<=14 ? 'Mindestkader (14) erreicht' : 'Leih-Angebote prüfen (1 Jahr)'}
+        </button>
+      </div>`;
+  }
 
   document.getElementById('player-modal-body').innerHTML = `
     <div class="flex-between" style="margin-bottom:8px;">
       <div class="flex-center" style="gap:8px; min-width:0;">
         <span class="pos-badge pos-${p.pos}" style="width:38px; padding:4px 0; font-size:11.5px;">${p.pos}</span>
         <div style="min-width:0;">
-          <h2 class="retro-title text-gold" style="margin:0; font-size:15.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</h2>
-          <div class="mono text-muted" style="font-size:10px;">${uc.name} • ${p.age} Jahre • ${p.age<=22?'🌱 Talent':p.age>=32?'🎖️ Routinier':'Prime'}</div>
+          <h2 class="retro-title text-gold" style="margin:0; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</h2>
+          <div class="mono text-muted" style="font-size:10px;">${uc.name} • ${p.age} Jahre • ${p.age<=22?'Talent':p.age>=32?'Routinier':'Prime'}</div>
         </div>
       </div>
       <button type="button" class="btn btn-sm" onclick="closeModal('modal-player')">✕</button>
     </div>
 
-    <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:9px;">${statusPills}</div>
+    <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;">${statusPills}</div>
 
-    <div class="grid-3" style="margin-bottom:9px;">
-      <div class="stat-box" style="text-align:center;"><div class="stat-label">Stärke</div><div class="stat-val mono text-gold">⚡${p.str}</div></div>
-      <div class="stat-box" style="text-align:center;"><div class="stat-label">Kondition</div><div class="stat-val mono" style="color:${p.fit>70?'var(--green)':p.fit>45?'var(--gold)':'var(--red)'};">${p.fit}%</div></div>
-      <div class="stat-box" style="text-align:center;"><div class="stat-label">Moral</div><div class="stat-val mono" style="color:${moraleColor(p.morale)};">${moraleEmoji(p.morale)} ${p.morale}%</div></div>
-      <div class="stat-box" style="text-align:center;"><div class="stat-label">Marktwert</div><div class="stat-val mono text-blue" style="font-size:12px;">${fmtShort(p.val)}</div></div>
-      <div class="stat-box" style="text-align:center;"><div class="stat-label">Gehalt / W</div><div class="stat-val mono text-red" style="font-size:12px;">${fmtShort(p.sal)}</div></div>
-      <div class="stat-box" style="text-align:center;"><div class="stat-label">Vertrag</div><div class="stat-val mono ${(p.contract||1)<=1&&!p.loanIn?'text-red':'text-green'}" style="font-size:12px;">${p.loanIn ? '🔄 1J Leihe' : p.retiring ? '🏁 Ende' : `${p.contract||1} Jahr${(p.contract||1)>1?'e':''}`}</div></div>
+    <div class="sub-tabs" style="margin-bottom:9px;">
+      <button type="button" class="sub-tab ${playerModalTab==='overview'?'active':''}" onclick="setPlayerModalTab('${p.id}','overview')">Übersicht &amp; Stats</button>
+      <button type="button" class="sub-tab ${playerModalTab==='contract'?'active':''}" onclick="setPlayerModalTab('${p.id}','contract')">Vertrag &amp; Training</button>
+      <button type="button" class="sub-tab ${playerModalTab==='actions'?'active':''}" onclick="setPlayerModalTab('${p.id}','actions')">Transfer &amp; Leihe</button>
     </div>
 
-    <div class="panel-navy" style="margin-bottom:9px;">
-      <div class="stat-label text-gold" style="margin-bottom:5px;">📊 Saison-Statistik ${state.year}/${(state.year+1)%100}</div>
-      <div class="grid-4 mono" style="text-align:center; font-size:11px;">
-        <div class="stat-box"><div class="stat-label">Spiele</div><strong>${p.apps || 0}</strong></div>
-        <div class="stat-box"><div class="stat-label">Tore</div><strong class="text-gold">${(p.lgGoals||0)+(p.euGoals||0)}</strong></div>
-        <div class="stat-box"><div class="stat-label">Vorlagen</div><strong class="text-green">${p.assists || 0}</strong></div>
-        <div class="stat-box"><div class="stat-label">Karten</div><strong>🟨${p.yc||0} 🟥${p.rc||0}</strong></div>
-      </div>
-      <div class="mono text-muted" style="font-size:10px; margin-top:5px; text-align:center;">
-        Liga-Tore: ${p.lgGoals||0} • UEFA-Tore: ${p.euGoals||0}${(p.totwCount||0)>0?` • ⭐ ${p.totwCount}× Elf des Spieltags`:''}
-      </div>
-    </div>
+    ${tabBody}
 
-    ${p.loanIn ? `
-      <div class="stat-box" style="margin-bottom:9px; border-color:var(--blue); background:rgba(56,189,248,0.10);">
-        <div class="flex-between" style="gap:6px;">
-          <div class="mono" style="font-size:10.5px;">
-            <strong class="text-blue">🔄 Leihvertrag mit ${p.loanIn.fromClubName}</strong><br>
-            Kaufoption: <strong class="text-gold">${fmtEuro(p.loanIn.buyOption)}</strong>
-          </div>
-          <button class="btn btn-xs btn-green" ${uc.budget < p.loanIn.buyOption ? 'disabled' : ''} onclick="exerciseLoanBuyOption('${p.id}')">💰 KO ziehen</button>
-        </div>
-      </div>
-    ` : ''}
-
-    <div class="grid-2" style="gap:6px; margin-bottom:7px;">
-      ${!p.loanIn ? `<button class="btn btn-sm btn-blue" ${p.retiring||(p.contract||1)>=5||locked?'disabled':''} onclick="closeModal('modal-player'); openContractModal('${p.id}');">📝 Vertrag verlängern</button>` : '<button class="btn btn-sm" disabled>📝 Leihspieler</button>'}
-      <button class="btn btn-sm btn-gold" ${!canIndiv?'disabled':''} onclick="closeModal('modal-player'); runIndividualTraining('${p.id}');">${canIndiv?'⭐ Einzeltraining (+⚡)':'⭐ Training erledigt'}</button>
-      <button class="btn btn-sm" ${p.retiring||p.loanIn||uc.squad.length<=14?'disabled':''} onclick="closeModal('modal-player'); openListDialog('${p.id}');">📋 Transferliste</button>
-      <button class="btn btn-sm btn-green" ${!twOpen||p.retiring||p.loanIn||uc.squad.length<=14?'disabled':''} onclick="openLoanOutModal('${p.id}');">${twOpen?'🔄 Verleihen (1J)':'🔒 Fenster zu'}</button>
-    </div>
     <button type="button" class="btn btn-block btn-sm" onclick="closeModal('modal-player')">Schließen</button>
   `;
   document.getElementById('modal-player').classList.add('open');
