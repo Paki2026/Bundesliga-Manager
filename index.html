@@ -2954,6 +2954,9 @@
             <span>Erweitert: Optionale Datenpakete (Wappen, Kader, Stadien, Pokale, Audio)</span>
             <span class="mono text-muted" style="font-size:10px;">Aufklappen ▾</span>
           </summary>
+          <div style="margin-bottom:7px;">
+            <button type="button" id="start-megapack-btn" class="btn btn-xs btn-gold btn-block retro-title" onclick="openMegaPackManager()">📦 1-Klick Mega-Pack (.zip) — Alles auf einmal laden / exportieren</button>
+          </div>
           <div class="flex-center" style="gap:6px; flex-wrap:wrap; justify-content:flex-start;">
             <button type="button" class="btn btn-xs btn-blue" onclick="openLogoManager()">Wappen (ZIP)</button>
             <button type="button" id="start-kader-btn" class="btn btn-xs btn-green" onclick="openKaderManager()">Kader (.json)</button>
@@ -3148,6 +3151,13 @@
     <div id="set-pane-media" class="hidden">
       <div class="panel-navy" style="margin-bottom:8px;">
         <div class="panel-hdr"><span class="panel-title">Eigene Daten &amp; Packs</span><span class="panel-kpi">Lokal gespeichert</span></div>
+        <button type="button" class="set-tile" style="border-color:var(--gold); background:rgba(234,179,8,0.10); margin-bottom:7px;" onclick="closeModal('modal-settings'); openMegaPackManager();">
+          <div class="flex-between" style="width:100%;">
+            <span class="set-tile-title text-gold">📦 1-Klick Mega-Pack (.zip) — Import &amp; iPhone-Export</span>
+            <span id="set-cnt-megapack" class="pill lp-1" style="background:var(--gold); color:#0b1322;">ALL-IN-ONE</span>
+          </div>
+          <span class="set-tile-sub">Wappen, Kader, Stadien, Pokale, Europa-Pack &amp; Fangesänge in 1 ZIP laden oder fürs iPhone exportieren</span>
+        </button>
         <div class="grid-2" style="gap:7px;">
           <button type="button" class="set-tile" style="border-color:var(--blue);" onclick="closeModal('modal-settings'); openLogoManager();">
             <span class="set-tile-title text-blue">🛡️ Wappen</span>
@@ -3264,9 +3274,22 @@
       <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">🏆 Pokal- &amp; Trophäen-Bilder</h2>
       <button class="btn btn-sm" onclick="closeTrophyImageManager()">✕</button>
     </div>
-    <div class="stat-box" style="margin-bottom:8px; font-size:10.5px; border-color:var(--blue);">
-      Lade eigene Bilder (PNG mit Transparenz, JPG, WebP oder SVG) für <strong>Meisterschale</strong>, <strong>DFB-Pokal</strong> und die <strong>Europapokale</strong> hoch. Sie erscheinen automatisch bei Siegerehrungen, in der Vitrine und in den Wettbewerbs-Tabs!
+    <div id="trophy-drop-zone" class="drop-zone" style="border-color:var(--gold);"
+         ondragover="event.preventDefault(); this.classList.add('drag-over');"
+         ondragleave="this.classList.remove('drag-over');"
+         ondrop="handleBulkTrophyDrop(event)">
+      <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:4px;">⚡ Pokale-ZIP (<code>pokale_pack.zip</code>) oder mehrere Bilder laden</div>
+      <div class="text-muted" style="font-size:10px; margin-bottom:6px;">
+        Erstellt mit <code>python3 pokale_downloader.py</code> oder eigene PNG/SVG/JPG-Dateien. Alle 21 Pokale &amp; Meisterschalen werden automatisch zugeordnet!
+      </div>
+      <input type="file" id="bulk-trophy-input" multiple accept="image/*,.svg,.zip,application/zip" class="hidden" onchange="handleBulkTrophyInput(event)">
+      <input type="file" id="zip-trophy-input" accept=".zip,application/zip,application/x-zip-compressed" class="hidden" onchange="handleBulkTrophyInput(event)">
+      <div class="grid-2">
+        <button type="button" class="btn btn-gold btn-sm" onclick="document.getElementById('bulk-trophy-input').click()">📂 Bilder wählen</button>
+        <button type="button" class="btn btn-green btn-sm" onclick="document.getElementById('zip-trophy-input').click()">📦 ZIP-Paket laden</button>
+      </div>
     </div>
+    <div id="trophy-upload-status" class="hidden stat-box" style="margin-bottom:7px; border-color:var(--green); font-size:11px;"></div>
     <input type="file" id="hidden-trophy-input" accept="image/*,.svg" class="hidden" onchange="handleTrophyImgSelected(event)">
     <div id="trophy-img-list" style="max-height:52vh; overflow-y:auto; margin-bottom:8px;"></div>
     <div class="grid-2">
@@ -3509,6 +3532,69 @@
     <div class="grid-2">
       <button class="btn btn-sm btn-red" onclick="resetAllCustomAudio()">Alle löschen</button>
       <button class="btn btn-sm btn-gold" onclick="closeChantsManager()">Fertig</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: 1-KLICK MEGA-PACK (ALL-IN-ONE ZIP IMPORT & IPHONE-EXPORT) -->
+<div id="modal-megapack" class="modal-overlay" style="z-index:167;">
+  <div class="modal-box" style="max-width:600px; border-color:var(--gold);">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">📦 1-Klick Mega-Pack (all_in_one.zip)</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-megapack')">✕</button>
+    </div>
+
+    <div id="mp-drop-zone" class="drop-zone" style="border-color:var(--gold);"
+         ondragover="event.preventDefault(); this.classList.add('drag-over');"
+         ondragleave="this.classList.remove('drag-over');"
+         ondrop="handleMegaPackDrop(event)">
+      <div class="retro-title text-gold" style="font-size:12px; margin-bottom:4px;">⚡ Komplettes Mega-Pack (.zip) importieren</div>
+      <div class="text-muted" style="font-size:10.5px; margin-bottom:7px;">
+        Importiert <strong>Wappen, Kader, Stadien, Pokal-Bilder, Europa-Pack &amp; Fangesänge</strong> aus einer einzigen ZIP-Datei (additiv — bestehende DE-Daten bleiben erhalten!). Unterstützt auch Ordner-ZIPs mit Einzel-ZIPs/JSONs.
+      </div>
+      <input type="file" id="megapack-zip-input" accept=".zip,application/zip,application/x-zip-compressed" class="hidden" onchange="handleMegaPackFileSelected(event)">
+      <button type="button" id="mp-import-btn" class="btn btn-gold btn-block retro-title" style="padding:10px;" onclick="document.getElementById('megapack-zip-input').click()">📦 all_in_one.zip auswählen &amp; importieren</button>
+      <label id="mp-apply-wrap" class="flex-center hidden" style="justify-content:flex-start; gap:6px; margin-top:7px; font-size:11px; color:var(--text); cursor:pointer;">
+        <input type="checkbox" id="mp-apply-running" checked style="width:auto; accent-color:var(--green);">
+        <span>Kader &amp; Europa-Pack direkt auf laufende Karriere anwenden</span>
+      </label>
+    </div>
+
+    <div id="mp-prog-wrap" class="hidden stat-box" style="margin-bottom:8px; border-color:var(--blue);">
+      <div class="flex-between" style="margin-bottom:4px;">
+        <span id="mp-prog-label" class="mono text-gold" style="font-size:10.5px; font-weight:800;">⏳ Verarbeite...</span>
+        <span id="mp-prog-pct" class="mono text-blue" style="font-size:10.5px; font-weight:800;">0%</span>
+      </div>
+      <div class="cap-progress-bg" style="margin:0 0 5px 0;">
+        <div id="mp-prog-fill" class="cap-progress-fill" style="width:0%;"></div>
+      </div>
+      <div id="mp-prog-detail" class="mono text-muted" style="font-size:10px;"></div>
+    </div>
+
+    <div id="mp-status-box" class="hidden stat-box" style="margin-bottom:8px; border-color:var(--green); font-size:11px;"></div>
+
+    <div class="panel-navy" style="margin-bottom:8px;">
+      <div class="panel-hdr">
+        <span class="panel-title">📱 Mac → iPhone Sync: Aktuellen Stand exportieren</span>
+        <span class="panel-kpi">100% offline im Browser</span>
+      </div>
+      <div id="mp-current-summary" class="grid-3" style="margin-bottom:8px;"></div>
+      <div class="flex-center" style="justify-content:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:8px; font-size:11px;">
+        <label class="flex-center" style="gap:5px; cursor:pointer;">
+          <input type="checkbox" id="mp-exp-media" checked style="width:auto; accent-color:var(--gold);">
+          <span>Wappen, Kader, Stadien, Pokale &amp; Europa-Pack</span>
+        </label>
+        <label class="flex-center" style="gap:5px; cursor:pointer;">
+          <input type="checkbox" id="mp-exp-audio" checked style="width:auto; accent-color:var(--orange);">
+          <span>Inkl. Fangesänge &amp; Torhymnen (größere Datei)</span>
+        </label>
+      </div>
+      <button type="button" id="mp-export-btn" class="btn btn-green btn-block btn-sm retro-title" onclick="exportMegaPackZip()">📤 Alles als 1 Mega-Pack (.zip) exportieren</button>
+    </div>
+
+    <div class="flex-between" style="gap:6px;">
+      <span class="mono text-muted" style="font-size:9.5px;">Tipp: Exportierte ZIP per AirDrop/iCloud ans iPhone senden &amp; hier laden.</span>
+      <button type="button" class="btn btn-sm btn-gold" onclick="closeModal('modal-megapack')">Fertig</button>
     </div>
   </div>
 </div>
@@ -14074,6 +14160,11 @@ function refreshSettingsModal() {
   const chCnt = countCustomAudios();
   const cEl = document.getElementById('set-cnt-chants');
   if (cEl) cEl.textContent = `${chCnt.total} AUDIOS (${chCnt.std}🎲/${chCnt.chants}📣/${chCnt.goals}🚨)`;
+  const mpEl = document.getElementById('set-cnt-megapack');
+  if (mpEl) {
+    const totItems = Object.keys(customLogos || {}).length + Object.keys(customSquads || {}).length + Object.keys(customStadiums || {}).length + Object.keys(customTrophyImgs || {}).length + chCnt.total;
+    mpEl.textContent = totItems > 0 ? `${totItems} OBJEKTE` : 'ALL-IN-ONE';
+  }
   const hEl = document.getElementById('set-cnt-hotseat');
   if (hEl && state) {
     const mc = ensureManagers().length;
@@ -15896,6 +15987,91 @@ async function handleTrophyImgSelected(ev) {
   } catch (err) {
     showToast('❌ Bild konnte nicht verarbeitet werden.');
   }
+}
+
+function matchTrophyFileToKey(fileName) {
+  const stem = String(fileName || '').split('/').pop().replace(/\.[^.]+$/, '').toLowerCase().trim();
+  if (!stem) return null;
+  if (TROPHY_IMG_SLOTS.some(s => s.key === stem)) return stem;
+  const norm = stem.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  if (TROPHY_IMG_SLOTS.some(s => s.key === norm)) return norm;
+  const aliases = {
+    bundesliga: 'meisterschale', schale: 'meisterschale', deutsche_meisterschale: 'meisterschale',
+    premier_league: 'pl_trophy', pl: 'pl_trophy',
+    facup: 'fa_cup', communityshield: 'community_shield',
+    laliga: 'laliga_trophy', primera: 'laliga_trophy',
+    copadelrey: 'copa_rey', supercopa: 'supercopa_es',
+    seriea: 'seriea_trophy', scudetto: 'seriea_trophy',
+    coppaitalia: 'coppa_it', supercoppa: 'supercoppa_it',
+    dfb: 'dfb_pokal', dfbpokal: 'dfb_pokal', pokal: 'dfb_pokal',
+    dfl_supercup: 'supercup', dflsupercup: 'supercup',
+    uefasupercup: 'uefa_supercup', super_cup: 'uefa_supercup',
+    klub_wm: 'club_wc', klubwm: 'club_wc', clubworldcup: 'club_wc',
+    euro: 'em_cup', em: 'em_cup', delaunay: 'em_cup',
+    wm: 'wm_cup', world_cup: 'wm_cup', worldcup: 'wm_cup',
+    nations_league: 'nations_cup', nationsleague: 'nations_cup',
+    champions_league: 'ucl', cl: 'ucl', henkelpott: 'ucl',
+    europa_league: 'uel', el: 'uel',
+    conference_league: 'uecl', ecl: 'uecl',
+    ligacup: 'liga_cup', hallenturnier: 'liga_cup'
+  };
+  if (aliases[norm]) return aliases[norm];
+  for (const [a, k] of Object.entries(aliases)) {
+    if (norm.includes(a)) return k;
+  }
+  return null;
+}
+
+function handleBulkTrophyDrop(e) {
+  e.preventDefault();
+  const dz = document.getElementById('trophy-drop-zone');
+  if (dz) dz.classList.remove('drag-over');
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+    processBulkTrophyFiles(e.dataTransfer.files);
+  }
+}
+
+function handleBulkTrophyInput(e) {
+  const files = e.target && e.target.files ? Array.from(e.target.files) : [];
+  if (e.target) e.target.value = '';
+  if (files.length) processBulkTrophyFiles(files);
+}
+
+async function processBulkTrophyFiles(fileList) {
+  const st = document.getElementById('trophy-upload-status');
+  if (st) { st.classList.remove('hidden'); st.style.borderColor = 'var(--blue)'; st.textContent = '⏳ Entpacke & ordne Pokal-Bilder zu...'; }
+  const imgFiles = [];
+  for (const f of Array.from(fileList || [])) {
+    if (f.name.toLowerCase().endsWith('.zip')) {
+      try {
+        const extracted = await extractImagesFromZip(f);
+        imgFiles.push(...extracted);
+      } catch (err) {
+        if (st) { st.style.borderColor = 'var(--red)'; st.textContent = `❌ ZIP-Fehler (${f.name}): ${err.message}`; }
+      }
+    } else if (/\.(png|jpe?g|webp|svg)$/i.test(f.name) || (f.type && f.type.startsWith('image/'))) {
+      imgFiles.push(f);
+    }
+  }
+  let ok = 0, skipped = 0;
+  for (const imgF of imgFiles) {
+    const key = matchTrophyFileToKey(imgF.name);
+    if (!key) { skipped++; continue; }
+    try {
+      customTrophyImgs[key] = await procTrophyImg(imgF);
+      ok++;
+    } catch (err) { skipped++; }
+  }
+  if (ok > 0) await saveTrophyImgs();
+  renderTrophyImageManagerList();
+  refreshSettingsModal();
+  if (st) {
+    st.style.borderColor = ok > 0 ? 'var(--green)' : 'var(--orange)';
+    st.innerHTML = ok > 0
+      ? `✅ <strong>${ok}</strong> Pokal-Bilder gespeichert!${skipped ? ` <span class="text-muted">(${skipped} nicht zugeordnet)</span>` : ''}`
+      : `⚠️ Keine passenden Pokal-Dateien erkannt (erwartet z.B. <code>meisterschale.png</code>, <code>dfb_pokal.png</code>, <code>ucl.png</code>).`;
+  }
+  if (ok > 0) showToast(`🏆 ${ok} Pokal-Bilder importiert!`);
 }
 
 function removeTrophyImg(key) {
@@ -32283,6 +32459,658 @@ function initGlobalUxHandlers() {
       }
     }
   });
+}
+
+
+/* ==========================================================================
+   1-KLICK MEGA-PACK (ALL-IN-ONE ZIP: OFFLINE READER, STORE-WRITER & SYNC)
+   ========================================================================== */
+let _crc32TableCache = null;
+function _getCrc32Table() {
+  if (_crc32TableCache) return _crc32TableCache;
+  const tbl = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    tbl[n] = c >>> 0;
+  }
+  _crc32TableCache = tbl;
+  return tbl;
+}
+
+function calcCrc32(bytes) {
+  const tbl = _getCrc32Table();
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = tbl[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function buildStoreZipBlob(entries) {
+  // Pure JS PKZIP (Store / Method 0, UTF-8 filenames) — blitzschnell & 100% kompatibel mit macOS/iOS/Python
+  const enc = new TextEncoder();
+  const now = new Date();
+  const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+  const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+
+  const localParts = [];
+  const cdParts = [];
+  let offset = 0;
+
+  for (const e of entries) {
+    const nameBytes = enc.encode(String(e.name).replace(/^\/+/, ''));
+    const data = e.bytes instanceof Uint8Array ? e.bytes : new Uint8Array(e.bytes);
+    const crc = calcCrc32(data);
+    const sz = data.length;
+
+    const lh = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true); // UTF-8
+    lv.setUint16(8, 0, true);      // Store
+    lv.setUint16(10, dosTime, true);
+    lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, sz, true);
+    lv.setUint32(22, sz, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    lh.set(nameBytes, 30);
+    localParts.push(lh, data);
+
+    const ch = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, sz, true);
+    cv.setUint32(24, sz, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nameBytes, 46);
+    cdParts.push(ch);
+
+    offset += lh.length + sz;
+  }
+
+  let cdSize = 0;
+  for (const p of cdParts) cdSize += p.length;
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  return new Blob([...localParts, ...cdParts, eocd], { type: 'application/zip' });
+}
+
+async function extractAllEntriesFromZip(zipFileOrBytes) {
+  const buf = zipFileOrBytes instanceof Uint8Array
+    ? zipFileOrBytes.buffer.slice(zipFileOrBytes.byteOffset, zipFileOrBytes.byteOffset + zipFileOrBytes.byteLength)
+    : await zipFileOrBytes.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  const len = bytes.length;
+
+  let eocd = -1;
+  const minPos = Math.max(0, len - 65557);
+  for (let i = len - 22; i >= minPos; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('Ungültige ZIP-Datei (EOCD fehlt)');
+
+  const cdCount = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder('utf-8');
+  const out = [];
+
+  for (let i = 0; i < cdCount && off + 46 <= len; i++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const compSize = dv.getUint32(off + 20, true);
+    const nameLen = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const commentLen = dv.getUint16(off + 32, true);
+    const localOff = dv.getUint32(off + 42, true);
+    const rawName = dec.decode(bytes.subarray(off + 46, off + 46 + nameLen));
+    off += 46 + nameLen + extraLen + commentLen;
+
+    const normPath = rawName.replace(/\\/g, '/').replace(/^\/+/, '');
+    const parts = normPath.split('/');
+    const baseName = parts[parts.length - 1];
+    if (!baseName || normPath.endsWith('/') || normPath.includes('__MACOSX/') || baseName.startsWith('._') || baseName === '.DS_Store') continue;
+
+    if (localOff + 30 > len || dv.getUint32(localOff, true) !== 0x04034b50) continue;
+    const lNameLen = dv.getUint16(localOff + 26, true);
+    const lExtraLen = dv.getUint16(localOff + 28, true);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    if (dataStart + compSize > len) continue;
+    const compBytes = bytes.subarray(dataStart, dataStart + compSize);
+
+    let plainBytes = null;
+    if (method === 0) {
+      plainBytes = compBytes;
+    } else if (method === 8) {
+      if (typeof DecompressionStream === 'undefined') throw new Error('Browser unterstützt kein ZIP-Deflate');
+      const ds = new DecompressionStream('deflate-raw');
+      const ab = await new Response(new Blob([compBytes]).stream().pipeThrough(ds)).arrayBuffer();
+      plainBytes = new Uint8Array(ab);
+    } else {
+      continue;
+    }
+    const ext = (baseName.includes('.') ? baseName.split('.').pop() : '').toLowerCase();
+    const folder = parts.length > 1 ? parts.slice(0, -1).join('/').toLowerCase() : '';
+    out.push({ path: normPath, folder, baseName, ext, bytes: plainBytes });
+  }
+  return out;
+}
+
+function dataUrlToBytesAndExt(dataUrl) {
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) return null;
+  const comma = dataUrl.indexOf(',');
+  if (comma < 0) return null;
+  const hdr = dataUrl.slice(5, comma).toLowerCase();
+  const payload = dataUrl.slice(comma + 1);
+  let ext = 'png';
+  if (hdr.includes('image/svg')) ext = 'svg';
+  else if (hdr.includes('image/jpeg') || hdr.includes('image/jpg')) ext = 'jpg';
+  else if (hdr.includes('image/webp')) ext = 'webp';
+
+  if (hdr.includes(';base64')) {
+    const bin = atob(payload);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return { bytes: u8, ext };
+  }
+  const txt = decodeURIComponent(payload);
+  return { bytes: new TextEncoder().encode(txt), ext };
+}
+
+function setMegaPackProgress(pct, label, detail = '') {
+  const wrap = document.getElementById('mp-prog-wrap');
+  const fill = document.getElementById('mp-prog-fill');
+  const lbl = document.getElementById('mp-prog-label');
+  const pctEl = document.getElementById('mp-prog-pct');
+  const detEl = document.getElementById('mp-prog-detail');
+  if (wrap) wrap.classList.remove('hidden');
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  if (fill) fill.style.width = clamped + '%';
+  if (lbl && label) lbl.textContent = label;
+  if (pctEl) pctEl.textContent = clamped + '%';
+  if (detEl) detEl.textContent = detail;
+}
+
+function renderMegaPackSummary() {
+  const box = document.getElementById('mp-current-summary');
+  const applyWrap = document.getElementById('mp-apply-wrap');
+  if (applyWrap) applyWrap.classList.toggle('hidden', !(state && state.clubs));
+  if (!box) return;
+  const nLogos = Object.keys(customLogos || {}).length;
+  const nKader = Object.keys(customSquads || {}).length;
+  const nStad = Object.keys(customStadiums || {}).length;
+  const nStadImg = Object.values(customStadiums || {}).filter(x => x && x.img).length;
+  const nTroph = Object.keys(customTrophyImgs || {}).length;
+  const nEu = customEuropaPack && Array.isArray(customEuropaPack.clubs) ? customEuropaPack.clubs.length : 0;
+  const ch = countCustomAudios();
+
+  box.innerHTML = `
+    <div class="stat-box" style="text-align:center;"><div class="stat-label">🛡️ Wappen</div><div class="stat-val text-blue">${nLogos}</div></div>
+    <div class="stat-box" style="text-align:center;"><div class="stat-label">📋 Kader</div><div class="stat-val text-green">${nKader}</div></div>
+    <div class="stat-box" style="text-align:center;"><div class="stat-label">🏟️ Stadien</div><div class="stat-val text-gold">${nStadImg}/${nStad}</div></div>
+    <div class="stat-box" style="text-align:center;"><div class="stat-label">📣 Audios</div><div class="stat-val text-orange">${ch.total}</div></div>
+    <div class="stat-box" style="text-align:center;"><div class="stat-label">🌍 Europa</div><div class="stat-val text-blue">${nEu || 'Std'}</div></div>
+    <div class="stat-box" style="text-align:center;"><div class="stat-label">🏆 Pokale</div><div class="stat-val text-purple">${nTroph}/${TROPHY_IMG_SLOTS.length}</div></div>`;
+}
+
+function openMegaPackManager() {
+  const st = document.getElementById('mp-status-box');
+  const pw = document.getElementById('mp-prog-wrap');
+  if (st) st.classList.add('hidden');
+  if (pw) pw.classList.add('hidden');
+  renderMegaPackSummary();
+  document.getElementById('modal-megapack').classList.add('open');
+}
+
+function handleMegaPackDrop(e) {
+  e.preventDefault();
+  const dz = document.getElementById('mp-drop-zone');
+  if (dz) dz.classList.remove('drag-over');
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) importMegaPackZip(f);
+}
+
+function handleMegaPackFileSelected(e) {
+  const f = e.target && e.target.files && e.target.files[0];
+  if (f) importMegaPackZip(f);
+  if (e.target) e.target.value = '';
+}
+
+function _mergeEuropaPackAdditive(parsed) {
+  if (!parsed || typeof parsed !== 'object') return 0;
+  if (!customEuropaPack || typeof customEuropaPack !== 'object') {
+    customEuropaPack = parsed;
+    applyEuropaPackClubWcGlobal();
+    return Array.isArray(parsed.clubs) ? parsed.clubs.length : 1;
+  }
+  const byId = {};
+  (customEuropaPack.clubs || []).forEach(cl => { if (cl && cl.id) byId[cl.id] = cl; });
+  let addedOrUpdated = 0;
+  (parsed.clubs || []).forEach(cl => {
+    if (cl && cl.id) {
+      byId[cl.id] = { ...(byId[cl.id] || {}), ...cl };
+      addedOrUpdated++;
+    }
+  });
+  customEuropaPack = {
+    ...customEuropaPack,
+    ...parsed,
+    clubs: Object.values(byId),
+    countryCoeffs: { ...(customEuropaPack.countryCoeffs || {}), ...(parsed.countryCoeffs || {}) },
+    clubCoeffs: { ...(customEuropaPack.clubCoeffs || {}), ...(parsed.clubCoeffs || {}) },
+    clubWcTeams: Array.isArray(parsed.clubWcTeams) && parsed.clubWcTeams.length ? parsed.clubWcTeams : (customEuropaPack.clubWcTeams || [])
+  };
+  applyEuropaPackClubWcGlobal();
+  return addedOrUpdated || (customEuropaPack.clubs || []).length;
+}
+
+async function importMegaPackZip(file) {
+  if (!file || !file.name.toLowerCase().endsWith('.zip')) {
+    showToast('⚠️ Bitte eine .zip-Datei (all_in_one.zip) wählen!');
+    return;
+  }
+  const stBox = document.getElementById('mp-status-box');
+  const impBtn = document.getElementById('mp-import-btn');
+  const expBtn = document.getElementById('mp-export-btn');
+  if (stBox) stBox.classList.add('hidden');
+  if (impBtn) impBtn.disabled = true;
+  if (expBtn) expBtn.disabled = true;
+
+  try {
+    setMegaPackProgress(5, '📦 Entpacke Mega-Pack...', file.name);
+    let rawEntries = await extractAllEntriesFromZip(file);
+
+    // Falls Einzel-ZIPs (z.B. wappen_intl_pack.zip, fangesaenge_intl_pack.zip) im Archiv liegen: rekursiv mit auspacken!
+    const entries = [];
+    for (const ent of rawEntries) {
+      if (ent.ext === 'zip') {
+        try {
+          const lowZ = ent.baseName.toLowerCase();
+          const subFolder = lowZ.includes('wappen') || lowZ.includes('logo') || lowZ.includes('crest') ? 'wappen'
+            : lowZ.includes('stadi') ? 'stadien'
+            : lowZ.includes('fang') || lowZ.includes('chant') || lowZ.includes('audio') ? 'fangesaenge'
+            : lowZ.includes('pokal') || lowZ.includes('troph') ? 'pokale' : '';
+          const subEntries = await extractAllEntriesFromZip(ent.bytes);
+          subEntries.forEach(se => entries.push({ ...se, folder: subFolder || se.folder }));
+        } catch (err) {
+          console.warn('Nested zip skipped:', ent.baseName, err);
+        }
+      } else {
+        entries.push(ent);
+      }
+    }
+
+    if (!entries.length) throw new Error('ZIP-Archiv enthält keine verwertbaren Dateien.');
+
+    const imgMime = { svg:'image/svg+xml', png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp' };
+    const audMime = { mp3:'audio/mpeg', ogg:'audio/ogg', wav:'audio/wav', m4a:'audio/mp4', aac:'audio/aac', webm:'audio/webm' };
+    const validKaderIds = new Set(Object.keys(getAllValidKaderClubs()));
+    const validStadIds = new Set([...DE_CLUBS_RAW.map(r => r[0]), ...getIntlClubsForLogos().map(c => c.id)]);
+    const trophySlotKeys = new Set(TROPHY_IMG_SLOTS.map(s => s.key));
+    const dec = new TextDecoder('utf-8');
+
+    const stats = { logos: 0, kaderClubs: 0, kaderPlayers: 0, stadNames: 0, stadImgs: 0, trophies: 0, europaClubs: 0, chants: 0, goals: 0, stdAud: 0, skipped: 0 };
+    const total = entries.length;
+    let audioDb = null;
+
+    // JSON-Dateien zuerst verarbeiten (z.B. stadien.json Namen, bevor stadien/*.jpg Fotos drübergelegt werden)
+    entries.sort((a, b) => (a.ext === 'json' ? 0 : 1) - (b.ext === 'json' ? 0 : 1));
+
+    for (let i = 0; i < total; i++) {
+      const ent = entries[i];
+      if (i % 12 === 0 || i === total - 1) {
+        setMegaPackProgress(10 + (i / total) * 80, `⏳ Importiere (${i + 1}/${total})...`, ent.path);
+        await new Promise(r => setTimeout(r, 0));
+      }
+
+      const fLow = ent.folder.toLowerCase();
+      const nLow = ent.baseName.toLowerCase();
+
+      // 1. JSON-Dateien (Kader, Stadien, Europa-Pack, Manifest)
+      if (ent.ext === 'json') {
+        if (nLow === 'manifest.json') continue;
+        try {
+          const parsed = JSON.parse(dec.decode(ent.bytes).replace(/^\uFEFF/, '').trim());
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) { stats.skipped++; continue; }
+
+          const isEuropa = nLow.includes('europa') || Array.isArray(parsed.clubs) || parsed.countryCoeffs || parsed.clubCoeffs;
+          const isKader = !isEuropa && (nLow.includes('kader') || nLow.includes('squad') || Object.values(parsed).some(v => Array.isArray(v) && Array.isArray(v[0])));
+          const isStad = !isEuropa && !isKader && (nLow.includes('stadi') || Object.values(parsed).some(v => v && typeof v === 'object' && !Array.isArray(v) && ('name' in v || 'img' in v)));
+
+          if (isEuropa) {
+            stats.europaClubs += _mergeEuropaPackAdditive(parsed);
+          } else if (isKader) {
+            for (const [cid, arr] of Object.entries(parsed)) {
+              if (!validKaderIds.has(cid) || !Array.isArray(arr)) continue;
+              const okPlayers = arr.filter(p => Array.isArray(p) && p.length >= 4 && typeof p[0] === 'string' && ['TW','ABW','MF','ST'].includes(p[1]));
+              if (okPlayers.length) {
+                customSquads[cid] = okPlayers;
+                stats.kaderClubs++;
+                stats.kaderPlayers += okPlayers.length;
+              }
+            }
+          } else if (isStad) {
+            for (const [rawKey, val] of Object.entries(parsed)) {
+              const cid = validStadIds.has(rawKey) ? rawKey : matchClubForStadium(rawKey);
+              if (!cid) continue;
+              if (!customStadiums[cid]) customStadiums[cid] = {};
+              if (typeof val === 'string') {
+                if (val.startsWith('data:image/')) { customStadiums[cid].img = val; stats.stadImgs++; }
+                else if (val.trim()) { customStadiums[cid].name = val.trim(); stats.stadNames++; }
+              } else if (val && typeof val === 'object') {
+                if (typeof val.name === 'string' && val.name.trim()) { customStadiums[cid].name = val.name.trim(); stats.stadNames++; }
+                if (typeof val.img === 'string' && val.img.startsWith('data:image/')) { customStadiums[cid].img = val.img; stats.stadImgs++; }
+              }
+            }
+          } else {
+            stats.skipped++;
+          }
+        } catch (err) {
+          stats.skipped++;
+        }
+        continue;
+      }
+
+      // 2. Audiodateien (Fangesänge, Torhymnen & Standard-Tore)
+      if (audMime[ent.ext]) {
+        const { cid, kind } = matchAudioFileToClub(ent.baseName);
+        if (!cid) { stats.skipped++; continue; }
+        try {
+          if (!audioDb) audioDb = await openChantsDb();
+          if (!audioDb) throw new Error('IndexedDB nicht verfügbar');
+          const blob = new Blob([ent.bytes], { type: audMime[ent.ext] });
+          await new Promise((resolve, reject) => {
+            const tx = audioDb.transaction('audios', 'readwrite');
+            tx.objectStore('audios').put(blob, `${cid}_${kind}`);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error || new Error('Audio-Speicherfehler'));
+          });
+          if (!customAudioMeta[cid]) customAudioMeta[cid] = {};
+          customAudioMeta[cid][kind] = ent.baseName;
+          if (cid === '_std') stats.stdAud++;
+          else if (kind === 'goal') stats.goals++;
+          else stats.chants++;
+        } catch (err) {
+          stats.skipped++;
+        }
+        continue;
+      }
+
+      // 3. Bilder (Wappen, Stadien, Pokale — anhand des Unterordners zugeordnet!)
+      if (imgMime[ent.ext]) {
+        const fObj = new File([ent.bytes], ent.baseName, { type: imgMime[ent.ext] });
+        try {
+          if (fLow.includes('pokal') || fLow.includes('troph')) {
+            const tKey = matchTrophyFileToKey(ent.baseName);
+            if (tKey && trophySlotKeys.has(tKey)) {
+              customTrophyImgs[tKey] = await procTrophyImg(fObj);
+              stats.trophies++;
+            } else {
+              stats.skipped++;
+            }
+          } else if (fLow.includes('stadi')) {
+            const cid = matchClubForStadium(ent.baseName);
+            if (cid) {
+              if (!customStadiums[cid]) customStadiums[cid] = {};
+              customStadiums[cid].img = await procStadiumImage(fObj);
+              stats.stadImgs++;
+            } else {
+              stats.skipped++;
+            }
+          } else {
+            // Standard: wappen/ oder Root-Bilder -> Vereinswappen
+            const cid = matchClub(ent.baseName);
+            if (cid) {
+              customLogos[cid] = await procLogo(fObj);
+              stats.logos++;
+            } else {
+              stats.skipped++;
+            }
+          }
+        } catch (err) {
+          stats.skipped++;
+        }
+        continue;
+      }
+
+      stats.skipped++;
+    }
+
+    setMegaPackProgress(93, '💾 Speichere in lokalen Browser-Speicher (IndexedDB)...', '');
+    if (stats.logos > 0) await saveLogos();
+    if (stats.kaderClubs > 0) await saveCustomSquads();
+    if (stats.stadNames > 0 || stats.stadImgs > 0) await saveCustomStadiums();
+    if (stats.trophies > 0) await saveTrophyImgs();
+    if (stats.europaClubs > 0) await saveCustomEuropaPack();
+    if (stats.chants > 0 || stats.goals > 0 || stats.stdAud > 0) saveCustomChantsMeta();
+
+    // Optional direkt auf laufende Karriere anwenden
+    const applyChk = document.getElementById('mp-apply-running');
+    let appliedNote = '';
+    if (state && state.clubs && (!applyChk || applyChk.checked)) {
+      if (stats.kaderClubs > 0) {
+        const rawById = Object.fromEntries(DE_CLUBS_RAW.map(r => [r[0], r]));
+        for (const [cid, arr] of Object.entries(customSquads || {})) {
+          if (!Array.isArray(arr) || !arr.length) continue;
+          if (state.clubs[cid]) {
+            const c = state.clubs[cid];
+            c.squad = buildSquad(cid, c.lg, rawById[cid] ? rawById[cid][10] : 65, cid === state.userClubId);
+          } else if (state.euroClubs && state.euroClubs[cid]) {
+            const ec = state.euroClubs[cid];
+            const built = buildEuroClubSquadAndScorers(cid, ec.short, ec.str || 78);
+            ec.squad = built.squad; ec.scorers = built.scorers;
+          }
+        }
+      }
+      if (stats.europaClubs > 0 && state.euroClubs && customEuropaPack) {
+        applyEuropaPackToEuroClubsMap(state.euroClubs);
+      }
+      saveGame();
+      renderTopBar();
+      renderCurrentTab();
+      appliedNote = '<br><span class="text-blue">🔄 Direkt auf die laufende Karriere angewendet!</span>';
+    }
+
+    updateStartKaderBtn();
+    updateStartStadBtn();
+    updateStartTrophyBtn();
+    updateStartChantsBtn();
+    refreshSettingsModal();
+    renderMegaPackSummary();
+    if (!state) renderStartGrid();
+
+    setMegaPackProgress(100, '✅ Mega-Pack komplett importiert!', `${total} Dateien verarbeitet`);
+
+    const parts = [];
+    if (stats.logos) parts.push(`🛡️ <strong>${stats.logos}</strong> Wappen`);
+    if (stats.kaderClubs) parts.push(`📋 <strong>${stats.kaderClubs}</strong> Kader (${stats.kaderPlayers} Spieler)`);
+    if (stats.stadNames || stats.stadImgs) parts.push(`🏟️ <strong>${stats.stadImgs}</strong> Stadionfotos / <strong>${stats.stadNames}</strong> Namen`);
+    if (stats.chants || stats.goals || stats.stdAud) parts.push(`📣 <strong>${stats.chants}</strong> Gesänge • <strong>${stats.goals}</strong> Hymnen${stats.stdAud ? ` • <strong>${stats.stdAud}</strong> Std-SFX` : ''}`);
+    if (stats.europaClubs) parts.push(`🌍 <strong>${stats.europaClubs}</strong> Europa-Klubs`);
+    if (stats.trophies) parts.push(`🏆 <strong>${stats.trophies}</strong> Pokal-Bilder`);
+
+    if (stBox) {
+      stBox.classList.remove('hidden');
+      stBox.style.borderColor = 'var(--green)';
+      stBox.innerHTML = `<div class="text-green" style="font-weight:800; margin-bottom:4px;">✅ Mega-Pack erfolgreich geladen!</div>
+        <div class="mono" style="font-size:10.5px; line-height:1.5;">${parts.length ? parts.join('<br>') : 'Keine neuen Daten gefunden.'}${stats.skipped ? `<br><span class="text-muted">(${stats.skipped} sonstige Dateien übersprungen)</span>` : ''}${appliedNote}</div>`;
+    }
+    showToast('📦 Mega-Pack komplett importiert!');
+  } catch (err) {
+    console.error('Mega-Pack Import Error:', err);
+    if (stBox) {
+      stBox.classList.remove('hidden');
+      stBox.style.borderColor = 'var(--red)';
+      stBox.innerHTML = `<span class="text-red">❌ Mega-Pack Fehler: ${escHtml(err.message || String(err))}</span>`;
+    }
+    showToast('❌ Mega-Pack konnte nicht geladen werden.');
+  } finally {
+    if (impBtn) impBtn.disabled = false;
+    if (expBtn) expBtn.disabled = false;
+  }
+}
+
+async function exportMegaPackZip() {
+  const incMedia = document.getElementById('mp-exp-media')?.checked !== false;
+  const incAudio = document.getElementById('mp-exp-audio')?.checked !== false;
+  const stBox = document.getElementById('mp-status-box');
+  const impBtn = document.getElementById('mp-import-btn');
+  const expBtn = document.getElementById('mp-export-btn');
+  if (!incMedia && !incAudio) {
+    showToast('⚠️ Bitte mindestens eine Kategorie zum Exportieren wählen.');
+    return;
+  }
+
+  if (stBox) stBox.classList.add('hidden');
+  if (impBtn) impBtn.disabled = true;
+  if (expBtn) expBtn.disabled = true;
+
+  try {
+    const enc = new TextEncoder();
+    const zipEntries = [];
+    const counts = { logos: 0, kader: 0, stadienNames: 0, stadienImgs: 0, trophies: 0, europa: 0, audios: 0 };
+
+    if (incMedia) {
+      setMegaPackProgress(10, '📤 Packe Wappen, Kader, Stadien & Pokale...', '');
+      await new Promise(r => setTimeout(r, 0));
+
+      // 1. Wappen
+      for (const [cid, dataUrl] of Object.entries(customLogos || {})) {
+        const res = dataUrlToBytesAndExt(dataUrl);
+        if (res) {
+          zipEntries.push({ name: `wappen/${cid}.${res.ext}`, bytes: res.bytes });
+          counts.logos++;
+        }
+      }
+
+      // 2. Kader
+      if (customSquads && Object.keys(customSquads).length > 0) {
+        zipEntries.push({ name: 'kader.json', bytes: enc.encode(JSON.stringify(customSquads)) });
+        counts.kader = Object.keys(customSquads).length;
+      }
+
+      // 3. Stadien (Namen als leichte stadien.json + Bilder separat in stadien/ für schlankere ZIP!)
+      const stadNamesOnly = {};
+      for (const [cid, val] of Object.entries(customStadiums || {})) {
+        if (!val) continue;
+        if (val.name) { stadNamesOnly[cid] = { name: val.name }; counts.stadienNames++; }
+        if (val.img) {
+          const res = dataUrlToBytesAndExt(val.img);
+          if (res) {
+            zipEntries.push({ name: `stadien/${cid}.${res.ext}`, bytes: res.bytes });
+            counts.stadienImgs++;
+          }
+        }
+      }
+      if (Object.keys(stadNamesOnly).length > 0) {
+        zipEntries.push({ name: 'stadien.json', bytes: enc.encode(JSON.stringify(stadNamesOnly)) });
+      }
+
+      // 4. Pokal-Bilder
+      for (const [slotKey, dataUrl] of Object.entries(customTrophyImgs || {})) {
+        const res = dataUrlToBytesAndExt(dataUrl);
+        if (res) {
+          zipEntries.push({ name: `pokale/${slotKey}.${res.ext}`, bytes: res.bytes });
+          counts.trophies++;
+        }
+      }
+
+      // 5. Europa-Pack
+      if (customEuropaPack && typeof customEuropaPack === 'object') {
+        zipEntries.push({ name: 'europa_pack.json', bytes: enc.encode(JSON.stringify(customEuropaPack)) });
+        counts.europa = Array.isArray(customEuropaPack.clubs) ? customEuropaPack.clubs.length : 1;
+      }
+    }
+
+    if (incAudio) {
+      const audioTasks = [];
+      for (const [cid, kinds] of Object.entries(customAudioMeta || {})) {
+        if (!kinds || typeof kinds !== 'object') continue;
+        for (const [kind, fn] of Object.entries(kinds)) {
+          audioTasks.push({ cid, kind, fn });
+        }
+      }
+      for (let i = 0; i < audioTasks.length; i++) {
+        const t = audioTasks[i];
+        if (i % 10 === 0 || i === audioTasks.length - 1) {
+          setMegaPackProgress(35 + (i / Math.max(1, audioTasks.length)) * 50, `📣 Packe Audios (${i + 1}/${audioTasks.length})...`, t.fn || `${t.cid}_${t.kind}`);
+          await new Promise(r => setTimeout(r, 0));
+        }
+        const blob = await getClubAudioBlob(t.cid, t.kind);
+        if (!blob) continue;
+        const ab = await blob.arrayBuffer();
+        const ext = (t.fn && t.fn.includes('.') ? t.fn.split('.').pop().toLowerCase() : 'mp3');
+        const arcName = t.cid === '_std' ? `fangesaenge/${t.kind}.${ext}` : `fangesaenge/${t.cid}_${t.kind}.${ext}`;
+        zipEntries.push({ name: arcName, bytes: new Uint8Array(ab) });
+        counts.audios++;
+      }
+    }
+
+    if (!zipEntries.length) {
+      showToast('⚠️ Noch keine eigenen Packs im Browser gespeichert.');
+      return;
+    }
+
+    const manifest = {
+      format: 'blm_mega_pack_v1',
+      exportedAt: new Date().toISOString(),
+      counts
+    };
+    zipEntries.unshift({ name: 'manifest.json', bytes: enc.encode(JSON.stringify(manifest, null, 2)) });
+
+    setMegaPackProgress(92, '📦 Erstelle all_in_one.zip...', `${zipEntries.length} Dateien`);
+    await new Promise(r => setTimeout(r, 0));
+
+    const zipBlob = buildStoreZipBlob(zipEntries);
+    const mb = (zipBlob.size / (1024 * 1024)).toFixed(1).replace('.', ',');
+    const dt = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const fileName = `blm_mega_pack_${dt}.zip`;
+    const url = URL.createObjectURL(zipBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+    setMegaPackProgress(100, `✅ Export fertig (${mb} MB)!`, fileName);
+    if (stBox) {
+      stBox.classList.remove('hidden');
+      stBox.style.borderColor = 'var(--green)';
+      stBox.innerHTML = `<div class="text-green" style="font-weight:800; margin-bottom:3px;">📤 ${fileName} (${mb} MB) heruntergeladen!</div>
+        <div class="mono" style="font-size:10px;">Enthält: ${counts.logos} Wappen • ${counts.kader} Kader • ${counts.stadienImgs} Stadionfotos • ${counts.audios} Audios • ${counts.trophies} Pokale${counts.europa ? ` • Europa-Pack (${counts.europa})` : ''}.<br>Jetzt per AirDrop / iCloud Drive ans iPhone senden und dort in 1 Klick importieren!</div>`;
+    }
+    showToast(`📤 ${fileName} (${mb} MB) erstellt!`);
+  } catch (err) {
+    console.error('Mega-Pack Export Error:', err);
+    showToast('❌ Export fehlgeschlagen: ' + (err.message || err));
+  } finally {
+    if (impBtn) impBtn.disabled = false;
+    if (expBtn) expBtn.disabled = false;
+  }
 }
 
 // APP-START (lädt zuverlässig aus IndexedDB + localStorage-Fallback)
