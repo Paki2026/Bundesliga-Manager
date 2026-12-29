@@ -3490,7 +3490,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, customAudioMeta = {}, pendingTrophyType = null, pendingAudioSlot = null, chantMgrFilter = 1, chantMgrLid = 'bl1', chantMgrSearch = '', lastManualSaveTs = '';
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSound = true, startChants = true;
 let view2dOpts = { names: true, fit: true, fx: true };
-let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', staffCatFilter = 'all', officeFoldState = { weekly: false, trophies: false, strFormula: false }, finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
+let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', staffCatFilter = 'all', globalMatchFolded = false, officeFoldState = { weekly: false, trophies: false, strFormula: false }, finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', reportRightTab = 'table', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, lineupListTab = 'bench', lineupPosFilter = 'ALL', lineupSort = 'str', buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
@@ -9288,12 +9288,13 @@ function switchTab(tab) {
 function renderCurrentTab() {
   updateTopBar();
   const mc = document.getElementById('main-content');
-  if (activeTab === 'office') mc.innerHTML = renderOffice();
-  else if (activeTab === 'squad') mc.innerHTML = renderSquadTab();
-  else if (activeTab === 'transfers') mc.innerHTML = renderTransfersTab();
-  else if (activeTab === 'stats') mc.innerHTML = renderStatsTab();
-  else if (activeTab === 'europa') mc.innerHTML = renderEuropaTab();
-  else if (activeTab === 'stadium') mc.innerHTML = renderStadiumTab();
+  const banner = typeof renderGlobalNextMatchBanner === 'function' ? renderGlobalNextMatchBanner() : '';
+  if (activeTab === 'office') mc.innerHTML = banner + renderOffice();
+  else if (activeTab === 'squad') mc.innerHTML = banner + renderSquadTab();
+  else if (activeTab === 'transfers') mc.innerHTML = banner + renderTransfersTab();
+  else if (activeTab === 'stats') mc.innerHTML = banner + renderStatsTab();
+  else if (activeTab === 'europa') mc.innerHTML = banner + renderEuropaTab();
+  else if (activeTab === 'stadium') mc.innerHTML = banner + renderStadiumTab();
 }
 
 function refreshSettingsModal() {
@@ -13377,7 +13378,8 @@ function renderCalendarView() {
     </div>`;
 }
 
-function renderOfficeOverview() {
+function renderGlobalNextMatchBanner() {
+  if (!state || !state.clubs || !state.userClubId) return '';
   syncTransferWindowEvents();
   const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
   const schedInfo = getNextMatchScheduleInfo();
@@ -13390,6 +13392,24 @@ function renderOfficeOverview() {
   const relNext = schedInfo.nextType === 'relegation';
   const pokalNext = schedInfo.nextType === 'pokal';
   const euroNext = schedInfo.nextType === 'euro';
+  const mgrsOv = ensureManagers();
+  const isOnlineMode = !!(typeof onlineCtx !== 'undefined' && onlineCtx.active);
+  const isHotseatMulti = !isOnlineMode && mgrsOv.length > 1;
+  const isHotseatWaiting = isHotseatWaitingForNextPlayer();
+  const nextHotseatIdx = isHotseatMulti ? getHotseatNextUnplayedIdx(state.activeMgrIdx) : -1;
+  const nextHotseatMgr = nextHotseatIdx >= 0 ? mgrsOv[nextHotseatIdx] : null;
+
+  if (globalMatchFolded) {
+    const meta = getGlobalNextMatchMeta();
+    return `<div class="panel-navy flex-between" style="padding:6px 10px; margin-bottom:8px; border-color:var(--gold-d);">
+      <span class="mono" style="font-size:10.5px;">📅 <strong class="text-gold">${curDateLbl}</strong> • ${meta.title}</span>
+      <div class="flex-center" style="gap:5px;">
+        <button type="button" class="btn btn-xs ${meta.cls} retro-title" onclick="triggerGlobalNextMatch()">${meta.label}</button>
+        <button type="button" class="btn btn-xs" title="Spieltag-Ansicht aufklappen" onclick="globalMatchFolded=false; renderCurrentTab();">▾</button>
+      </div>
+    </div>`;
+  }
+
   let nextHtml = '';
 
   if (natNext) {
@@ -13632,6 +13652,29 @@ function renderOfficeOverview() {
     nextHtml = `<div class="panel" style="border-color:var(--gold);"><div class="retro-title text-gold" style="margin-bottom:5px;">🏁 SAISON BEENDET!</div><button class="btn btn-gold btn-block retro-title" onclick="openSeasonEnd()">🏆 SAISONABSCHLUSS &amp; NEUAUSLOSUNG ▶</button></div>`;
   }
 
+
+  if (isOnlineMode) {
+    nextHtml = renderOnlineOfficeActionCard(nextHtml, { isFinished, relNext, pokalNext, euroNext });
+  }
+  if (isHotseatWaiting && nextHtml && nextHotseatMgr) {
+    const lockedBanner = `<div class="stat-box mono text-blue" style="text-align:center; border-color:var(--blue); font-size:10.5px;">✅ Dein Spiel ist bereits gespielt — übergib an <strong>${nextHotseatMgr.managerName}</strong> (Spieler ${nextHotseatIdx+1}/${mgrsOv.length}).</div>`;
+    nextHtml = nextHtml.replace(/<button[^>]*onclick="(?:startLeagueMatchday|startPokalNight|simPokalRoundQuick|startEuroNight|simEuroNightQuick|startSupercupMatch|startUefaSupercupMatch|startClubWcMatch|startRelegationMatch|startNatLiveMatch|simNatRoundQuick|openSeasonEnd)\([^"]*\)"[^>]*>[\s\S]*?<\/button>/g, lockedBanner);
+  }
+  if (!nextHtml) return '';
+  return `<div style="position:relative; margin-bottom:2px;">
+    <button type="button" class="btn btn-xs" title="Spieltag-Ansicht einklappen" onclick="globalMatchFolded=true; renderCurrentTab();" style="position:absolute; top:7px; right:7px; z-index:4; padding:1px 6px; font-size:10px; opacity:0.85;">▴</button>
+    ${nextHtml}
+  </div>`;
+}
+
+function renderOfficeOverview() {
+  syncTransferWindowEvents();
+  const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
+  const schedInfo = getNextMatchScheduleInfo();
+  const curDateLbl = fmtDateShortDe(schedInfo.currentDate);
+  const pokalNext = schedInfo.nextType === 'pokal';
+  const euroNext = schedInfo.nextType === 'euro';
+  let nextHtml = '';
   const wk = calcWeeklyFinanceBreakdown();
   const strBd = getTeamStrBreakdown(uc.id);
   const totalInv = getTotalInvestments();
@@ -13723,15 +13766,8 @@ function renderOfficeOverview() {
   const isOnlineMode = !!(typeof onlineCtx !== 'undefined' && onlineCtx.active);
   const isHotseatMulti = !isOnlineMode && mgrsOv.length > 1;
   const isHotseatWaiting = isHotseatWaitingForNextPlayer();
-  if (isOnlineMode) {
-    nextHtml = renderOnlineOfficeActionCard(nextHtml, { isFinished, relNext, pokalNext, euroNext });
-  }
   const nextHotseatIdx = isHotseatMulti ? getHotseatNextUnplayedIdx(state.activeMgrIdx) : -1;
   const nextHotseatMgr = nextHotseatIdx >= 0 ? mgrsOv[nextHotseatIdx] : null;
-  if (isHotseatWaiting && nextHtml && nextHotseatMgr) {
-    const lockedBanner = `<div class="stat-box mono text-blue" style="text-align:center; border-color:var(--blue); font-size:10.5px;">✅ Dein Spiel ist bereits gespielt — übergib an <strong>${nextHotseatMgr.managerName}</strong> (Spieler ${nextHotseatIdx+1}/${mgrsOv.length}).</div>`;
-    nextHtml = nextHtml.replace(/<button[^>]*onclick="(?:startLeagueMatchday|startPokalNight|simPokalRoundQuick|startEuroNight|simEuroNightQuick|startSupercupMatch|startUefaSupercupMatch|startClubWcMatch|startRelegationMatch|startNatLiveMatch|simNatRoundQuick|openSeasonEnd)\([^"]*\)"[^>]*>[\s\S]*?<\/button>/g, lockedBanner);
-  }
   const hotseatBarHtml = isHotseatMulti ? `
     <div class="panel" style="border-color:var(--blue); background:linear-gradient(135deg,#0c1c2e 0%,#10261b 100%); padding:8px 10px;">
       <div class="flex-between" style="margin-bottom:${isHotseatWaiting?'6px':'2px'}; flex-wrap:wrap; gap:4px;">
@@ -13885,6 +13921,7 @@ function renderOfficeOverview() {
         ${lineupAlertHtml}
         ${nextHtml}
         ${latestNewsHtml}
+        ${weeklyFoldHtml}
         ${state.lastTrainReport ? `<div class="panel" style="border-color:var(--green); padding:8px;"><div class="stat-label text-green">🎓 Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
         ${state.lastReport ? `<button class="btn btn-sm btn-block" style="margin-bottom:9px;" onclick="openMatchReport()">📋 Letzten Spielbericht &amp; Tabelle ansehen</button>` : ''}
       </div>
@@ -13913,7 +13950,6 @@ function renderOfficeOverview() {
             <div style="text-align:right;"><div class="stat-label">Schulden: ${fmtShort(totalDebt)}</div><div style="margin-top:2px;"><button class="btn btn-xs btn-blue" onclick="officeSub='finances'; renderCurrentTab();">🏦 Bank verwalten</button></div></div>
           </div>
         </div>
-        ${weeklyFoldHtml}
         ${trophyFoldHtml}
       </div>
     </div>
