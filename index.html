@@ -3280,7 +3280,7 @@
 <div id="modal-logos" class="modal-overlay">
   <div class="modal-box">
     <div class="flex-between" style="margin-bottom:8px;">
-      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">🛡️ Wappen-Manager (384 DE + 107 Intl.)</h2>
+      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">🛡️ Wappen-Manager (384 DE + 189 Intl.)</h2>
       <button class="btn btn-sm" onclick="closeLogoManager()">✕</button>
     </div>
     <div class="drop-zone">
@@ -5272,7 +5272,9 @@ function renderClubLogo(id, size = 28) {
     const n = NAT_MAP[id];
     return `<span class="club-logo-wrap" style="width:${size}px; height:${size}px; font-size:${Math.round(size*0.78)}px; line-height:1;">${n.flag}</span>`;
   }
-  if (customLogos[id]) return `<span class="club-logo-wrap" style="width:${size}px; height:${size}px;"><img src="${customLogos[id]}" alt="${id}"></span>`;
+  const _plLegacyRev = { pl_mci:'eu_ucl_1', pl_liv:'eu_ucl_2', pl_ars:'eu_ucl_3', pl_che:'eu_ucl_10', pl_avl:'eu_ucl_13', pl_mun:'eu_uel_0', pl_tot:'eu_uel_1', pl_bha:'eu_uecl_2', pl_whu:'eu_uecl_3' };
+  const _logoSrc = customLogos[id] || (_plLegacyRev[id] ? customLogos[_plLegacyRev[id]] : null);
+  if (_logoSrc) return `<span class="club-logo-wrap" style="width:${size}px; height:${size}px;"><img src="${_logoSrc}" alt="${id}"></span>`;
   const c = getClubInfo(id), sh = hashStr(id) % 3;
   const tc = (c.c1==='#fff'||c.c1==='#ffffff'||c.c1==='#fde100'||c.c1==='#facc15'||c.c1==='#ffe667') ? '#111' : '#fff';
   let svg = '';
@@ -29986,17 +29988,25 @@ function normName(s) {
   const base = String(s || '').split('/').pop().split('\\').pop();
   return base.toLowerCase().replace(/\.[^/.]+$/,'').replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/[^a-z0-9]/g,'');
 }
+const LEGACY_EU_TO_PL = {
+  eu_ucl_1:'pl_mci', eu_ucl_2:'pl_liv', eu_ucl_3:'pl_ars', eu_ucl_10:'pl_che',
+  eu_ucl_13:'pl_avl', eu_uel_0:'pl_mun', eu_uel_1:'pl_tot', eu_uecl_2:'pl_bha', eu_uecl_3:'pl_whu'
+};
 function matchClub(fn) {
   const rawStem = String(fn || '').split('/').pop().replace(/\.[^.]+$/, '').toLowerCase().trim();
   const n = normName(fn);
   if (!n && !rawStem) return null;
+  if (LEGACY_EU_TO_PL[rawStem]) return LEGACY_EU_TO_PL[rawStem];
   const intl = getIntlClubsForLogos();
-  // 1. Exakte ID-Treffer zuerst (inkl. eu_ucl_*, eu_uel_*, eu_uecl_*, cwc_*)
+  const allRaw = [...DE_CLUBS_RAW, ...ES_SEG_CLUBS_RAW, ...IT_SERB_CLUBS_RAW];
+  // 1. Exakte ID-Treffer zuerst (alle DE, PL, CH, ES, IT, UEFA, CWC & Pokal-Pools!)
+  for (const r of allRaw) if (rawStem === r[0] || n === normName(r[0])) return r[0];
   for (const c of intl) if (rawStem === c.id || n === normName(c.id)) return c.id;
-  for (const r of DE_CLUBS_RAW) if (rawStem === r[0] || n === r[0] || n === normName(r[3]) || n === normName(r[2])) return r[0];
+  // 2. Exakte Namens- & Kürzeltreffer
+  for (const r of allRaw) if (n === normName(r[2]) || n === normName(r[3])) return r[0];
   for (const c of intl) if (n === normName(c.name)) return c.id;
-  // 2. Teilstring-Treffer (längste Vereins-ID zuerst)
-  const sorted = [...DE_CLUBS_RAW].sort((a, b) => b[0].length - a[0].length);
+  // 3. Teilstring-Treffer (längste Vereins-ID zuerst)
+  const sorted = [...allRaw].sort((a, b) => b[0].length - a[0].length);
   for (const r of sorted) if (n.includes(r[0]) || n.includes(normName(r[3])) || n.includes(normName(r[2]))) return r[0];
   for (const c of intl) if (rawStem.includes(c.id) || (normName(c.name).length >= 5 && n.includes(normName(c.name)))) return c.id;
   return null;
@@ -30080,6 +30090,8 @@ function getIntlClubsForLogos() {
   (CLUB_WC_TEAMS || []).forEach(t => {
     out.push({ id: t.id, name: t.name, short: t.short, country: t.country || '' });
   });
+  (ES_SEG_CLUBS_RAW || []).forEach(r => out.push({ id: r[0], name: r[2], short: r[3], country: '🇪🇸' }));
+  (IT_SERB_CLUBS_RAW || []).forEach(r => out.push({ id: r[0], name: r[2], short: r[3], country: '🇮🇹' }));
   return out;
 }
 function setLogoFilter(f) {
@@ -30153,17 +30165,18 @@ async function handleBulkLogoInput(e) {
     } catch (err) {}
   }
 
-  if (m > 0) saveLogos();
+  if (m > 0) await saveLogos();
   if (zipErrors > 0 && m === 0) {
     st.innerHTML = '<span class="text-red">❌ ZIP-Datei konnte nicht entpackt werden (bitte Standard-ZIP verwenden).</span>';
   } else {
-    st.innerHTML = `<span class="text-green">✅ ${m} Wappen ${usedZip ? 'aus ZIP-Paket ' : ''}automatisch erkannt &amp; gespeichert!</span>`;
+    const sk = Math.max(0, allFiles.length - m);
+    st.innerHTML = `<span class="text-green">✅ ${m} Wappen ${usedZip ? 'aus ZIP-Paket ' : ''}automatisch erkannt &amp; gespeichert!${sk ? ` (${sk} übersprungen)` : ''}</span>`;
   }
   e.target.value = '';
   openLogoManager();
 }
 function triggerLogoUpload(cid) { pendingLogoCid = cid; const i = document.getElementById('hidden-logo-input'); i.value = ''; i.click(); }
-async function handleLogoFileSelected(e) { const f = e.target.files[0]; if (!f || !pendingLogoCid) return; try { customLogos[pendingLogoCid] = await procLogo(f); saveLogos(); openLogoManager(); } catch (err) {} }
+async function handleLogoFileSelected(e) { const f = e.target.files[0]; if (!f || !pendingLogoCid) return; try { customLogos[pendingLogoCid] = await procLogo(f); await saveLogos(); openLogoManager(); } catch (err) {} }
 function resetAllLogos() { openConfirm('Alle Logos zurücksetzen?', 'Alle eigenen Wappen werden entfernt.', () => { customLogos = {}; saveLogos(); openLogoManager(); }); }
 function closeLogoManager() { closeModal('modal-logos'); if (state) renderCurrentTab(); else renderStartGrid(); }
 
