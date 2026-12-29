@@ -15154,7 +15154,47 @@ function renderTrainingCampsView() {
     </div>`;
   };
 
+  const meta = ensureStaffMeta();
+  const canTalk = eff.chefStars > 0 && meta.chefTalkMd !== curMd;
+  const canScout = eff.coStars > 0 && meta.coScoutMd !== curMd;
+  const youthCd = Math.max(0, 5 - (curMd - meta.youthScoutMd));
+  const canYouth = eff.jugStars > 0 && youthCd === 0;
+  const hiredCnt = STAFF_ROLES.filter(r => state.staff && state.staff[r.key]).length;
+  const boostPct = getStaffBoostPct();
+  const weeklySal = getStaffWeeklySalary();
+
   return `
+    <!-- TRAINERSTAB-AKTIONEN & EFFEKTE (DIREKT BEIM TRAINING) -->
+    <div class="panel" style="border-color:var(--gold);">
+      <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:6px;">
+        <div>
+          <div class="retro-title text-gold" style="font-size:12px;">🎓 Trainerstab-Aktionen &amp; Effekte (+${boostPct}%)</div>
+          <div class="mono text-muted" style="font-size:10px;">Besetzt: <strong class="text-green">${hiredCnt}/${STAFF_ROLES.length}</strong> • Gehalt: <strong class="text-orange">${fmtShort(weeklySal)}/W</strong></div>
+        </div>
+        <div class="flex-center" style="gap:5px; flex-wrap:wrap;">
+          <button class="btn btn-xs btn-blue" onclick="officeSub='staff'; switchTab('office');">👔 Personal (${hiredCnt}/12)</button>
+          <button class="switch-btn ${state.autoTraining?'switch-on':'switch-off'}" onclick="if(!state.staff.chef && !state.autoTraining){showToast('Cheftrainer für Auto-Training nötig!'); return;} state.autoTraining=!state.autoTraining; saveGame(); renderCurrentTab();">🤖 Auto-Training: ${state.autoTraining?'AN':'AUS'}</button>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:7px;">
+        <button class="btn btn-xs ${canTalk?'btn-gold':''}" ${canTalk?'':'disabled'} onclick="runChefTalk()" title="Cheftrainer-Ansprache (+0,5 Stärke für diesen Spieltag)">👔 Ansprache ${eff.chefStars?(canTalk?'(Bereit)':'✓'):'(Frei)'}</button>
+        <button class="btn btn-xs ${canScout?'btn-blue':''}" ${canScout?'':'disabled'} onclick="runCoScout()" title="Co-Trainer Gegner-Analyse (+0,8 Stärke)">📋 Analyse ${eff.coStars?(canScout?'(Bereit)':'✓'):'(Frei)'}</button>
+        <button class="btn btn-xs ${canYouth?'btn-green':''}" ${canYouth?'':'disabled'} onclick="runYouthScout()" title="U19-Talent scouten (alle 5 SpT)">🌱 U19-Scout ${eff.jugStars?(canYouth?'(Bereit)':`(${youthCd} SpT)`):'(Frei)'}</button>
+      </div>
+
+      ${meta.coScoutMd === curMd && meta.coScoutOpp ? `<div class="stat-box" style="border-color:var(--blue); margin-bottom:7px; font-size:11px;">📋 <strong>Co-Trainer Analyse:</strong> ${meta.coScoutOpp}</div>` : ''}
+
+      <div class="effect-grid mono" style="margin-bottom:0;">
+        <div class="effect-chip ${eff.chefStars||eff.coStars?'active':''}">⚽ Match-Stab: <strong class="text-gold">+${(eff.tacticStrBonus+eff.coStrBonus).toFixed(1)} ⚡</strong><br><span class="text-muted">Pos-Malus -${Math.round(eff.posMalusReduction*100)}%</span></div>
+        <div class="effect-chip ${eff.twStars||eff.offStars?'active':''}">🎯 Tor &amp; TW: <strong class="text-green">+${Math.round(eff.offGoalBoost*100)}%</strong> / <strong class="text-blue">-${Math.round(eff.gkConcedeReduction*100)}%</strong><br><span class="text-muted">Abschluss / Paraden</span></div>
+        <div class="effect-chip ${eff.athStars||eff.physStars?'active':''}">🏃 Fitness: <strong class="text-green">+${eff.regenBonus+eff.physRegenPct}%</strong><br><span class="text-muted">Verlust -${eff.matchFitDrain}%/10'</span></div>
+        <div class="effect-chip ${eff.docStars||eff.surgStars?'active':''}">🏥 Medizin: <strong class="text-blue">-${Math.round(eff.docInjRiskRed*100)}% Risiko</strong><br><span class="text-muted">Ausfallzeit ${Math.round(eff.surgHealMult*100)}%</span></div>
+        <div class="effect-chip ${eff.finStars||eff.mentStars?'active':''}">💼 Klub: <strong class="text-gold">+${eff.finBoostPct}% Fin.</strong><br><span class="text-muted">Mental +${eff.mentMoraleBonus}%</span></div>
+        <div class="effect-chip ${eff.jugStars||eff.scoutStars?'active':''}">🌱 Nachwuchs: <strong class="text-purple">×${eff.youthDevMult.toFixed(1)}</strong><br><span class="text-muted">Scout ${eff.scoutStars?'★'.repeat(eff.scoutStars):'—'}</span></div>
+      </div>
+    </div>
+
     <!-- KOMPAKTE TRAININGS-KPI-LEISTE -->
     <div class="lineup-kpi-strip mono">
       <div class="lineup-kpi-card ${tiredCnt >= 4 ? 'warn' : ''}">
@@ -15849,13 +15889,7 @@ function autoFillMissingStaff() {
 }
 
 function renderStaffView() {
-  const uc = getUC(), eff = getStaffEffects(), meta = ensureStaffMeta();
-  const curMd = state.leagues[getClubLid(uc)].md;
-  const canTalk = eff.chefStars > 0 && meta.chefTalkMd !== curMd;
-  const canScout = eff.coStars > 0 && meta.coScoutMd !== curMd;
-  const youthCd = Math.max(0, 5 - (curMd - meta.youthScoutMd));
-  const canYouth = eff.jugStars > 0 && youthCd === 0;
-
+  const uc = getUC();
   const hiredCnt = STAFF_ROLES.filter(r => state.staff && state.staff[r.key]).length;
   const freeCnt = STAFF_ROLES.length - hiredCnt;
   const weeklySal = getStaffWeeklySalary();
@@ -15872,35 +15906,16 @@ function renderStaffView() {
     : STAFF_ROLES.filter(r => (STAFF_DEPARTMENTS[staffCatFilter] || []).includes(r.key));
 
   return `
-    <div class="panel" style="border-color:var(--gold);">
-      <div class="flex-between" style="margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+    <div class="panel" style="border-color:var(--gold); padding:9px 11px;">
+      <div class="flex-between" style="flex-wrap:wrap; gap:6px;">
         <div>
-          <div class="retro-title text-gold" style="font-size:13px;">👔 Vereins-Mitarbeiter &amp; Fachabteilungen</div>
+          <div class="retro-title text-gold" style="font-size:13px;">👔 Personalabteilung &amp; Stellenbesetzung</div>
           <div class="mono text-muted" style="font-size:10.5px;">Besetzt: <strong class="text-green">${hiredCnt}/${STAFF_ROLES.length}</strong> • Stab-Bonus: <strong class="text-gold">+${boostPct}%</strong> • Gehalt: <strong class="text-orange">${fmtShort(weeklySal)}/W</strong></div>
         </div>
         <div class="flex-center" style="gap:6px; flex-wrap:wrap;">
           ${freeCnt > 0 ? `<button class="btn btn-xs btn-green" onclick="autoFillMissingStaff()">⚡ ${freeCnt} freie Stellen füllen</button>` : ''}
-          <button class="switch-btn ${state.autoTraining?'switch-on':'switch-off'}" onclick="if(!state.staff.chef && !state.autoTraining){showToast('Cheftrainer für Auto-Training nötig!'); return;} state.autoTraining=!state.autoTraining; saveGame(); renderCurrentTab();">🤖 Auto-Training: ${state.autoTraining?'AN':'AUS'}</button>
+          <button class="btn btn-xs btn-gold" onclick="squadSub='training'; switchTab('squad');">🏋️ Zum Training &amp; Aktionen →</button>
         </div>
-      </div>
-
-      <!-- Direkte Mitarbeiter-Aktionen (Chef, Co, Jugend) -->
-      <div class="grid-3" style="margin-bottom:8px;">
-        <button class="btn btn-xs ${canTalk?'btn-gold':''}" ${canTalk?'':'disabled'} onclick="runChefTalk()" title="Cheftrainer-Ansprache (+0,5 Stärke für diesen Spieltag)">👔 Ansprache ${eff.chefStars?(canTalk?'(Bereit)':'✓'):'(Frei)'}</button>
-        <button class="btn btn-xs ${canScout?'btn-blue':''}" ${canScout?'':'disabled'} onclick="runCoScout()" title="Co-Trainer Gegner-Analyse (+0,8 Stärke)">📋 Analyse ${eff.coStars?(canScout?'(Bereit)':'✓'):'(Frei)'}</button>
-        <button class="btn btn-xs ${canYouth?'btn-green':''}" ${canYouth?'':'disabled'} onclick="runYouthScout()" title="U19-Talent scouten (alle 5 SpT)">🌱 U19-Scout ${eff.jugStars?(canYouth?'(Bereit)':`(${youthCd} SpT)`):'(Frei)'}</button>
-      </div>
-
-      ${meta.coScoutMd === curMd && meta.coScoutOpp ? `<div class="stat-box" style="border-color:var(--blue); margin-bottom:8px; font-size:11px;">📋 <strong>Co-Trainer Analyse:</strong> ${meta.coScoutOpp}</div>` : ''}
-
-      <!-- Kompakte aktive Effekte -->
-      <div class="effect-grid mono" style="margin-bottom:0;">
-        <div class="effect-chip ${eff.chefStars||eff.coStars?'active':''}">⚽ Match-Stab: <strong class="text-gold">+${(eff.tacticStrBonus+eff.coStrBonus).toFixed(1)} ⚡</strong><br><span class="text-muted">Pos-Malus -${Math.round(eff.posMalusReduction*100)}%</span></div>
-        <div class="effect-chip ${eff.twStars||eff.offStars?'active':''}">🎯 Tor &amp; TW: <strong class="text-green">+${Math.round(eff.offGoalBoost*100)}%</strong> / <strong class="text-blue">-${Math.round(eff.gkConcedeReduction*100)}%</strong><br><span class="text-muted">Abschluss / Paraden</span></div>
-        <div class="effect-chip ${eff.athStars||eff.physStars?'active':''}">🏃 Fitness: <strong class="text-green">+${eff.regenBonus+eff.physRegenPct}%</strong><br><span class="text-muted">Verlust -${eff.matchFitDrain}%/10'</span></div>
-        <div class="effect-chip ${eff.docStars||eff.surgStars?'active':''}">🏥 Medizin: <strong class="text-blue">-${Math.round(eff.docInjRiskRed*100)}% Risiko</strong><br><span class="text-muted">Ausfallzeit ${Math.round(eff.surgHealMult*100)}%</span></div>
-        <div class="effect-chip ${eff.finStars||eff.mentStars?'active':''}">💼 Klub: <strong class="text-gold">+${eff.finBoostPct}% Fin.</strong><br><span class="text-muted">Mental +${eff.mentMoraleBonus}%</span></div>
-        <div class="effect-chip ${eff.jugStars||eff.scoutStars?'active':''}">🌱 Nachwuchs: <strong class="text-purple">×${eff.youthDevMult.toFixed(1)}</strong><br><span class="text-muted">Scout ${eff.scoutStars?'★'.repeat(eff.scoutStars):'—'}</span></div>
       </div>
     </div>
 
