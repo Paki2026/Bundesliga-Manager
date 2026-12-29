@@ -3944,6 +3944,13 @@
   </div>
 </div>
 
+<!-- MODAL: UEFA-KADER-REGISTRIERUNG (25er A-LISTE + U21 B-LISTE) -->
+<div id="modal-uefa-roster" class="modal-overlay" style="z-index:163;">
+  <div class="modal-box" style="max-width:600px; border-color:var(--blue); background:linear-gradient(180deg,#0f172a 0%,#07140d 100%);">
+    <div id="uefa-roster-modal-body"></div>
+  </div>
+</div>
+
 <!-- MODAL: INTERNATIONALE VEREINS- & GEGNER-AKTE -->
 <div id="modal-euro-club" class="modal-overlay" style="z-index:162;">
   <div class="modal-box" style="max-width:600px; border-color:var(--blue); background:linear-gradient(180deg,#0f172a 0%,#07140d 100%);">
@@ -4226,7 +4233,7 @@ const REAL_DATES_2627 = {
   // DFL-Supercup, UEFA Super Cup & FIFA Klub-WM 2026/27
   uefaSupercup: '2026-08-12',
   supercup: '2026-08-15',
-  clubWc: ['2027-06-14', '2027-06-19'],
+  clubWc: ['2027-06-09', '2027-06-13', '2027-06-17', '2027-06-21', '2027-06-25'],
   // DFB-Pokal 2026/27 (6 Runden): R1 22.08., R2 28.10., AF 02.12., VF 03.02., HF 21.04., Finale Berlin 29.05.
   pokal: ['2026-08-22','2026-10-28','2026-12-02','2027-02-03','2027-04-21','2027-05-29'],
   // Relegation 2026/27 (Hin- & Rückspiel): 1./2. BL Do 27.05. & Mo 31.05. • 2. BL/3. Liga Fr 28.05. & Di 01.06.
@@ -4938,7 +4945,9 @@ const CLUB_WC_TEAMS = [
   { id:'cwc_hil', name:'Al-Hilal SFC',     short:'HIL', country:'🇸🇦', conf:'AFC',      str:81, c1:'#1d4ed8', c2:'#ffffff', morale:78, scorers:[{id:'cwc_hil_1',name:'Mitrović',pos:'ST',euGoals:0,assists:0},{id:'cwc_hil_2',name:'Malcom',pos:'MF',euGoals:0,assists:0}] },
   { id:'cwc_ame', name:'Club América',     short:'AME', country:'🇲🇽', conf:'CONCACAF', str:79, c1:'#facc15', c2:'#1e3a8a', morale:78, scorers:[{id:'cwc_ame_1',name:'Henry Martín',pos:'ST',euGoals:0,assists:0},{id:'cwc_ame_2',name:'Fidalgo',pos:'MF',euGoals:0,assists:0}] },
   { id:'cwc_mia', name:'Inter Miami CF',   short:'MIA', country:'🇺🇸', conf:'CONCACAF', str:79, c1:'#f472b6', c2:'#111111', morale:78, scorers:[{id:'cwc_mia_1',name:'Suárez',pos:'ST',euGoals:0,assists:0},{id:'cwc_mia_2',name:'Rojas',pos:'MF',euGoals:0,assists:0}] },
-  { id:'cwc_ahl', name:'Al Ahly SC',       short:'AHL', country:'🇪🇬', conf:'CAF',      str:77, c1:'#dc2626', c2:'#ffffff', morale:78, scorers:[{id:'cwc_ahl_1',name:'Abou Ali',pos:'ST',euGoals:0,assists:0},{id:'cwc_ahl_2',name:'Ashour',pos:'MF',euGoals:0,assists:0}] }
+  { id:'cwc_ahl', name:'Al Ahly SC',       short:'AHL', country:'🇪🇬', conf:'CAF',      str:77, c1:'#dc2626', c2:'#ffffff', morale:78, scorers:[{id:'cwc_ahl_1',name:'Abou Ali',pos:'ST',euGoals:0,assists:0},{id:'cwc_ahl_2',name:'Ashour',pos:'MF',euGoals:0,assists:0}] },
+  { id:'cwc_riv', name:'CA River Plate',   short:'RIV', country:'🇦🇷', conf:'CONMEBOL', str:81, c1:'#ffffff', c2:'#dc2626', morale:79, scorers:[{id:'cwc_riv_1',name:'Borja',pos:'ST',euGoals:0,assists:0},{id:'cwc_riv_2',name:'Mastantuono',pos:'MF',euGoals:0,assists:0}] },
+  { id:'cwc_ura', name:'Urawa Red Diamonds',short:'URA',country:'🇯🇵', conf:'AFC',      str:76, c1:'#dc2626', c2:'#111111', morale:78, scorers:[{id:'cwc_ura_1',name:'Thiago Santana',pos:'ST',euGoals:0,assists:0},{id:'cwc_ura_2',name:'Watanabe',pos:'MF',euGoals:0,assists:0}] }
 ];
 const CLUB_WC_MAP = Object.fromEntries(CLUB_WC_TEAMS.map(t => [t.id, t]));
 
@@ -5985,7 +5994,7 @@ function openEuroClubModal(cid) {
     </div>
 
     <div class="stat-box mono" style="margin-bottom:8px; font-size:10.5px;">
-      🏟️ Stadion: <strong class="text-gold">${escHtml(stadName)}</strong>
+      🏟️ Stadion: <strong class="text-gold">${escHtml(stadName)}</strong>${(() => { const trM = getEuroTravelInfo(cid); return trM.badge ? ` • <span class="${trM.tier==='far'?'text-orange':'text-blue'}">${trM.badge}</span>` : ''; })()}
       ${lgInfo ? ` • ${lgInfo.league.name}: ${lgInfo.row.p} Sp (${lgInfo.row.w}S-${lgInfo.row.d}U-${lgInfo.row.l}N • ${lgInfo.row.gf}:${lgInfo.row.ga} • <strong>${lgInfo.row.pts} Pkt</strong>)` : ''}
     </div>
 
@@ -6053,6 +6062,322 @@ function renderForeignLeaguesView() {
           </tbody>
         </table>
       </div>
+    </div>`;
+}
+
+
+/* ==========================================================================
+   EUROPA STUFE 3: 25er A-LISTE + U21, UEFA-GELBSPERREN & AUSWÄRTSREISE-FITNESS
+   ========================================================================== */
+const UEFA_TRAVEL_FAR_FLAGS = new Set(['🇦🇿','🇳🇴','🇹🇷','🇬🇷','🇺🇦','🇨🇾','🇮🇱','🇧🇬','🇷🇴','🇫🇮','🇮🇸','🇷🇸']);
+const UEFA_TRAVEL_MID_FLAGS = new Set(['🏴󠁧󠁢󠁥󠁮󠁧󠁿','🇪🇸','🇮🇹','🇵🇹','🇭🇷','🇸🇪','🏴󠁧󠁢󠁳󠁣󠁴󠁿','🇭🇺','🇮🇪','🇸🇮','🇸🇰']);
+
+function getEuroTravelInfo(oppId) {
+  if (!oppId || (state && state.clubs && state.clubs[oppId])) {
+    return { tier:'near', km:0, baseLoss:0, loss:0, label:'Heim / Inland', badge:'' };
+  }
+  const fl = getClubNationality(oppId);
+  let tier = 'near', baseLoss = 0, label = 'Kurze Anreise';
+  if (UEFA_TRAVEL_FAR_FLAGS.has(fl)) {
+    tier = 'far'; baseLoss = 6; label = 'Fernreise (Ost/Nord/Südost)';
+  } else if (UEFA_TRAVEL_MID_FLAGS.has(fl)) {
+    tier = 'mid'; baseLoss = 3; label = 'Mittelstrecke (Europa)';
+  }
+  const eff = state ? getStaffEffects() : { athStars:0, physStars:0 };
+  const mitigation = Math.min(3, Math.floor(((eff.athStars || 0) + (eff.physStars || 0)) / 4));
+  const loss = Math.max(0, baseLoss - (baseLoss > 0 ? mitigation : 0));
+  const badge = loss > 0 ? `✈️ ${tier === 'far' ? 'Fernreise' : 'Auswärtsflug'} (-${loss}% Fit)` : '';
+  return { tier, baseLoss, loss, label, badge };
+}
+
+function getUefaTicketPriceForStage(stage) {
+  if (stage >= 14) return 74; // Halbfinale
+  if (stage >= 12) return 64; // Viertelfinale
+  if (stage >= 8)  return 54; // Playoffs & Achtelfinale
+  return 46;                  // Ligaphase
+}
+
+function isPlayerUefaBList(p) {
+  return !!(p && (p.age || 25) <= 21);
+}
+
+function ensureUefaRoster(forceAuto = false) {
+  if (!state) return null;
+  const uc = getUC();
+  if (!uc) return null;
+  const y = state.year || 2026;
+  const validIds = new Set((uc.squad || []).map(p => p.id));
+  if (!state.uefaRoster || state.uefaRoster.year !== y || !Array.isArray(state.uefaRoster.aList) || forceAuto) {
+    const seniors = (uc.squad || [])
+      .filter(p => !isPlayerUefaBList(p))
+      .sort((a, b) => (b.str - a.str) || (a.age - b.age));
+    state.uefaRoster = {
+      year: y,
+      aList: seniors.slice(0, 25).map(p => p.id)
+    };
+  } else {
+    state.uefaRoster.aList = state.uefaRoster.aList.filter(id => validIds.has(id));
+    if (state.uefaRoster.aList.length === 0 && uc.squad.some(p => !isPlayerUefaBList(p))) {
+      const seniors = uc.squad.filter(p => !isPlayerUefaBList(p)).sort((a, b) => b.str - a.str);
+      state.uefaRoster.aList = seniors.slice(0, 25).map(p => p.id);
+    }
+  }
+  return state.uefaRoster;
+}
+
+function isPlayerRegisteredForUefa(p) {
+  if (!p || !state) return true;
+  if (!getUserUefaComp()) return true;
+  if (isPlayerUefaBList(p)) return true;
+  const ur = ensureUefaRoster();
+  return !ur || ur.aList.includes(p.id);
+}
+
+function isPlayerUnavailableForMode(p, mode = 'league') {
+  if (!p) return false;
+  if (isInjuriesEnabled() && (p.inj || 0) > 0) return true;
+  if (mode === 'euro') {
+    if (isInjuriesEnabled() && (p.euBan || 0) > 0) return true;
+    return false;
+  }
+  if (mode === 'league') {
+    if (isInjuriesEnabled() && (p.ban || 0) > 0) return true;
+  }
+  return false;
+}
+
+function toggleUefaRosterPlayer(pid) {
+  if (!state) return;
+  const uc = getUC();
+  const p = uc && uc.squad.find(x => x.id === pid);
+  if (!p) return;
+  if (isPlayerUefaBList(p)) {
+    showToast(`🌱 ${p.name} (${p.age}J) ist automatisch auf der U21 B-Liste spielberechtigt!`);
+    return;
+  }
+  const ur = ensureUefaRoster();
+  const idx = ur.aList.indexOf(pid);
+  if (idx >= 0) {
+    ur.aList.splice(idx, 1);
+  } else {
+    if (ur.aList.length >= 25) {
+      showToast('⚠️ A-Liste voll (max. 25 Spieler > 21 J.) — bitte erst jemanden abmelden!');
+      return;
+    }
+    ur.aList.push(pid);
+  }
+  saveGame();
+  renderUefaRosterModal();
+  renderCurrentTab();
+}
+
+function autoFillUefaRoster() {
+  if (!state) return;
+  const uc = getUC();
+  const ur = ensureUefaRoster();
+  const startersSen = uc.squad.slice(0, 11).filter(p => !isPlayerUefaBList(p));
+  const benchSen = uc.squad.slice(11).filter(p => !isPlayerUefaBList(p)).sort((a, b) => b.str - a.str);
+  const picked = [...startersSen, ...benchSen].slice(0, 25).map(p => p.id);
+  ur.aList = [...new Set(picked)];
+  saveGame();
+  renderUefaRosterModal();
+  renderCurrentTab();
+  showToast(`✅ UEFA A-Liste automatisch optimal besetzt (${ur.aList.length}/25)!`);
+}
+
+function openUefaRosterModal() {
+  if (!state) return;
+  ensureUefaRoster();
+  renderUefaRosterModal();
+  document.getElementById('modal-uefa-roster').classList.add('open');
+}
+
+function renderUefaRosterModal() {
+  const body = document.getElementById('uefa-roster-modal-body');
+  if (!body || !state) return;
+  const uc = getUC(), ck = getUserUefaComp();
+  const uefa = ck ? UEFA_CFG[ck] : null;
+  const ur = ensureUefaRoster();
+  const aSet = new Set(ur.aList);
+  const bList = uc.squad.filter(p => isPlayerUefaBList(p));
+  const seniors = uc.squad.filter(p => !isPlayerUefaBList(p));
+  const unregStarters = uc.squad.slice(0, 11).filter(p => !isPlayerUefaBList(p) && !aSet.has(p.id));
+
+  body.innerHTML = `
+    <div class="ev-banner ev-blue">
+      <div>
+        <div class="ev-kicker">${uefa ? uefa.name : 'UEFA Wettbewerb'} • Kader-Registrierung</div>
+        <h2 class="ev-title">📋 UEFA A-Liste (${ur.aList.length}/25) &amp; U21 B-Liste (${bList.length})</h2>
+      </div>
+      <button class="btn btn-xs" onclick="closeModal('modal-uefa-roster')">✕</button>
+    </div>
+
+    <div class="stat-box mono" style="margin-bottom:8px; font-size:10.5px; line-height:1.5;">
+      • <strong>A-Liste (max. 25 Spieler &gt; 21 J.):</strong> Pflicht für alle UEFA-Einsätze.<br>
+      • <strong>B-Liste (U21, ≤ 21 J.):</strong> Unbegrenzt &amp; automatisch spielberechtigt.<br>
+      • <strong>UEFA-Gelbsperren:</strong> Separate Zählung (3./5./7. Gelbe = 1 Spiel UEFA-Sperre; Löschung nach Viertelfinale!).
+    </div>
+
+    ${unregStarters.length ? `
+      <div class="stat-box" style="margin-bottom:8px; border-color:var(--orange); background:rgba(245,158,11,0.12); font-size:11px;">
+        ⚠️ <strong>${unregStarters.length} Startelf-Spieler nicht gemeldet:</strong> ${unregStarters.map(p => escHtml(p.name)).join(', ')}
+      </div>` : ''}
+
+    <div class="flex-between" style="margin-bottom:7px; gap:6px;">
+      <span class="mono text-muted" style="font-size:10px;">Gesamtkader: ${uc.squad.length} Spieler (${seniors.length} Senioren • ${bList.length} U21)</span>
+      <button class="btn btn-xs btn-green" onclick="autoFillUefaRoster()">⚡ Startelf + Beste 25 melden</button>
+    </div>
+
+    <div style="max-height:48vh; overflow-y:auto; margin-bottom:9px;">
+      ${uc.squad.map((p, idx) => {
+        const isB = isPlayerUefaBList(p);
+        const isReg = isB || aSet.has(p.id);
+        const isStarter = idx < 11;
+        const euYc = p.euYc || 0, euBan = p.euBan || 0;
+        const cardInfo = euBan > 0
+          ? `<span class="pill lp-1">🌍🟥 Gesp.</span>`
+          : euYc > 0 ? `<span class="pill lp-5">🌍🟨×${euYc}</span>` : '';
+        return `<div class="player-row ${isStarter ? 'starter' : 'bench'}" style="cursor:default; padding:5.5px 7px; ${!isReg && isStarter ? 'border-color:var(--orange);' : ''}">
+          <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0; flex:1;">
+            <span class="pos-badge pos-${p.pos}">${p.pos}</span>
+            <div style="min-width:0;">
+              <div style="font-weight:700; font-size:11.5px; display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                <span>${escHtml(p.name)}</span>
+                ${isStarter ? '<span class="pill lp-3">XI</span>' : ''}
+                ${cardInfo}
+              </div>
+              <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • ⚡${p.str} • Fit ${Math.round(p.fit)}%</div>
+            </div>
+          </div>
+          ${isB
+            ? `<span class="pill lp-3">U21 B-Liste ✓</span>`
+            : `<button class="btn btn-xs ${isReg ? 'btn-blue' : ''}" onclick="toggleUefaRosterPlayer('${p.id}')">${isReg ? '✓ Gemeldet' : '+ Melden'}</button>`}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <button class="btn btn-gold btn-block btn-sm" onclick="closeModal('modal-uefa-roster')">Fertig</button>
+  `;
+}
+
+function getProjectedClubWcUefaPair() {
+  const uclW = state && state.europa && state.europa.ucl && state.europa.ucl.ko ? state.europa.ucl.ko.winner : null;
+  const candidates = new Set();
+  if (state && state.europa && state.europa.ucl && Array.isArray(state.europa.ucl.teams)) {
+    state.europa.ucl.teams.forEach(id => candidates.add(id));
+  }
+  Object.keys((state && state.clubs) || {}).filter(id => state.clubs[id].lg === 1).forEach(id => candidates.add(id));
+  Object.keys((state && state.euroClubs) || {}).forEach(id => candidates.add(id));
+  const ranked = Array.from(candidates).sort((a, b) => getClubCoeff(b) - getClubCoeff(a));
+  const slot1 = uclW || ranked[0] || 'eu_ucl_0';
+  const slot2 = ranked.find(id => id !== slot1) || 'fcb';
+  return [slot1, slot2];
+}
+
+function renderClubWcView(uid) {
+  const cwc = ensureClubWc();
+  const y = (state.year || 2026) + 1;
+
+  if (!cwc) {
+    const [q1, q2] = getProjectedClubWcUefaPair();
+    const myCoeff = getClubCoeff(uid);
+    const allIds = [...new Set([...Object.keys(state.euroClubs || {}), ...Object.keys(state.clubs || {}).filter(id => state.clubs[id].lg === 1 || id === uid)])];
+    const rankPos = allIds.sort((a, b) => getClubCoeff(b) - getClubCoeff(a)).indexOf(uid) + 1;
+    const isProjected = q1 === uid || q2 === uid;
+    return `
+      <div class="panel-supercup">
+        <div class="panel-hdr">
+          <span class="panel-title">🌐 FIFA Klub-Weltmeisterschaft ${y} (8er-Sommerturnier)</span>
+          <span class="pill ${isProjected ? 'lp-3' : 'lp-2'}">${isProjected ? 'AUF QUALI-KURS ✓' : `UEFA-Rang #${rankPos}`}</span>
+        </div>
+        <div class="mono" style="font-size:10.5px; line-height:1.55; margin-bottom:8px; color:#e2e8f0;">
+          Startet im Juni direkt nach dem Champions-League-Finale! Format: <strong>2 Gruppen à 4 Teams</strong> (3 Gruppenspiele) → <strong>Halbfinale</strong> → <strong>Finale</strong>.<br>
+          Qualifikation Europa (2 Startplätze): <strong>CL-Sieger</strong> + <strong>bester weiterer UEFA-Klub nach 5-Jahres-Koeffizient</strong> (plus 6 Kontinentalmeister aus CONMEBOL, AFC, CONCACAF &amp; CAF).
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div class="stat-box" style="border-color:var(--gold);">
+            <div class="stat-label text-gold">UEFA-Platz 1 (CL-Sieger)</div>
+            <div class="flex-center" style="justify-content:flex-start; gap:6px; margin-top:4px;">
+              ${renderClubLogo(q1, 20)} <strong>${escHtml(getClubInfo(q1).name)}</strong>
+            </div>
+          </div>
+          <div class="stat-box" style="border-color:var(--blue);">
+            <div class="stat-label text-blue">UEFA-Platz 2 (5J-Rangliste)</div>
+            <div class="flex-center" style="justify-content:flex-start; gap:6px; margin-top:4px;">
+              ${renderClubLogo(q2, 20)} <strong>${escHtml(getClubInfo(q2).name)}</strong> <span class="mono text-muted" style="font-size:10px;">(${getClubCoeff(q2).toFixed(1)})</span>
+            </div>
+          </div>
+        </div>
+        <div class="stat-box mono text-muted" style="font-size:10px;">
+          Kontinentalmeister-Pool (${CLUB_WC_TEAMS.length} Teams): ${CLUB_WC_TEAMS.map(t => `${t.country} ${t.short}`).join(' • ')}<br>
+          Dein aktueller 5J-Vereinskoeffizient: <strong class="text-gold">${myCoeff.toFixed(1)}</strong> (Rang #${rankPos} in Europa)
+        </div>
+      </div>`;
+  }
+
+  const renderGrpTable = (gKey) => {
+    const g = cwc.groups && cwc.groups[gKey];
+    if (!g) return '';
+    const rows = getClubWcGroupStandings(cwc, gKey);
+    return `
+      <div class="panel" style="padding:8px;">
+        <div class="panel-hdr">
+          <span class="panel-title">Gruppe ${gKey}</span>
+          <span class="panel-kpi">🟢 Top 2 → Halbfinale</span>
+        </div>
+        <table class="league-table mono">
+          <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
+          <tbody>
+            ${rows.map((r, i) => {
+              const info = getClubInfo(r.id);
+              const d = r.gf - r.ga;
+              return `<tr class="${r.id===uid?'user-row':''}">
+                <td class="${i<2?'zone-cl':'zone-down'}" style="padding-left:4px;">${i+1}</td>
+                <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:5px;">${renderClubLogo(r.id, 15)} <span>${info.country||'🇩🇪'} ${escHtml(info.name)}</span></div></td>
+                <td>${r.p}</td>
+                <td>${r.gf}:${r.ga}</td>
+                <td>${d>0?'+'+d:d}</td>
+                <td style="font-weight:900; color:var(--gold);">${r.pts}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  };
+
+  const fmtKo = (m, lbl) => {
+    if (!m) return `<div class="stat-box mono text-muted" style="font-size:10.5px;">${lbl}: Noch offen</div>`;
+    const hc = getClubInfo(m.h), ac = getClubInfo(m.a);
+    const sc = m.hg !== null ? `${m.hg}:${m.ag}${m.pen && m.penScore ? ` (${m.penScore[0]}:${m.penScore[1]} n.E.)` : ''}` : 'vs';
+    return `<div class="stat-box" style="margin-bottom:5px; ${(m.h===uid||m.a===uid)?'border-color:var(--gold);':''}">
+      <div class="stat-label">${lbl}</div>
+      <div class="flex-between mono" style="margin-top:3px; font-size:11.5px; font-weight:800;">
+        <span>${hc.country||'🇩🇪'} ${escHtml(hc.name)}</span>
+        <span class="text-gold">${sc}</span>
+        <span style="text-align:right;">${ac.country||'🇩🇪'} ${escHtml(ac.name)}</span>
+      </div>
+    </div>`;
+  };
+
+  const userInCwc = isUserInClubWc(cwc);
+  const nextCm = findUserClubWcMatch();
+  return `
+    <div class="panel-supercup flex-between" style="flex-wrap:wrap; gap:6px;">
+      <div>
+        <div class="retro-title text-gold" style="font-size:13px;">🌐 FIFA KLUB-WM ${cwc.year + 1} ${cwc.format === '8er' ? '(8er-Turnier)' : ''}</div>
+        <div class="mono text-muted" style="font-size:10px;">
+          UEFA-Starter: ${(cwc.uefaTeams || [cwc.uclWinner]).map(id => escHtml(getClubInfo(id).short)).join(' &amp; ')}
+          ${cwc.winner ? ` • 🏆 Weltmeister: <strong class="text-gold">${escHtml(getClubInfo(cwc.winner).name)}</strong>` : userInCwc ? ' • Dein Verein ist dabei!' : ' • Läuft im Juni'}
+        </div>
+      </div>
+      ${nextCm ? `<button class="btn btn-xs btn-gold" onclick="startClubWcMatch()">🌐 Nächstes Spiel ▶</button>` : ''}
+    </div>
+    ${cwc.groups ? `<div class="desktop-2col">${renderGrpTable('A')}${renderGrpTable('B')}</div>` : ''}
+    <div class="panel">
+      <div class="panel-hdr"><span class="panel-title">K.-o.-Runde (Halbfinale &amp; Finale)</span></div>
+      ${fmtKo(cwc.sf && cwc.sf[0], 'Halbfinale 1 (1. Gr. A vs 2. Gr. B)')}
+      ${fmtKo(cwc.sf && cwc.sf[1], 'Halbfinale 2 (1. Gr. B vs 2. Gr. A)')}
+      ${fmtKo(cwc.final, '🏆 FINALE')}
     </div>`;
 }
 
@@ -8214,6 +8539,39 @@ function resolveAiUefaSupercupIfDue(curDateIso) {
   if (curDateIso && curDateIso >= usc.dateIso) simUefaSupercupQuick(usc);
 }
 
+function isUserInClubWc(cwc) {
+  if (!cwc || !state) return false;
+  if (Array.isArray(cwc.uefaTeams) && cwc.uefaTeams.includes(state.userClubId)) return true;
+  return cwc.uclWinner === state.userClubId;
+}
+
+function getClubWcGroupStandings(cwc, gKey) {
+  if (!cwc || !cwc.groups || !cwc.groups[gKey]) return [];
+  return Object.values(cwc.groups[gKey].table)
+    .sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+}
+
+function applyClubWcGroupRes(cwc, gKey, h, a, hg, ag) {
+  const tbl = cwc && cwc.groups && cwc.groups[gKey] && cwc.groups[gKey].table;
+  if (!tbl || !tbl[h] || !tbl[a]) return;
+  tbl[h].p++; tbl[a].p++; tbl[h].gf += hg; tbl[h].ga += ag; tbl[a].gf += ag; tbl[a].ga += hg;
+  if (hg > ag) { tbl[h].w++; tbl[h].pts += 3; tbl[a].l++; }
+  else if (hg < ag) { tbl[a].w++; tbl[a].pts += 3; tbl[h].l++; }
+  else { tbl[h].d++; tbl[a].d++; tbl[h].pts++; tbl[a].pts++; }
+}
+
+function buildClubWcGroup(teamIds) {
+  const [t0, t1, t2, t3] = teamIds;
+  const table = {};
+  teamIds.forEach(id => { table[id] = { id, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 }; });
+  const rounds = [
+    [{ h:t0, a:t1, hg:null, ag:null }, { h:t2, a:t3, hg:null, ag:null }],
+    [{ h:t0, a:t2, hg:null, ag:null }, { h:t1, a:t3, hg:null, ag:null }],
+    [{ h:t3, a:t0, hg:null, ag:null }, { h:t1, a:t2, hg:null, ag:null }]
+  ];
+  return { teams: teamIds, table, rounds };
+}
+
 function ensureClubWc() {
   if (!state) return null;
   const y = state.year || 2026;
@@ -8221,17 +8579,23 @@ function ensureClubWc() {
   if (!uclW) return null;
   if (state.clubWc && state.clubWc.year === y) return state.clubWc;
   const dates = getClubWcDates(y);
-  const pool = shuffleArr(CLUB_WC_TEAMS).slice(0, 3).map(t => t.id);
+  const [eu1, eu2] = getProjectedClubWcUefaPair();
+  const cont6 = shuffleArr(CLUB_WC_TEAMS).slice(0, 6).map(t => t.id);
+  const grpA = buildClubWcGroup([eu1, cont6[0], cont6[1], cont6[2]]);
+  const grpB = buildClubWcGroup([eu2, cont6[3], cont6[4], cont6[5]]);
   state.clubWc = {
-    year: y, uclWinner: uclW, dates, step: 0, // 0=HF, 1=Finale, 2=Fertig
-    sf: [
-      { h: uclW, a: pool[0], hg: null, ag: null, pen: false, penScore: null, winner: null },
-      { h: pool[1], a: pool[2], hg: null, ag: null, pen: false, penScore: null, winner: null }
-    ],
+    format: '8er',
+    year: y, uclWinner: eu1, uefaTeams: [eu1, eu2], dates,
+    step: 0, // 0,1,2 = Gruppenphase SpT 1-3; 3 = Halbfinale; 4 = Finale; 5 = Fertig
+    groups: { A: grpA, B: grpB },
+    sf: [],
     final: null, winner: null, done: false
   };
-  if (uclW === state.userClubId) {
-    addNews('club', '🌐', `FIFA KLUB-WM ${y+1}: Dein Team kämpft um den Weltpokal!`, `Als amtierender Champions-League-Sieger bist du für die FIFA Klub-WM qualifiziert! Halbfinale gegen ${getClubInfo(pool[0]).name} am ${fmtDateShortDe(dates[0])}.`);
+  if (eu1 === state.userClubId || eu2 === state.userClubId) {
+    const viaTxt = eu1 === state.userClubId ? 'als amtierender Champions-League-Sieger' : 'über die UEFA 5-Jahres-Vereinsrangliste';
+    const myGrp = eu1 === state.userClubId ? 'A' : 'B';
+    const opps = state.clubWc.groups[myGrp].teams.filter(id => id !== state.userClubId).map(id => getClubInfo(id).name).join(', ');
+    addNews('club', '🌐', `FIFA KLUB-WM ${y+1}: Dein Verein ist dabei (8er-Turnier)!`, `Qualifiziert ${viaTxt}! In Gruppe ${myGrp} warten: ${opps}. Auftakt am ${fmtDateShortDe(dates[0])}!`);
   }
   return state.clubWc;
 }
@@ -8263,6 +8627,36 @@ function simClubWcMatchSingle(m) {
 
 function simClubWcQuick(cwc) {
   if (!cwc || cwc.done) return cwc;
+  if (cwc.format === '8er' && cwc.groups) {
+    for (let r = 0; r < 3; r++) {
+      ['A', 'B'].forEach(gKey => {
+        const rnd = cwc.groups[gKey].rounds[r] || [];
+        rnd.forEach(m => {
+          if (m.hg !== null) return;
+          const res = simQuickMatch(m.h, m.a, true, true, true);
+          m.hg = res.hg; m.ag = res.ag;
+          applyClubWcGroupRes(cwc, gKey, m.h, m.a, m.hg, m.ag);
+        });
+      });
+    }
+    if (!cwc.sf || !cwc.sf.length) {
+      const stA = getClubWcGroupStandings(cwc, 'A');
+      const stB = getClubWcGroupStandings(cwc, 'B');
+      cwc.sf = [
+        { h: stA[0].id, a: stB[1].id, hg: null, ag: null, pen: false, penScore: null, winner: null },
+        { h: stB[0].id, a: stA[1].id, hg: null, ag: null, pen: false, penScore: null, winner: null }
+      ];
+    }
+    cwc.sf.forEach(m => { if (!m.winner) simClubWcMatchSingle(m); });
+    if (!cwc.final && cwc.sf[0] && cwc.sf[1]) {
+      cwc.final = { h: cwc.sf[0].winner, a: cwc.sf[1].winner, hg: null, ag: null, pen: false, penScore: null, winner: null };
+    }
+    if (cwc.final && !cwc.final.winner) simClubWcMatchSingle(cwc.final);
+    cwc.winner = cwc.final ? cwc.final.winner : cwc.uclWinner;
+    cwc.step = 5;
+    cwc.done = true;
+    return cwc;
+  }
   if (cwc.sf && cwc.sf[0] && !cwc.sf[0].winner) simClubWcMatchSingle(cwc.sf[0]);
   if (cwc.sf && cwc.sf[1] && !cwc.sf[1].winner) simClubWcMatchSingle(cwc.sf[1]);
   if (!cwc.final && cwc.sf && cwc.sf[0] && cwc.sf[1]) {
@@ -8278,12 +8672,35 @@ function simClubWcQuick(cwc) {
 function findUserClubWcMatch() {
   if (!state) return null;
   const cwc = ensureClubWc();
-  if (!cwc || cwc.done || cwc.uclWinner !== state.userClubId) return null;
+  const uid = state.userClubId;
+  if (!cwc || cwc.done || !isUserInClubWc(cwc)) return null;
+
+  if (cwc.format === '8er' && cwc.groups) {
+    if (cwc.step < 3) {
+      const gKey = cwc.groups.A.teams.includes(uid) ? 'A' : 'B';
+      const m = (cwc.groups[gKey].rounds[cwc.step] || []).find(x => x.h === uid || x.a === uid);
+      if (m && m.hg === null) {
+        return { stage: 'grp', grpKey: gKey, roundIdx: cwc.step, match: m, h: m.h, a: m.a, dateIso: cwc.dates[cwc.step] || cwc.dates[0], isKo: false, label: `🌐 FIFA KLUB-WM ${cwc.year+1} • GRUPPE ${gKey} (${cwc.step+1}/3)` };
+      }
+    }
+    if (cwc.step === 3 && Array.isArray(cwc.sf)) {
+      const sfIdx = cwc.sf.findIndex(x => (x.h === uid || x.a === uid) && x.winner === null);
+      if (sfIdx >= 0) {
+        const m = cwc.sf[sfIdx];
+        return { stage: 'sf', sfIdx, match: m, h: m.h, a: m.a, dateIso: cwc.dates[3] || cwc.dates[0], isKo: true, label: `🌐 FIFA KLUB-WM ${cwc.year+1} • HALBFINALE` };
+      }
+    }
+    if (cwc.step === 4 && cwc.final && (cwc.final.h === uid || cwc.final.a === uid) && cwc.final.winner === null) {
+      return { stage: 'final', match: cwc.final, h: cwc.final.h, a: cwc.final.a, dateIso: cwc.dates[4] || cwc.dates[1], isKo: true, label: `🏆 FIFA KLUB-WM ${cwc.year+1} • FINALE` };
+    }
+    return null;
+  }
+
   if (cwc.step === 0 && cwc.sf && cwc.sf[0] && cwc.sf[0].winner === null) {
-    return { stage: 'sf', match: cwc.sf[0], h: cwc.sf[0].h, a: cwc.sf[0].a, dateIso: cwc.dates[0], label: `🌐 FIFA KLUB-WM ${cwc.year+1} • HALBFINALE` };
+    return { stage: 'sf', sfIdx: 0, match: cwc.sf[0], h: cwc.sf[0].h, a: cwc.sf[0].a, dateIso: cwc.dates[0], isKo: true, label: `🌐 FIFA KLUB-WM ${cwc.year+1} • HALBFINALE` };
   }
   if (cwc.step === 1 && cwc.final && cwc.final.winner === null) {
-    return { stage: 'final', match: cwc.final, h: cwc.final.h, a: cwc.final.a, dateIso: cwc.dates[1], label: `🏆 FIFA KLUB-WM ${cwc.year+1} • FINALE` };
+    return { stage: 'final', match: cwc.final, h: cwc.final.h, a: cwc.final.a, dateIso: cwc.dates[1], isKo: true, label: `🏆 FIFA KLUB-WM ${cwc.year+1} • FINALE` };
   }
   return null;
 }
@@ -8307,13 +8724,13 @@ function startClubWcMatch() {
   const cm = findUserClubWcMatch();
   if (!cm) { renderCurrentTab(); return; }
   runModularAutoAssistants('pre');
-  if (!checkLineupAvailable()) return;
+  if (!checkLineupAvailable('club_wc')) return;
   launchLiveMatch({
     mode: 'club_wc', ck: null,
-    um: { h: cm.h, a: cm.a, isFinal: true, stage: cm.stage, dateIso: cm.dateIso },
+    um: { h: cm.h, a: cm.a, isFinal: cm.stage === 'final', stage: cm.stage, grpKey: cm.grpKey || null, roundIdx: cm.roundIdx, sfIdx: cm.sfIdx, dateIso: cm.dateIso },
     others: [],
     label: cm.label,
-    isKoDecider: true,
+    isKoDecider: cm.isKo !== false,
     directPenalties: false
   });
 }
@@ -16378,7 +16795,7 @@ function renderGlobalNextMatchBanner() {
       panelCls = 'panel-supercup';
       titleHtml = `${renderTrophyIcon('club_wc', 15, '🌐')} ${cm.label}`;
       subHtml = curDateLbl;
-      pillHtml = `<span class="pill lp-5">${cm.stage==='final'?'FINALE':'HF'}</span>`;
+      pillHtml = `<span class="pill lp-5">${cm.stage==='final'?'FINALE':cm.stage==='sf'?'HF':`GR ${cm.grpKey} ${(cm.roundIdx||0)+1}/3`}</span>`;
       vsHtml = mkVs(renderClubLogo(uc.id, 24), uc.short, `⚡${getTeamStr(uc.id)}`, renderClubLogo(oppId, 24), `${opp.country||''} ${opp.short||opp.name}`, `⚡${getTeamStr(oppId)}`);
       actionHtml = `<button class="btn btn-gold retro-title gmb-play-btn" onclick="startClubWcMatch()">🌐 STARTEN ▶</button>`;
     }
@@ -16433,7 +16850,8 @@ function renderGlobalNextMatchBanner() {
     } else if (um) {
       const oppId = um.h === uc.id ? um.a : um.h, opp = getClubInfo(oppId), uefa = UEFA_CFG[ck];
       titleHtml = `✨ ${getUefaStageLabel(ck)}`;
-      subHtml = `${curDateLbl} • ${um.h===uc.id?'Heim':'Auswärts'}`;
+      const trOffice = um.h === uc.id ? null : getEuroTravelInfo(oppId);
+      subHtml = `${curDateLbl} • ${um.h===uc.id?'Heim':'Auswärts'}${trOffice && trOffice.badge ? ` • ${trOffice.badge}` : ''}`;
       pillHtml = `<span class="pill ${uefa.badge}">${uefa.short}</span>`;
       vsHtml = mkVs(renderClubLogo(uc.id, 24), uc.short, `⚡${getTeamStr(uc.id)}`, renderClubLogo(oppId, 24), `${opp.country||'🇩🇪'} ${opp.short||opp.name}`, `⚡${getTeamStr(oppId)}`);
       const scoutOppBtn = (state.euroClubs && state.euroClubs[oppId]) ? `<button class="btn btn-xs" title="Gegner-Akte &amp; Kader ansehen" onclick="openEuroClubModal('${oppId}')">🔍 Gegner</button>` : '';
@@ -17921,8 +18339,15 @@ function renderSquadTab() {
   ensureSquadContracts();
   const uc = getUC();
   const expCount = uc.squad.filter(p => (p.contract || 1) <= 1).length;
+  const uefaCkSq = getUserUefaComp();
+  const urSq = uefaCkSq ? ensureUefaRoster() : null;
+  const unregXiSq = uefaCkSq ? uc.squad.slice(0, 11).filter(p => !isPlayerRegisteredForUefa(p)).length : 0;
   return `
     ${renderClubStatusStrip()}
+    ${uefaCkSq ? `<div class="tw-strip tw-always" style="margin-bottom:7px;">
+      <span><strong class="text-blue">🌍 ${UEFA_CFG[uefaCkSq].short}-Kader:</strong> <span class="mono">${urSq.aList.length}/25 A-Liste • ${uc.squad.filter(p=>isPlayerUefaBList(p)).length} U21 B-Liste</span>${unregXiSq ? ` • <strong class="text-orange">⚠️ ${unregXiSq} Startelf nicht gemeldet!</strong>` : ''}</span>
+      <button class="btn btn-xs ${unregXiSq ? 'btn-gold' : 'btn-blue'}" onclick="openUefaRosterModal()">📋 Meldeliste</button>
+    </div>` : ''}
     <div class="sub-tabs">
       <button class="sub-tab ${squadSub==='lineup'?'active':''}" onclick="squadSub='lineup'; renderCurrentTab();">Aufstellung</button>
       <button class="sub-tab ${squadSub==='training'?'active':''}" onclick="squadSub='training'; renderCurrentTab();">Training</button>
@@ -18389,7 +18814,9 @@ function renderLineupView() {
       isGoodSub ? '<span class="pill lp-3">Passend</span>' : '',
       p.loanIn ? `<span class="pill pill-loan" title="Ausgeliehen von ${p.loanIn.fromClubName}">Leihe</span>` : '',
       (isInjuriesEnabled() && (p.inj || 0) > 0) ? `<span class="pill lp-1">${p.injIcon || '🏥'} ${p.inj} SpT</span>` : '',
-      (isInjuriesEnabled() && (p.ban || 0) > 0) ? '<span class="pill lp-1">🟥 Gesp.</span>' : '',
+      (isInjuriesEnabled() && (p.ban || 0) > 0) ? '<span class="pill lp-1">🟥 Liga-Gesp.</span>' : '',
+      (isInjuriesEnabled() && (p.euBan || 0) > 0) ? '<span class="pill lp-4">🌍🟥 UEFA-Gesp.</span>' : '',
+      (getUserUefaComp() && !isPlayerRegisteredForUefa(p)) ? '<span class="pill lp-5" title="Nicht auf der 25er UEFA A-Liste gemeldet">⚠️ Kein UEFA</span>' : '',
       p.retiring ? '<span class="pill lp-4" title="Beendet nach dieser Saison die Karriere">Rente</span>' : '',
       mismatch ? `<span class="pill lp-5">auf ${slotPos}</span>` : ''
     ].filter(Boolean).join('');
@@ -21303,6 +21730,8 @@ function renderEuropaTab(embedded = false) {
     body = renderEuropaCoeffView(uid);
   } else if (euroSub === 'leagues') {
     body = renderForeignLeaguesView();
+  } else if (euroSub === 'cwc') {
+    body = renderClubWcView(uid);
   } else {
     body = renderEuropaBracketHtml(c, uid);
   }
@@ -21319,6 +21748,7 @@ function renderEuropaTab(embedded = false) {
         <div><div class="retro-title" style="color:${uefa.color}; font-size:12.5px;">${uefa.name}</div><div class="mono text-muted" style="font-size:10px;">${getUefaStageLabel(euroComp)} • 4 Lostöpfe • 4H / 4A</div></div>
       </div>
       <div class="flex-center" style="gap:5px;">
+        ${getUserUefaComp() === euroComp ? `<button class="btn btn-xs btn-blue" onclick="openUefaRosterModal()">📋 Kader (${ensureUefaRoster().aList.length}/25)</button>` : ''}
         ${(isUefaStageDrawPending(euroComp) && (!isSkipInactiveCupsEnabled() || isClubActiveInUefaStage(euroComp, state.userClubId))) ? `<button class="btn btn-xs btn-gold" onclick="openUefaDraw('${euroComp}')">🎱 Auslosung starten</button>` : ''}
         ${c.ko.winner?`<span class="pill lp-ucl">🏆 ${getClubInfo(c.ko.winner).short}</span>`:''}
       </div>
@@ -21330,6 +21760,7 @@ function renderEuropaTab(embedded = false) {
       <button class="sub-tab ${euroSub==='scorers'?'active':''}" onclick="euroSub='scorers'; renderCurrentTab();">Torjäger</button>
       <button class="sub-tab ${euroSub==='leagues'?'active':''}" onclick="euroSub='leagues'; renderCurrentTab();">Ligen</button>
       <button class="sub-tab ${euroSub==='coeff'?'active':''}" onclick="euroSub='coeff'; renderCurrentTab();">5-Jahresw.</button>
+      <button class="sub-tab ${euroSub==='cwc'?'active':''}" onclick="euroSub='cwc'; renderCurrentTab();">Klub-WM</button>
     </div>
     ${body}`;
 }
@@ -23447,11 +23878,28 @@ function startPokalNight() {
 /* ==========================================================================
    LIVE-2D-MATCH-ENGINE (STANDARD 1x, BALL-IM-TOR-ANIMATION, MODERNER BERICHT)
    ========================================================================== */
-function checkLineupAvailable() {
+function checkLineupAvailable(mode = 'league') {
+  const uc = getUC(), starters = uc.squad.slice(0, 11);
+  if (mode === 'euro' && getUserUefaComp()) {
+    const unreg = starters.filter(p => !isPlayerRegisteredForUefa(p));
+    if (unreg.length) {
+      const ur = ensureUefaRoster();
+      const stillBlocked = [];
+      unreg.forEach(p => {
+        if (ur.aList.length < 25) ur.aList.push(p.id);
+        else stillBlocked.push(p);
+      });
+      if (stillBlocked.length) {
+        showToast(`📋 UEFA A-Liste voll (25/25): ${stillBlocked.map(x=>x.name).join(', ')} nicht gemeldet!`);
+        openUefaRosterModal();
+        return false;
+      }
+    }
+  }
   if (!isInjuriesEnabled()) return true;
-  const bad = getUC().squad.slice(0, 11).filter(p => isPlayerUnavailable(p));
+  const bad = starters.filter(p => isPlayerUnavailableForMode(p, mode));
   if (bad.length) {
-    const names = bad.map(p => `${p.name} (${(p.inj||0)>0?'🏥 verletzt':'🟥 gesperrt'})`).join(', ');
+    const names = bad.map(p => `${p.name} (${(p.inj||0)>0?'🏥 verletzt':mode==='euro'?'🌍🟥 UEFA-gesperrt':'🟥 gesperrt'})`).join(', ');
     showToast(`⚠️ Nicht einsatzbereit: ${names} — bitte im Kader tauschen oder "Beste 11" nutzen!`);
     switchTab('squad');
     return false;
@@ -23469,7 +23917,7 @@ function startEuroNight() {
   const ck = getUserUefaComp(), um = ck ? findUserUefaMatch(ck) : null;
   if (!um) { simEuroNightQuick(); return; }
   runModularAutoAssistants('pre');
-  if (!checkLineupAvailable()) return;
+  if (!checkLineupAvailable('euro')) return;
   launchLiveMatch({ mode:'euro', ck, um, others:[], label:`${UEFA_CFG[ck].short} • ${getUefaStageLabel(ck)}`, isKoDecider:!!(um.isFinal || um.leg===2) });
 }
 
@@ -24414,7 +24862,7 @@ function tickMinute(instant = false) {
     const p = activeField.length ? activeField[Math.floor(Math.random() * activeField.length)] : null;
     if (p) {
       if (!matchCtx.userYcIds.has(p.id)) {
-        matchCtx.userYcIds.add(p.id); p.yc++;
+        matchCtx.userYcIds.add(p.id); if (matchCtx.mode === 'euro') { p.euYc = (p.euYc || 0) + 1; } else if (matchCtx.mode === 'league') { p.yc++; }
         matchCtx.yellowRisk[p.id] = uc.effort === 'high' ? 45 : 30;
         adjustLiveGrade(p.id, 0.35);
         matchCtx.events.push({ min:matchCtx.min, type:'yc', text:`🟨 ${p.name} (${uc.short})` });
@@ -25090,32 +25538,68 @@ function concludeMatch() {
     const oppIdW = isHome ? matchCtx.ac.id : matchCtx.hc.id;
     const oppNmW = isHome ? matchCtx.ac.name : matchCtx.hc.name;
     const penW = matchCtx.pen && matchCtx.penScore ? ` (${matchCtx.penScore[0]}:${matchCtx.penScore[1]} n.E.)` : '';
-    if (stg === 'sf' && cwc && cwc.sf && cwc.sf[0]) {
-      const m0 = cwc.sf[0];
+    if (stg === 'grp' && cwc && cwc.groups) {
+      const rIdx = matchCtx.um.roundIdx || 0;
+      const myG = matchCtx.um.grpKey || 'A';
+      ['A', 'B'].forEach(gKey => {
+        (cwc.groups[gKey].rounds[rIdx] || []).forEach(m => {
+          if (m.hg !== null) return;
+          if (gKey === myG && (m.h === uc.id || m.a === uc.id)) {
+            m.hg = matchCtx.hg; m.ag = matchCtx.ag;
+          } else {
+            const r = simQuickMatch(m.h, m.a, true, true, true);
+            m.hg = r.hg; m.ag = r.ag;
+          }
+          applyClubWcGroupRes(cwc, gKey, m.h, m.a, m.hg, m.ag);
+        });
+      });
+      const prize = Math.round((won ? 2500000 : draw ? 1000000 : 350000) * getDiffCfg().finMult);
+      inc = prize; uc.budget += inc;
+      fin.season.prizes += prize; fin.season.inc += inc;
+      addLedgerEntry(`🌐 FIFA Klub-WM Gruppe ${myG} SpT ${rIdx+1}`, inc);
+      cwc.step = rIdx + 1;
+      if (cwc.step === 3) {
+        const stA = getClubWcGroupStandings(cwc, 'A');
+        const stB = getClubWcGroupStandings(cwc, 'B');
+        cwc.sf = [
+          { h: stA[0].id, a: stB[1].id, hg: null, ag: null, pen: false, penScore: null, winner: null },
+          { h: stB[0].id, a: stA[1].id, hg: null, ag: null, pen: false, penScore: null, winner: null }
+        ];
+        const inSf = cwc.sf.some(m => m.h === uc.id || m.a === uc.id);
+        if (inSf) {
+          const mySf = cwc.sf.find(m => m.h === uc.id || m.a === uc.id);
+          const sfOpp = getClubInfo(mySf.h === uc.id ? mySf.a : mySf.h);
+          addNews('match', '🌐', `KLUB-WM HALBFINALE! ${uc.short} übersteht die Gruppenphase!`, `Stark! Im Halbfinale der FIFA Klub-WM wartet jetzt ${sfOpp.country||''} ${sfOpp.name}!`);
+        } else {
+          simClubWcQuick(cwc);
+          addNews('match', '🌐', `Klub-WM Vorrunden-Aus in Gruppe ${myG}`, `Leider nicht unter den Top 2 der Gruppe. Klub-Weltmeister wurde ${getClubInfo(cwc.winner).name}.`);
+        }
+      }
+    } else if (stg === 'sf' && cwc && cwc.sf && cwc.sf.length) {
+      const sfIdx = (typeof matchCtx.um.sfIdx === 'number' && cwc.sf[matchCtx.um.sfIdx]) ? matchCtx.um.sfIdx : 0;
+      const otherIdx = sfIdx === 0 ? 1 : 0;
+      const m0 = cwc.sf[sfIdx];
       m0.hg = matchCtx.hg; m0.ag = matchCtx.ag; m0.pen = matchCtx.pen; m0.penScore = matchCtx.penScore;
       m0.winner = won ? uc.id : oppIdW;
-      // 2. Halbfinale simulieren
-      const m1 = cwc.sf[1];
-      const r1 = simQuickMatch(m1.h, m1.a, false, true);
-      m1.hg = r1.hg; m1.ag = r1.ag; m1.winner = r1.hg >= r1.ag ? m1.h : m1.a;
+      const m1 = cwc.sf[otherIdx];
+      if (m1 && !m1.winner) simClubWcMatchSingle(m1);
       const prize = Math.round((won ? 4000000 : 2000000) * getDiffCfg().finMult);
       inc = prize; uc.budget += inc;
       fin.season.prizes += prize; fin.season.inc += inc;
       addLedgerEntry(`🌐 FIFA Klub-WM Halbfinale (${won?'Sieg':'Aus'})`, inc);
+      cwc.final = { h: cwc.sf[0].winner, a: cwc.sf[1].winner, hg: null, ag: null, pen: false, penScore: null, winner: null };
       if (won) {
-        cwc.final = { h: uc.id, a: m1.winner, hg: null, ag: null, pen: false, penScore: null, winner: null };
-        cwc.step = 1;
+        cwc.step = cwc.format === '8er' ? 4 : 1;
         uc.morale = Math.min(100, uc.morale + 5);
         addNews('match', '🌐', `KLUB-WM FINALE! ${uc.short} schlägt ${oppNmW}!`, `Mit ${matchCtx.hg}:${matchCtx.ag}${penW} zieht ${uc.name} ins Finale der FIFA Klub-WM gegen ${getClubInfo(m1.winner).name} ein (+${fmtShort(prize)})!`);
       } else {
-        cwc.final = { h: oppIdW, a: m1.winner, hg: null, ag: null, pen: false, penScore: null, winner: null };
         simClubWcQuick(cwc);
         addNews('match', '🌐', `Klub-WM Halbfinal-Aus gegen ${oppNmW}`, `Schade! Trotz ${fmtShort(prize)} Antrittsprämie reicht es nicht fürs Finale. Weltmeister wurde ${getClubInfo(cwc.winner).name}.`);
       }
     } else if (stg === 'final' && cwc && cwc.final) {
       cwc.final.hg = matchCtx.hg; cwc.final.ag = matchCtx.ag; cwc.final.pen = matchCtx.pen; cwc.final.penScore = matchCtx.penScore;
       cwc.final.winner = won ? uc.id : oppIdW;
-      cwc.winner = cwc.final.winner; cwc.step = 2; cwc.done = true;
+      cwc.winner = cwc.final.winner; cwc.step = cwc.format === '8er' ? 5 : 2; cwc.done = true;
       const prize = Math.round((won ? 12000000 : 5000000) * getDiffCfg().finMult);
       inc = prize; uc.budget += inc;
       fin.season.prizes += prize; fin.season.inc += inc;
@@ -25232,7 +25716,15 @@ function concludeMatch() {
         wonTrophyObj = awardUserTrophy(ck, tTitles[ck] || 'EUROPAPOKALSIEGER!', uefa.name);
       }
     }
-    const euTick = isHome ? Math.round(matchCtx.att * 44) : 0;
+    const euTickPrice = getUefaTicketPriceForStage(matchCtx._playedEuroStage || 0);
+    const euTick = isHome ? Math.round(matchCtx.att * euTickPrice) : 0;
+    if (!isHome) {
+      const trInfo = getEuroTravelInfo(matchCtx.hc.id);
+      if (trInfo.loss > 0) {
+        uc.squad.slice(0, 14).forEach(p => { p.fit = Math.max(25, Math.round((p.fit || 80) - trInfo.loss)); });
+        matchCtx.events.push({ min:90, type:'sub', text:`✈️ Auswärtsreise (${matchCtx.hc.country || '🌍'} ${matchCtx.hc.short}): -${trInfo.loss}% Fitness im Kader` });
+      }
+    }
     inc = euTick + bonus; state.uefaEarnings += bonus; uc.budget += inc;
     fin.season.prizes += bonus; fin.season.tickets += euTick; fin.season.inc += inc;
     addLedgerEntry(`🌍 ${uefa.short} Einnahmen`, inc);
@@ -25372,11 +25864,15 @@ function concludeMatch() {
         p.inj--;
         if (p.inj <= 0) { p.injName = ''; p.injIcon = ''; p.injRehabDone = false; }
       }
-      if ((p.ban || 0) > 0) p.ban--;
+      if (matchCtx.mode === 'euro') {
+        if ((p.euBan || 0) > 0) p.euBan--;
+      } else if (matchCtx.mode === 'league') {
+        if ((p.ban || 0) > 0) p.ban--;
+      }
     });
     if (isInjuriesEnabled()) {
       const diff = getDiffCfg();
-      // 5., 10., 15. Gelbe Karte -> 1 Spieltag Sperre
+      // Bundesliga: 5., 10., 15. Gelbe Karte -> 1 Spieltag Liga-Sperre
       if (matchCtx.mode === 'league') {
         matchCtx.userYcIds.forEach(pid => {
           const p = uc.squad.find(x => x.id === pid);
@@ -25393,6 +25889,30 @@ function concludeMatch() {
               matchCtx.events.push({ min:90, type:'yc', text:`🟥 Platzverweis-Sperre: ${p.name} (Gelb-Rot → 1 SpT gesperrt)` });
             }
           });
+        }
+      } else if (matchCtx.mode === 'euro') {
+        // UEFA-Regel: 3., 5., 7. Gelbe Karte -> 1 Spiel UEFA-Sperre (zählt NUR international!)
+        matchCtx.userYcIds.forEach(pid => {
+          const p = uc.squad.find(x => x.id === pid);
+          const cnt = p ? (p.euYc || 0) : 0;
+          if (p && cnt >= 3 && (cnt === 3 || (cnt > 3 && (cnt - 3) % 2 === 0))) {
+            p.euBan = Math.max(p.euBan || 0, 1);
+            matchCtx.events.push({ min:90, type:'yc', text:`🌍🟥 UEFA-Gelbsperre: ${p.name} (${cnt}. UEFA-Gelbe → 1 Europaspiel gesperrt)` });
+          }
+        });
+        if (matchCtx.userRedIds && matchCtx.userRedIds.size) {
+          matchCtx.userRedIds.forEach(pid => {
+            const p = uc.squad.find(x => x.id === pid);
+            if (p) {
+              p.euBan = Math.max(p.euBan || 0, 1);
+              matchCtx.events.push({ min:90, type:'yc', text:`🌍🟥 UEFA-Platzverweis: ${p.name} (1 Europaspiel gesperrt)` });
+            }
+          });
+        }
+        // Echte UEFA-Regel: Nach dem Viertelfinal-Rückspiel (stage 13) werden Gelbe Karten gelöscht!
+        if (matchCtx._playedEuroStage === 13) {
+          uc.squad.forEach(p => { p.euYc = 0; });
+          addNews('squad', '🧹', 'UEFA-Kartenlöschung nach dem Viertelfinale', 'Alle angesammelten UEFA-Gelbkarten wurden vor dem Halbfinale gestrichen (bestehende Sperren bleiben unberührt).');
         }
       }
       // Verletzungsrisiko mit konkreter Diagnose (erhöht bei Vollgas, Acker-Rasen oder Müdigkeit)
@@ -25825,7 +26345,7 @@ function drawPitch() {
   const c = document.getElementById('matchCanvas'); if (!c || !matchCtx) return;
   updateMatchAgents();
 
-  const ctx = c.getContext('2d'), w = c.width, h = c.height, night = matchCtx.mode === 'euro';
+  const ctx = c.getContext('2d'), w = c.width, h = c.height, night = ['euro','club_wc','uefa_supercup'].includes(matchCtx.mode);
 
   // Rasenstreifen
   for (let i = 0; i < 10; i++) {
@@ -25866,9 +26386,16 @@ function drawPitch() {
   // 1. Sponsoren-Werbebande oben am Spielfeldrand & Flutlicht-Glow bei Nachtspielen
   if (view2dOpts.fx) {
     if (night || matchCtx.mode === 'pokal') {
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.22, w * 0.5, h * 0.5, w * 0.62);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(2,6,23,0.34)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+      const beamCol = matchCtx.mode === 'club_wc' ? 'rgba(250,204,21,0.24)' : 'rgba(224,242,254,0.28)';
       [[0,0],[w,0],[0,h],[w,h]].forEach(([lx, ly]) => {
-        const grd = ctx.createRadialGradient(lx, ly, 2, lx, ly, w * 0.22);
-        grd.addColorStop(0, 'rgba(255,255,220,0.22)');
+        const grd = ctx.createRadialGradient(lx, ly, 2, lx, ly, w * 0.30);
+        grd.addColorStop(0, beamCol);
+        grd.addColorStop(0.45, 'rgba(255,255,230,0.08)');
         grd.addColorStop(1, 'rgba(255,255,220,0)');
         ctx.fillStyle = grd;
         ctx.fillRect(0, 0, w, h);
@@ -27142,7 +27669,7 @@ function startNextSeason() {
           }
           return;
         }
-        p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96; p.inj=0; p.injName=''; p.injIcon=''; p.injRehabDone=false; p.ban=0; p.negLockMd=-10;
+        p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.euYc=0; p.euBan=0; p.fit=96; p.inj=0; p.injName=''; p.injIcon=''; p.injRehabDone=false; p.ban=0; p.negLockMd=-10;
         p.contract = Math.max(0, (p.contract || 2) - 1);
         if (p.retiring || isHardRetireAge(p.age, p.pos)) {
           retiredNow.push(p);
@@ -27225,7 +27752,7 @@ function startNextSeason() {
   state.pokal = buildPokalSeason(state.clubs, state.userClubId, seed);
   state.supercup = buildSupercupSeason(n.supercupChamp || 'fcb', n.supercupPokal || 'vfb', n.supercupRunnerUp || 'lev', state.year);
   state.uefaSupercup = buildUefaSupercupSeason(n.uefaUclWinner || 'eu_ucl_0', n.uefaUelWinner || 'eu_uel_0', state.year);
-  state.clubWc = null;
+  state.clubWc = null; state.uefaRoster = null;
   if (state.nat && state.nat.active && state.nat.natId) {
     state.nat.season = buildNatSeasonData(state.nat.natId, state.year);
     if (state.nat.team) {
@@ -29340,6 +29867,8 @@ const HELP_TOPICS = {
       <ul class="help-list">
         <li><strong>Ligaphase &amp; 4 Lostöpfe:</strong> 36 Klubs (Topf 1–4 nach Vereins-Koeffizient), 8 Spieltage (4 Heim / 4 Auswärts ohne Landesduelle). Nach SpT 8 gibt es echte Platzierungsprämien (Platz 36 = 1 Anteil bis Platz 1 = 36 Anteile + Top-8/16-Bonus).</li>
         <li><strong>5-Jahreswertung (EPS):</strong> Die Top-2-Nationen der Saisonwertung erhalten einen <strong>5. Champions-League-Platz</strong> für die Folgesaison!</li>
+        <li><strong>UEFA-Kader &amp; Gelbsperren:</strong> Max. 25 Spieler &gt;21 J. auf der A-Liste (U21 B-Liste unbegrenzt). Separate UEFA-Gelbkarten (3./5./7. Gelbe = 1 Spiel Sperre, Löschung nach dem Viertelfinale).</li>
+        <li><strong>Auswärtsreisen &amp; FIFA Klub-WM:</strong> Weite Auswärtsflüge kosten bis zu 6 % Extra-Fitness (abgemildert durch Athletiktrainer/Physio). Im Juni steigt die große 8er-Klub-WM (2×4er-Gruppen + HF + Finale) für den CL-Sieger und den besten weiteren UEFA-Koeffizienten-Klub!</li>
         <li><strong>Platz 1–8 (Grün):</strong> Direkter Einzug ins Achtelfinale.</li>
         <li><strong>Platz 9–24 (Blau):</strong> Zwischenrunde (Playoffs mit Hin- und Rückspiel) um die restlichen 8 Achtelfinal-Plätze.</li>
         <li><strong>Platz 25–36 (Rot):</strong> Ausgeschieden — kein Abstieg in den nächsttieferen Wettbewerb.</li>
