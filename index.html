@@ -2725,6 +2725,90 @@
   }
   .help-list li { margin-bottom: 5px; }
 
+  /* ==========================================================================
+     EUROPA STUFE 1: LOSTÖPFE, KO-TURNIERBAUM (BRACKET) & 5-JAHRESWERTUNG
+     ========================================================================== */
+  .pot-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; padding: 1px 4px; border-radius: var(--r);
+    font-family: var(--font-mono); font-size: 9px; font-weight: 900;
+    border: 1px solid rgba(255,255,255,0.22); flex-shrink: 0;
+  }
+  .pot-1 { background: rgba(234, 179, 8, 0.24); color: var(--gold-hi); border-color: rgba(234, 179, 8, 0.65); }
+  .pot-2 { background: rgba(56, 189, 248, 0.20); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.55); }
+  .pot-3 { background: rgba(34, 197, 94, 0.18); color: #86efac; border-color: rgba(34, 197, 94, 0.50); }
+  .pot-4 { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.40); }
+
+  .bracket-scroll {
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .bracket-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(175px, 1fr));
+    gap: 10px;
+    min-width: 900px;
+    align-items: start;
+  }
+  .bracket-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bracket-col-hdr {
+    font-family: var(--font-sans);
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
+    color: var(--gold-hi); background: var(--bg-elevated);
+    border: 1px solid var(--border-slate); border-bottom: 2px solid var(--gold-d);
+    border-radius: var(--r); padding: 5px 7px; text-align: center;
+  }
+  .bracket-card {
+    background: var(--bg-deep);
+    border: 1px solid var(--border-slate);
+    border-radius: var(--r);
+    padding: 5px 7px;
+    font-size: 10.5px;
+  }
+  .bracket-card.is-user {
+    border-color: var(--gold);
+    background: rgba(234, 179, 8, 0.10);
+    box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.25);
+  }
+  .bracket-card.is-final {
+    border-color: var(--gold);
+    border-width: 1.5px;
+    background: linear-gradient(135deg, rgba(234, 179, 8, 0.14), var(--bg-elevated));
+  }
+  .bracket-team {
+    display: flex; align-items: center; justify-content: space-between; gap: 5px;
+    padding: 2.5px 0;
+  }
+  .bracket-team + .bracket-team {
+    border-top: 1px dashed rgba(255,255,255,0.09);
+  }
+  .bracket-team.win { font-weight: 800; color: #f8fafc; }
+  .bracket-team.lose { opacity: 0.62; }
+  .bracket-name {
+    display: flex; align-items: center; gap: 4px; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bracket-scores {
+    display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+    font-family: var(--font-mono); font-size: 10px;
+  }
+  .bracket-agg {
+    min-width: 18px; text-align: center; padding: 0 3px; border-radius: 2px;
+    background: var(--bg-elevated); color: var(--gold-hi); font-weight: 900;
+  }
+  .bracket-subline {
+    font-family: var(--font-mono); font-size: 9px; color: var(--muted);
+    margin-top: 3px; padding-top: 2px; border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex; justify-content: space-between;
+  }
+  .coeff-eps-row {
+    background: rgba(34, 197, 94, 0.10) !important;
+  }
+
 </style>
 </head>
 <body>
@@ -2869,6 +2953,7 @@
           <div class="flex-center" style="gap:6px; flex-wrap:wrap; justify-content:flex-start;">
             <button type="button" class="btn btn-xs btn-blue" onclick="openLogoManager()">Wappen (ZIP)</button>
             <button type="button" id="start-kader-btn" class="btn btn-xs btn-green" onclick="openKaderManager()">Kader (.json)</button>
+            <button type="button" id="start-europa-pack-btn" class="btn btn-xs btn-blue" onclick="openEuropaPackManager()">Europa-Pack (.json)</button>
             <button type="button" id="start-stad-btn" class="btn btn-xs btn-gold" onclick="openStadiumManager()">Stadien (ZIP/JSON)</button>
             <button type="button" id="start-trophy-btn" class="btn btn-xs" onclick="openTrophyImageManager()">Pokale</button>
             <button type="button" id="start-chants-btn" class="btn btn-xs" onclick="openChantsManager()">Fangesänge</button>
@@ -3077,6 +3162,13 @@
             <span id="set-cnt-trophies" class="set-tile-sub">0/10 • PNG/SVG</span>
           </button>
         </div>
+        <button type="button" class="set-tile" style="border-color:var(--blue); margin-top:7px;" onclick="closeModal('modal-settings'); openEuropaPackManager();">
+          <div class="flex-between" style="width:100%;">
+            <span class="set-tile-title text-blue">🌍 Europa-Pack (.json) — Auslandsvereine, Kader &amp; Koeffizienten</span>
+            <span id="set-cnt-europapack" class="pill lp-2">STANDARD</span>
+          </div>
+          <span class="set-tile-sub">Eigene internationale Klubs, Kader, Stadien &amp; 5-Jahreswertung importieren (europa_pack.json)</span>
+        </button>
         <button type="button" class="set-tile" style="border-color:var(--orange); margin-top:7px;" onclick="closeModal('modal-settings'); openChantsManager();">
           <div class="flex-between" style="width:100%;">
             <span class="set-tile-title text-orange">📣 Fangesänge &amp; Torhymnen (MP3 / ZIP)</span>
@@ -3243,6 +3335,33 @@
     <div class="grid-2">
       <button class="btn btn-sm btn-red" onclick="resetCustomSquads()">Zurücksetzen</button>
       <button class="btn btn-sm btn-gold" onclick="closeModal('modal-kader')">Fertig</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EUROPA-PACK IMPORT (.json) -->
+<div id="modal-europa-pack" class="modal-overlay" style="z-index:166;">
+  <div class="modal-box" style="max-width:600px; border-color:var(--blue);">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <h2 class="retro-title text-blue" style="margin:0; font-size:15px;">🌍 Europa-Pack Import (.json)</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-europa-pack')">✕</button>
+    </div>
+    <div class="drop-zone" style="border-color:var(--blue);">
+      <div class="retro-title text-blue" style="font-size:11.5px; margin-bottom:4px;">⚡ europa_pack.json laden</div>
+      <div class="text-muted" style="font-size:10.5px; margin-bottom:7px;">Erstellt mit <code>python3 europa_pack_builder.py</code>. Importiert internationale Vereine, Kader, Vereins-/Länder-Koeffizienten &amp; Klub-WM-Teams lokal in den Browser (IndexedDB).</div>
+      <input type="file" id="europa-pack-json-input" accept=".json,application/json" class="hidden" onchange="handleEuropaPackFileSelected(event)">
+      <div class="grid-2">
+        <button class="btn btn-blue btn-sm" onclick="document.getElementById('europa-pack-json-input').click()">📂 europa_pack.json laden</button>
+        <button class="btn btn-sm" onclick="downloadEuropaPackTemplate()">⬇️ Beispiel-JSON exportieren</button>
+      </div>
+    </div>
+    <div id="europa-pack-status-box" class="stat-box" style="margin-bottom:8px; font-size:11.5px;"></div>
+    <div id="europa-pack-active-apply" class="hidden" style="margin-bottom:8px;">
+      <button class="btn btn-green btn-sm btn-block" onclick="applyEuropaPackToRunningGame()">🔄 Europa-Pack auf laufende Karriere anwenden</button>
+    </div>
+    <div class="grid-2">
+      <button class="btn btn-sm btn-red" onclick="resetCustomEuropaPack()">Zurücksetzen</button>
+      <button class="btn btn-sm btn-gold" onclick="closeModal('modal-europa-pack')">Fertig</button>
     </div>
   </div>
 </div>
@@ -3869,6 +3988,7 @@ const SAVE_KEY = 'blm_ult_2627_v1';
 const CRT_KEY = 'blm_ult_crt_v1';
 const LOGO_KEY = 'blm_ult_2627_logos_v1';
 const KADER_KEY = 'blm_ult_2627_kader_v1';
+const EUROPA_PACK_KEY = 'blm_ult_2627_europa_pack_v1';
 const STAD_META_KEY = 'blm_ult_2627_stad_meta_v1';
 const STAD_DB_NAME = 'blm_ult_2627_stad_db_v1';
 const CHANTS_META_KEY = 'blm_ult_2627_chants_meta_v1';
@@ -4046,9 +4166,9 @@ const STAFF_CANDS = {
 };
 
 const UEFA_CFG = {
-  ucl:  { name:'UEFA Champions League', short:'UCL', badge:'lp-ucl', color:'#38bdf8', start:18620000, win:2100000, draw:700000, po:1000000, r16:11000000, qf:12500000, sf:15000000, fin:18500000, title:6500000 },
-  uel:  { name:'UEFA Europa League', short:'UEL', badge:'lp-uel', color:'#fb923c', start:4310000, win:450000, draw:150000, po:300000, r16:1750000, qf:2500000, sf:4200000, fin:7000000, title:6000000 },
-  uecl: { name:'UEFA Conference League', short:'UECL', badge:'lp-uecl', color:'#22c55e', start:3170000, win:400000, draw:133000, po:200000, r16:800000, qf:1300000, sf:2500000, fin:4000000, title:3000000 }
+  ucl:  { name:'UEFA Champions League', short:'UCL', badge:'lp-ucl', color:'#38bdf8', start:18620000, win:2100000, draw:700000, shareVal:275000, top8Bonus:2000000, poSeedBonus:1000000, po:1000000, r16:11000000, qf:12500000, sf:15000000, fin:18500000, title:6500000, koCoeffBonus:1.5 },
+  uel:  { name:'UEFA Europa League', short:'UEL', badge:'lp-uel', color:'#fb923c', start:4310000, win:450000, draw:150000, shareVal:75000, top8Bonus:600000, poSeedBonus:300000, po:300000, r16:1750000, qf:2500000, sf:4200000, fin:7000000, title:6000000, koCoeffBonus:1.0 },
+  uecl: { name:'UEFA Conference League', short:'UECL', badge:'lp-uecl', color:'#22c55e', start:3170000, win:400000, draw:133000, shareVal:28000, top8Bonus:400000, poSeedBonus:200000, po:200000, r16:800000, qf:1300000, sf:2500000, fin:4000000, title:3000000, koCoeffBonus:0.5 }
 };
 
 // ECHTER DFB/DFL & UEFA RAHMENTERMINKALENDER 2026/27 (Basis-Daten; Folgesaisons +364 Tage = exakte Wochentage!)
@@ -4659,7 +4779,7 @@ const FNAMES = ['Lukas','Jonas','Leon','Felix','Tim','Noah','Paul','Max','Julian
 const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagner','Becker','Schulz','Hoffmann','Schäfer','Koch','Bauer','Richter','Klein','Wolf','Schröder','Neumann','Schwarz','Zimmermann','Braun','Krüger','Hofmann','Hartmann','Lange','Schmitt','Werner','Schmitz','Krause','Meier'];
 
 // UI-Zustand
-let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, customAudioMeta = {}, pendingTrophyType = null, pendingAudioSlot = null, chantMgrFilter = 1, chantMgrLid = 'bl1', chantMgrSearch = '', lastManualSaveTs = '';
+let state = null, customLogos = {}, customSquads = {}, customEuropaPack = null, customStadiums = {}, customTrophyImgs = {}, customAudioMeta = {}, pendingTrophyType = null, pendingAudioSlot = null, chantMgrFilter = 1, chantMgrLid = 'bl1', chantMgrSearch = '', lastManualSaveTs = '';
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSkipInactiveCups = true, startSound = true, startChants = true;
 let view2dOpts = { names: true, fit: true, fx: true };
 let clubSub = 'stadium', compHub = 'league', startWizardStep = 1, showAllWarnLamps = false, postMatchTab = 'report', liveInfoTab = 'stats';
@@ -4913,7 +5033,586 @@ function getClubNationality(id, euroClubsMap = null) {
   return '🇩🇪';
 }
 
-function generateSwissLeagueRounds(teams36, euroClubsMap = null) {
+
+/* ==========================================================================
+   EUROPA STUFE 1: 5-JAHRESWERTUNG, LOSTÖPFE (1–4), PLATZIERUNGSPRÄMIEN & PACK
+   ========================================================================== */
+const UEFA_NATION_INIT = {
+  '🏴󠁧󠁢󠁥󠁮󠁧󠁿': { code:'ENG', name:'England',        hist:[23.000, 17.375, 29.464, 21.850] },
+  '🇮🇹':       { code:'ITA', name:'Italien',        hist:[22.357, 21.000, 21.875, 19.650] },
+  '🇪🇸':       { code:'ESP', name:'Spanien',        hist:[16.571, 16.062, 23.892, 20.100] },
+  '🇩🇪':       { code:'GER', name:'Deutschland',    hist:[17.125, 19.357, 18.421, 18.950] },
+  '🇫🇷':       { code:'FRA', name:'Frankreich',     hist:[12.583, 16.250, 17.928, 16.800] },
+  '🇳🇱':       { code:'NED', name:'Niederlande',    hist:[13.500, 10.000, 15.250, 13.400] },
+  '🇵🇹':       { code:'POR', name:'Portugal',       hist:[12.500, 11.000, 16.250, 13.100] },
+  '🇧🇪':       { code:'BEL', name:'Belgien',        hist:[14.200, 14.400, 15.650, 12.200] },
+  '🇹🇷':       { code:'TUR', name:'Türkei',         hist:[11.800, 12.000, 10.300, 10.900] },
+  '🇨🇿':       { code:'CZE', name:'Tschechien',     hist:[6.750,  13.500, 10.550, 9.800]  },
+  '🇬🇷':       { code:'GRE', name:'Griechenland',   hist:[2.125,  11.400, 12.687, 9.400]  },
+  '🇦🇹':       { code:'AUT', name:'Österreich',     hist:[4.900,  4.800,  9.650,  8.600]  },
+  '🇳🇴':       { code:'NOR', name:'Norwegen',       hist:[5.750,  8.000,  11.812, 8.900]  },
+  '🇩🇰':       { code:'DEN', name:'Dänemark',       hist:[5.900,  8.500,  7.656,  8.200]  },
+  '🇨🇭':       { code:'SUI', name:'Schweiz',        hist:[8.500,  5.200,  7.050,  7.800]  },
+  '🏴󠁧󠁢󠁳󠁣󠁴󠁿': { code:'SCO', name:'Schottland',     hist:[3.500,  6.400,  9.250,  7.600]  },
+  '🇵🇱':       { code:'POL', name:'Polen',          hist:[7.750,  6.875,  11.750, 8.400]  },
+  '🇭🇷':       { code:'CRO', name:'Kroatien',       hist:[3.375,  5.875,  5.875,  6.200]  },
+  '🇺🇦':       { code:'UKR', name:'Ukraine',        hist:[5.700,  4.100,  3.600,  5.400]  },
+  '🇸🇪':       { code:'SWE', name:'Schweden',       hist:[6.250,  1.875,  11.375, 6.800]  },
+  '🇷🇸':       { code:'SRB', name:'Serbien',        hist:[5.375,  1.400,  3.725,  5.100]  },
+  '🇭🇺':       { code:'HUN', name:'Ungarn',         hist:[5.875,  4.500,  6.625,  5.500]  },
+  '🇷🇴':       { code:'ROU', name:'Rumänien',       hist:[6.250,  3.250,  7.750,  5.200]  },
+  '🇸🇰':       { code:'SVK', name:'Slowakei',       hist:[6.000,  5.000,  4.625,  4.800]  },
+  '🇨🇾':       { code:'CYP', name:'Zypern',         hist:[5.100,  3.750,  10.562, 6.100]  },
+  '🇧🇬':       { code:'BUL', name:'Bulgarien',      hist:[4.500,  4.375,  3.625,  4.400]  },
+  '🇮🇱':       { code:'ISR', name:'Israel',         hist:[6.250,  8.750,  2.875,  4.900]  },
+  '🇦🇿':       { code:'AZE', name:'Aserbaidschan',  hist:[4.000,  5.875,  2.875,  4.600]  },
+  '🇮🇪':       { code:'IRL', name:'Irland',         hist:[3.375,  1.500,  5.343,  3.900]  },
+  '🇸🇮':       { code:'SVN', name:'Slowenien',      hist:[2.125,  3.875,  9.093,  4.500]  },
+  '🇫🇮':       { code:'FIN', name:'Finnland',       hist:[2.625,  1.750,  2.250,  3.100]  },
+  '🇮🇸':       { code:'ISL', name:'Island',         hist:[3.000,  3.833,  4.562,  3.400]  }
+};
+
+const UEFA_CLUB_BASE_COEFF = {
+  fcb:132, bvb:106, lev:98, rbl:92, sge:76, vfb:54, scf:46, fcu:32, wob:30, tsg:34, bmg:28, svw:24, m05:26, koe:22, hsv:22, s04:24,
+  eu_ucl_0:144, eu_ucl_1:138, eu_ucl_2:126, eu_ucl_3:104, eu_ucl_4:108, eu_ucl_5:118, eu_ucl_6:114, eu_ucl_7:96,
+  eu_ucl_8:86, eu_ucl_9:84, eu_ucl_10:98, eu_ucl_11:82, eu_ucl_12:85, eu_ucl_13:68, eu_ucl_14:88, eu_ucl_15:74,
+  eu_ucl_16:70, eu_ucl_17:68, eu_ucl_18:62, eu_ucl_19:66, eu_ucl_20:46, eu_ucl_21:72, eu_ucl_22:54, eu_ucl_23:58,
+  eu_ucl_24:56, eu_ucl_25:52, eu_ucl_26:54, eu_ucl_27:44, eu_ucl_28:42, eu_ucl_29:40, eu_ucl_30:38, eu_ucl_31:36,
+  eu_uel_0:94, eu_uel_1:78, eu_uel_2:96, eu_uel_3:72, eu_uel_4:82, eu_uel_5:68, eu_uel_6:66, eu_uel_7:60,
+  eu_uel_8:76, eu_uel_9:62, eu_uel_10:64, eu_uel_11:58, eu_uel_13:52, eu_uel_15:68, eu_uel_16:56, eu_uel_18:52, eu_uel_19:58
+};
+
+function defaultClubCoeffForId(id, clubsMap = null, euroClubsMap = null) {
+  if (customEuropaPack && customEuropaPack.clubCoeffs && typeof customEuropaPack.clubCoeffs[id] === 'number') {
+    return customEuropaPack.clubCoeffs[id];
+  }
+  if (typeof UEFA_CLUB_BASE_COEFF[id] === 'number') return UEFA_CLUB_BASE_COEFF[id];
+  const ec = (euroClubsMap && euroClubsMap[id]) || (state && state.euroClubs && state.euroClubs[id]);
+  if (ec) {
+    if (typeof ec.coeff === 'number') return ec.coeff;
+    const base = ec.comp === 'ucl' ? 34 : ec.comp === 'uel' ? 26 : 16;
+    return Math.max(8, Math.round(base + ((ec.str || 75) - 72) * 2.2));
+  }
+  const c = (clubsMap && clubsMap[id]) || (state && state.clubs && state.clubs[id]);
+  if (c) {
+    if (c.lg === 1) return Math.max(14, Math.round(16 + Math.max(0, (c.targetStr || 75) - 72) * 2.4));
+    if (c.lg === 2) return 10;
+    return 5;
+  }
+  return 15;
+}
+
+function buildInitialUefaCoeffs(clubsMap = null, euroClubsMap = null, europaMap = null) {
+  const countries = {};
+  Object.entries(UEFA_NATION_INIT).forEach(([flag, def]) => {
+    const customHist = (customEuropaPack && customEuropaPack.countryCoeffs && Array.isArray(customEuropaPack.countryCoeffs[flag]))
+      ? customEuropaPack.countryCoeffs[flag].slice(-4).map(Number)
+      : null;
+    const hist = (customHist && customHist.length === 4) ? customHist : [...def.hist];
+    countries[flag] = {
+      flag, code: def.code, name: def.name,
+      hist, curPts: 0, curBonus: 0, clubsCount: 0
+    };
+  });
+  const clubHist = {};
+  const initClub = (id) => {
+    const tot = defaultClubCoeffForId(id, clubsMap, euroClubsMap);
+    const avg = +(tot / 4).toFixed(2);
+    clubHist[id] = { hist: [avg, avg, avg, avg], cur: 0 };
+  };
+  const cMap = clubsMap || (state && state.clubs) || {};
+  const eMap = euroClubsMap || (state && state.euroClubs) || {};
+  Object.keys(cMap).forEach(initClub);
+  Object.keys(eMap).forEach(initClub);
+
+  const obj = { countries, clubs: clubHist, seasonYear: state ? (state.year || 2026) : 2026 };
+  syncUefaNationCounts(obj, europaMap || (state && state.europa), eMap);
+  return obj;
+}
+
+function syncUefaNationCounts(coeffObj, europaMap, euroClubsMap = null) {
+  if (!coeffObj || !coeffObj.countries || !europaMap) return;
+  Object.values(coeffObj.countries).forEach(cn => { cn.clubsCount = 0; });
+  ['ucl', 'uel', 'uecl'].forEach(k => {
+    const comp = europaMap[k];
+    if (!comp || !Array.isArray(comp.teams)) return;
+    comp.teams.forEach(tid => {
+      const fl = getClubNationality(tid, euroClubsMap);
+      if (!coeffObj.countries[fl]) {
+        coeffObj.countries[fl] = { flag: fl, code: 'EUR', name: fl, hist: [4, 4, 4, 4], curPts: 0, curBonus: 0, clubsCount: 0 };
+      }
+      coeffObj.countries[fl].clubsCount++;
+    });
+  });
+}
+
+function ensureUefaCoeffs() {
+  if (!state) return null;
+  if (!state.uefaCoeffs || !state.uefaCoeffs.countries || !state.uefaCoeffs.clubs) {
+    state.uefaCoeffs = buildInitialUefaCoeffs(state.clubs, state.euroClubs, state.europa);
+  }
+  const hasAnyCount = Object.values(state.uefaCoeffs.countries).some(x => (x.clubsCount || 0) > 0);
+  if (!hasAnyCount && state.europa) syncUefaNationCounts(state.uefaCoeffs, state.europa, state.euroClubs);
+  if (typeof state.deClSlots !== 'number') state.deClSlots = 4;
+  return state.uefaCoeffs;
+}
+
+function getClubCoeff(id, coeffObj = null) {
+  const ucObj = coeffObj || (state ? ensureUefaCoeffs() : null);
+  if (ucObj && ucObj.clubs && ucObj.clubs[id]) {
+    const entry = ucObj.clubs[id];
+    const hSum = (entry.hist || []).reduce((a, b) => a + b, 0);
+    return +(hSum + (entry.cur || 0)).toFixed(2);
+  }
+  return defaultClubCoeffForId(id);
+}
+
+function ensureClubCoeffEntry(id) {
+  const ucObj = ensureUefaCoeffs();
+  if (!ucObj) return null;
+  if (!ucObj.clubs[id]) {
+    const avg = +(defaultClubCoeffForId(id) / 4).toFixed(2);
+    ucObj.clubs[id] = { hist: [avg, avg, avg, avg], cur: 0 };
+  }
+  return ucObj.clubs[id];
+}
+
+function recordUefaCoeffMatch(ck, hId, aId, hg, ag) {
+  if (!state || hg === null || ag === null) return;
+  const ucObj = ensureUefaCoeffs();
+  if (!ucObj) return;
+  const addPts = (cid, pts) => {
+    if (!pts) return;
+    const fl = getClubNationality(cid, state.euroClubs);
+    if (!ucObj.countries[fl]) {
+      ucObj.countries[fl] = { flag: fl, code: 'EUR', name: fl, hist: [4, 4, 4, 4], curPts: 0, curBonus: 0, clubsCount: 1 };
+    }
+    ucObj.countries[fl].curPts += pts;
+    const ce = ensureClubCoeffEntry(cid);
+    if (ce) ce.cur = +((ce.cur || 0) + pts).toFixed(2);
+  };
+  if (hg > ag) addPts(hId, 2);
+  else if (ag > hg) addPts(aId, 2);
+  else { addPts(hId, 1); addPts(aId, 1); }
+}
+
+function recordUefaCoeffBonus(ck, clubId, pts) {
+  if (!state || !clubId || !pts) return;
+  const ucObj = ensureUefaCoeffs();
+  if (!ucObj) return;
+  const fl = getClubNationality(clubId, state.euroClubs);
+  if (ucObj.countries[fl]) ucObj.countries[fl].curBonus += pts;
+  const ce = ensureClubCoeffEntry(clubId);
+  if (ce) ce.cur = +((ce.cur || 0) + pts).toFixed(2);
+}
+
+function getCountryCoeffRows() {
+  const ucObj = ensureUefaCoeffs();
+  if (!ucObj) return [];
+  return Object.values(ucObj.countries).map(cn => {
+    const div = Math.max(1, cn.clubsCount || 1);
+    const curScore = cn.clubsCount > 0 ? +(((cn.curPts || 0) + (cn.curBonus || 0)) / div).toFixed(3) : 0;
+    const histSum = (cn.hist || []).reduce((a, b) => a + b, 0);
+    return {
+      ...cn,
+      curScore,
+      total: +(histSum + curScore).toFixed(3)
+    };
+  }).sort((a, b) => (b.total - a.total) || (b.curScore - a.curScore));
+}
+
+function getSeasonCoeffRows() {
+  return getCountryCoeffRows()
+    .filter(x => x.clubsCount > 0)
+    .sort((a, b) => (b.curScore - a.curScore) || (b.total - a.total));
+}
+
+function getDeClSlotCount() {
+  return (state && state.deClSlots === 5) ? 5 : 4;
+}
+
+function rolloverUefaCoeffsForNewSeason() {
+  const ucObj = ensureUefaCoeffs();
+  if (!ucObj) return;
+  const rows = getCountryCoeffRows();
+  rows.forEach(r => {
+    const cn = ucObj.countries[r.flag];
+    if (!cn) return;
+    cn.hist = [...(cn.hist || [0,0,0,0]).slice(1), r.curScore];
+    cn.curPts = 0;
+    cn.curBonus = 0;
+    cn.clubsCount = 0;
+  });
+  Object.values(ucObj.clubs || {}).forEach(ce => {
+    ce.hist = [...(ce.hist || [0,0,0,0]).slice(1), +(ce.cur || 0).toFixed(2)];
+    ce.cur = 0;
+  });
+  ucObj.seasonYear = state.year;
+}
+
+function assignUefaPots(teams36, titleHolderId = null, coeffObj = null) {
+  const sorted = [...teams36].sort((a, b) => {
+    if (titleHolderId && a === titleHolderId) return -1;
+    if (titleHolderId && b === titleHolderId) return 1;
+    return getClubCoeff(b, coeffObj) - getClubCoeff(a, coeffObj);
+  });
+  const pots = {};
+  sorted.forEach((id, idx) => {
+    pots[id] = Math.min(4, Math.floor(idx / 9) + 1);
+  });
+  return pots;
+}
+
+function ensureCompPots(comp) {
+  if (!comp || !Array.isArray(comp.teams)) return {};
+  if (!comp.pots || Object.keys(comp.pots).length < comp.teams.length) {
+    comp.pots = assignUefaPots(comp.teams);
+  }
+  return comp.pots;
+}
+
+function calcUefaLeaguePhasePayout(ck, rank) {
+  const uefa = UEFA_CFG[ck];
+  if (!uefa || rank < 1 || rank > 36) return { shares: 0, shareAmt: 0, bonus: 0, total: 0 };
+  const shares = 37 - rank;
+  const shareAmt = shares * (uefa.shareVal || 0);
+  const bonus = rank <= 8 ? (uefa.top8Bonus || 0) : rank <= 16 ? (uefa.poSeedBonus || 0) : 0;
+  return { shares, shareAmt, bonus, total: shareAmt + bonus };
+}
+
+function settleUefaLeaguePhasePayouts(ck) {
+  const comp = state && state.europa && state.europa[ck];
+  if (!comp || comp.leaguePayoutsDone) return;
+  comp.leaguePayoutsDone = true;
+  const st = getUefaStandings(ck);
+  const uefa = UEFA_CFG[ck];
+
+  // 1. UEFA-Koeffizienten-Bonuspunkte nach Ligaphasen-Platzierung für alle 36 Klubs
+  st.forEach((row, idx) => {
+    const rank = idx + 1;
+    let bPts = 0;
+    if (ck === 'ucl') bPts = rank <= 8 ? +(12 - (rank - 1) * 0.25).toFixed(2) : rank <= 24 ? +(6 - (rank - 9) * 0.25).toFixed(2) : 0;
+    else if (ck === 'uel') bPts = rank <= 8 ? +(6 - (rank - 1) * 0.25).toFixed(2) : rank <= 24 ? +(2 - (rank - 9) * 0.12).toFixed(2) : 0;
+    else bPts = rank <= 8 ? +(4 - (rank - 1) * 0.25).toFixed(2) : rank <= 24 ? +(1.5 - (rank - 9) * 0.08).toFixed(2) : 0;
+    if (bPts > 0) recordUefaCoeffBonus(ck, row.id, bPts);
+  });
+
+  // 2. Platzierungsprämie für den aktuellen (und ggf. weitere Hotseat-) Manager auszahlen
+  const awardToClub = (cid, isCurrentMgr) => {
+    const idx = st.findIndex(r => r.id === cid);
+    if (idx < 0) return;
+    const rank = idx + 1;
+    const pay = calcUefaLeaguePhasePayout(ck, rank);
+    const club = state.clubs[cid];
+    if (!club || pay.total <= 0) return;
+    club.budget += pay.total;
+    if (isCurrentMgr) {
+      const fin = ensureFinances();
+      state.uefaEarnings = (state.uefaEarnings || 0) + pay.total;
+      fin.season.prizes += pay.total;
+      fin.season.inc += pay.total;
+      addLedgerEntry(`🌍 ${uefa.short} Platzierungsprämie (#${rank})`, pay.total);
+      const qualTxt = rank <= 8 ? 'Direkt Achtelfinale (+Top-8-Bonus)' : rank <= 16 ? 'Playoffs gesetzt (+Top-16-Bonus)' : rank <= 24 ? 'K.-o.-Playoffs erreicht' : 'Ligaphase beendet';
+      addNews('finance', '💶', `${uefa.short} Platzierungsprämie: +${fmtShort(pay.total)} (Platz #${rank})`, `${pay.shares} Anteile (${fmtShort(pay.shareAmt)})${pay.bonus > 0 ? ` + Quali-Bonus ${fmtShort(pay.bonus)}` : ''} — ${qualTxt}!`);
+    }
+  };
+
+  awardToClub(state.userClubId, true);
+  const mgrs = Array.isArray(state.managers) ? state.managers : [];
+  if (mgrs.length > 1) {
+    mgrs.forEach((m, i) => {
+      if (i !== (state.activeMgrIdx || 0) && m && m.userClubId && m.userClubId !== state.userClubId) {
+        awardToClub(m.userClubId, false);
+      }
+    });
+  }
+}
+
+function buildSeededPlayoffBracket(st) {
+  // Echte UEFA-Baumlogik: 9/10 vs 23/24, 15/16 vs 17/18 (obere/untere Hälfte sauber getrennt!)
+  const pickPair = (a1, a2, b1, b2) => {
+    const flip = Math.random() < 0.5;
+    return [
+      { a: flip ? b1 : b2, b: a1, l1:null, l2:null, winner:null, pen:false },
+      { a: flip ? b2 : b1, b: a2, l1:null, l2:null, winner:null, pen:false }
+    ];
+  };
+  const id = (rank) => st[rank - 1] ? st[rank - 1].id : st[0].id;
+  // Bracket-Order: [PO0(15/16), PO1(13/14), PO2(11/12), PO3(9/10)] -> obere Hälfte; [PO4..7] -> untere Hälfte
+  const p15_16 = pickPair(id(15), id(16), id(17), id(18));
+  const p9_10  = pickPair(id(9),  id(10), id(23), id(24));
+  const p11_12 = pickPair(id(11), id(12), id(21), id(22));
+  const p13_14 = pickPair(id(13), id(14), id(19), id(20));
+  return [p15_16[0], p9_10[0], p11_12[0], p13_14[0], p15_16[1], p9_10[1], p11_12[1], p13_14[1]];
+}
+
+function buildSeededR16Bracket(st, poWinners) {
+  // #1 und #2 auf gegenüberliegenden Baumhälften (Slot 0 vs Slot 4), #3/#4 auf Slot 2/6, #5/#6 auf Slot 3/7, #7/#8 auf Slot 1/5
+  const id = (rank) => st[rank - 1] ? st[rank - 1].id : st[0].id;
+  const f12 = Math.random() < 0.5, f78 = Math.random() < 0.5, f34 = Math.random() < 0.5, f56 = Math.random() < 0.5;
+  const topOrder = [
+    f12 ? id(1) : id(2),
+    f78 ? id(7) : id(8),
+    f34 ? id(3) : id(4),
+    f56 ? id(5) : id(6),
+    f12 ? id(2) : id(1),
+    f78 ? id(8) : id(7),
+    f34 ? id(4) : id(3),
+    f56 ? id(6) : id(5)
+  ];
+  return topOrder.map((seedId, i) => ({
+    a: poWinners[i] || poWinners[0],
+    b: seedId,
+    l1: null, l2: null, winner: null, pen: false
+  }));
+}
+
+function getUefaTopScorers(ck, limit = 25) {
+  const comp = state && state.europa && state.europa[ck];
+  if (!comp) return [];
+  const list = [];
+  const seen = new Set();
+  comp.teams.forEach(tid => {
+    const tRow = comp.table && comp.table[tid];
+    const appsFallback = tRow ? tRow.p : 0;
+    if (state.clubs[tid]) {
+      const c = state.clubs[tid];
+      (c.squad || []).forEach(p => {
+        if ((p.euGoals || 0) > 0) {
+          list.push({ name: p.name, pos: p.pos, cid: tid, short: c.short, clubName: c.name, country: '🇩🇪', goals: p.euGoals, assists: p.assists || 0, apps: Math.max(appsFallback, 1) });
+        }
+      });
+    } else if (state.euroClubs[tid]) {
+      const ec = state.euroClubs[tid];
+      const pool = (Array.isArray(ec.squad) && ec.squad.length) ? ec.squad : (ec.scorers || []);
+      pool.forEach(p => {
+        const key = `${tid}_${p.name}`;
+        if ((p.euGoals || 0) > 0 && !seen.has(key)) {
+          seen.add(key);
+          list.push({ name: p.name, pos: p.pos || 'ST', cid: tid, short: ec.short, clubName: ec.name, country: ec.country || '', goals: p.euGoals, assists: p.assists || 0, apps: appsFallback });
+        }
+      });
+    }
+  });
+  list.sort((a, b) => (b.goals - a.goals) || (b.assists - a.assists) || a.name.localeCompare(b.name));
+  return list.slice(0, limit);
+}
+
+/* ---------- EUROPA-PACK (.json) LOADER, MANAGER & IMPORTER ---------- */
+async function loadCustomEuropaPack() {
+  let obj = null;
+  try {
+    const raw = await idbSlotGet('media_europa_pack');
+    if (raw && typeof raw === 'object') obj = raw;
+    else if (typeof raw === 'string') obj = JSON.parse(raw);
+  } catch (e) {}
+  if (!obj) {
+    try {
+      const ls = localStorage.getItem(EUROPA_PACK_KEY);
+      if (ls) obj = JSON.parse(ls);
+    } catch (e) {}
+  }
+  customEuropaPack = (obj && typeof obj === 'object') ? obj : null;
+  applyEuropaPackClubWcGlobal();
+}
+
+async function saveCustomEuropaPack() {
+  if (!customEuropaPack) {
+    await idbSlotDelete('media_europa_pack');
+    try { localStorage.removeItem(EUROPA_PACK_KEY); } catch (e) {}
+    return true;
+  }
+  const ok = await idbSlotPut('media_europa_pack', customEuropaPack);
+  if (ok) {
+    try { localStorage.removeItem(EUROPA_PACK_KEY); } catch (e) {}
+    return true;
+  }
+  try { localStorage.setItem(EUROPA_PACK_KEY, JSON.stringify(customEuropaPack)); return true; } catch (e) { return false; }
+}
+
+function applyEuropaPackClubWcGlobal() {
+  if (!customEuropaPack || !Array.isArray(customEuropaPack.clubWcTeams) || !customEuropaPack.clubWcTeams.length) return;
+  customEuropaPack.clubWcTeams.forEach(t => {
+    if (!t || !t.id || !t.name) return;
+    const entry = {
+      id: t.id, name: t.name, short: t.short || t.name.slice(0, 3).toUpperCase(),
+      country: t.country || '🌍', conf: t.conf || 'INTL', str: Number(t.str) || 80,
+      c1: t.c1 || '#1d4ed8', c2: t.c2 || '#ffffff', morale: 79,
+      scorers: Array.isArray(t.scorers) && t.scorers.length ? t.scorers : [{ id: t.id+'_s1', name: (t.short||'INT')+' Torjäger', pos:'ST', euGoals:0, assists:0 }]
+    };
+    const idx = CLUB_WC_TEAMS.findIndex(x => x.id === t.id);
+    if (idx >= 0) CLUB_WC_TEAMS[idx] = entry;
+    else CLUB_WC_TEAMS.push(entry);
+    CLUB_WC_MAP[entry.id] = entry;
+  });
+}
+
+function applyEuropaPackToEuroClubsMap(euroClubsMap) {
+  if (!customEuropaPack || !Array.isArray(customEuropaPack.clubs) || !euroClubsMap) return 0;
+  let count = 0;
+  customEuropaPack.clubs.forEach(cl => {
+    if (!cl || !cl.id || !cl.name) return;
+    const comp = ['ucl', 'uel', 'uecl'].includes(cl.comp) ? cl.comp : (euroClubsMap[cl.id] ? euroClubsMap[cl.id].comp : 'uecl');
+    const short = cl.short || cl.name.slice(0, 3).toUpperCase();
+    const str = Math.max(55, Math.min(94, Number(cl.str) || 76));
+    let squad = null, scorers = null;
+    if (Array.isArray(cl.squad) && cl.squad.length) {
+      squad = cl.squad.map((p, idx) => {
+        const isArr = Array.isArray(p);
+        return {
+          id: `${cl.id}_ep_${idx+1}`,
+          name: isArr ? p[0] : (p.name || 'Spieler'),
+          pos: isArr ? (p[1] || 'MF') : (p.pos || 'MF'),
+          str: Math.max(44, Math.min(95, Number(isArr ? p[2] : p.str) || str)),
+          age: Math.max(16, Math.min(44, Number(isArr ? p[3] : p.age) || 25)),
+          fit: 96, morale: 76, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0
+        };
+      });
+      const att = squad.filter(p => p.pos === 'ST' || p.pos === 'MF').sort((a, b) => b.str - a.str);
+      scorers = att.length ? att.slice(0, 8) : squad.slice(0, 6);
+    } else if (euroClubsMap[cl.id]) {
+      squad = euroClubsMap[cl.id].squad;
+      scorers = euroClubsMap[cl.id].scorers;
+    } else {
+      const built = buildEuroClubSquadAndScorers(cl.id, short, str);
+      squad = built.squad; scorers = built.scorers;
+    }
+    euroClubsMap[cl.id] = {
+      ...(euroClubsMap[cl.id] || {}),
+      id: cl.id, comp, name: cl.name, short,
+      country: cl.country || (euroClubsMap[cl.id] ? euroClubsMap[cl.id].country : '🇪🇺'),
+      league: cl.league || '',
+      stadium: cl.stadium || '',
+      coeff: typeof cl.coeff === 'number' ? cl.coeff : (euroClubsMap[cl.id] ? euroClubsMap[cl.id].coeff : undefined),
+      str, c1: cl.c1 || '#1e293b', c2: cl.c2 || '#ffffff',
+      morale: 75, squad, scorers
+    };
+    count++;
+  });
+  return count;
+}
+
+function openEuropaPackManager() {
+  renderEuropaPackStatus();
+  document.getElementById('modal-europa-pack').classList.add('open');
+}
+
+function renderEuropaPackStatus() {
+  const box = document.getElementById('europa-pack-status-box');
+  const applyWrap = document.getElementById('europa-pack-active-apply');
+  if (!box) return;
+  if (!customEuropaPack) {
+    box.innerHTML = `Status: <strong class="text-muted">Kein eigenes Europa-Pack geladen</strong> (Standard: 101 UEFA-Klubs + 6 Klub-WM-Teams).`;
+    if (applyWrap) applyWrap.classList.add('hidden');
+  } else {
+    const cCnt = Array.isArray(customEuropaPack.clubs) ? customEuropaPack.clubs.length : 0;
+    const sqCnt = Array.isArray(customEuropaPack.clubs) ? customEuropaPack.clubs.filter(x => Array.isArray(x.squad) && x.squad.length).length : 0;
+    const ccCnt = customEuropaPack.countryCoeffs ? Object.keys(customEuropaPack.countryCoeffs).length : 0;
+    const clcCnt = customEuropaPack.clubCoeffs ? Object.keys(customEuropaPack.clubCoeffs).length : 0;
+    const cwcCnt = Array.isArray(customEuropaPack.clubWcTeams) ? customEuropaPack.clubWcTeams.length : 0;
+    box.innerHTML = `
+      <div class="text-green" style="font-weight:800; margin-bottom:4px;">✅ Europa-Pack geladen (v${customEuropaPack.version || 1}${customEuropaPack.season ? ` • ${escHtml(customEuropaPack.season)}` : ''})</div>
+      <div class="mono" style="font-size:10.5px;">
+        Klubs: <strong>${cCnt}</strong> (davon <strong>${sqCnt}</strong> mit eigenem Kader) • Klub-WM: <strong>${cwcCnt}</strong><br>
+        Länder-Koeffizienten: <strong>${ccCnt}</strong> • Vereins-Koeffizienten: <strong>${clcCnt}</strong>
+      </div>`;
+    if (applyWrap) applyWrap.classList.toggle('hidden', !(state && state.euroClubs));
+  }
+}
+
+async function handleEuropaPackFileSelected(evt) {
+  const file = evt.target && evt.target.files && evt.target.files[0];
+  if (!file) return;
+  try {
+    const txt = await file.text();
+    const parsed = JSON.parse(txt.replace(/^\uFEFF/, '').trim());
+    if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.clubs) && !parsed.countryCoeffs && !parsed.clubCoeffs && !Array.isArray(parsed.clubWcTeams))) {
+      showToast('⚠️ Ungültige europa_pack.json (erwartet clubs / countryCoeffs / clubCoeffs / clubWcTeams).');
+      return;
+    }
+    customEuropaPack = parsed;
+    applyEuropaPackClubWcGlobal();
+    await saveCustomEuropaPack();
+    renderEuropaPackStatus();
+    refreshSettingsModal();
+    showToast(`🌍 Europa-Pack gespeichert (${(parsed.clubs || []).length} Klubs)!`);
+  } catch (e) {
+    console.error(e);
+    showToast('⚠️ JSON konnte nicht gelesen werden.');
+  } finally {
+    evt.target.value = '';
+  }
+}
+
+function applyEuropaPackToRunningGame() {
+  if (!state || !state.euroClubs || !customEuropaPack) return;
+  const nClubs = applyEuropaPackToEuroClubsMap(state.euroClubs);
+  applyEuropaPackClubWcGlobal();
+  const ucObj = ensureUefaCoeffs();
+  if (customEuropaPack.countryCoeffs) {
+    Object.entries(customEuropaPack.countryCoeffs).forEach(([fl, hist]) => {
+      if (Array.isArray(hist) && hist.length === 4 && ucObj.countries[fl]) {
+        ucObj.countries[fl].hist = hist.map(Number);
+      }
+    });
+  }
+  if (customEuropaPack.clubCoeffs) {
+    Object.entries(customEuropaPack.clubCoeffs).forEach(([cid, tot]) => {
+      if (typeof tot === 'number') {
+        const avg = +(tot / 4).toFixed(2);
+        ucObj.clubs[cid] = { hist: [avg, avg, avg, avg], cur: ucObj.clubs[cid] ? ucObj.clubs[cid].cur : 0 };
+      }
+    });
+  }
+  ['ucl', 'uel', 'uecl'].forEach(k => {
+    const c = state.europa && state.europa[k];
+    if (c && c.stage === 0) c.pots = assignUefaPots(c.teams);
+  });
+  saveGame();
+  renderCurrentTab();
+  showToast(`🌍 Europa-Pack angewendet (${nClubs} Auslandsvereine & Koeffizienten aktualisiert)!`);
+}
+
+async function resetCustomEuropaPack() {
+  customEuropaPack = null;
+  await saveCustomEuropaPack();
+  renderEuropaPackStatus();
+  refreshSettingsModal();
+  showToast('Europa-Pack zurückgesetzt (Standarddaten aktiv).');
+}
+
+function downloadEuropaPackTemplate() {
+  const sample = {
+    version: 1,
+    season: '2026/27',
+    countryCoeffs: Object.fromEntries(Object.entries(UEFA_NATION_INIT).slice(0, 10).map(([fl, d]) => [fl, d.hist])),
+    clubCoeffs: { fcb: 132, bvb: 106, lev: 98, eu_ucl_0: 144, eu_ucl_1: 138 },
+    clubs: [
+      {
+        id: 'eu_ucl_0', comp: 'ucl', name: 'Real Madrid', short: 'RMA', country: '🇪🇸',
+        league: 'La Liga', str: 90, c1: '#ffffff', c2: '#facc15', stadium: 'Estadio Santiago Bernabéu', coeff: 144,
+        squad: [
+          ['Thibaut Courtois', 'TW', 89, 34],
+          ['Antonio Rüdiger', 'ABW', 86, 33],
+          ['Federico Valverde', 'MF', 89, 28],
+          ['Jude Bellingham', 'MF', 91, 23],
+          ['Vinícius Júnior', 'ST', 91, 26],
+          ['Kylian Mbappé', 'ST', 92, 27]
+        ]
+      }
+    ],
+    clubWcTeams: CLUB_WC_TEAMS.slice(0, 2)
+  };
+  const blob = new Blob([JSON.stringify(sample, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'europa_pack_template.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  showToast('⬇️ europa_pack_template.json heruntergeladen!');
+}
+
+function generateSwissLeagueRounds(teams36, euroClubsMap = null, potsMap = null) {
   // Offizielle UEFA-Ligaphase (36 Teams, 8 Spieltage):
   // 1. KEINE Duelle derselben Nationalität in der Vorrunde (harte Regel!)
   // 2. Max. 2 Gegner derselben ausländischen Nation (echte UEFA-Regel!)
@@ -4949,7 +5648,8 @@ function generateSwissLeagueRounds(teams36, euroClubsMap = null) {
 
     const usedEdges = new Set();
     const oppNatCnt = {};
-    teams36.forEach(id => { oppNatCnt[id] = {}; });
+    const oppPotCnt = {};
+    teams36.forEach(id => { oppNatCnt[id] = {}; oppPotCnt[id] = { 1:0, 2:0, 3:0, 4:0 }; });
     const flip = Math.random() < 0.5 ? 1 : 0;
     const rounds = [];
     let okAll = true;
@@ -4960,7 +5660,7 @@ function generateSwissLeagueRounds(teams36, euroClubsMap = null) {
         const adj = {};
         const rOrd = shuffleArr(R);
         L.forEach(u => {
-          const nu = natMap[u];
+          const nu = natMap[u], pu = potsMap ? (potsMap[u] || 1) : 1;
           const opts = [];
           for (let j = 0; j < rOrd.length; j++) {
             const v = rOrd[j], nv = natMap[v];
@@ -4969,7 +5669,18 @@ function generateSwissLeagueRounds(teams36, euroClubsMap = null) {
             if ((oppNatCnt[u][nv] || 0) >= maxPerNat || (oppNatCnt[v][nu] || 0) >= maxPerNat) continue;
             opts.push(v);
           }
-          adj[u] = shuffleArr(opts);
+          if (potsMap) {
+            // Bevorzuge Gegner aus Töpfen, gegen die u & v noch < 2 Spiele haben (echte Topf-1..4-Balance!)
+            opts.sort((v1, v2) => {
+              const p1 = potsMap[v1] || 1, p2 = potsMap[v2] || 1;
+              const sc1 = (oppPotCnt[u][p1] || 0) + (oppPotCnt[v1][pu] || 0) + (Math.random() * 0.4);
+              const sc2 = (oppPotCnt[u][p2] || 0) + (oppPotCnt[v2][pu] || 0) + (Math.random() * 0.4);
+              return sc1 - sc2;
+            });
+            adj[u] = opts;
+          } else {
+            adj[u] = shuffleArr(opts);
+          }
         });
 
         const matchR = {};
@@ -5005,6 +5716,11 @@ function generateSwissLeagueRounds(teams36, euroClubsMap = null) {
         usedEdges.add(u + '|' + v);
         oppNatCnt[u][natMap[v]] = (oppNatCnt[u][natMap[v]] || 0) + 1;
         oppNatCnt[v][natMap[u]] = (oppNatCnt[v][natMap[u]] || 0) + 1;
+        if (potsMap) {
+          const pv = potsMap[v] || 1, pu = potsMap[u] || 1;
+          oppPotCnt[u][pv] = (oppPotCnt[u][pv] || 0) + 1;
+          oppPotCnt[v][pu] = (oppPotCnt[v][pu] || 0) + 1;
+        }
         ms.push(lHome ? { h:u, a:v, hg:null, ag:null } : { h:v, a:u, hg:null, ag:null });
       });
       rounds.push(shuffleArr(ms));
@@ -5187,18 +5903,21 @@ function repairExistingSchedulesIfNeeded() {
 }
 
 // NEUE UEFA-REGEL: 36 Mannschaften in EINER Liga, 8 Vorrundenspiele (exakt 4 Heim, 4 Auswärts gegen 8 verschiedene Gegner!)
-function buildSwissUefaComp(key, germanIds, euroClubsMap, seasonSeed) {
+function buildSwissUefaComp(key, germanIds, euroClubsMap, seasonSeed, titleHolderId = null, coeffObj = null) {
   const foreignIds = Object.keys(euroClubsMap).filter(id => euroClubsMap[id].comp === key);
-  const all36 = [...germanIds, ...foreignIds].slice(0, 36);
-  const leagueRounds = generateSwissLeagueRounds(all36, euroClubsMap);
+  const uniqueAll = [...new Set([...germanIds, ...foreignIds])];
+  const all36 = uniqueAll.slice(0, 36);
+  const pots = assignUefaPots(all36, titleHolderId, coeffObj);
+  const leagueRounds = generateSwissLeagueRounds(all36, euroClubsMap, pots);
 
   const table = {};
   all36.forEach(id => { table[id] = { id, p:0, w:0, d:0, l:0, gf:0, ga:0, awg:0, pts:0 }; });
 
   return {
-    key, teams: all36, table, leagueRounds,
+    key, teams: all36, pots, table, leagueRounds,
     stage: 0, // 0..7 Ligaphase, 8/9 Playoffs(9-24), 10/11 AF, 12/13 VF, 14/15 HF, 16 Finale, 17 Fertig
     drawnStages: {},
+    leaguePayoutsDone: false,
     ko: { po:[], r16:[], qf:[], sf:[], final:null, winner:null }
   };
 }
@@ -5642,11 +6361,14 @@ function createInitialState(mgrName, userClubId) {
     leagues[ld.id] = { md:0, max:maxMd, sched:genSchedule(ids) };
   });
 
+  applyEuropaPackToEuroClubsMap(euroClubs);
+  const initCoeffs = buildInitialUefaCoeffs(clubs, euroClubs, null);
   const europa = {
-    ucl:  buildSwissUefaComp('ucl',  ['fcb','lev','bvb','vfb'], euroClubs, 2026),
-    uel:  buildSwissUefaComp('uel',  ['rbl','sge'], euroClubs, 2026),
-    uecl: buildSwissUefaComp('uecl', ['scf'], euroClubs, 2026)
+    ucl:  buildSwissUefaComp('ucl',  ['fcb','lev','bvb','vfb'], euroClubs, 2026, 'eu_ucl_5', initCoeffs),
+    uel:  buildSwissUefaComp('uel',  ['rbl','sge'], euroClubs, 2026, 'eu_uel_1', initCoeffs),
+    uecl: buildSwissUefaComp('uecl', ['scf'], euroClubs, 2026, null, initCoeffs)
   };
+  syncUefaNationCounts(initCoeffs, europa, euroClubs);
 
   let startUefa = 0;
   ['ucl','uel','uecl'].forEach(k => {
@@ -5670,7 +6392,7 @@ function createInitialState(mgrName, userClubId) {
     subCfg: { mode:'assist', startMin:55, fitThresh:65, subWeakPerf:true, perfThresh:4.0, subYellow:true, subKnock:true, reactScore:true, subYouthLead:true, htAuto:true, maxSubs:5 },
     euroStep: 0, uefaEarnings: startUefa, offers: [],
     staffMeta: { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 },
-    clubs, euroClubs, leagues, europa, intlMarket, lastReport: null
+    uefaCoeffs: initCoeffs, deClSlots: 4, clubs, euroClubs, leagues, europa, intlMarket, lastReport: null
   };
 }
 
@@ -9132,6 +9854,9 @@ function archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies, seasonAwards = 
     uclWinner: mkClubSnap(state.europa.ucl.ko.winner),
     uelWinner: mkClubSnap(state.europa.uel.ko.winner),
     ueclWinner: mkClubSnap(state.europa.uecl.ko.winner),
+    uclTopScorer: (getUefaTopScorers('ucl', 1)[0] || null),
+    uelTopScorer: (getUefaTopScorers('uel', 1)[0] || null),
+    ueclTopScorer: (getUefaTopScorers('uecl', 1)[0] || null),
     bl1TopScorer: bl1Top,
     awards: seasonAwards,
     user: {
@@ -10891,6 +11616,8 @@ function refreshSettingsModal() {
   if (lEl) lEl.textContent = `${Object.keys(customLogos || {}).length} geladen • ZIP/Bilder`;
   const kEl = document.getElementById('set-cnt-kader');
   if (kEl) kEl.textContent = `${Object.keys(customSquads || {}).length} Klubs • .json`;
+  const epEl = document.getElementById('set-cnt-europapack');
+  if (epEl) epEl.textContent = customEuropaPack ? `${(customEuropaPack.clubs || []).length} KLUBS` : 'STANDARD';
   const sEl = document.getElementById('set-cnt-stads');
   if (sEl) sEl.textContent = `${Object.keys(customStadiums || {}).length} Stadien • Suche/ZIP`;
   const tEl = document.getElementById('set-cnt-trophies');
@@ -19194,7 +19921,7 @@ function acceptOffer(i) {
    ========================================================================== */
 function getZoneClass(lid, rank) {
   const tier = getLeagueTier(lid);
-  if (tier === 1) return rank<=4?'zone-cl':rank<=6?'zone-po':rank===7?'zone-uecl':rank===16?'zone-rel':rank>=17?'zone-down':'';
+  if (tier === 1) { const cl = getDeClSlotCount(); return rank<=cl?'zone-cl':rank<=(cl+2)?'zone-po':rank===(cl+3)?'zone-uecl':rank===16?'zone-rel':rank>=17?'zone-down':''; }
   if (tier === 2) return rank<=2?'zone-cl':(rank===3||rank===16)?'zone-rel':rank>=17?'zone-down':'';
   if (tier === 3) return rank<=2?'zone-cl':rank===3?'zone-rel':rank>=17?'zone-down':'';
   if (tier === 4) return rank===1?'zone-cl':rank>=15?'zone-down':'';
@@ -19203,7 +19930,7 @@ function getZoneClass(lid, rank) {
 
 function getZoneLegend(lid) {
   const tier = getLeagueTier(lid);
-  if (tier === 1) return '🟢 1–4 CL • 🔵 5–6 EL • 🟣 7 ECL • 🟠 16 Rel • 🔴 17–18 Abstieg';
+  if (tier === 1) { const cl = getDeClSlotCount(); return cl === 5 ? '🟢 1–5 CL (+1 EPS!) • 🔵 6–7 EL • 🟣 8 ECL • 🟠 16 Rel • 🔴 17–18 Abstieg' : '🟢 1–4 CL • 🔵 5–6 EL • 🟣 7 ECL • 🟠 16 Rel • 🔴 17–18 Abstieg'; }
   if (tier === 2) return '🟢 1–2 Aufstieg • 🟠 3/16 Relegation • 🔴 17–18 Abstieg';
   if (tier === 3) return '🟢 1–2 Aufstieg • 🟠 3 Relegation • 🔴 17–20 Abstieg (in 4 RL)';
   if (tier === 4) return '🟢 1 Direktaufstieg 3. Liga • 🔴 15–18 Abstieg (in 4 OL)';
@@ -19780,6 +20507,195 @@ function findUserUefaMatch(ck) {
   return null;
 }
 
+function renderEuropaBracketHtml(c, uid) {
+  const mkCard = (t, isFinal = false) => {
+    if (!t) {
+      return `<div class="bracket-card"><div class="mono text-muted" style="text-align:center; padding:8px 0;">Noch offen</div></div>`;
+    }
+    const aId = isFinal ? t.h : t.a;
+    const bId = isFinal ? t.a : t.b;
+    const ca = getClubInfo(aId), cb = getClubInfo(bId);
+    const isU = aId === uid || bId === uid;
+    const winId = isFinal ? c.ko.winner : t.winner;
+    let aggA = '–', aggB = '–', subTxt = 'Hin- & Rückspiel';
+    if (isFinal) {
+      aggA = t.hg !== null ? t.hg : '–';
+      aggB = t.ag !== null ? t.ag : '–';
+      subTxt = t.hg !== null ? (t.pen ? 'Entscheidung n.E.' : 'Endstand') : 'Finale';
+    } else if (t.l1) {
+      const a1 = t.l1[0], b1 = t.l1[1];
+      if (t.l2) {
+        aggA = a1 + t.l2[1];
+        aggB = b1 + t.l2[0];
+        subTxt = `Hin ${a1}:${b1} • Rück ${t.l2[0]}:${t.l2[1]}${t.pen ? ' n.E.' : ''}`;
+      } else {
+        aggA = a1; aggB = b1;
+        subTxt = `Nach Hinspiel (${a1}:${b1})`;
+      }
+    }
+    const rowHtml = (cid, info, agg) => {
+      const cls = winId ? (winId === cid ? 'win' : 'lose') : '';
+      return `<div class="bracket-team ${cls}">
+        <span class="bracket-name">${renderClubLogo(cid, 14)}<span>${info.country ? info.country + ' ' : ''}${escHtml(info.short || info.name)}</span></span>
+        <span class="bracket-scores"><span class="bracket-agg">${agg}</span></span>
+      </div>`;
+    };
+    return `<div class="bracket-card ${isU ? 'is-user' : ''} ${isFinal ? 'is-final' : ''}">
+      ${rowHtml(aId, ca, aggA)}
+      ${rowHtml(bId, cb, aggB)}
+      <div class="bracket-subline"><span>${subTxt}</span>${winId ? `<span class="text-green">✓ ${escHtml(getClubInfo(winId).short)}</span>` : ''}</div>
+    </div>`;
+  };
+
+  if (!c.ko.po.length) {
+    return `<div class="panel text-muted" style="text-align:center; padding:18px;">
+      Der K.-o.-Turnierbaum startet nach dem 8. Spieltag der Ligaphase.<br>
+      <span class="mono" style="font-size:10px;">Platz 1–8 direkt im Achtelfinale • Platz 9–24 in den Playoffs (gesetztes Bracket: #1 &amp; #2 treffen frühestens im Finale aufeinander).</span>
+    </div>`;
+  }
+
+  const col = (title, items, pad = 0) => `
+    <div class="bracket-col">
+      <div class="bracket-col-hdr">${title}</div>
+      ${pad ? `<div style="height:${pad}px;"></div>` : ''}
+      ${items}
+    </div>`;
+
+  const poCards = c.ko.po.map(t => mkCard(t, false)).join('');
+  const r16Cards = (c.ko.r16.length ? c.ko.r16 : Array(8).fill(null)).map(t => mkCard(t, false)).join('');
+  const qfCards = (c.ko.qf.length ? c.ko.qf : Array(4).fill(null)).map(t => mkCard(t, false)).join('');
+  const sfCards = (c.ko.sf.length ? c.ko.sf : Array(2).fill(null)).map(t => mkCard(t, false)).join('');
+  const finCard = mkCard(c.ko.final, true) + (c.ko.winner
+    ? `<div class="stat-box" style="margin-top:6px; border-color:var(--gold); text-align:center;">
+        <div class="stat-label text-gold">Titelträger</div>
+        <div class="flex-center" style="margin-top:4px; gap:6px;">${renderClubLogo(c.ko.winner, 22)}<strong>${escHtml(getClubInfo(c.ko.winner).name)}</strong></div>
+      </div>`
+    : '');
+
+  return `
+    <div class="panel" style="padding:9px;">
+      <div class="panel-hdr">
+        <span class="panel-title">K.-o.-Turnierbaum (Bracket)</span>
+        <span class="panel-kpi">Gesetzt ab Playoffs • Horizontal scrollbar</span>
+      </div>
+      <div class="bracket-scroll">
+        <div class="bracket-grid">
+          ${col('Playoffs (9–24)', poCards)}
+          ${col('Achtelfinale', r16Cards)}
+          ${col('Viertelfinale', qfCards, 26)}
+          ${col('Halbfinale', sfCards, 68)}
+          ${col('🏆 Finale', finCard, 112)}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderEuropaCoeffView(uid) {
+  const sRows = getSeasonCoeffRows();
+  const cRows = getCountryCoeffRows().slice(0, 12);
+  const deSeasonIdx = sRows.findIndex(x => x.flag === '🇩🇪');
+  const deInEps = deSeasonIdx >= 0 && deSeasonIdx < 2;
+  const deClNow = getDeClSlotCount();
+
+  // Top-20 Vereinskoeffizienten + eigener Verein
+  const ucObj = ensureUefaCoeffs();
+  const allClubIds = new Set([...Object.keys(state.euroClubs || {}), ...Object.keys(state.clubs || {}).filter(id => state.clubs[id].lg === 1 || id === uid)]);
+  const clubRows = Array.from(allClubIds).map(id => {
+    const info = getClubInfo(id);
+    const entry = (ucObj && ucObj.clubs && ucObj.clubs[id]) || { hist: [0,0,0,0], cur: 0 };
+    return {
+      id, name: info.name, short: info.short, country: info.country || '🇩🇪',
+      cur: +(entry.cur || 0).toFixed(2),
+      total: getClubCoeff(id)
+    };
+  }).sort((a, b) => (b.total - a.total) || (b.cur - a.cur));
+  const myClubIdx = clubRows.findIndex(x => x.id === uid);
+  const topClubs = clubRows.slice(0, 20);
+  if (myClubIdx >= 20) topClubs.push({ ...clubRows[myClubIdx], _rankOverride: myClubIdx + 1 });
+
+  return `
+    <div class="desktop-2col">
+      <div>
+        <div class="panel" style="border-left:3px solid ${deInEps ? 'var(--green)' : 'var(--blue)'};">
+          <div class="panel-hdr">
+            <span class="panel-title">Saison-Wertung ${state.year}/${(state.year+1)%100} (Top 2 = 5. CL-Platz!)</span>
+            <span class="pill ${deInEps ? 'lp-3' : 'lp-2'}">${deInEps ? '🇩🇪 AUF EPS-KURS ✓' : `🇩🇪 Platz ${deSeasonIdx >= 0 ? deSeasonIdx + 1 : '–'}`}</span>
+          </div>
+          <div class="mono text-muted" style="font-size:10px; margin-bottom:6px;">
+            Aktuelle BL-Plätze: <strong>${deClNow}× CL</strong> • Die Top-2-Nationen dieser Saison sichern sich einen <strong>5. Champions-League-Platz</strong> für ${state.year+1}/${(state.year+2)%100}!
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="league-table mono">
+              <thead><tr><th>#</th><th>Nation</th><th>Klubs</th><th>Pkt</th><th>Ø Saison</th></tr></thead>
+              <tbody>
+                ${sRows.slice(0, 10).map((r, i) => `
+                  <tr class="${r.flag==='🇩🇪'?'user-row':''} ${i<2?'coeff-eps-row':''}">
+                    <td class="${i<2?'zone-cl':''}" style="padding-left:4px;">${i+1}</td>
+                    <td style="font-family:sans-serif;">${r.flag} ${r.name} ${i<2?'<span class="pill lp-3">+1 CL</span>':''}</td>
+                    <td>${r.clubsCount}</td>
+                    <td class="text-muted">${((r.curPts||0)+(r.curBonus||0)).toFixed(1)}</td>
+                    <td style="font-weight:900; color:var(--gold);">${r.curScore.toFixed(3)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <span class="panel-title">UEFA 5-Jahreswertung (Länder)</span>
+            <span class="panel-kpi">Top 12 Nationen</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="league-table mono">
+              <thead><tr><th>#</th><th>Nation</th><th>Vorjahre (4J)</th><th>${state.year}/${(state.year+1)%100}</th><th>Gesamt</th></tr></thead>
+              <tbody>
+                ${cRows.map((r, i) => {
+                  const hSum = (r.hist || []).reduce((a, b) => a + b, 0);
+                  return `<tr class="${r.flag==='🇩🇪'?'user-row':''}">
+                    <td class="${i<4?'zone-cl':i<6?'zone-po':''}" style="padding-left:4px;">${i+1}</td>
+                    <td style="font-family:sans-serif;">${r.flag} ${r.name}</td>
+                    <td class="text-muted">${hSum.toFixed(2)}</td>
+                    <td class="text-blue">${r.curScore.toFixed(2)}</td>
+                    <td style="font-weight:900; color:var(--gold);">${r.total.toFixed(3)}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-hdr">
+            <span class="panel-title">Vereins-Koeffizienten (Lostöpfe 1–4)</span>
+            <span class="panel-kpi">Dein Rang: #${myClubIdx >= 0 ? myClubIdx + 1 : '–'}</span>
+          </div>
+          <div class="mono text-muted" style="font-size:10px; margin-bottom:6px;">
+            Bestimmt die 4 Lostöpfe (à 9 Klubs) vor jeder UEFA-Ligaphase. Siege (+2), Remis (+1) &amp; K.-o.-Boni erhöhen deinen Wert dauerhaft.
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="league-table mono">
+              <thead><tr><th>#</th><th>Verein</th><th>Saison</th><th>5J-Koeff.</th></tr></thead>
+              <tbody>
+                ${topClubs.map((r, i) => `
+                  <tr class="${r.id===uid?'user-row':''}">
+                    <td>${r._rankOverride || (i + 1)}</td>
+                    <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:5px;">${renderClubLogo(r.id, 15)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:165px;">${r.country} ${escHtml(r.name)}</span></div></td>
+                    <td class="text-blue">+${r.cur.toFixed(1)}</td>
+                    <td style="font-weight:900; color:var(--gold);">${r.total.toFixed(2)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
 function renderEuropaTab(embedded = false) {
   if (euroComp === 'nat') {
     const natFlag = (state.nat && state.nat.active && state.nat.team) ? state.nat.team.flag : '🇩🇪';
@@ -19793,20 +20709,32 @@ function renderEuropaTab(embedded = false) {
       ${renderNationalTeamView()}`;
   }
   const c = state.europa[euroComp], uefa = UEFA_CFG[euroComp], uid = state.userClubId;
+  const pots = ensureCompPots(c);
   let body = '';
+
   if (euroSub === 'table') {
     const rows = getUefaStandings(euroComp);
+    const myRank = rows.findIndex(r => r.id === uid) + 1;
+    const myPay = myRank > 0 ? calcUefaLeaguePhasePayout(euroComp, myRank) : null;
     body = `
       <div class="panel" style="padding:8px;">
-        <div class="flex-between" style="margin-bottom:5px;"><span class="text-muted" style="font-size:10px;">🟢 1–8 Direkt Achtelfinale • 🔵 9–24 Playoffs • 🔴 25–36 Ausgeschieden</span><button type="button" class="help-q-btn" title="Hilfe zur UEFA 36er-Ligaphase" onclick="openHelpModal('uefa')">?</button></div>
+        <div class="flex-between" style="margin-bottom:5px; flex-wrap:wrap; gap:4px;">
+          <span class="text-muted" style="font-size:10px;">🟢 1–8 Direkt AF • 🔵 9–24 Playoffs • 🔴 25–36 Aus</span>
+          <div class="flex-center" style="gap:5px;">
+            ${myPay ? `<span class="pill lp-3" title="Geschätzte Platzierungsprämie nach SpT 8 (${myPay.shares} Anteile${myPay.bonus?' + Bonus':''})">Platz #${myRank}: ${fmtShort(myPay.total)}</span>` : ''}
+            <button type="button" class="help-q-btn" title="Hilfe zur UEFA 36er-Ligaphase" onclick="openHelpModal('uefa')">?</button>
+          </div>
+        </div>
         <div style="overflow-x:auto;">
         <table class="league-table mono">
-          <thead><tr><th>#</th><th>Verein (36er Liga)</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
+          <thead><tr><th>#</th><th>Topf</th><th>Verein (36er Liga)</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
           <tbody>${rows.map((r, i) => {
             const info = getClubInfo(r.id), z = i<8?'zone-cl':i<24?'zone-po':'zone-down', d = r.gf - r.ga;
+            const pot = pots[r.id] || 4;
             return `<tr class="${r.id===uid?'user-row':''}">
               <td class="${z}" style="padding-left:4px;">${i+1}</td>
-              <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(r.id,15)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:135px;">${info.country||'🇩🇪'} ${info.name}</span></div></td>
+              <td><span class="pot-badge pot-${pot}">T${pot}</span></td>
+              <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(r.id,15)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:135px;">${info.country||'🇩🇪'} ${escHtml(info.name)}</span></div></td>
               <td>${r.p}</td><td style="white-space:nowrap;">${r.gf}:${r.ga}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${r.pts}</td>
             </tr>`;
           }).join('')}</tbody>
@@ -19830,21 +20758,39 @@ function renderEuropaTab(embedded = false) {
               </div>`
         ) : `<div style="max-height:54vh; overflow-y:auto;">${renderRoundResultsListHtml('euro', euroComp, rIdx)}</div>`}
       </div>`;
-  } else {
-    const rTie = (t) => {
-      const a = getClubInfo(t.a), b = getClubInfo(t.b);
-      return `<div class="flex-between mono" style="padding:3.5px 0; border-bottom:1px dashed rgba(255,255,255,0.1); font-size:10.5px;">
-        <span style="flex:1;">${a.short}</span><span class="text-gold">${t.l1?t.l1[0]+':'+t.l1[1]:'-:-'} | ${t.l2?t.l2[1]+':'+t.l2[0]:'-:-'}${t.pen?' n.E.':''}</span><span style="flex:1; text-align:right;">${b.short}</span>
+  } else if (euroSub === 'scorers') {
+    const scList = getUefaTopScorers(euroComp, 25);
+    body = `
+      <div class="panel" style="padding:8px;">
+        <div class="panel-hdr">
+          <span class="panel-title">⚽ ${uefa.short} Torschützenliste</span>
+          <span class="panel-kpi">Top ${scList.length}</span>
+        </div>
+        ${scList.length ? `
+          <div style="overflow-x:auto;">
+            <table class="league-table mono">
+              <thead><tr><th>#</th><th>Spieler</th><th>Verein</th><th>Tore</th><th>Vorl.</th></tr></thead>
+              <tbody>
+                ${scList.map((s, i) => `
+                  <tr class="${s.cid===uid?'user-row':''}">
+                    <td>${i+1}</td>
+                    <td style="font-family:sans-serif; font-weight:700;">${escHtml(s.name)}</td>
+                    <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(s.cid, 14)} <span>${s.country} ${escHtml(s.short)}</span></div></td>
+                    <td style="font-weight:900; color:var(--gold);">${s.goals}</td>
+                    <td class="text-blue">${s.assists}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>`
+        : `<div class="text-muted mono" style="text-align:center; padding:16px;">Noch keine Tore in der ${uefa.short} gefallen.</div>`}
       </div>`;
-    };
-    body = c.ko.po.length ? `<div class="panel">
-      <div class="stat-label text-blue">K.-o.-Playoffs (Platz 9–24)</div>${c.ko.po.map(rTie).join('')}
-      ${c.ko.r16.length?`<div class="stat-label text-green" style="margin-top:7px;">Achtelfinale</div>${c.ko.r16.map(rTie).join('')}`:''}
-      ${c.ko.qf.length?`<div class="stat-label text-blue" style="margin-top:7px;">Viertelfinale</div>${c.ko.qf.map(rTie).join('')}`:''}
-      ${c.ko.sf.length?`<div class="stat-label text-blue" style="margin-top:7px;">Halbfinale</div>${c.ko.sf.map(rTie).join('')}`:''}
-      ${c.ko.final?`<div class="stat-label text-gold" style="margin-top:7px;">🏆 FINALE</div><div class="mono text-gold" style="text-align:center; padding:5px;">${getClubInfo(c.ko.final.h).name} ${c.ko.final.hg!==null?`${c.ko.final.hg}:${c.ko.final.ag}${c.ko.final.pen?' n.E.':''}`:'vs'} ${getClubInfo(c.ko.final.a).name}</div>`:''}
-    </div>` : '<div class="panel text-muted" style="text-align:center; padding:16px;">Die K.-o.-Playoffs starten nach dem 8. Spieltag der Ligaphase (4 Heim / 4 Auswärts).</div>';
+  } else if (euroSub === 'coeff') {
+    body = renderEuropaCoeffView(uid);
+  } else {
+    body = renderEuropaBracketHtml(c, uid);
   }
+
   return `
     <div class="seg-pills">
       <button class="seg-pill ${euroComp==='ucl'?'active':''}" onclick="euroComp='ucl'; renderCurrentTab();">Champions League</button>
@@ -19854,7 +20800,7 @@ function renderEuropaTab(embedded = false) {
     <div class="panel-uefa flex-between" style="flex-wrap:wrap; gap:6px;">
       <div class="flex-center" style="justify-content:flex-start; gap:8px;">
         ${customTrophyImgs && customTrophyImgs[euroComp] ? `<img src="${customTrophyImgs[euroComp]}" alt="${uefa.short}" style="width:32px; height:32px; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.7));">` : ''}
-        <div><div class="retro-title" style="color:${uefa.color}; font-size:12.5px;">${uefa.name}</div><div class="mono text-muted" style="font-size:10px;">${getUefaStageLabel(euroComp)} • 4H / 4A</div></div>
+        <div><div class="retro-title" style="color:${uefa.color}; font-size:12.5px;">${uefa.name}</div><div class="mono text-muted" style="font-size:10px;">${getUefaStageLabel(euroComp)} • 4 Lostöpfe • 4H / 4A</div></div>
       </div>
       <div class="flex-center" style="gap:5px;">
         ${(isUefaStageDrawPending(euroComp) && (!isSkipInactiveCupsEnabled() || isClubActiveInUefaStage(euroComp, state.userClubId))) ? `<button class="btn btn-xs btn-gold" onclick="openUefaDraw('${euroComp}')">🎱 Auslosung starten</button>` : ''}
@@ -19862,13 +20808,14 @@ function renderEuropaTab(embedded = false) {
       </div>
     </div>
     <div class="sub-tabs">
-      <button class="sub-tab ${euroSub==='table'?'active':''}" onclick="euroSub='table'; renderCurrentTab();">36er-Tabelle</button>
-      <button class="sub-tab ${euroSub==='results'?'active':''}" onclick="euroSub='results'; euroResRound=Math.max(0,Math.min(7,state.europa[euroComp].stage-1)); renderCurrentTab();">📋 Ergebnisse</button>
-      <button class="sub-tab ${euroSub==='ko'?'active':''}" onclick="euroSub='ko'; renderCurrentTab();">Playoffs &amp; K.o.</button>
+      <button class="sub-tab ${euroSub==='table'?'active':''}" onclick="euroSub='table'; renderCurrentTab();">36er-Liga</button>
+      <button class="sub-tab ${euroSub==='results'?'active':''}" onclick="euroSub='results'; euroResRound=Math.max(0,Math.min(7,state.europa[euroComp].stage-1)); renderCurrentTab();">Ergebnisse</button>
+      <button class="sub-tab ${euroSub==='ko'?'active':''}" onclick="euroSub='ko'; renderCurrentTab();">Turnierbaum</button>
+      <button class="sub-tab ${euroSub==='scorers'?'active':''}" onclick="euroSub='scorers'; renderCurrentTab();">Torjäger</button>
+      <button class="sub-tab ${euroSub==='coeff'?'active':''}" onclick="euroSub='coeff'; renderCurrentTab();">5-Jahresw.</button>
     </div>
     ${body}`;
 }
-
 /* ==========================================================================
    TAB 6: BMH STADION (4 TRIBÜNEN, BAUZEIT, TECHNIK, 9 PERIPHERIE & ORIGINALFOTOS)
    ========================================================================== */
@@ -21390,10 +22337,12 @@ function applyUefaTableRes(comp, h, a, hg, ag) {
   const ht = comp.table[h], at = comp.table[a];
   ht.p++; at.p++; ht.gf += hg; ht.ga += ag; at.gf += ag; at.ga += hg; at.awg += ag;
   if (hg > ag) { ht.w++; ht.pts += 3; at.l++; } else if (hg < ag) { at.w++; at.pts += 3; ht.l++; } else { ht.d++; ht.pts++; at.d++; at.pts++; }
+  recordUefaCoeffMatch(comp.key, h, a, hg, ag);
 }
 
 function advanceUefaStage(ck, skipUser = false) {
   const c = state.europa[ck], s = c.stage, uid = state.userClubId;
+  const koBonus = (UEFA_CFG[ck] && UEFA_CFG[ck].koCoeffBonus) || 1.0;
   if (s > 16) return;
   if (s < 8) {
     c.leagueRounds[s].forEach(m => {
@@ -21403,37 +22352,52 @@ function advanceUefaStage(ck, skipUser = false) {
     });
     c.stage++;
     if (c.stage === 8) {
-      // Platz 9-16 (gesetzt) vs 17-24 (ungesetzt) echt zufällig in K.-o.-Playoffs losen!
+      // Nach SpT 8: Echte Platzierungsprämien + Koeffizienten-Boni + gesetztes Playoff-Bracket!
+      settleUefaLeaguePhasePayouts(ck);
       const st = getUefaStandings(ck);
-      const p9_16 = shuffleArr(st.slice(8, 16).map(x => x.id));
-      const p17_24 = shuffleArr(st.slice(16, 24).map(x => x.id));
-      c.ko.po = p9_16.map((id, i) => ({ a: p17_24[i], b: id, l1:null, l2:null, winner:null, pen:false }));
+      c.ko.po = buildSeededPlayoffBracket(st);
     }
   } else if ([8,10,12,14].includes(s)) {
     const arr = s===8?c.ko.po:s===10?c.ko.r16:s===12?c.ko.qf:c.ko.sf;
-    arr.forEach(t => { if (!(skipUser && (t.a===uid || t.b===uid))) { const r = simQuickMatch(t.a, t.b, true, true); t.l1 = [r.hg, r.ag]; } });
+    arr.forEach(t => {
+      if (!(skipUser && (t.a===uid || t.b===uid))) {
+        const r = simQuickMatch(t.a, t.b, true, true); t.l1 = [r.hg, r.ag];
+        recordUefaCoeffMatch(ck, t.a, t.b, r.hg, r.ag);
+      }
+    });
     c.stage++;
   } else if ([9,11,13,15].includes(s)) {
     const arr = s===9?c.ko.po:s===11?c.ko.r16:s===13?c.ko.qf:c.ko.sf;
     arr.forEach(t => {
       if (!(skipUser && (t.a===uid || t.b===uid))) {
         const r = simQuickMatch(t.b, t.a, true, true); t.l2 = [r.hg, r.ag];
+        recordUefaCoeffMatch(ck, t.b, t.a, r.hg, r.ag);
         const aggA = t.l1[0] + t.l2[1], aggB = t.l1[1] + t.l2[0];
         if (aggA > aggB) t.winner = t.a; else if (aggB > aggA) t.winner = t.b; else { t.pen = true; t.winner = Math.random() < 0.5 ? t.a : t.b; }
       }
     });
-    const w = shuffleArr(arr.map(t => t.winner));
+    const w = arr.map(t => t.winner);
+    w.forEach(wid => { if (wid) recordUefaCoeffBonus(ck, wid, koBonus); });
     if (s === 9) {
-      const top8 = shuffleArr(getUefaStandings(ck).slice(0, 8).map(x => x.id));
-      c.ko.r16 = top8.map((id, i) => ({ a: w[i], b: id, l1:null, l2:null, winner:null, pen:false }));
-    } else if (s === 11) c.ko.qf = [0,2,4,6].map(i => ({ a:w[i], b:w[i+1], l1:null, l2:null, winner:null, pen:false }));
-    else if (s === 13) c.ko.sf = [0,2].map(i => ({ a:w[i], b:w[i+1], l1:null, l2:null, winner:null, pen:false }));
-    else if (s === 15) c.ko.final = { h:w[0], a:w[1], hg:null, ag:null, pen:false };
+      const st = getUefaStandings(ck);
+      c.ko.r16 = buildSeededR16Bracket(st, w);
+    } else if (s === 11) {
+      // Festes UEFA-Bracket: R16[0] vs R16[1], R16[2] vs R16[3], R16[4] vs R16[5], R16[6] vs R16[7]
+      c.ko.qf = [0,2,4,6].map(i => ({ a:w[i], b:w[i+1], l1:null, l2:null, winner:null, pen:false }));
+    } else if (s === 13) {
+      c.ko.sf = [0,2].map(i => ({ a:w[i], b:w[i+1], l1:null, l2:null, winner:null, pen:false }));
+    } else if (s === 15) {
+      c.ko.final = { h:w[0], a:w[1], hg:null, ag:null, pen:false };
+    }
     c.stage++;
   } else if (s === 16) {
     const f = c.ko.final;
-    if (!(skipUser && (f.h===uid || f.a===uid))) { const r = simQuickMatch(f.h, f.a, false, true); f.hg = r.hg; f.ag = r.ag; f.pen = r.pen; }
+    if (!(skipUser && (f.h===uid || f.a===uid))) {
+      const r = simQuickMatch(f.h, f.a, false, true); f.hg = r.hg; f.ag = r.ag; f.pen = r.pen;
+      recordUefaCoeffMatch(ck, f.h, f.a, r.hg, r.ag);
+    }
     c.ko.winner = f.hg > f.ag ? f.h : f.a;
+    if (c.ko.winner) recordUefaCoeffBonus(ck, c.ko.winner, koBonus);
     c.stage++;
   }
 }
@@ -21555,28 +22519,32 @@ function openUefaDraw(ck) {
   const uid = state.userClubId;
 
   if (sk === 'league') {
+    const pots = ensureCompPots(c);
     if (!c.drawnStages.league && !(c.leagueRounds[0] && c.leagueRounds[0].some(m => m.hg !== null))) {
-      c.leagueRounds = generateSwissLeagueRounds(c.teams, state.euroClubs);
+      c.leagueRounds = generateSwissLeagueRounds(c.teams, state.euroClubs, pots);
       c.drawnStages.league = true;
       saveGame();
     }
     const focusId = c.teams.includes(uid) ? uid : (c.teams.find(id => state.clubs[id]) || c.teams[0]);
     const focusInfo = getClubInfo(focusId);
+    const focusPot = pots[focusId] || 1;
     const pairs = c.leagueRounds.map((rnd, idx) => {
       const m = rnd.find(x => x.h === focusId || x.a === focusId);
+      const oppId = m.h === focusId ? m.a : m.h;
+      const oppPot = pots[oppId] || 1;
       return {
         idx: idx + 1,
         tag: `SpT ${idx + 1}/8`,
         hId: m.h, aId: m.a,
         isUser: m.h === uid || m.a === uid,
-        note: m.h === focusId ? '🏠 Heimspiel' : '✈️ Auswärtsspiel'
+        note: `${m.h === focusId ? '🏠 Heim' : '✈️ Ausw.'} • Gegner Topf ${oppPot}`
       };
     });
     launchDrawModal({
       kind: 'euro', ck,
       borderColor: uefa.color,
-      title: `🎱 ${uefa.short} AUSLOSUNG • LIGAPHASE`,
-      subtitle: `36er-Liga ausgelost! Die 8 Gegner (4H / 4A) für ${focusInfo.name}:`,
+      title: `🎱 ${uefa.short} AUSLOSUNG • LIGAPHASE (4 LOSTÖPFE)`,
+      subtitle: `${focusInfo.name} (Topf ${focusPot} • Koeff. ${getClubCoeff(focusId).toFixed(1)}) — 8 Gegner aus Topf 1–4:`,
       pairs,
       focusClubId: focusId
     });
@@ -21586,16 +22554,12 @@ function openUefaDraw(ck) {
   const arr = c.ko[sk] || [];
   if (!arr.length) return;
   if (!c.drawnStages[sk] && !arr.some(t => t.l1 !== null)) {
-    if (sk === 'po' || sk === 'r16') {
-      const unseeded = shuffleArr(arr.map(t => t.a));
-      const seeded = shuffleArr(arr.map(t => t.b));
-      c.ko[sk] = seeded.map((b, i) => ({ a: unseeded[i], b, l1:null, l2:null, winner:null, pen:false }));
-    } else {
-      const teams = shuffleArr(arr.flatMap(t => [t.a, t.b]));
-      c.ko[sk] = [];
-      for (let i = 0; i < teams.length; i += 2) {
-        c.ko[sk].push({ a: teams[i], b: teams[i + 1], l1:null, l2:null, winner:null, pen:false });
-      }
+    // Gesetzter UEFA-Turnierbaum bleibt erhalten (nur bei Bedarf neu gewürfelt innerhalb der Setzpaare)
+    if (sk === 'po') {
+      c.ko.po = buildSeededPlayoffBracket(getUefaStandings(ck));
+    } else if (sk === 'r16') {
+      const poW = c.ko.po.length ? c.ko.po.map(t => t.winner) : arr.map(t => t.a);
+      c.ko.r16 = buildSeededR16Bracket(getUefaStandings(ck), poW);
     }
     c.drawnStages[sk] = true;
     saveGame();
@@ -23734,6 +24698,7 @@ function concludeMatch() {
       applyUefaTableRes(comp, um.h, um.a, um.hg, um.ag);
       bonus = won ? uefa.win : draw ? uefa.draw : 0;
     } else if (um.tie) {
+      recordUefaCoeffMatch(ck, um.h, um.a, matchCtx.hg, matchCtx.ag);
       if (um.leg === 1) um.tie.l1 = [matchCtx.hg, matchCtx.ag];
       else {
         um.tie.l2 = [matchCtx.hg, matchCtx.ag]; um.tie.pen = matchCtx.pen;
@@ -23742,6 +24707,7 @@ function concludeMatch() {
         if (um.tie.winner === uc.id) bonus = comp.stage===9?uefa.r16:comp.stage===11?uefa.qf:comp.stage===13?uefa.sf:uefa.fin;
       }
     } else if (um.isFinal) {
+      recordUefaCoeffMatch(ck, um.h, um.a, matchCtx.hg, matchCtx.ag);
       comp.ko.final.hg = matchCtx.hg; comp.ko.final.ag = matchCtx.ag; comp.ko.final.pen = matchCtx.pen;
       if (won) {
         bonus = uefa.title;
@@ -25463,9 +26429,26 @@ function openSeasonEnd() {
     supercupRunnerUp: t1[1].id,
     uefaUclWinner: (state.europa && state.europa.ucl && state.europa.ucl.ko && state.europa.ucl.ko.winner) || 'eu_ucl_0',
     uefaUelWinner: (state.europa && state.europa.uel && state.europa.uel.ko && state.europa.uel.ko.winner) || 'eu_uel_0',
-    ucl:[t1[0].id,t1[1].id,t1[2].id,t1[3].id],
-    uel:(() => { const pw = ensurePokal().winner; const base = [t1[4].id, t1[5].id]; return (pw && ![t1[0].id,t1[1].id,t1[2].id,t1[3].id,...base].includes(pw)) ? [pw, t1[4].id] : base; })(),
-    uecl:[t1[6].id]
+    ...(() => {
+      const sRows = getSeasonCoeffRows();
+      const top2Flags = sRows.slice(0, 2).map(x => x.flag);
+      const deEarnedEps = top2Flags.includes('🇩🇪');
+      const clCnt = deEarnedEps ? 5 : 4;
+      const uclIds = t1.slice(0, clCnt).map(c => c.id);
+      const pw = ensurePokal().winner;
+      const baseUel = [t1[clCnt].id, t1[clCnt + 1].id];
+      const uelIds = (pw && !uclIds.includes(pw) && !baseUel.includes(pw)) ? [pw, t1[clCnt].id] : baseUel;
+      const used = new Set([...uclIds, ...uelIds]);
+      const ueclPick = t1.find(c => !used.has(c.id));
+      return {
+        deClSlotsNext: clCnt,
+        deEarnedEps,
+        epsTop2: sRows.slice(0, 2).map(x => ({ flag: x.flag, name: x.name, curScore: x.curScore })),
+        ucl: uclIds,
+        uel: uelIds,
+        uecl: [ueclPick ? ueclPick.id : t1[clCnt + 2].id]
+      };
+    })()
   };
 
   const ucSe = getUC(), uLidSe = getClubLid(ucSe), uStandSe = getStandings(uLidSe);
@@ -25516,6 +26499,15 @@ function openSeasonEnd() {
           ⚡ DFL-Supercup: ${fmtCupRes(scSe)}<br>
           🌟 UEFA Super Cup: ${fmtCupRes(uscSe)}<br>
           🌐 FIFA Klub-WM: ${fmtCupRes(cwcFinObj)}
+        </div>
+      </div>
+      <div class="stat-box" style="margin-bottom:7px; border-color:${state._next.deEarnedEps ? 'var(--green)' : 'var(--border-slate)'};">
+        <div class="stat-label ${state._next.deEarnedEps ? 'text-green' : 'text-muted'}">UEFA 5-Jahreswertung &amp; Extra-CL-Platz (EPS)</div>
+        <div class="mono" style="font-size:10.5px; margin-top:2px; line-height:1.5;">
+          Top-2 Saisonwertung: ${(state._next.epsTop2 || []).map(x => `<strong>${x.flag} ${x.name}</strong> (${x.curScore.toFixed(2)})`).join(' • ') || '—'}<br>
+          ${state._next.deEarnedEps
+            ? `<strong class="text-green">🎉 Deutschland holt den 5. Champions-League-Startplatz!</strong> (1. BL Plätze 1–5 in der UCL)`
+            : `Deutschland stellt nächste Saison regulär <strong>4 Champions-League-Starter</strong>.`}
         </div>
       </div>`;
     })()}
@@ -25702,11 +26694,14 @@ function startNextSeason() {
       state.nat.team.squad.forEach(p => { p.age++; p.fit = 97; });
     }
   }
+  rolloverUefaCoeffsForNewSeason();
+  state.deClSlots = n.deClSlotsNext || 4;
   state.europa = {
-    ucl:  buildSwissUefaComp('ucl',  n.ucl,  state.euroClubs, seed + 1),
-    uel:  buildSwissUefaComp('uel',  n.uel,  state.euroClubs, seed + 2),
-    uecl: buildSwissUefaComp('uecl', n.uecl, state.euroClubs, seed + 3)
+    ucl:  buildSwissUefaComp('ucl',  n.ucl,  state.euroClubs, seed + 1, n.uefaUclWinner || null, state.uefaCoeffs),
+    uel:  buildSwissUefaComp('uel',  n.uel,  state.euroClubs, seed + 2, n.uefaUelWinner || null, state.uefaCoeffs),
+    uecl: buildSwissUefaComp('uecl', n.uecl, state.euroClubs, seed + 3, null, state.uefaCoeffs)
   };
+  syncUefaNationCounts(state.uefaCoeffs, state.europa, state.euroClubs);
   delete state._next;
   // Auch alle weiteren Hotseat-Manager sauber auf die neue Saison zurücksetzen
   const mgrsReset = ensureManagers();
@@ -25972,6 +26967,9 @@ function migrateStateIfNeeded() {
   if (!state.friendlies) { ensureFriendliesData(); dirty = true; }
   if (typeof state.transferWindowsEnabled !== 'boolean') { state.transferWindowsEnabled = true; dirty = true; }
   if (typeof state.skipInactiveCups !== 'boolean') { state.skipInactiveCups = true; dirty = true; }
+  if (!state.uefaCoeffs || !state.uefaCoeffs.countries) { ensureUefaCoeffs(); dirty = true; }
+  if (typeof state.deClSlots !== 'number') { state.deClSlots = 4; dirty = true; }
+  if (state.europa) { ['ucl','uel','uecl'].forEach(k => { if (state.europa[k] && !state.europa[k].pots) { ensureCompPots(state.europa[k]); dirty = true; } }); }
   if (!state.transferMeta) { state.transferMeta = {}; dirty = true; }
   if (!state.supercup) { ensureSupercup(); dirty = true; }
   if (!state.uefaSupercup) { ensureUefaSupercup(); dirty = true; }
@@ -27801,7 +28799,8 @@ const HELP_TOPICS = {
     title: 'UEFA 36er-Ligaphase & K.-o.-System',
     html: `
       <ul class="help-list">
-        <li><strong>Ligaphase:</strong> 36 Klubs in einer Tabelle, 8 Spieltage (4 Heim, 4 Auswärts gegen 8 verschiedene ausländische Gegner).</li>
+        <li><strong>Ligaphase &amp; 4 Lostöpfe:</strong> 36 Klubs (Topf 1–4 nach Vereins-Koeffizient), 8 Spieltage (4 Heim / 4 Auswärts ohne Landesduelle). Nach SpT 8 gibt es echte Platzierungsprämien (Platz 36 = 1 Anteil bis Platz 1 = 36 Anteile + Top-8/16-Bonus).</li>
+        <li><strong>5-Jahreswertung (EPS):</strong> Die Top-2-Nationen der Saisonwertung erhalten einen <strong>5. Champions-League-Platz</strong> für die Folgesaison!</li>
         <li><strong>Platz 1–8 (Grün):</strong> Direkter Einzug ins Achtelfinale.</li>
         <li><strong>Platz 9–24 (Blau):</strong> Zwischenrunde (Playoffs mit Hin- und Rückspiel) um die restlichen 8 Achtelfinal-Plätze.</li>
         <li><strong>Platz 25–36 (Rot):</strong> Ausgeschieden — kein Abstieg in den nächsttieferen Wettbewerb.</li>
@@ -27941,6 +28940,7 @@ window.onload = async function() {
     await Promise.all([
       loadLogos(),
       loadCustomSquads(),
+      loadCustomEuropaPack(),
       loadTrophyImgs(),
       loadSaveSlotsMetaAsync()
     ]);
