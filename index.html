@@ -2347,6 +2347,189 @@
     }
   }
 
+  /* ==========================================================================
+     UX REDESIGN — SCHRITT 3: BÜRO-TAGESORDNUNG, SPIELTAG-FLOW & START-WIZARD
+     ========================================================================== */
+  /* Punkt 14: Intelligente Warnlampen-Chips & grüne Statuszeile */
+  .todo-ok-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(34, 197, 94, 0.08);
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    border-left: 3px solid var(--green);
+    border-radius: var(--r); padding: 7px 10px; margin-bottom: 10px;
+    font-size: 11px;
+  }
+  .todo-chip-wrap {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 8px 10px; margin-bottom: 10px;
+  }
+  .todo-chip-list {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .todo-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--bg-deep); border: 1px solid var(--border);
+    border-left: 3px solid var(--gold); border-radius: var(--r);
+    padding: 5px 8px; color: var(--text); cursor: pointer;
+    font-family: var(--font-sans); font-size: 11px; font-weight: 700;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+  .todo-chip:hover { border-color: var(--gold); background: rgba(234, 179, 8, 0.10); }
+  .todo-chip.lvl-red { border-left-color: var(--red); background: rgba(239, 68, 68, 0.10); border-color: rgba(239, 68, 68, 0.45); }
+  .todo-chip.lvl-yellow { border-left-color: var(--gold); background: rgba(234, 179, 8, 0.08); border-color: rgba(234, 179, 8, 0.38); }
+  .todo-chip-fix {
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 800;
+    padding: 1px 5px; border-radius: var(--r);
+    background: rgba(234, 179, 8, 0.18); color: var(--gold-hi);
+  }
+  .todo-chip.lvl-red .todo-chip-fix { background: rgba(239, 68, 68, 0.22); color: #fecaca; }
+
+  /* Punkt 15: Kombiniertes Spieltag-Abschluss-Modal */
+  #report-modal-tabs {
+    margin-bottom: 9px;
+  }
+  .paper-sheet.embedded {
+    border: 1px solid #94a3b8;
+    border-radius: var(--r);
+    box-shadow: inset 0 0 20px rgba(120, 95, 50, 0.12);
+    max-height: 68vh;
+    overflow-y: auto;
+  }
+
+  /* Punkt 16: Live-2D-Canvas Zahnrad-Popover & Stats/Blitztabelle-Switch */
+  .canvas-gear-btn {
+    position: absolute; top: 7px; right: 7px; z-index: 8;
+    width: 30px; height: 30px; border-radius: var(--r);
+    background: rgba(5, 12, 8, 0.78); border: 1px solid rgba(255, 255, 255, 0.25);
+    color: var(--gold-hi); font-size: 14px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+  .canvas-gear-btn:hover, .canvas-gear-btn.open {
+    border-color: var(--gold); background: rgba(15, 23, 42, 0.94);
+  }
+  .canvas-opts-pop {
+    position: absolute; top: 42px; right: 7px; z-index: 9;
+    width: 170px; background: rgba(10, 19, 14, 0.96);
+    border: 1px solid var(--gold-d); border-radius: var(--r);
+    padding: 7px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.85);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .canvas-opts-pop .live-2d-chip {
+    width: 100%; min-width: 0; text-align: left; padding: 5px 7px; font-size: 10.5px;
+  }
+  .live-info-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 4px;
+  }
+  .live-info-tabs {
+    display: inline-flex; gap: 3px; background: var(--bg-deep);
+    border: 1px solid var(--border); border-radius: var(--r); padding: 2px;
+  }
+  .live-info-tab {
+    border: none; background: transparent; color: var(--muted);
+    font-family: var(--font-sans); font-size: 10px; font-weight: 700;
+    padding: 3px 9px; border-radius: var(--r); cursor: pointer;
+  }
+  .live-info-tab.active {
+    background: var(--blue); color: #04131f;
+  }
+
+  /* Punkt 17: Einheitliches Eilmeldung- / Event-Modal-Template */
+  .ev-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--bg-elevated); border: 1px solid var(--border-slate);
+    border-left: 3px solid var(--gold); border-radius: var(--r);
+    padding: 8px 10px; margin-bottom: 9px;
+  }
+  .ev-banner.ev-blue { border-left-color: var(--blue); }
+  .ev-banner.ev-red { border-left-color: var(--red); }
+  .ev-banner.ev-purple { border-left-color: var(--purple); }
+  .ev-kicker {
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 800;
+    letter-spacing: 0.5px; text-transform: uppercase; color: var(--gold-hi);
+  }
+  .ev-banner.ev-blue .ev-kicker { color: var(--blue); }
+  .ev-banner.ev-red .ev-kicker { color: #fca5a5; }
+  .ev-title {
+    margin: 2px 0 0 0; font-family: var(--font-sans);
+    font-size: 14.5px; font-weight: 800; color: var(--text);
+  }
+  .ev-hero {
+    background: var(--bg-deep); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 10px 11px; margin-bottom: 9px;
+  }
+  .ev-badges {
+    display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px;
+  }
+  .ev-badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 6px; border-radius: var(--r);
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 800;
+    border: 1px solid var(--border-slate); background: var(--bg-elevated); color: var(--text);
+  }
+  .ev-badge.pos { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+  .ev-badge.neg { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+  .ev-badge.gold { background: rgba(234, 179, 8, 0.14); border-color: rgba(234, 179, 8, 0.45); color: var(--gold-hi); }
+  .ev-badge.info { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+  .ev-choice-card {
+    display: block; width: 100%; text-align: left;
+    padding: 9px 10px; margin-bottom: 6px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--r); color: var(--text); cursor: pointer;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+  .ev-choice-card:hover { border-color: var(--gold); background: rgba(234, 179, 8, 0.08); }
+  .ev-choice-card.picked { border-color: var(--green); border-left: 3px solid var(--green); background: rgba(34, 197, 94, 0.12); }
+
+  /* Punkt 18: 2-Schritt Start-Wizard */
+  .wiz-steps {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;
+  }
+  .wiz-step {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 7px 10px; cursor: pointer;
+    color: var(--muted); font-size: 11.5px; font-weight: 700;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+  .wiz-step-num {
+    width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 900;
+    background: var(--bg-deep); border: 1px solid var(--border); color: var(--muted);
+  }
+  .wiz-step.active {
+    border-color: var(--gold); background: rgba(234, 179, 8, 0.10); color: var(--text);
+  }
+  .wiz-step.active .wiz-step-num {
+    background: var(--gold); border-color: var(--gold); color: #0b1322;
+  }
+  .wiz-step.done {
+    border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0;
+  }
+  .wiz-step.done .wiz-step-num {
+    background: var(--green); border-color: var(--green); color: #04130b;
+  }
+  .wiz-club-summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--bg-elevated); border: 1px solid var(--gold-d);
+    border-left: 3px solid var(--gold); border-radius: var(--r);
+    padding: 8px 10px; margin-bottom: 10px;
+  }
+  details.wiz-advanced {
+    background: var(--bg-deep); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 8px 10px; margin-top: 8px;
+  }
+  details.wiz-advanced summary {
+    cursor: pointer; font-size: 11.5px; font-weight: 700; color: var(--gold-hi);
+    list-style: none; display: flex; align-items: center; justify-content: space-between;
+  }
+  details.wiz-advanced summary::-webkit-details-marker { display: none; }
+  details.wiz-advanced[open] summary { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  #start-step-1 .club-select-grid { max-height: 52vh; }
+
 </style>
 </head>
 <body>
@@ -2354,111 +2537,147 @@
 <div id="toast"></div>
 
 <div id="app">
-  <!-- SAUBERE VEREINSAUSWAHL (23 LIGEN: 1.-3. LIGA + 4 RL + 16 OL) -->
+  <!-- START-WIZARD (2 SCHRITTE: 1. LIGA & VEREIN • 2. MANAGER, REGELN & PACKS) -->
   <div id="screen-start" class="start-screen hidden">
     <div class="logo-box">
-      <div class="mono" style="font-size:10px; color:#94a3b8; margin-bottom:2px;">SAISON 2026/27 • 23 LIGEN (4 RL • 16 OL) • UEFA 36ER-LIGA • EURO (€)</div>
+      <div class="mono" style="font-size:10px; color:#94a3b8; margin-bottom:2px;">SAISON 2026/27 • 23 LIGEN • 384 DEUTSCHE KLUBS • 3×36 UEFA</div>
       <h1 class="retro-title">⚽ BUNDESLIGA MANAGER ULTIMATE</h1>
-      <p>384 deutsche Klubs • 4 Regionalligen • 16 Oberligen • 3×36 UEFA</p>
+      <p>1.–3. Liga • 4 Regionalligen • 16 Oberligen • Nationaltrainer</p>
     </div>
 
-    <div class="panel">
-      <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:5px;">
-        <span class="stat-label">👥 Spielmodus (Solo / Hotseat)</span>
-        <div class="flex-center" style="gap:4px;">
-          <button type="button" class="btn btn-xs btn-gold" id="hs-cnt-1" onclick="setStartHotseatCount(1)">1 Solo</button>
-          <button type="button" class="btn btn-xs" id="hs-cnt-2" onclick="setStartHotseatCount(2)">2 Sp.</button>
-          <button type="button" class="btn btn-xs" id="hs-cnt-3" onclick="setStartHotseatCount(3)">3 Sp.</button>
-          <button type="button" class="btn btn-xs" id="hs-cnt-4" onclick="setStartHotseatCount(4)">4 Sp.</button>
-          <button type="button" class="btn btn-xs btn-green" onclick="openOnlineLobbyModal('create')">🌐 Live-Online</button>
-        </div>
-      </div>
-      <div id="start-hotseat-roster" class="hidden" style="margin-bottom:8px;"></div>
-      <div class="grid-2" style="margin-bottom:7px;">
-        <div>
-          <label class="stat-label" for="manager-name-input" id="manager-name-lbl">Dein Managername</label>
-          <input type="text" id="manager-name-input" value="Otto Rehhagel" maxlength="22" oninput="onStartManagerNameInput(this.value)" style="margin-top:4px;">
-        </div>
-        <div>
-          <label class="stat-label" for="start-diff-sel">Schwierigkeitsgrad</label>
-          <select id="start-diff-sel" style="margin-top:4px;">
-            <option value="normal">⚽ Normal (Einsteiger)</option>
-            <option value="profi" selected>🔥 Profi (Ausgewogen)</option>
-            <option value="legende">💀 Legende (Hardcore)</option>
-          </select>
-        </div>
-      </div>
-      <div class="stat-box flex-between">
-        <div>
-          <div style="font-weight:700; font-size:11.5px;">Verletzungen &amp; Gelbsperren</div>
-          <div class="text-muted" style="font-size:10px;">5. Gelbe = 1 SpT Sperre • leichte Verletzungen (1–3 SpT)</div>
-        </div>
-        <button id="start-inj-btn" type="button" class="switch-btn switch-on" onclick="startInjuries=!startInjuries; this.className='switch-btn '+(startInjuries?'switch-on':'switch-off'); this.textContent=startInjuries?'AN':'AUS';">AN</button>
-      </div>
-      <div class="stat-box flex-between" style="margin-top:6px;">
-        <div>
-          <div style="font-weight:700; font-size:11.5px;">Transferfenster &amp; Deadline Day</div>
-          <div class="text-muted" style="font-size:10px;">Sommer (bis 01.09.) &amp; Winter (01.01.–02.02.) • 🆓 Vereinslose immer frei</div>
-        </div>
-        <button id="start-tw-btn" type="button" class="switch-btn switch-on" onclick="startTransferWindows=!startTransferWindows; this.className='switch-btn '+(startTransferWindows?'switch-on':'switch-off'); this.textContent=startTransferWindows?'AN':'AUS';">AN</button>
-      </div>
-      <div class="stat-box flex-between" style="margin-top:6px;">
-        <div>
-          <div style="font-weight:700; font-size:11.5px;">Trainerentlassung &amp; Vorstand</div>
-          <div class="text-muted" style="font-size:10px;">Saisonziel &amp; Ultimatum — bei Entlassung neue Vereinsangebote</div>
-        </div>
-        <button id="start-sack-btn" type="button" class="switch-btn switch-on" onclick="startSacking=!startSacking; this.className='switch-btn '+(startSacking?'switch-on':'switch-off'); this.textContent=startSacking?'AN':'AUS';">AN</button>
-      </div>
-      <div class="grid-2" style="margin-top:6px;">
-        <div class="stat-box flex-between">
-          <div>
-            <div style="font-weight:700; font-size:11px;">🎙️ Pressekonferenzen</div>
-            <div class="text-muted" style="font-size:9.5px;">Vor Topspielen &amp; Derbys</div>
+    <!-- 2-Schritt Wizard-Leiste -->
+    <div class="wiz-steps">
+      <button type="button" id="wiz-ind-1" class="wiz-step active" onclick="setStartWizardStep(1)">
+        <span class="wiz-step-num">1</span>
+        <span>Liga &amp; Verein</span>
+      </button>
+      <button type="button" id="wiz-ind-2" class="wiz-step" onclick="setStartWizardStep(2)">
+        <span class="wiz-step-num">2</span>
+        <span>Manager &amp; Regeln</span>
+      </button>
+    </div>
+
+    <!-- SCHRITT 1: LIGA & VEREIN WÄHLEN -->
+    <div id="start-step-1">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">Liga &amp; Verein wählen</span>
+          <div class="flex-center" style="gap:4px;">
+            <button type="button" class="btn btn-xs btn-gold" id="hs-cnt-1" onclick="setStartHotseatCount(1)">Solo</button>
+            <button type="button" class="btn btn-xs" id="hs-cnt-2" onclick="setStartHotseatCount(2)">2 Sp.</button>
+            <button type="button" class="btn btn-xs" id="hs-cnt-3" onclick="setStartHotseatCount(3)">3 Sp.</button>
+            <button type="button" class="btn btn-xs" id="hs-cnt-4" onclick="setStartHotseatCount(4)">4 Sp.</button>
+            <button type="button" class="btn btn-xs btn-blue" onclick="openOnlineLobbyModal('create')">Online</button>
           </div>
-          <button id="start-pk-btn" type="button" class="switch-btn switch-on" onclick="startPk=!startPk; this.className='switch-btn '+(startPk?'switch-on':'switch-off'); this.textContent=startPk?'AN':'AUS';">AN</button>
         </div>
-        <div class="stat-box flex-between">
+        <div id="start-hotseat-roster" class="hidden" style="margin-bottom:8px;"></div>
+        <div class="sub-tabs" style="margin-bottom:7px;">
+          <button class="sub-tab active" id="st-1" onclick="setStartLeague(1)">1. BL</button>
+          <button class="sub-tab" id="st-2" onclick="setStartLeague(2)">2. BL</button>
+          <button class="sub-tab" id="st-3" onclick="setStartLeague(3)">3. Liga</button>
+          <button class="sub-tab" id="st-4" onclick="setStartLeague(4)">4× Regio</button>
+          <button class="sub-tab" id="st-5" onclick="setStartLeague(5)">16× Oberl.</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:6px;">
+          <select id="start-subleague-sel" class="hidden" onchange="startLid=this.value; pickFirstClubInStart(); renderStartGrid();" style="font-size:11.5px;"></select>
+          <input type="text" id="start-club-search" placeholder="Verein suchen (alle 384)..." oninput="startSearch=this.value; renderStartGrid();" style="font-size:11.5px; grid-column:span 2;">
+        </div>
+        <div class="flex-between" style="margin-bottom:6px;">
+          <span id="start-league-count" class="stat-label">Verein wählen</span>
+          <span id="selected-club-label" class="text-gold" style="font-size:11.5px; font-weight:700;"></span>
+        </div>
+        <div id="club-select-grid" class="club-select-grid"></div>
+      </div>
+
+      <div class="grid-2" style="gap:7px;">
+        <button type="button" class="btn btn-blue retro-title" style="padding:11px; font-size:12px;" onclick="openSaveManager(true)">Spielstand laden</button>
+        <button type="button" class="btn btn-gold retro-title" style="padding:11px; font-size:13px;" onclick="setStartWizardStep(2)">Weiter: Regeln ▶</button>
+      </div>
+    </div>
+
+    <!-- SCHRITT 2: MANAGER, SCHWIERIGKEIT, REGELN & ERWEITERTE PACKS -->
+    <div id="start-step-2" class="hidden">
+      <div id="wiz-selected-summary" class="wiz-club-summary"></div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">Manager &amp; Spielregeln</span>
+          <span class="panel-kpi">Jederzeit änderbar</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
           <div>
-            <div style="font-weight:700; font-size:11px;">🔊 Retro-Sounds</div>
-            <div class="text-muted" style="font-size:9.5px;">Pfiff, Tor, Kasse, Los</div>
+            <label class="stat-label" for="manager-name-input" id="manager-name-lbl">Dein Managername</label>
+            <input type="text" id="manager-name-input" value="Otto Rehhagel" maxlength="22" oninput="onStartManagerNameInput(this.value)" style="margin-top:4px;">
           </div>
-          <button id="start-sfx-btn" type="button" class="switch-btn switch-on" onclick="startSound=!startSound; this.className='switch-btn '+(startSound?'switch-on':'switch-off'); this.textContent=startSound?'AN':'AUS'; if(startSound) playRetroSfx('cash', true);">AN</button>
+          <div>
+            <label class="stat-label" for="start-diff-sel">Schwierigkeitsgrad</label>
+            <select id="start-diff-sel" style="margin-top:4px;">
+              <option value="normal">Normal (Einsteiger)</option>
+              <option value="profi" selected>Profi (Ausgewogen)</option>
+              <option value="legende">Legende (Hardcore)</option>
+            </select>
+          </div>
         </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:6px;">
-        <span class="retro-title text-gold" style="font-size:11.5px;">🏟️ Liga &amp; Verein wählen</span>
-        <div class="flex-center" style="gap:5px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-xs btn-blue" onclick="openLogoManager()">🛡️ Wappen (ZIP)</button>
-          <button type="button" id="start-kader-btn" class="btn btn-xs btn-green" onclick="openKaderManager()">📋 Kader (.json)</button>
-          <button type="button" id="start-stad-btn" class="btn btn-xs btn-gold" onclick="openStadiumManager()">🏟️ Stadien (ZIP/JSON)</button>
-          <button type="button" id="start-trophy-btn" class="btn btn-xs" style="background:linear-gradient(180deg,#a855f7,#7e22ce); color:#fff;" onclick="openTrophyImageManager()">🏆 Pokale</button>
-          <button type="button" id="start-chants-btn" class="btn btn-xs" style="background:linear-gradient(180deg,#f97316,#c2410c); color:#fff;" onclick="openChantsManager()">📣 Fangesänge</button>
+        <div class="flex-col" style="gap:6px;">
+          <div class="stat-box flex-between">
+            <div>
+              <div style="font-weight:700; font-size:11.5px;">Verletzungen &amp; Gelbsperren</div>
+              <div class="text-muted" style="font-size:10px;">5. Gelbe = 1 SpT Sperre • Ausfälle 1–3 SpT</div>
+            </div>
+            <button id="start-inj-btn" type="button" class="switch-btn switch-on" onclick="startInjuries=!startInjuries; this.className='switch-btn '+(startInjuries?'switch-on':'switch-off'); this.textContent=startInjuries?'AN':'AUS';">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <div style="font-weight:700; font-size:11.5px;">Transferfenster &amp; Deadline Day</div>
+              <div class="text-muted" style="font-size:10px;">Sommer (bis 01.09.) &amp; Winter (01.01.–02.02.) • Vereinslose immer frei</div>
+            </div>
+            <button id="start-tw-btn" type="button" class="switch-btn switch-on" onclick="startTransferWindows=!startTransferWindows; this.className='switch-btn '+(startTransferWindows?'switch-on':'switch-off'); this.textContent=startTransferWindows?'AN':'AUS';">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <div style="font-weight:700; font-size:11.5px;">Trainerentlassung &amp; Vorstand</div>
+              <div class="text-muted" style="font-size:10px;">Saisonziel &amp; Ultimatum — bei Entlassung neue Job-Angebote</div>
+            </div>
+            <button id="start-sack-btn" type="button" class="switch-btn switch-on" onclick="startSacking=!startSacking; this.className='switch-btn '+(startSacking?'switch-on':'switch-off'); this.textContent=startSacking?'AN':'AUS';">AN</button>
+          </div>
+          <div class="grid-2">
+            <div class="stat-box flex-between">
+              <div>
+                <div style="font-weight:700; font-size:11px;">Pressekonferenzen</div>
+                <div class="text-muted" style="font-size:9.5px;">Vor Topspielen &amp; Derbys</div>
+              </div>
+              <button id="start-pk-btn" type="button" class="switch-btn switch-on" onclick="startPk=!startPk; this.className='switch-btn '+(startPk?'switch-on':'switch-off'); this.textContent=startPk?'AN':'AUS';">AN</button>
+            </div>
+            <div class="stat-box flex-between">
+              <div>
+                <div style="font-weight:700; font-size:11px;">Retro-Sounds</div>
+                <div class="text-muted" style="font-size:9.5px;">Pfiff, Tor, Kasse, Los</div>
+              </div>
+              <button id="start-sfx-btn" type="button" class="switch-btn switch-on" onclick="startSound=!startSound; this.className='switch-btn '+(startSound?'switch-on':'switch-off'); this.textContent=startSound?'AN':'AUS'; if(startSound) playRetroSfx('cash', true);">AN</button>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="sub-tabs" style="margin-bottom:7px;">
-        <button class="sub-tab active" id="st-1" onclick="setStartLeague(1)">1. BL</button>
-        <button class="sub-tab" id="st-2" onclick="setStartLeague(2)">2. BL</button>
-        <button class="sub-tab" id="st-3" onclick="setStartLeague(3)">3. Liga</button>
-        <button class="sub-tab" id="st-4" onclick="setStartLeague(4)">4× Regio</button>
-        <button class="sub-tab" id="st-5" onclick="setStartLeague(5)">16× Oberl.</button>
-      </div>
-      <div class="grid-2" style="margin-bottom:6px;">
-        <select id="start-subleague-sel" class="hidden" onchange="startLid=this.value; pickFirstClubInStart(); renderStartGrid();" style="font-size:11.5px;"></select>
-        <input type="text" id="start-club-search" placeholder="🔍 Verein suchen (alle 384)..." oninput="startSearch=this.value; renderStartGrid();" style="font-size:11.5px; grid-column:span 2;">
-      </div>
-      <div class="flex-between" style="margin-bottom:5px;">
-        <span id="start-league-count" class="stat-label">Verein wählen</span>
-        <span id="selected-club-label" class="text-gold" style="font-size:11.5px; font-weight:700;"></span>
-      </div>
-      <div id="club-select-grid" class="club-select-grid"></div>
-    </div>
 
-    <div class="grid-2" style="gap:7px;">
-      <button class="btn btn-blue retro-title" style="padding:12px; font-size:12.5px;" onclick="openSaveManager(true)">📂 SPIELSTAND LADEN</button>
-      <button class="btn btn-green retro-title" style="padding:12px; font-size:13.5px;" onclick="startNewGame()">KARRIERE STARTEN ▶</button>
+        <!-- Einklappbarer Erweitert-Block für optionale Datenpakete -->
+        <details class="wiz-advanced">
+          <summary>
+            <span>Erweitert: Optionale Datenpakete (Wappen, Kader, Stadien, Pokale, Audio)</span>
+            <span class="mono text-muted" style="font-size:10px;">Aufklappen ▾</span>
+          </summary>
+          <div class="flex-center" style="gap:6px; flex-wrap:wrap; justify-content:flex-start;">
+            <button type="button" class="btn btn-xs btn-blue" onclick="openLogoManager()">Wappen (ZIP)</button>
+            <button type="button" id="start-kader-btn" class="btn btn-xs btn-green" onclick="openKaderManager()">Kader (.json)</button>
+            <button type="button" id="start-stad-btn" class="btn btn-xs btn-gold" onclick="openStadiumManager()">Stadien (ZIP/JSON)</button>
+            <button type="button" id="start-trophy-btn" class="btn btn-xs" onclick="openTrophyImageManager()">Pokale</button>
+            <button type="button" id="start-chants-btn" class="btn btn-xs" onclick="openChantsManager()">Fangesänge</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="grid-2" style="gap:7px;">
+        <button type="button" class="btn retro-title" style="padding:11px; font-size:12px;" onclick="setStartWizardStep(1)">← Verein ändern</button>
+        <button type="button" class="btn btn-green retro-title" style="padding:11px; font-size:13px;" onclick="startNewGame()">Karriere starten ▶</button>
+      </div>
     </div>
   </div>
 
@@ -3020,21 +3239,30 @@
       <div>
         <div class="canvas-wrap">
           <canvas id="matchCanvas"></canvas>
+          <button type="button" id="v2d-gear-btn" class="canvas-gear-btn" title="2D-Anzeige &amp; Stadion-Ton" onclick="toggle2dPopover(event)">⚙️</button>
+          <div id="v2d-popover" class="canvas-opts-pop hidden">
+            <div class="stat-label" style="margin-bottom:2px;">2D-Anzeige &amp; Ton</div>
+            <button type="button" id="v2d-names" class="live-2d-chip on" onclick="toggle2dOpt('names')">Namen</button>
+            <button type="button" id="v2d-fit" class="live-2d-chip on" onclick="toggle2dOpt('fit')">Fitness-Balken</button>
+            <button type="button" id="v2d-fx" class="live-2d-chip on" onclick="toggle2dOpt('fx')">Grafik-Effekte</button>
+            <button type="button" id="v2d-chants" class="live-2d-chip on" onclick="toggleChantsSetting()">Stadion-Fans</button>
+          </div>
           <div id="goal-banner" class="goal-banner hidden">
             <div class="goal-banner-title">⚽ TOOOOR!</div>
             <div id="goal-banner-sub" class="goal-banner-sub"></div>
           </div>
         </div>
 
-        <!-- 2D-Ansichts-Steuerung & Stadion-Ton -->
-        <div class="live-2d-bar">
-          <button type="button" id="v2d-names" class="live-2d-chip on" onclick="toggle2dOpt('names')">🏷️ Namen</button>
-          <button type="button" id="v2d-fit" class="live-2d-chip on" onclick="toggle2dOpt('fit')">🌡️ Fitness</button>
-          <button type="button" id="v2d-fx" class="live-2d-chip on" onclick="toggle2dOpt('fx')">✨ Effekte</button>
-          <button type="button" id="v2d-chants" class="live-2d-chip on" onclick="toggleChantsSetting()">📣 Fans</button>
+        <!-- Umschaltbare Live-Info: Stats | Blitztabelle -->
+        <div id="live-info-bar" class="live-info-bar">
+          <div class="live-info-tabs">
+            <button type="button" id="lit-stats" class="live-info-tab active" onclick="setLiveInfoTab('stats')">Statistik</button>
+            <button type="button" id="lit-blitz" class="live-info-tab hidden" onclick="setLiveInfoTab('blitz')">Blitztabelle</button>
+          </div>
+          <span id="live-blitz-pill" class="mono text-muted" style="font-size:10px;"></span>
         </div>
 
-        <!-- Live-Spielstatistik direkt unterm 2D-Feld -->
+        <!-- Live-Spielstatistik -->
         <div id="live-mini-stats" class="live-mini-stats mono">
           <div class="flex-between" style="font-size:10px; margin-bottom:2px;">
             <span id="lms-poss-h" class="text-green" style="font-weight:800;">50%</span>
@@ -3047,29 +3275,27 @@
           </div>
         </div>
 
-        <!-- Live-Blitztabelle (Liga & UEFA-Ligaphase) -->
-        <div id="live-blitz-box" class="live-mini-stats mono hidden" style="border-color:rgba(250,204,21,0.35);"></div>
+        <!-- Live-Blitztabelle (umschaltbar statt gestapelt) -->
+        <div id="live-blitz-box" class="live-mini-stats mono hidden" style="border-color:rgba(234,179,8,0.4);"></div>
 
-        <!-- Geschwindigkeit: Standard 1x -->
-        <div class="grid-6" style="margin-bottom:6px;">
-          <button class="btn btn-xs" id="spd-0" onclick="toggleMatchPause()">⏸</button>
-          <button class="btn btn-xs" id="spd-0.5" onclick="setMatchSpeed(0.5)">0.5×</button>
+        <!-- 4 klare Spieltempo-Stufen -->
+        <div class="grid-4" style="margin-bottom:6px;">
+          <button class="btn btn-xs" id="spd-0" onclick="toggleMatchPause()">⏸ Pause</button>
           <button class="btn btn-xs btn-gold" id="spd-1" onclick="setMatchSpeed(1)">1×</button>
-          <button class="btn btn-xs" id="spd-2" onclick="setMatchSpeed(2)">2×</button>
-          <button class="btn btn-xs" id="spd-4" onclick="setMatchSpeed(4)">4×</button>
-          <button class="btn btn-xs" id="spd-8" onclick="setMatchSpeed(8)">8×</button>
+          <button class="btn btn-xs" id="spd-3" onclick="setMatchSpeed(3)">3×</button>
+          <button class="btn btn-xs btn-blue" onclick="finishMatchInstant()">⏭ Abpfiff</button>
         </div>
 
-        <div class="grid-4" style="margin-bottom:6px;">
+        <!-- Taktik & Wechsel -->
+        <div class="grid-3" style="margin-bottom:6px;">
           <select id="live-tactic-sel" onchange="changeLiveTactic(this.value)" style="padding:5px; font-size:10.5px;">
-            <option value="def">🛡️ Defensiv</option>
-            <option value="bal">⚖️ Ausgew.</option>
-            <option value="off">⚔️ Offensiv</option>
-            <option value="allout">🔥 Brechst.</option>
+            <option value="def">Defensiv</option>
+            <option value="bal">Ausgewogen</option>
+            <option value="off">Offensiv</option>
+            <option value="allout">Brechstange</option>
           </select>
           <button class="btn btn-xs btn-green" title="Auswechslungen: Max. 5 Spieler in 3 Unterbrechungen (mehrere Wechsel gleichzeitig = 1 Fenster, Halbzeit zählt nicht, +1 Wechsel in der Verlängerung)" onclick="toggleLiveSubBox()">🔄 <span id="sub-count-lbl">0/5 Wech. • 0/3 Fen.</span></button>
           <button type="button" id="live-co-mode-btn" class="btn btn-xs btn-gold" title="Co-Trainer Wechselmodus live umschalten" onclick="cycleLiveCoSubMode()">💡 Co: Tipp</button>
-          <button class="btn btn-xs btn-blue" onclick="finishMatchInstant()">⏭ Abpfiff</button>
         </div>
       </div>
 
@@ -3153,11 +3379,12 @@
   </div>
 </div>
 
-<!-- MODAL: MODERNER SPIELBERICHT + TABELLE -->
+<!-- MODAL: KOMBINIERTES SPIELTAG-ABSCHLUSS-MODAL (BERICHT | ZEITUNG | TABELLE) -->
 <div id="modal-report" class="modal-overlay">
   <div class="modal-box" id="report-modal-box" style="border-color:var(--gold);">
+    <div id="report-modal-tabs" class="sub-tabs"></div>
     <div id="report-content"></div>
-    <button id="btn-report-continue" class="btn btn-green btn-block retro-title" style="margin-top:10px; padding:11px;" onclick="closeMatchReport()">Sport-Zeitung ▶</button>
+    <button id="btn-report-continue" class="btn btn-green btn-block retro-title" style="margin-top:10px; padding:11px;" onclick="closeMatchReport()">Weiter ins Büro ▶</button>
   </div>
 </div>
 
@@ -3321,9 +3548,12 @@
 <!-- MODAL: LIVE-AUSLOSUNG (DFB-POKAL & EUROPAPOKAL) -->
 <div id="modal-draw" class="modal-overlay" style="z-index:175;">
   <div class="modal-box" id="draw-modal-box" style="border-color:var(--gold); max-width:640px;">
-    <div class="flex-between" style="margin-bottom:7px;">
-      <h2 id="draw-modal-title" class="retro-title text-gold" style="margin:0; font-size:15px;">🎱 LIVE-AUSLOSUNG</h2>
-      <button class="btn btn-sm" onclick="closeDrawModal()">✕</button>
+    <div class="ev-banner">
+      <div>
+        <div class="ev-kicker">Eilmeldung • Pokal &amp; UEFA Lostrommel</div>
+        <h2 id="draw-modal-title" class="ev-title">LIVE-AUSLOSUNG</h2>
+      </div>
+      <button class="btn btn-xs" onclick="closeDrawModal()">✕</button>
     </div>
     <div id="draw-drum-box" class="draw-drum">
       <div id="draw-subtitle" class="mono text-muted" style="font-size:10.5px; margin-bottom:6px;">Lostrommel bereit...</div>
@@ -4198,7 +4428,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, customAudioMeta = {}, pendingTrophyType = null, pendingAudioSlot = null, chantMgrFilter = 1, chantMgrLid = 'bl1', chantMgrSearch = '', lastManualSaveTs = '';
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSound = true, startChants = true;
 let view2dOpts = { names: true, fit: true, fx: true };
-let clubSub = 'stadium', compHub = 'league';
+let clubSub = 'stadium', compHub = 'league', startWizardStep = 1, showAllWarnLamps = false, postMatchTab = 'report', liveInfoTab = 'stats';
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', staffCatFilter = 'all', globalMatchFolded = false, officeFoldState = { weekly: false, trophies: false, strFormula: false }, finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', reportRightTab = 'table', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, lineupListTab = 'bench', lineupPosFilter = 'ALL', lineupSort = 'str', buySource = 'ALL', buyPos = 'ALL', buySearch = '';
@@ -8227,6 +8457,20 @@ function pickPkAnswer(qIdx, oIdx) {
   renderPkModal();
 }
 
+function renderConsequenceBadges(descStr) {
+  if (!descStr) return '';
+  const parts = String(descStr).split(/[•|]/).map(s => s.trim()).filter(Boolean);
+  if (!parts.length) return '';
+  return `<div class="ev-badges">${parts.map(pt => {
+    const lo = pt.toLowerCase();
+    let cls = 'info';
+    if (/^[+]|gewinn|bonus|sicher|steigt|verbessert/.test(lo) && !/risiko|verlust|strafe/.test(lo)) cls = 'pos';
+    else if (/^-|risiko|verlust|strafe|sinkt|kosten|geldstrafe|unruhe/.test(lo)) cls = 'neg';
+    else if (/€|mio|tsd|budget|prämie|kasse/.test(lo)) cls = 'gold';
+    return `<span class="ev-badge ${cls}">${pt}</span>`;
+  }).join('')}</div>`;
+}
+
 function renderPkModal() {
   if (!pkDraft) return;
   const { info, qs, picks } = pkDraft;
@@ -8234,39 +8478,40 @@ function renderPkModal() {
   const ready = picks[0] !== null && picks[1] !== null;
 
   document.getElementById('pk-modal-body').innerHTML = `
-    <div class="flex-between" style="margin-bottom:8px;">
+    <div class="ev-banner ev-blue">
       <div>
-        <div class="mono text-blue" style="font-size:10px; font-weight:800;">${info.tag}</div>
-        <h2 class="retro-title text-gold" style="margin:2px 0 0 0; font-size:15px;">🎙️ PRESSEKONFERENZ VOR DEM SPIEL</h2>
+        <div class="ev-kicker">Eilmeldung • ${info.tag}</div>
+        <h2 class="ev-title">Pressekonferenz vor dem Spiel</h2>
       </div>
       <button class="btn btn-xs" onclick="skipPressConference()">✕</button>
     </div>
 
-    <div class="stat-box flex-between" style="margin-bottom:9px; border-color:var(--gold-d);">
-      <div class="flex-center" style="gap:6px;">${renderClubLogo(uc.id, 24)} <strong>${uc.short}</strong></div>
+    <div class="ev-hero flex-between">
+      <div class="flex-center" style="gap:6px;">${renderClubLogo(uc.id, 26)} <strong>${uc.short}</strong></div>
       <span class="mono text-muted" style="font-size:10.5px;">${info.reason}</span>
-      <div class="flex-center" style="gap:6px;"><strong>${opp.short}</strong> ${renderClubLogo(opp.id, 24)}</div>
+      <div class="flex-center" style="gap:6px;"><strong>${opp.short}</strong> ${renderClubLogo(opp.id, 26)}</div>
     </div>
 
     ${qs.map((qObj, qi) => `
-      <div class="pk-q-box">
-        <div class="mono text-blue" style="font-size:9.5px; margin-bottom:3px;">🎤 Frage ${qi + 1}/2 • ${qObj.reporter}</div>
-        <div style="font-weight:800; font-size:12px; margin-bottom:7px;">${qObj.q}</div>
-        ${qObj.opts.map((opt, oi) => `
-          <button type="button" class="pk-opt-btn ${picks[qi]===oi?'picked':''}" onclick="pickPkAnswer(${qi}, ${oi})">
-            <div class="flex-between" style="margin-bottom:2px; gap:4px; flex-wrap:wrap;">
-              <strong>${opt.icon} ${opt.label}</strong>
-              <span class="mono text-gold" style="font-size:9.5px;">${opt.effDesc}</span>
-            </div>
-            <div style="font-style:italic; color:#cbd5e1; font-size:11px;">${opt.text}</div>
+      <div class="panel-navy" style="padding:9px; margin-bottom:8px;">
+        <div class="panel-hdr" style="margin-bottom:6px; padding-bottom:4px;">
+          <span class="panel-title" style="color:var(--blue);">Frage ${qi + 1}/2</span>
+          <span class="panel-kpi">${qObj.reporter}</span>
+        </div>
+        <div style="font-weight:700; font-size:12px; margin-bottom:7px;">${qObj.q}</div>
+        ${qObj.opts.slice(0, 3).map((opt, oi) => `
+          <button type="button" class="ev-choice-card ${picks[qi]===oi?'picked':''}" onclick="pickPkAnswer(${qi}, ${oi})">
+            <div style="font-weight:800; font-size:12px; color:#fff;">${opt.label}</div>
+            <div style="font-style:italic; color:#cbd5e1; font-size:11px; margin-top:2px;">${opt.text}</div>
+            ${renderConsequenceBadges(opt.effDesc)}
           </button>
         `).join('')}
       </div>
     `).join('')}
 
     <div class="grid-2" style="margin-top:8px;">
-      <button class="btn btn-sm" onclick="skipPressConference()">⏭ ${pendingPkLaunchCfg ? 'Überspringen & Anpfiff' : 'Später'}</button>
-      <button class="btn btn-gold btn-sm retro-title" ${ready?'':'disabled'} onclick="confirmPressConference()">${pendingPkLaunchCfg ? '🎙️ ABSCHLIESSEN & ANPFIFF ▶' : '🎙️ PK ABSCHLIESSEN ✓'}</button>
+      <button class="btn btn-sm" onclick="skipPressConference()">${pendingPkLaunchCfg ? 'Überspringen & Anpfiff' : 'Später'}</button>
+      <button class="btn btn-gold btn-sm retro-title" ${ready?'':'disabled'} onclick="confirmPressConference()">${pendingPkLaunchCfg ? 'Abschließen & Anpfiff ▶' : 'PK abschließen ✓'}</button>
     </div>
   `;
 }
@@ -9015,23 +9260,63 @@ function computeOfficeWarningLamps() {
     { id:'sqd',  label:'Kader',    detail:qDetail, lvl:qLvl, fixTag: unavailStarters > 0 ? '⚡ Auto-Fix' : '', action: unavailStarters > 0 ? "quickFixUnavailableStarters();" : "switchTab('squad'); squadSub='lineup'; renderCurrentTab();" },
     { id:'ctr',  label:'Verträge', detail:cDetail, lvl:cLvl, fixTag: cLvl==='red' ? 'Verläng. ▶' : '', action:"switchTab('squad'); squadSub='contracts'; renderCurrentTab();" },
     { id:'std',  label:'Stadion',  detail:sDetail, lvl:sLvl, fixTag: sLvl==='red' ? 'Pflege ▶' : '', action:"switchTab('stadium'); stadSub='tech'; renderCurrentTab();" },
-    { id:'mkt',  label:'Fanshop',  detail:mDetail, lvl:mLvl, fixTag: mLvl==='red' ? (dkOpen ? 'DK ▶' : 'Lager ▶') : '', action:`officeSub='marketing'; mktSub='${dkOpen?'season':'merch'}'; renderCurrentTab();` },
+    { id:'mkt',  label:'Fanshop',  detail:mDetail, lvl:mLvl, fixTag: mLvl==='red' ? (dkOpen ? 'DK ▶' : 'Lager ▶') : '', action:`clubSub='marketing'; mktSub='${dkOpen?'season':'merch'}'; switchTab('stadium');` },
     { id:'spn',  label:'Deals',    detail:pDetail, lvl:pLvl, fixTag: pLvl==='red' ? (twLamp.isDeadlineDay ? 'Deals ▶' : 'Spons. ▶') : '', action:twLamp.isDeadlineDay?"switchTab('transfers'); transSub='buy'; applyMarketPreset('deadline');":offersCnt>0?"switchTab('transfers'); transSub='offers'; renderCurrentTab();":"officeSub='sponsors'; renderCurrentTab();" }
   ];
 }
 
 function renderWarningLampsBar() {
   const lamps = computeOfficeWarningLamps();
+  const active = lamps
+    .filter(l => l.lvl !== 'green')
+    .sort((a, b) => (a.lvl === 'red' ? 0 : 1) - (b.lvl === 'red' ? 0 : 1));
+
+  if (showAllWarnLamps) {
+    return `
+      <div class="todo-chip-wrap">
+        <div class="panel-hdr" style="margin-bottom:6px; padding-bottom:4px;">
+          <span class="panel-title">Kontrolltafel (6/6)</span>
+          <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:10px;" onclick="showAllWarnLamps=false; renderCurrentTab();">Kompakt</button>
+        </div>
+        <div class="warn-lamp-bar" style="margin-bottom:0; border:none; padding:0; background:transparent;">
+          ${lamps.map(l => `
+            <button type="button" class="warn-lamp lvl-${l.lvl}" onclick="${l.action}">
+              <span class="led-dot led-${l.lvl}"></span>
+              <span>${l.label}</span>
+              <span style="font-size:8.5px; font-weight:700; color:${l.lvl==='red'?'#fca5a5':l.lvl==='yellow'?'var(--gold)':'var(--muted)'};">${l.detail}</span>
+              ${l.fixTag ? `<span class="warn-lamp-fix">${l.fixTag}</span>` : ''}
+            </button>
+          `).join('')}
+        </div>
+      </div>`;
+  }
+
+  if (!active.length) {
+    return `
+      <div class="todo-ok-bar" title="Kasse, Kader, Verträge, Stadion, Fanshop &amp; Deals alle im grünen Bereich">
+        <div class="flex-center" style="justify-content:flex-start; gap:7px;">
+          <span class="led-dot led-green"></span>
+          <span><strong>Alle 6 Bereiche OK</strong> <span class="text-muted">• keine offenen Aufgaben</span></span>
+        </div>
+        <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:10px;" onclick="showAllWarnLamps=true; renderCurrentTab();">Alle 6</button>
+      </div>`;
+  }
+
   return `
-    <div class="warn-lamp-bar" title="BMH-Kontrolltafel: Klicke eine Lampe für Direktsprung oder 1-Klick-Fix">
-      ${lamps.map(l => `
-        <button type="button" class="warn-lamp lvl-${l.lvl}" onclick="${l.action}">
-          <span class="led-dot led-${l.lvl}"></span>
-          <span>${l.label}</span>
-          <span style="font-size:8.5px; font-weight:700; color:${l.lvl==='red'?'#fca5a5':l.lvl==='yellow'?'var(--gold)':'var(--muted)'};">${l.detail}</span>
-          ${l.fixTag ? `<span class="warn-lamp-fix">${l.fixTag}</span>` : ''}
-        </button>
-      `).join('')}
+    <div class="todo-chip-wrap">
+      <div class="panel-hdr" style="margin-bottom:7px; padding-bottom:5px;">
+        <span class="panel-title">Offene Aufgaben (${active.length})</span>
+        <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:10px;" onclick="showAllWarnLamps=true; renderCurrentTab();">Alle 6</button>
+      </div>
+      <div class="todo-chip-list">
+        ${active.map(l => `
+          <button type="button" class="todo-chip lvl-${l.lvl}" onclick="${l.action}">
+            <span class="led-dot led-${l.lvl}"></span>
+            <span>${l.label}: <span style="color:${l.lvl==='red'?'#fca5a5':'var(--gold-hi)'};">${l.detail}</span></span>
+            ${l.fixTag ? `<span class="todo-chip-fix">${l.fixTag}</span>` : ''}
+          </button>
+        `).join('')}
+      </div>
     </div>`;
 }
 
@@ -9667,6 +9952,52 @@ function editorDeletePlayer() {
 /* ==========================================================================
    STARTBILDSCHIRM
    ========================================================================== */
+function renderStartWizardSummary() {
+  const box = document.getElementById('wiz-selected-summary');
+  if (!box) return;
+  if (startHotseatCount > 1) {
+    const slots = startHotseatSlots.slice(0, startHotseatCount);
+    box.innerHTML = `
+      <div style="min-width:0; flex:1;">
+        <div class="stat-label text-gold">Hotseat-Karriere (${startHotseatCount} Manager)</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">
+          ${slots.map((sl, i) => {
+            const ci = getClubInfo(sl.clubId);
+            return `<span class="ev-badge info">${renderClubLogo(sl.clubId, 16)} M${i+1}: ${ci.short}</span>`;
+          }).join('')}
+        </div>
+      </div>
+      <button type="button" class="btn btn-xs" onclick="setStartWizardStep(1)">Ändern</button>
+    `;
+    return;
+  }
+  const r = DE_CLUBS_RAW.find(x => x[0] === selStartId) || DE_CLUBS_RAW[0];
+  const [id, lg, name, short, c1, c2, bud, st, si, vp, str, u23, lid] = r;
+  box.innerHTML = `
+    <div class="flex-center" style="justify-content:flex-start; gap:9px; min-width:0;">
+      ${renderClubLogo(id, 34)}
+      <div style="min-width:0;">
+        <div style="font-weight:800; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${name}</div>
+        <div class="mono text-muted" style="font-size:10.5px;"><span class="pill lp-${lg}">${getLeagueShort(lid)}</span> • Stärke <strong class="text-green">${str}</strong> • Budget <strong class="text-gold">${fmtShort(bud)}</strong></div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-xs" onclick="setStartWizardStep(1)">Ändern</button>
+  `;
+}
+
+function setStartWizardStep(step) {
+  startWizardStep = step === 2 ? 2 : 1;
+  const s1 = document.getElementById('start-step-1');
+  const s2 = document.getElementById('start-step-2');
+  const i1 = document.getElementById('wiz-ind-1');
+  const i2 = document.getElementById('wiz-ind-2');
+  if (s1) s1.classList.toggle('hidden', startWizardStep !== 1);
+  if (s2) s2.classList.toggle('hidden', startWizardStep !== 2);
+  if (i1) { i1.classList.toggle('active', startWizardStep === 1); i1.classList.toggle('done', startWizardStep === 2); }
+  if (i2) { i2.classList.toggle('active', startWizardStep === 2); i2.classList.remove('done'); }
+  renderStartWizardSummary();
+}
+
 function showStartScreen() {
   document.getElementById('screen-start').classList.remove('hidden');
   document.getElementById('screen-game').classList.add('hidden');
@@ -9674,6 +10005,7 @@ function showStartScreen() {
   updateStartStadBtn();
   updateStartTrophyBtn();
   renderStartGrid();
+  setStartWizardStep(1);
 }
 function populateSubleagueSelect(selId, tier, currentLid) {
   const sel = document.getElementById(selId);
@@ -9741,6 +10073,7 @@ function selectStartClubForHotseat(cid) {
   selStartId = cid;
   renderStartHotseatRoster();
   renderStartGrid();
+  renderStartWizardSummary();
 }
 
 function startNewGame() {
@@ -10259,18 +10592,50 @@ function toggle2dOpt(key) {
   view2dOpts[key] = !view2dOpts[key];
   syncLive2dBarUi();
 }
+function toggle2dPopover(ev) {
+  if (ev) ev.stopPropagation();
+  const pop = document.getElementById('v2d-popover');
+  const btn = document.getElementById('v2d-gear-btn');
+  if (!pop) return;
+  const open = pop.classList.toggle('hidden') === false;
+  if (btn) btn.classList.toggle('open', open);
+}
+
+function close2dPopover() {
+  const pop = document.getElementById('v2d-popover');
+  const btn = document.getElementById('v2d-gear-btn');
+  if (pop) pop.classList.add('hidden');
+  if (btn) btn.classList.remove('open');
+}
+
+function setLiveInfoTab(tab) {
+  const hasBlitz = !!(matchCtx && matchCtx.hasBlitz);
+  liveInfoTab = (tab === 'blitz' && hasBlitz) ? 'blitz' : 'stats';
+  const bS = document.getElementById('lit-stats');
+  const bB = document.getElementById('lit-blitz');
+  const pS = document.getElementById('live-mini-stats');
+  const pB = document.getElementById('live-blitz-box');
+  if (bS) bS.classList.toggle('active', liveInfoTab === 'stats');
+  if (bB) {
+    bB.classList.toggle('hidden', !hasBlitz);
+    bB.classList.toggle('active', liveInfoTab === 'blitz');
+  }
+  if (pS) pS.classList.toggle('hidden', liveInfoTab !== 'stats');
+  if (pB) pB.classList.toggle('hidden', !hasBlitz || liveInfoTab !== 'blitz');
+}
+
 function syncLive2dBarUi() {
   const bN = document.getElementById('v2d-names');
   const bF = document.getElementById('v2d-fit');
   const bX = document.getElementById('v2d-fx');
   const bC = document.getElementById('v2d-chants');
-  if (bN) bN.classList.toggle('on', !!view2dOpts.names);
-  if (bF) bF.classList.toggle('on', !!view2dOpts.fit);
-  if (bX) bX.classList.toggle('on', !!view2dOpts.fx);
+  if (bN) { bN.classList.toggle('on', !!view2dOpts.names); bN.textContent = (view2dOpts.names ? '✓ ' : '') + 'Namen'; }
+  if (bF) { bF.classList.toggle('on', !!view2dOpts.fit); bF.textContent = (view2dOpts.fit ? '✓ ' : '') + 'Fitness-Balken'; }
+  if (bX) { bX.classList.toggle('on', !!view2dOpts.fx); bX.textContent = (view2dOpts.fx ? '✓ ' : '') + 'Grafik-Effekte'; }
   if (bC) {
     const on = isChantsEnabled();
     bC.classList.toggle('on', on);
-    bC.textContent = on ? '📣 Fans' : '🔇 Fans';
+    bC.textContent = on ? '✓ Stadion-Fans' : 'Stadion-Fans (AUS)';
   }
 }
 function openSettingsModal() { setSettingsTab('rules'); refreshSettingsModal(); document.getElementById('modal-settings').classList.add('open'); }
@@ -12628,23 +12993,27 @@ function openDilemmaModal() {
   if (!ev) return;
   const uc = getUC();
   document.getElementById('dilemma-modal-body').innerHTML = `
-    <div class="flex-between" style="margin-bottom:8px;">
-      <span class="mono text-gold" style="font-size:10px; font-weight:900;">🗞️ BMH SCHREIBTISCH-EREIGNIS • ${ev.tag}</span>
+    <div class="ev-banner">
+      <div>
+        <div class="ev-kicker">Eilmeldung • ${ev.tag}</div>
+        <h2 class="ev-title">${ev.title}</h2>
+      </div>
       <button type="button" class="btn btn-xs" onclick="postponeDilemmaEvent()">Später</button>
     </div>
-    <div class="stat-box" style="margin-bottom:9px; border-color:var(--gold-d); background:rgba(0,0,0,0.42);">
-      <div style="font-size:26px; text-align:center; margin-bottom:4px;">${ev.icon}</div>
-      <h2 class="retro-title text-gold" style="margin:0 0 6px 0; font-size:15px; text-align:center;">${ev.title}</h2>
-      <p style="margin:0; font-size:12px; color:#e2e8f0; line-height:1.45; text-align:center;">${ev.text}</p>
-      <div class="mono text-muted" style="font-size:10px; text-align:center; margin-top:6px;">
+    <div class="ev-hero">
+      <div class="flex-center" style="justify-content:flex-start; gap:10px; margin-bottom:7px;">
+        <span style="font-size:24px; line-height:1;">${ev.icon}</span>
+        <p style="margin:0; font-size:12px; color:#e2e8f0; line-height:1.45;">${ev.text}</p>
+      </div>
+      <div class="mono text-muted" style="font-size:10px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.08);">
         Kasse: <strong class="text-gold">${fmtShort(uc.budget)}</strong> • Moral: <strong>${uc.morale}%</strong> • Beliebtheit: <strong>${ensureMarketing().popularity}%</strong>
       </div>
     </div>
-    <div class="stat-label" style="margin-bottom:5px;">Deine Entscheidung als Manager:</div>
-    ${ev.opts.map((o, i) => `
-      <button type="button" class="dilemma-opt-btn" onclick="resolveDilemmaChoice(${i})">
-        <div style="font-weight:800; font-size:12.5px; color:#fff; margin-bottom:2px;">${o.label}</div>
-        <div class="mono text-gold" style="font-size:10px;">${o.desc}</div>
+    <div class="stat-label" style="margin-bottom:6px;">Deine Entscheidung</div>
+    ${ev.opts.slice(0, 3).map((o, i) => `
+      <button type="button" class="ev-choice-card" onclick="resolveDilemmaChoice(${i})">
+        <div style="font-weight:800; font-size:12.5px; color:#fff;">${o.label}</div>
+        ${renderConsequenceBadges(o.desc)}
       </button>
     `).join('')}
   `;
@@ -12789,14 +13158,16 @@ function openPoachModal() {
   if (!o) return;
   const uc = getUC(), myRank = getUserRank(), myStr = getTeamStr(uc.id);
   document.getElementById('poach-modal-body').innerHTML = `
-    <div class="flex-between" style="margin-bottom:8px;">
-      <span class="mono text-blue" style="font-size:10px; font-weight:900;">📩 ROAD-TO-GLORY • EXKLUSIVES ABWERBE-ANGEBOT</span>
+    <div class="ev-banner ev-blue">
+      <div>
+        <div class="ev-kicker">Eilmeldung • Abwerbe-Angebot</div>
+        <h2 class="ev-title">${o.name} wirbt um dich</h2>
+      </div>
       <button type="button" class="btn btn-xs" onclick="closeModal('modal-poach'); renderCurrentTab();">Später</button>
     </div>
-    <div class="stat-box" style="text-align:center; border-color:var(--blue); margin-bottom:9px; background:rgba(15,23,42,0.85);">
-      <div style="margin-bottom:5px;">${renderClubLogo(o.clubId, 52)}</div>
-      <h2 class="retro-title text-gold" style="margin:0 0 4px 0; font-size:16px;">${o.name} wirbt um dich!</h2>
-      <div class="mono text-blue" style="font-size:11px; margin-bottom:6px;"><span class="pill lp-${o.lg}">${o.leagueShort}</span> • Platz ${o.rank}/${o.n} • ⚡${o.str}</div>
+    <div class="ev-hero" style="text-align:center;">
+      <div style="margin-bottom:5px;">${renderClubLogo(o.clubId, 48)}</div>
+      <div class="mono text-blue" style="font-size:11px; margin-bottom:6px;"><span class="pill lp-${o.lg}">${o.leagueShort}</span> • Platz ${o.rank}/${o.n} • Stärke ${o.str}</div>
       <p style="margin:0; font-size:12px; color:#e2e8f0; line-height:1.45;">${o.reason}</p>
     </div>
 
@@ -12805,24 +13176,28 @@ function openPoachModal() {
         <div class="stat-label">Aktuell: ${uc.short}</div>
         <div class="mono" style="font-size:10.5px; margin-top:3px; line-height:1.5;">
           Liga: <strong>${getLeagueShort(getClubLid(uc))}</strong> (Platz ${myRank})<br>
-          Stärke: <strong class="text-green">⚡${myStr}</strong><br>
+          Stärke: <strong class="text-green">${myStr}</strong><br>
           Kasse: <strong class="text-gold">${fmtShort(uc.budget)}</strong>
         </div>
       </div>
-      <div class="stat-box" style="border-color:var(--gold);">
+      <div class="stat-box" style="border-color:var(--gold-d);">
         <div class="stat-label text-gold">Angebot: ${o.short}</div>
         <div class="mono" style="font-size:10.5px; margin-top:3px; line-height:1.5;">
           Liga: <strong class="text-blue">${o.leagueShort}</strong> (Platz ${o.rank})<br>
-          Stärke: <strong class="text-green">⚡${o.str}</strong><br>
-          Kasse: <strong class="text-gold">${fmtShort(o.budget + o.signBonus)}</strong> <span class="text-green">(+${fmtShort(o.signBonus)})</span>
+          Stärke: <strong class="text-green">${o.str}</strong><br>
+          Kasse: <strong class="text-gold">${fmtShort(o.budget + o.signBonus)}</strong>
         </div>
       </div>
     </div>
 
-    <div class="grid-2" style="gap:7px;">
-      <button type="button" class="btn btn-green btn-sm" onclick="declinePoachOffer()">💚 Bei ${uc.short} bleiben<br><span style="font-size:9px;">(+8% Vorstand • +5 Moral)</span></button>
-      <button type="button" class="btn btn-gold btn-sm retro-title" onclick="acceptPoachOffer()">🤝 WECHSELN ZU ${o.short} ▶</button>
-    </div>
+    <button type="button" class="ev-choice-card" onclick="declinePoachOffer()">
+      <div style="font-weight:800; font-size:12.5px; color:var(--green);">Bei ${uc.short} bleiben</div>
+      ${renderConsequenceBadges('+8% Vorstand • +5% Moral')}
+    </button>
+    <button type="button" class="ev-choice-card" style="border-color:var(--gold-d);" onclick="acceptPoachOffer()">
+      <div style="font-weight:800; font-size:12.5px; color:var(--gold-hi);">Wechseln zu ${o.name} ▶</div>
+      ${renderConsequenceBadges(`+${fmtShort(o.signBonus)} Antrittsprämie • ${o.leagueShort} • Stärke ${o.str}`)}
+    </button>
   `;
   document.getElementById('modal-poach').classList.add('open');
 }
@@ -14613,67 +14988,78 @@ function renderOfficeOverview() {
       ` : ''}
     </div>`;
 
+  const agendaEventsHtml = (() => {
+    const dynOv = ensureBmhDyn();
+    let alerts = '';
+    if (dynOv && dynOv.pendingEvent) {
+      alerts += `<div class="panel" style="border-left:3px solid var(--gold); cursor:pointer;" onclick="openDilemmaModal()">
+        <div class="flex-between" style="gap:6px;">
+          <div>
+            <div class="mono text-gold" style="font-size:9.5px; font-weight:800;">OFFENE ENTSCHEIDUNG • ${dynOv.pendingEvent.tag}</div>
+            <div style="font-weight:800; font-size:12px; margin-top:2px;">${dynOv.pendingEvent.title}</div>
+          </div>
+          <button type="button" class="btn btn-xs btn-gold">Entscheiden ▶</button>
+        </div>
+      </div>`;
+    }
+    if (dynOv && dynOv.pendingOffer) {
+      alerts += `<div class="panel" style="border-left:3px solid var(--blue); cursor:pointer;" onclick="openPoachModal()">
+        <div class="flex-between" style="gap:6px;">
+          <div class="flex-center" style="justify-content:flex-start; gap:7px;">
+            ${renderClubLogo(dynOv.pendingOffer.clubId, 26)}
+            <div>
+              <div class="mono text-blue" style="font-size:9.5px; font-weight:800;">ABWERBE-ANGEBOT • ${dynOv.pendingOffer.name}</div>
+              <div class="mono text-muted" style="font-size:10px;">${dynOv.pendingOffer.leagueShort} • Budget ${fmtShort(dynOv.pendingOffer.budget + dynOv.pendingOffer.signBonus)}</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-xs btn-blue">Prüfen ▶</button>
+        </div>
+      </div>`;
+    }
+    return alerts;
+  })();
+
   return onlineTopHtml + `
     <div class="desktop-2col">
       <div>
         <div class="office-col-hdr">
-          <span>🎯 Heute wichtig</span>
-          <span class="text-muted" style="font-size:9.5px;">${curDateLbl}</span>
+          <span>1. Nächstes Spiel &amp; Tagesordnung</span>
+          <span class="mono text-muted" style="font-size:9.5px;">${curDateLbl}</span>
         </div>
         ${hotseatBarHtml}
-        ${(() => {
-          const dynOv = ensureBmhDyn();
-          let alerts = '';
-          if (dynOv && dynOv.pendingEvent) {
-            alerts += `<div class="panel" style="border-color:var(--gold); background:linear-gradient(135deg, rgba(250,204,21,0.16), rgba(15,23,42,0.9)); cursor:pointer;" onclick="openDilemmaModal()">
-              <div class="flex-between" style="gap:6px;">
-                <div><div class="retro-title text-gold" style="font-size:11px;">${dynOv.pendingEvent.icon} OFFENE ENTSCHEIDUNG: ${dynOv.pendingEvent.tag}</div><div style="font-weight:800; font-size:12px; margin-top:2px;">${dynOv.pendingEvent.title}</div></div>
-                <button type="button" class="btn btn-xs btn-gold">Entscheiden ▶</button>
-              </div>
-            </div>`;
-          }
-          if (dynOv && dynOv.pendingOffer) {
-            alerts += `<div class="panel" style="border-color:var(--blue); background:linear-gradient(135deg, rgba(56,189,248,0.16), rgba(15,23,42,0.9)); cursor:pointer;" onclick="openPoachModal()">
-              <div class="flex-between" style="gap:6px;">
-                <div class="flex-center" style="justify-content:flex-start; gap:7px;">${renderClubLogo(dynOv.pendingOffer.clubId, 26)}<div><div class="retro-title text-blue" style="font-size:11px;">📩 ABWERBE-ANGEBOT: ${dynOv.pendingOffer.name}</div><div class="mono text-muted" style="font-size:10px;">${dynOv.pendingOffer.leagueShort} • Budget ${fmtShort(dynOv.pendingOffer.budget + dynOv.pendingOffer.signBonus)}</div></div></div>
-                <button type="button" class="btn btn-xs btn-blue">Prüfen ▶</button>
-              </div>
-            </div>`;
-          }
-          return alerts;
-        })()}
         ${lineupAlertHtml}
         ${nextHtml}
+        ${agendaEventsHtml}
+        ${renderWarningLampsBar()}
         ${latestNewsHtml}
-        ${weeklyFoldHtml}
-        ${state.lastTrainReport ? `<div class="panel" style="border-color:var(--green); padding:8px;"><div class="stat-label text-green">🎓 Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
-        ${state.lastReport ? `<button class="btn btn-sm btn-block" style="margin-bottom:9px;" onclick="openMatchReport()">📋 Letzten Spielbericht &amp; Tabelle ansehen</button>` : ''}
+        ${state.lastTrainReport ? `<div class="panel" style="border-left:3px solid var(--green); padding:8px 10px;"><div class="stat-label text-green">Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
+        ${state.lastReport ? `<button class="btn btn-sm btn-block" style="margin-bottom:10px;" onclick="openMatchReport()">Letzten Spielbericht &amp; Zeitung öffnen</button>` : ''}
       </div>
 
       <div class="office-right-lamps">
         <div class="office-col-hdr">
-          <span>🏛️ Verein &amp; Status</span>
+          <span>2. Klub-KPIs &amp; Status</span>
           <span class="text-muted" style="font-size:9.5px;">${state.managerName}</span>
         </div>
-        ${renderWarningLampsBar()}
         ${renderBoardTrustPanel()}
         <div class="panel">
-          <div class="flex-between" style="margin-bottom:7px;">
+          <div class="panel-hdr">
             <span class="panel-title">Vereins-Übersicht</span>
-            <button type="button" class="btn btn-xs" style="padding:2px 6px; font-size:9.5px;" onclick="toggleOfficeFold('strFormula')">${foldSt.strFormula ? '▾' : '▸'} ⚡ Formel</button>
+            <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:10px;" onclick="toggleOfficeFold('strFormula')">${foldSt.strFormula ? '▾' : '▸'} Formel</button>
           </div>
           <div class="grid-2">
             <div class="stat-box"><div class="stat-label">Kontostand</div><div class="stat-val mono ${uc.budget<0?'text-red':'text-gold'}">${fmtEuro(uc.budget)}</div></div>
-            <div class="stat-box"><div class="stat-label">Stärke &amp; Moral</div><div class="stat-val mono">⚡${strBd.total} • <span style="color:${moraleColor(uc.morale)}">${moraleEmoji(uc.morale)}${uc.morale}%</span></div></div>
+            <div class="stat-box"><div class="stat-label">Stärke &amp; Moral</div><div class="stat-val mono">${strBd.total} • <span style="color:${moraleColor(uc.morale)}">${uc.morale}%</span></div></div>
             <div class="stat-box"><div class="stat-label">Geldanlagen</div><div class="stat-val mono text-green">${fmtShort(totalInv)}</div></div>
             <div class="stat-box"><div class="stat-label">UEFA / Pokal</div><div class="stat-val mono text-blue">${fmtShort(state.uefaEarnings + (ensurePokal().earnings||0))}</div></div>
           </div>
-          ${foldSt.strFormula ? `<div class="stat-box mono text-muted" style="margin-top:6px; font-size:10px; border-color:rgba(34,197,94,0.3);">⚡ <strong class="text-green">Stärke-Formel:</strong> ${strExplain}</div>` : ''}
+          ${foldSt.strFormula ? `<div class="stat-box mono text-muted" style="margin-top:6px; font-size:10px; border-color:rgba(34,197,94,0.3);"><strong class="text-green">Stärke-Formel:</strong> ${strExplain}</div>` : ''}
           <div class="stat-box flex-between" style="margin-top:6px;">
             <div><div class="stat-label">Form (letzte 5)</div><div class="mono" style="margin-top:2px;">${formStr}</div></div>
-            <div style="text-align:right;"><div class="stat-label">Schulden: ${fmtShort(totalDebt)}</div><div style="margin-top:2px;"><button class="btn btn-xs btn-blue" onclick="officeSub='finances'; renderCurrentTab();">🏦 Bank verwalten</button></div></div>
+            <div style="text-align:right;"><div class="stat-label">Schulden: ${fmtShort(totalDebt)}</div><div style="margin-top:2px;"><button class="btn btn-xs btn-blue" onclick="officeSub='finances'; renderCurrentTab();">Bank öffnen</button></div></div>
           </div>
         </div>
+        ${weeklyFoldHtml}
         ${trophyFoldHtml}
       </div>
     </div>
@@ -20861,8 +21247,11 @@ function launchLiveMatch(cfg) {
   if (!cfg.isOnlineMirror && typeof onlineHostOnMatchStart === 'function' && onlineCtx.active && onlineCtx.role === 'host') {
     onlineHostOnMatchStart();
   }
+  close2dPopover();
+  liveInfoTab = 'stats';
   syncLive2dBarUi();
   updateLiveMiniStats();
+  setLiveInfoTab('stats');
   if (!cfg.isOnlineMirror) { unlockRetroAudio(); setMatchSpeed(1); playRetroSfx('kickoff'); startStadiumAmbience(att, hc.id, uc.id); } // STANDARD: 1x!
 
   document.getElementById('modal-match').classList.add('open');
@@ -20880,7 +21269,12 @@ function updateSubLabel() {
 function setMatchSpeed(s) {
   if (!matchCtx) return;
   matchCtx.speed = s; matchCtx.paused = false;
-  ['0','0.5','1','2','4','8'].forEach(k => document.getElementById(`spd-${k}`).classList.toggle('btn-gold', String(s) === k));
+  ['0','1','3'].forEach(k => {
+    const el = document.getElementById(`spd-${k}`);
+    if (el) el.classList.toggle('btn-gold', String(s) === k);
+  });
+  const pBtn = document.getElementById('spd-0');
+  if (pBtn) pBtn.textContent = '⏸ Pause';
   if (matchTimer) { clearInterval(matchTimer); matchTimer = null; }
   if (!matchCtx.finished && !matchCtx.goalAnim) {
     const ms = Math.round(650 / s);
@@ -20891,7 +21285,11 @@ function setMatchSpeed(s) {
 function toggleMatchPause() {
   if (!matchCtx || matchCtx.finished) return;
   matchCtx.paused = !matchCtx.paused;
-  document.getElementById('spd-0').classList.toggle('btn-gold', matchCtx.paused);
+  const pBtn = document.getElementById('spd-0');
+  if (pBtn) {
+    pBtn.classList.toggle('btn-gold', matchCtx.paused);
+    pBtn.textContent = matchCtx.paused ? '▶ Weiter' : '⏸ Pause';
+  }
   if (matchCtx.paused) { clearInterval(matchTimer); matchTimer = null; setStadiumAmbienceMode('paused'); }
   else { setMatchSpeed(matchCtx.speed); setStadiumAmbienceMode('normal'); }
   updateMatchTimeline();
@@ -21426,10 +21824,14 @@ function updateLiveBlitztabelle() {
     rows = Object.values(liveMap).sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
     title = `⚡ BLITZTABELLE • ${UEFA_CFG[matchCtx.ck].short}`;
   } else {
-    box.classList.add('hidden');
+    matchCtx.hasBlitz = false;
+    const bp = document.getElementById('live-blitz-pill');
+    if (bp) bp.textContent = '';
+    setLiveInfoTab('stats');
     return;
   }
 
+  matchCtx.hasBlitz = true;
   const uIdx = rows.findIndex(r => r.id === uid);
   const oppId = matchCtx.hc.id === uid ? matchCtx.ac.id : matchCtx.hc.id;
   let start = Math.max(0, uIdx - 2);
@@ -21437,7 +21839,9 @@ function updateLiveBlitztabelle() {
   if (end - start < 5) start = Math.max(0, end - 5);
   const slice = rows.slice(start, end);
 
-  box.classList.remove('hidden');
+  const bp = document.getElementById('live-blitz-pill');
+  if (bp && uIdx >= 0) bp.innerHTML = `Live: <strong class="text-gold">Platz ${uIdx + 1}</strong>`;
+  setLiveInfoTab(liveInfoTab);
   box.innerHTML = `
     <div class="flex-between" style="margin-bottom:3px;">
       <span class="text-gold" style="font-weight:900; font-size:9.5px;">${title}</span>
@@ -23559,21 +23963,93 @@ function buildReportRightTabbedHtml(r) {
   return `<div class="panel-navy" style="padding:9px; margin-bottom:0; flex:1; display:flex; flex-direction:column;">${tableInner || scorersInner}</div>`;
 }
 
-function openMatchReport() {
-  closeModal('modal-match');
-  const r = state.lastReport; if (!r) return;
-  reportRightTab = 'table';
+function setPostMatchTab(tab) {
+  postMatchTab = tab || 'report';
+  if (postMatchTab === 'paper' && state && state.lastReport) {
+    state.lastReport._paperShown = true;
+  }
+  renderPostMatchModalContent();
+}
+
+function renderPostMatchModalContent() {
+  const r = state && state.lastReport;
+  if (!r) return;
+  const hasPaper = !!(r.mode !== 'friendly' && state.lastNewspaper);
+  const rightTabbedHtml = buildReportRightTabbedHtml(r);
+  const hasTable = !!rightTabbedHtml;
+
+  if (postMatchTab === 'paper' && !hasPaper) postMatchTab = 'report';
+  if (postMatchTab === 'table' && !hasTable) postMatchTab = 'report';
+
+  const tabsEl = document.getElementById('report-modal-tabs');
+  if (tabsEl) {
+    tabsEl.innerHTML = `
+      <button type="button" class="sub-tab ${postMatchTab==='report'?'active':''}" onclick="setPostMatchTab('report')">Bericht</button>
+      ${hasPaper ? `<button type="button" class="sub-tab ${postMatchTab==='paper'?'active':''}" onclick="setPostMatchTab('paper')">Zeitung</button>` : ''}
+      ${hasTable ? `<button type="button" class="sub-tab ${postMatchTab==='table'?'active':''}" onclick="setPostMatchTab('table')">Tabelle</button>` : ''}
+    `;
+  }
+
+  const contentEl = document.getElementById('report-content');
+  if (!contentEl) return;
+
+  if (postMatchTab === 'paper' && hasPaper) {
+    contentEl.innerHTML = `<div class="paper-sheet embedded">${buildNewspaperBodyHtml(state.lastNewspaper)}</div>`;
+    return;
+  }
+
+  if (postMatchTab === 'table' && hasTable) {
+    contentEl.innerHTML = `<div id="report-right-wrap">${rightTabbedHtml}</div>`;
+    return;
+  }
+
   const pH = Math.max(30, Math.min(70, r.stats.possH)), pA = 100 - pH;
   const bar = (lbl, vH, vA) => {
     const sum = (vH + vA) || 1, wH = Math.round((vH / sum) * 100);
     return `<div class="stat-compare-row"><div class="flex-between mono" style="font-size:11px;"><strong>${vH}</strong><span class="text-muted">${lbl}</span><strong>${vA}</strong></div><div class="stat-compare-bar"><div class="sc-home" style="width:${wH}%"></div><div class="sc-away" style="width:${100-wH}%"></div></div></div>`;
   };
   const gCls = (g) => g <= 2.3 ? 'g-top' : g <= 3.5 ? 'g-mid' : 'g-low';
+  const otherHtml = buildReportOtherResultsHtml(r);
+  const statsPanel = `
+    <div class="panel-navy" style="padding:10px;">
+      <div class="panel-hdr"><span class="panel-title">Spielstatistiken</span></div>
+      ${bar('Ballbesitz %', pH, pA)}
+      ${bar('Schüsse gesamt', r.stats.shotsH, r.stats.shotsA)}
+      ${bar('Schüsse aufs Tor', r.stats.onTargetH, r.stats.onTargetA)}
+      ${bar('Expected Goals (xG)', +r.stats.xgH.toFixed(2), +r.stats.xgA.toFixed(2))}
+      ${bar('Ecken', r.stats.cornersH, r.stats.cornersA)}
+      ${bar('Fouls', r.stats.foulsH, r.stats.foulsA)}
+    </div>`;
+  const gradesPanel = `
+    <div class="panel-navy" style="padding:10px;">
+      <div class="panel-hdr">
+        <span class="panel-title">Spieler des Spiels</span>
+        <span class="grade-pill g-top">${r.motm.name} (${r.motm.grade.toFixed(1).replace('.',',')})</span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:4px;">
+        ${r.grades.map(g => `<span style="background:rgba(255,255,255,0.06); padding:2px 5px; border-radius:4px; font-size:10px;">${g.name.split(' ').pop()} <span class="grade-pill ${gCls(g.grade)}">${g.grade.toFixed(1).replace('.',',')}</span></span>`).join('')}
+      </div>
+    </div>`;
+  const recHtml = (r.recovery && r.recovery.restDays > 0)
+    ? `<div class="stat-box mono" style="margin-top:6px; border-color:rgba(34,197,94,0.45); font-size:10.5px;">
+        <strong class="text-green">Regeneration (${r.recovery.restDays} ${r.recovery.restDays===1?'Tag':'Tage'} Pause bis ${fmtDateShortDe(r.recovery.nextDateIso)}):</strong>
+        ${r.mode === 'nat'
+          ? `Vereinskader Ø <strong class="text-green">+${r.recovery.avgAllGain}%</strong> Frische`
+          : `Startelf Ø <strong class="text-green">+${r.recovery.avgStarterGain}%</strong> • Bank Ø <strong class="text-green">+${r.recovery.avgBenchGain}%</strong> Frische`}
+      </div>`
+    : '';
+  const metaPanel = `
+    <div class="panel-navy" style="padding:9px;">
+      <div class="grid-2">
+        <div class="stat-box"><div class="stat-label">Zuschauer &amp; Kasse</div><div class="mono" style="font-size:11px; margin-top:2px;">${r.att.toLocaleString('de-DE')} Fans<br>Saldo: <strong class="${r.net>=0?'text-green':'text-red'}">${r.net>=0?'+':''}${fmtShort(r.net)}</strong></div></div>
+        <div class="stat-box"><div class="stat-label">Team-Moral</div><div class="mono" style="font-size:12px; margin-top:2px;"><strong style="color:${moraleColor(r.moraleNow)}">${r.moraleNow}%</strong> (${r.moraleDelta>=0?'+':''}${r.moraleDelta}%)</div></div>
+      </div>${recHtml}
+    </div>`;
 
-  document.getElementById('report-content').innerHTML = `
+  contentEl.innerHTML = `
     ${r.wonTrophy ? renderTrophyPosterSvg(r.wonTrophy) : ''}
     <div class="report-hero ${getClubStadiumPhoto(r.hId)?'stad-hero-bg':''}" style="${getClubStadiumPhoto(r.hId)?`background-image:url('${getClubStadiumPhoto(r.hId)}')`:''}">
-      <div class="mono text-blue" style="font-size:10.5px; margin-bottom:6px;">${r.label} • 🏟️ ${getClubStadiumName(r.hId)}</div>
+      <div class="mono text-blue" style="font-size:10.5px; margin-bottom:6px;">${r.label} • ${getClubStadiumName(r.hId)}</div>
       <div class="flex-between">
         <div style="flex:1; text-align:center;">${renderClubLogo(r.hId, 38)}<div style="font-weight:800; font-size:12.5px; margin-top:3px;">${r.hName}</div></div>
         <div style="padding:0 8px;">
@@ -23583,77 +24059,28 @@ function openMatchReport() {
         <div style="flex:1; text-align:center;">${renderClubLogo(r.aId, 38)}<div style="font-weight:800; font-size:12.5px; margin-top:3px;">${r.aName}</div></div>
       </div>
     </div>
-
-    ${(() => {
-      const otherHtml = buildReportOtherResultsHtml(r);
-      const rightTabbedHtml = buildReportRightTabbedHtml(r);
-      const statsPanel = `
-        <div class="panel-navy" style="padding:9px;">
-          <div class="retro-title text-gold" style="font-size:11px; margin-bottom:6px;">📊 Spielstatistiken</div>
-          ${bar('Ballbesitz %', pH, pA)}
-          ${bar('Schüsse gesamt', r.stats.shotsH, r.stats.shotsA)}
-          ${bar('Schüsse aufs Tor', r.stats.onTargetH, r.stats.onTargetA)}
-          ${bar('Expected Goals (xG)', +r.stats.xgH.toFixed(2), +r.stats.xgA.toFixed(2))}
-          ${bar('Ecken', r.stats.cornersH, r.stats.cornersA)}
-          ${bar('Fouls', r.stats.foulsH, r.stats.foulsA)}
-        </div>`;
-      const gradesPanel = `
-        <div class="panel-navy" style="padding:9px;">
-          <div class="flex-between" style="margin-bottom:6px;">
-            <span class="retro-title text-gold" style="font-size:11px;">⭐ Spieler des Spiels</span>
-            <span class="grade-pill g-top">${r.motm.name} (${r.motm.grade.toFixed(1).replace('.',',')})</span>
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:4px;">
-            ${r.grades.map(g => `<span style="background:rgba(255,255,255,0.06); padding:2px 5px; border-radius:3px; font-size:10px;">${g.name.split(' ').pop()} <span class="grade-pill ${gCls(g.grade)}">${g.grade.toFixed(1).replace('.',',')}</span></span>`).join('')}
-          </div>
-        </div>`;
-      const recHtml = (r.recovery && r.recovery.restDays > 0)
-        ? `<div class="stat-box mono" style="margin-top:6px; border-color:rgba(34,197,94,0.45); font-size:10.5px;">
-            🔋 <strong class="text-green">Regeneration (${r.recovery.restDays} ${r.recovery.restDays===1?'Tag':'Tage'} Pause bis ${fmtDateShortDe(r.recovery.nextDateIso)}):</strong>
-            ${r.mode === 'nat'
-              ? `Vereinskader Ø <strong class="text-green">+${r.recovery.avgAllGain}%</strong> Frische`
-              : `Startelf Ø <strong class="text-green">+${r.recovery.avgStarterGain}%</strong> • Bank Ø <strong class="text-green">+${r.recovery.avgBenchGain}%</strong> Frische`}
-          </div>`
-        : '';
-      const metaPanel = `
-        <div class="panel-navy" style="padding:8px;">
-          <div class="grid-2">
-            <div class="stat-box"><div class="stat-label">Zuschauer &amp; Kasse</div><div class="mono" style="font-size:11px; margin-top:2px;">👥 ${r.att.toLocaleString('de-DE')}<br>Saldo: <strong class="${r.net>=0?'text-green':'text-red'}">${r.net>=0?'+':''}${fmtShort(r.net)}</strong></div></div>
-            <div class="stat-box"><div class="stat-label">Team-Moral</div><div class="mono" style="font-size:12px; margin-top:2px;">${moraleEmoji(r.moraleNow)} <strong style="color:${moraleColor(r.moraleNow)}">${r.moraleNow}%</strong> (${r.moraleDelta>=0?'+':''}${r.moraleDelta}%)</div></div>
-          </div>${recHtml}
-        </div>`;
-      if (rightTabbedHtml) {
-        return `<div class="desktop-report-grid">
-          <div class="report-col">
-            ${statsPanel}
-            ${gradesPanel}
-            ${metaPanel}
-            ${otherHtml ? `<div class="report-col-grow">${otherHtml}</div>` : ''}
-          </div>
-          <div class="report-col">
-            <div id="report-right-wrap" class="report-col-grow">${rightTabbedHtml}</div>
-          </div>
-        </div>`;
-      }
-      if (otherHtml) {
-        return `<div class="desktop-report-grid">
-          <div class="report-col">${statsPanel}${gradesPanel}<div class="report-col-grow">${metaPanel}</div></div>
-          <div class="report-col"><div class="report-col-grow">${otherHtml}</div></div>
-        </div>`;
-      }
-      return `<div class="desktop-report-grid">
-        <div class="report-col"><div class="report-col-grow">${statsPanel}</div></div>
-        <div class="report-col">${gradesPanel}<div class="report-col-grow">${metaPanel}</div></div>
-      </div>`;
-    })()}
+    <div class="desktop-report-grid">
+      <div class="report-col">
+        ${statsPanel}
+        ${metaPanel}
+      </div>
+      <div class="report-col">
+        ${gradesPanel}
+        ${otherHtml ? `<div class="report-col-grow">${otherHtml}</div>` : ''}
+      </div>
+    </div>
   `;
+}
+
+function openMatchReport(initialTab = 'report') {
+  closeModal('modal-match');
+  const r = state.lastReport; if (!r) return;
+  reportRightTab = 'table';
+  postMatchTab = initialTab || 'report';
+  renderPostMatchModalContent();
 
   const contBtn = document.getElementById('btn-report-continue');
-  if (contBtn) {
-    contBtn.textContent = (r.mode !== 'friendly' && !r._paperShown && state.lastNewspaper)
-      ? '🗞️ ZUR SPORT-ZEITUNG (EXTRA-AUSGABE) ▶'
-      : 'WEITER INS BÜRO ▶';
-  }
+  if (contBtn) contBtn.textContent = 'Weiter ins Büro ▶';
 
   document.getElementById('modal-report').classList.add('open');
   if (r.wonTrophy && !r._trophyShown) {
@@ -23895,13 +24322,8 @@ function buildNewspaperEdition(r) {
   };
 }
 
-function openNewspaperModal(fromMatchFlow = false) {
-  const np = state && state.lastNewspaper;
-  if (!np) { showToast('Noch keine Zeitungsausgabe erschienen.'); return; }
-  if (state.lastReport) state.lastReport._paperShown = true;
-  state._paperReturnToHotseat = !!fromMatchFlow;
-  saveGame();
-
+function buildNewspaperBodyHtml(np) {
+  if (!np) return '';
   let roundMatches = [];
   if (np.type === 'league' && state.leagues[np.lidOrComp] && state.leagues[np.lidOrComp].sched[np.roundIdx]) {
     roundMatches = state.leagues[np.lidOrComp].sched[np.roundIdx];
@@ -23922,9 +24344,9 @@ function openNewspaperModal(fromMatchFlow = false) {
     </div>`;
   }).join('');
 
-  document.getElementById('newspaper-content').innerHTML = `
+  return `
     <div class="paper-masthead">
-      <div class="paper-title">⚽ DER FUSSBALL-BOTE</div>
+      <div class="paper-title">DER FUSSBALL-BOTE</div>
       <div class="paper-meta-bar">
         <span>${np.issueLbl}</span>
         <span>SAISON ${np.season}</span>
@@ -23943,14 +24365,14 @@ function openNewspaperModal(fromMatchFlow = false) {
 
     <div class="paper-grid">
       <div>
-        <div class="paper-section-hdr">🎙️ Statement &amp; Analyse der aktuellen Ergebnisse</div>
+        <div class="paper-section-hdr">Statement &amp; Analyse der aktuellen Ergebnisse</div>
         <div class="paper-box" style="font-size:12px; line-height:1.45;">
           ${np.statements.length ? np.statements.map(s => `<p style="margin:0 0 6px 0;">▸ ${s}</p>`).join('') : '<p style="margin:0;">Spannender Spieltag auf allen Plätzen der Liga.</p>'}
         </div>
 
         ${np.facts && np.facts.length ? `
-          <div class="paper-section-hdr">📌 Zahlen &amp; Fakten der Woche</div>
-          <div class="paper-box" style="font-family:'Courier New',monospace; font-size:10.5px; line-height:1.55;">
+          <div class="paper-section-hdr">Zahlen &amp; Fakten der Woche</div>
+          <div class="paper-box" style="font-family:var(--font-mono); font-size:10.5px; line-height:1.55;">
             ${np.facts.map(f => `<div>${f}</div>`).join('')}
           </div>
         ` : ''}
@@ -23958,15 +24380,15 @@ function openNewspaperModal(fromMatchFlow = false) {
           const recentAi = ensureAiTransfers().slice(0, 3);
           if (!recentAi.length) return '';
           return `
-            <div class="paper-section-hdr">💸 Transfer-Ticker der Liga</div>
-            <div class="paper-box" style="font-family:'Courier New',monospace; font-size:10px; line-height:1.55;">
-              ${recentAi.map(t => `<div>▸ <strong>${t.toShort}</strong> holt ${t.pName} (${t.pos}, ⚡${t.str}) von ${t.fromShort} — <strong>${fmtShort(t.fee)}</strong></div>`).join('')}
+            <div class="paper-section-hdr">Transfer-Ticker der Liga</div>
+            <div class="paper-box" style="font-family:var(--font-mono); font-size:10px; line-height:1.55;">
+              ${recentAi.map(t => `<div>▸ <strong>${t.toShort}</strong> holt ${t.pName} (${t.pos}, ${t.str}) von ${t.fromShort} — <strong>${fmtShort(t.fee)}</strong></div>`).join('')}
             </div>`;
         })()}
       </div>
 
       <div>
-        <div class="paper-section-hdr">📋 Ergebnisse im Überblick (Klick = Statistik)</div>
+        <div class="paper-section-hdr">Ergebnisse im Überblick (Klick = Statistik)</div>
         <div class="paper-box" style="padding:4px 6px; max-height:270px; overflow-y:auto;">
           ${resListHtml || '<div style="font-size:11px; color:#4b5563; padding:6px;">Keine weiteren Begegnungen.</div>'}
         </div>
@@ -23974,6 +24396,18 @@ function openNewspaperModal(fromMatchFlow = false) {
     </div>
     ${renderTotwPaperHtml(np.totw)}
   `;
+}
+
+function openNewspaperModal(fromMatchFlow = false) {
+  const np = state && state.lastNewspaper;
+  if (!np) { showToast('Noch keine Zeitungsausgabe erschienen.'); return; }
+  if (state.lastReport && state.lastReport.mode !== 'friendly') {
+    openMatchReport('paper');
+    return;
+  }
+  state._paperReturnToHotseat = !!fromMatchFlow;
+  saveGame();
+  document.getElementById('newspaper-content').innerHTML = buildNewspaperBodyHtml(np);
   document.getElementById('modal-newspaper').classList.add('open');
 }
 
@@ -24036,11 +24470,7 @@ function finishPostMatchTransition() {
 
 function closeMatchReport() {
   closeModal('modal-report');
-  const r = state && state.lastReport;
-  if (r && r.mode !== 'friendly' && !r._paperShown && state.lastNewspaper) {
-    openNewspaperModal(true);
-    return;
-  }
+  if (state && state.lastReport) state.lastReport._paperShown = true;
   finishPostMatchTransition();
 }
 
