@@ -1686,6 +1686,28 @@
     .gmb-play-btn { flex: 1; }
   }
 
+  /* Mobile-Fix: Weiter-Buttons nach dem Spiel sofort sichtbar ohne Scrollen */
+  @media (max-width: 959px) {
+    #btn-to-report,
+    #btn-report-continue,
+    #modal-newspaper .paper-sticky-actions {
+      position: sticky;
+      bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      z-index: 35;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.92), 0 0 0 2px #020617;
+    }
+    #btn-to-report {
+      padding: 13px 12px;
+      font-size: 13px;
+    }
+    #modal-newspaper .paper-sticky-actions {
+      background: #f4efe1;
+      padding: 7px 6px 6px 6px;
+      border-top: 2px solid #1e293b;
+      border-radius: 4px;
+    }
+  }
+
 </style>
 </head>
 <body>
@@ -2469,10 +2491,9 @@
         </div>
 
         <div id="match-ticker" class="ticker-box mono"></div>
-
-        <button id="btn-to-report" class="btn btn-gold btn-block hidden" onclick="openMatchReport()">📋 ZUM SPIELBERICHT &amp; TABELLE ▶</button>
       </div>
     </div>
+    <button id="btn-to-report" class="btn btn-gold btn-block retro-title hidden" style="margin-top:6px;" onclick="openMatchReport()">📋 ZUM SPIELBERICHT &amp; TABELLE ▶</button>
   </div>
 </div>
 
@@ -2489,7 +2510,7 @@
   <div class="modal-box" style="max-width:780px; background:transparent; border:none; box-shadow:none; padding:4px;">
     <div class="paper-sheet">
       <div id="newspaper-content"></div>
-      <div class="grid-2" style="margin-top:10px;">
+      <div class="grid-2 paper-sticky-actions" style="margin-top:10px;">
         <button class="btn btn-blue btn-sm" onclick="closeModal('modal-newspaper'); openMatchReport();">📋 Spielbericht</button>
         <button class="btn btn-green retro-title" style="padding:10px;" onclick="closeNewspaperModal()">WEITER INS BÜRO ▶</button>
       </div>
