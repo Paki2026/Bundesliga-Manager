@@ -2646,6 +2646,85 @@
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px;
   }
 
+  /* ==========================================================================
+     UX REDESIGN — SCHRITT 5: MODALS, MASTER-DETAIL & KONTEXT-HILFEN (25–28)
+     ========================================================================== */
+  /* Punkt 25: Scroll-Lock bei offenen Modals & einheitliche Modal-Optik */
+  body.modal-open {
+    overflow: hidden;
+  }
+  .modal-overlay {
+    cursor: pointer;
+  }
+  .modal-box {
+    cursor: default;
+  }
+
+  /* Punkt 26: Status-Zeile im Einstellungs-Kommandozentrum */
+  .set-status-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    background: var(--bg-deep); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 5px 9px; margin-bottom: 9px;
+    font-family: var(--font-mono); font-size: 10px; color: var(--muted);
+  }
+
+  /* Punkt 27: Desktop Master-Detail Layouts (Transfermarkt & Liga-Tabelle) */
+  .desktop-market-grid,
+  .desktop-standings-grid {
+    display: block;
+  }
+  .market-detail-col,
+  .standings-side-col {
+    display: none;
+  }
+  @media (min-width: 960px) {
+    .desktop-market-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.28fr) minmax(300px, 0.72fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .market-detail-col {
+      display: block;
+      position: sticky;
+      top: 66px;
+    }
+    .desktop-standings-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(290px, 0.68fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .standings-side-col {
+      display: block;
+      position: sticky;
+      top: 66px;
+    }
+  }
+  .kbd-chip {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; padding: 1px 6px; border-radius: var(--r);
+    background: var(--bg-deep); border: 1px solid var(--border-slate);
+    color: var(--gold-hi); font-family: var(--font-mono); font-size: 10.5px; font-weight: 800;
+  }
+
+  /* Punkt 28: Kompakte ?-Kontext-Hilfe-Buttons */
+  .help-q-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+    background: var(--bg-elevated); border: 1px solid var(--border-slate);
+    color: var(--blue); font-family: var(--font-mono); font-size: 11px; font-weight: 900;
+    cursor: pointer; padding: 0; line-height: 1;
+    transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+  }
+  .help-q-btn:hover {
+    border-color: var(--gold); color: var(--gold-hi); background: rgba(234, 179, 8, 0.14);
+  }
+  .help-list {
+    margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.5; color: #e2e8f0;
+  }
+  .help-list li { margin-bottom: 5px; }
+
 </style>
 </head>
 <body>
@@ -2847,9 +2926,14 @@
       <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">☰ Menü &amp; Einstellungen</h2>
       <button class="btn btn-sm" onclick="closeModal('modal-settings')">✕</button>
     </div>
-    <div class="grid-2" style="margin-bottom:8px; gap:6px;">
-      <button type="button" class="btn btn-green btn-sm retro-title" onclick="closeModal('modal-settings'); openSaveManager();">💾 Speichern &amp; Laden</button>
+    <div class="grid-3" style="margin-bottom:7px; gap:6px;">
+      <button type="button" class="btn btn-green btn-sm retro-title" onclick="closeModal('modal-settings'); openSaveManager();">💾 Speichern</button>
       <button type="button" id="top-sfx-btn" class="btn btn-sm" onclick="toggleSoundSetting()">🔊 Sound: AN</button>
+      <button type="button" class="btn btn-blue btn-sm" onclick="closeModal('modal-settings'); openHelpModal('shortcuts');">❓ Hilfe &amp; Kürzel</button>
+    </div>
+    <div id="set-status-strip" class="set-status-strip">
+      <span>Auto-Speicher bereit</span>
+      <span>Tasten: 1–5 • Esc • ?</span>
     </div>
 
     <div class="sub-tabs" style="margin-bottom:9px;">
@@ -3309,7 +3393,10 @@
 <div id="modal-match" class="modal-overlay">
   <div class="modal-box" id="match-modal-box">
     <div class="flex-between" style="margin-bottom:6px;">
-      <span id="match-day-label" class="mono text-gold" style="font-weight:800; font-size:12px;">SPIELTAG 1</span>
+      <div class="flex-center" style="gap:6px;">
+        <span id="match-day-label" class="mono text-gold" style="font-weight:800; font-size:12px;">SPIELTAG 1</span>
+        <button type="button" class="help-q-btn" title="Hilfe zu Live-Spiel &amp; Wechselregeln" onclick="openHelpModal('match')">?</button>
+      </div>
       <span id="match-minute-label" class="mono match-clock-badge">0'</span>
     </div>
 
@@ -3728,6 +3815,22 @@
 <div id="modal-player" class="modal-overlay" style="z-index:160;">
   <div class="modal-box" style="max-width:540px; border-color:var(--blue); background:linear-gradient(180deg,#0f172a 0%,#07140d 100%);">
     <div id="player-modal-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: KONTEXT-HILFE & TASTENKÜRZEL -->
+<div id="modal-help" class="modal-overlay" style="z-index:210;">
+  <div class="modal-box" style="max-width:540px; border-color:var(--blue);">
+    <div class="ev-banner ev-blue">
+      <div>
+        <div class="ev-kicker">Kurz-Referenz &amp; Regeln</div>
+        <h2 id="help-modal-title" class="ev-title">Hilfe</h2>
+      </div>
+      <button type="button" class="btn btn-xs" onclick="closeModal('modal-help')">✕</button>
+    </div>
+    <div id="help-modal-tabs" class="seg-pills"></div>
+    <div id="help-modal-body" class="ev-hero"></div>
+    <button type="button" class="btn btn-gold btn-block btn-sm" onclick="closeModal('modal-help')">Verstanden</button>
   </div>
 </div>
 
@@ -4545,7 +4648,7 @@ let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, cust
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSound = true, startChants = true;
 let view2dOpts = { names: true, fit: true, fx: true };
 let clubSub = 'stadium', compHub = 'league', startWizardStep = 1, showAllWarnLamps = false, postMatchTab = 'report', liveInfoTab = 'stats';
-let pitchInspectIdx = null, buyFilterOpen = false, finExtraSub = 'bank', playerModalTab = 'overview';
+let pitchInspectIdx = null, buyFilterOpen = false, finExtraSub = 'bank', playerModalTab = 'overview', marketPreviewKey = null;
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', staffCatFilter = 'all', globalMatchFolded = false, officeFoldState = { weekly: false, trophies: false, strFormula: false }, finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', reportRightTab = 'table', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, lineupListTab = 'bench', lineupPosFilter = 'ALL', lineupSort = 'str', buySource = 'ALL', buyPos = 'ALL', buySearch = '';
@@ -10595,6 +10698,11 @@ function refreshSettingsModal() {
     crtBtn.className = 'switch-btn ' + (crtOn ? 'switch-on' : 'switch-off');
     crtBtn.textContent = crtOn ? 'AN' : 'AUS';
   }
+  const stStrip = document.getElementById('set-status-strip');
+  if (stStrip) {
+    const svTxt = lastManualSaveTs ? `Gesichert ${lastManualSaveTs} (${_lastSaveBackend}${_lastSaveSizeKb ? `, ${_lastSaveSizeKb} KB` : ''})` : `Speicher: ${_lastSaveBackend}`;
+    stStrip.innerHTML = `<span>${svTxt}</span><span>${DIFF_CFG[d].short} • CRT ${isCrtEnabled() ? 'AN' : 'AUS'}</span>`;
+  }
   const gh = getGoalHornStyle();
   ['mix','stadium','horn','retro'].forEach(k => {
     const b = document.getElementById('set-gh-' + k);
@@ -13712,7 +13820,7 @@ function renderFinancesView() {
   const headerPanel = `
     <div class="panel">
       <div class="panel-hdr">
-        <span class="panel-title">Vereinsbank &amp; Vermögen</span>
+        <span class="flex-center" style="gap:6px;"><span class="panel-title">Vereinsbank &amp; Vermögen</span><button type="button" class="help-q-btn" title="Hilfe zu Bonität, Dispo &amp; Steuern" onclick="openHelpModal('finance')">?</button></span>
         <span class="rating-badge" style="background:rgba(0,0,0,0.45); color:${rating.color}; border-color:${rating.color};">Bonität ${rating.code} (${rating.label})</span>
       </div>
       <div class="grid-4" style="margin-bottom:6px;">
@@ -16985,7 +17093,7 @@ function renderLineupView() {
     <!-- KOMPAKTE KPI-ÜBERSICHT -->
     <div class="lineup-kpi-strip mono">
       <div class="lineup-kpi-card">
-        <span class="stat-label">⚡ Teamstärke</span>
+        <span class="stat-label flex-between"><span>Teamstärke</span><button type="button" class="help-q-btn" style="width:16px;height:16px;font-size:10px;" title="Wie wird die Teamstärke berechnet?" onclick="openHelpModal('strength')">?</button></span>
         <strong style="font-size:15px; color:var(--gold);">${bd.total} <span style="font-size:9.5px; color:var(--muted);">(Ø ${bd.rawAvg.toFixed(1).replace('.',',')})</span></strong>
       </div>
       <div class="lineup-kpi-card">
@@ -17739,6 +17847,7 @@ function renderTransferResultsInner() {
         : (x.cat === 'bargain' ? '<span class="pill lp-5">-20%</span>' : '');
     const btnCls = winBlocked ? '' : (isFree ? 'btn-green' : (x.cat === 'deadline' ? 'btn-red' : canAfford ? 'btn-gold' : ''));
     const btnTxt = winBlocked ? '🔒 Zu' : (isFree ? '0 € (Frei)' : fmtShort(x.fee));
+    const pKey = `${x.intl ? 'i' : 'c'}:${x.cid || ''}:${x.p.id}`;
     return renderPlayerCard({
       pos: x.p.pos,
       name: `${x.fl} ${x.p.name}`,
@@ -17747,7 +17856,9 @@ function renderTransferResultsInner() {
       meta: `${x.short} • ${x.lg} • ${fmtShort(salHere)}/W`,
       str: x.p.str,
       fit: x.p.fit ?? 95,
-      actionHtml: `<button class="btn btn-xs ${btnCls}" style="flex-shrink:0;" onclick="openBuyDialog(${!!x.intl},'${String(x.cid||'').replace(/'/g,"\\'")}','${String(x.p.id).replace(/'/g,"\\'")}')">${btnTxt}</button>`
+      selected: marketPreviewKey === pKey,
+      onClick: `selectMarketPreview('${pKey.replace(/'/g,"\\'")}')`,
+      actionHtml: `<button class="btn btn-xs ${btnCls}" style="flex-shrink:0;" onclick="event.stopPropagation(); openBuyDialog(${!!x.intl},'${String(x.cid||'').replace(/'/g,"\\'")}','${String(x.p.id).replace(/'/g,"\\'")}')">${btnTxt}</button>`
     });
   }).join('') || `<div class="text-muted" style="text-align:center; padding:14px;">Keine Spieler für diese Filter gefunden.<br><button class="btn btn-xs btn-blue" style="margin-top:8px;" onclick="applyMarketPreset('all')">Filter zurücksetzen</button></div>`;
 
@@ -17762,10 +17873,109 @@ function renderTransferResultsInner() {
   `;
 }
 
-function updateTransferResults() {
+function selectMarketPreview(key) {
+  marketPreviewKey = key;
+  const det = document.getElementById('market-detail-col');
+  if (det) det.innerHTML = renderMarketDetailPanel();
   const box = document.getElementById('transfer-results-box');
   if (box) box.innerHTML = renderTransferResultsInner();
-  else renderCurrentTab();
+}
+
+function renderMarketDetailPanel() {
+  if (!state) return '';
+  const uc = getUC();
+  const { filtered } = collectTransferCandidates();
+  if (!filtered.length) {
+    return `<div class="panel-navy">
+      <div class="panel-hdr"><span class="panel-title">Spieler-Vorschau</span></div>
+      <div class="text-muted mono" style="font-size:11px; padding:12px 0;">Keine Kandidaten für die aktuellen Filter.</div>
+    </div>`;
+  }
+  const keyOf = x => `${x.intl ? 'i' : 'c'}:${x.cid || ''}:${x.p.id}`;
+  let cur = marketPreviewKey ? filtered.find(x => keyOf(x) === marketPreviewKey) : null;
+  if (!cur) {
+    cur = filtered[0];
+    marketPreviewKey = keyOf(cur);
+  }
+  const p = cur.p;
+  const salHere = calcSalary(p.str, uc.lg);
+  const isFree = cur.fee === 0 || cur.cat === 'free';
+  const tw = getTransferWindowStatus();
+  const winBlocked = !tw.open && !isFree;
+  const canAfford = isFree || uc.budget >= cur.fee;
+  const remBudget = uc.budget - (isFree ? 0 : cur.fee);
+
+  // Positionsvergleich mit eigenem Kader (Startelf + Bank)
+  const samePos = uc.squad.filter(sp => sp.pos === p.pos).sort((a, b) => b.str - a.str);
+  const bestOwn = samePos[0] || null;
+  const startersSame = uc.squad.slice(0, 11).filter(sp => sp.pos === p.pos).sort((a, b) => a.str - b.str);
+  const weakStarter = startersSame[0] || bestOwn;
+  const deltaBest = bestOwn ? (p.str - bestOwn.str) : 0;
+  const deltaWeak = weakStarter ? (p.str - weakStarter.str) : 0;
+  const fmtDelta = d => `<strong class="${d>0?'text-green':d<0?'text-red':'text-muted'}">${d>0?'+':''}${d}</strong>`;
+
+  const tag = cur.cat === 'deadline'
+    ? '<span class="pill lp-1">Deadline -30%</span>'
+    : isFree
+      ? '<span class="pill lp-3">Ablösefrei</span>'
+      : cur.cat === 'bargain'
+        ? '<span class="pill lp-5">Liste -20%</span>'
+        : `<span class="pill lp-2">${cur.lg}</span>`;
+
+  return `
+    <div class="panel-navy" style="margin-bottom:0;">
+      <div class="panel-hdr">
+        <span class="panel-title">Scouting-Vorschau</span>
+        ${tag}
+      </div>
+      <div class="flex-center" style="justify-content:flex-start; gap:8px; margin-bottom:9px;">
+        <span class="pos-badge pos-${p.pos}" style="width:36px; padding:4px 0; font-size:11px;">${p.pos}</span>
+        <div style="min-width:0;">
+          <div style="font-weight:800; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${cur.fl} ${p.name}</div>
+          <div class="mono text-muted" style="font-size:10px;">${cur.short} • ${p.age} Jahre • ${p.age<=22?'Talent':p.age>=32?'Routinier':'Prime'}</div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:9px;">
+        <div class="stat-box" style="text-align:center;"><div class="stat-label">Stärke</div><div class="stat-val mono text-gold">${p.str}</div></div>
+        <div class="stat-box" style="text-align:center;"><div class="stat-label">Ablöse</div><div class="stat-val mono ${isFree?'text-green':'text-gold'}" style="font-size:11.5px;">${isFree ? '0 €' : fmtShort(cur.fee)}</div></div>
+        <div class="stat-box" style="text-align:center;"><div class="stat-label">Gehalt/W</div><div class="stat-val mono text-red" style="font-size:11.5px;">${fmtShort(salHere)}</div></div>
+      </div>
+
+      <div class="stat-box" style="margin-bottom:9px;">
+        <div class="stat-label" style="margin-bottom:5px;">Kader-Vergleich (${p.pos} • ${samePos.length} im Kader)</div>
+        ${bestOwn ? `
+          <div class="fin-line mono">
+            <span>Top-${p.pos}: ${bestOwn.name.split(' ').pop()} (${bestOwn.str})</span>
+            <span>${fmtDelta(deltaBest)}</span>
+          </div>
+          ${weakStarter && weakStarter.id !== bestOwn.id ? `
+            <div class="fin-line mono">
+              <span>Startelf-${p.pos}: ${weakStarter.name.split(' ').pop()} (${weakStarter.str})</span>
+              <span>${fmtDelta(deltaWeak)}</span>
+            </div>` : ''}
+        ` : `<div class="mono text-orange" style="font-size:10.5px;">Aktuell kein ${p.pos} im Kader!</div>`}
+        <div class="fin-line mono">
+          <span>Restbudget nach Kauf</span>
+          <strong class="${remBudget>=0?'text-green':'text-red'}">${fmtShort(remBudget)}</strong>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-sm btn-block ${winBlocked ? '' : (isFree ? 'btn-green' : canAfford ? 'btn-gold' : '')}" ${winBlocked ? 'disabled' : ''} onclick="openBuyDialog(${!!cur.intl},'${String(cur.cid||'').replace(/'/g,"\'")}','${String(p.id).replace(/'/g,"\'")}')">
+        ${winBlocked ? 'Fenster geschlossen' : (isFree ? 'Ablösefrei verpflichten ▶' : 'Verhandeln & Kaufen ▶')}
+      </button>
+    </div>`;
+}
+
+function updateTransferResults() {
+  const box = document.getElementById('transfer-results-box');
+  if (box) {
+    box.innerHTML = renderTransferResultsInner();
+    const det = document.getElementById('market-detail-col');
+    if (det) det.innerHTML = renderMarketDetailPanel();
+  } else {
+    renderCurrentTab();
+  }
 }
 
 function renderTransferWindowBanner() {
@@ -17851,6 +18061,7 @@ function renderBuyView() {
         <div class="mkt-toolbar-row">
           <input type="text" placeholder="Spieler, Verein oder Liga suchen..." value="${buySearch.replace(/"/g,'&quot;')}" oninput="buySearch=this.value; buyPage=1; updateTransferResults();" style="flex:1;">
           <button type="button" class="btn btn-sm mkt-filter-btn ${buyFilterOpen || activeCnt > 0 ? 'btn-gold' : ''}" onclick="buyFilterOpen=!buyFilterOpen; renderCurrentTab();">Filter${activeCnt ? ` (${activeCnt})` : ''} ${buyFilterOpen ? '▴' : '▾'}</button>
+          <button type="button" class="help-q-btn" title="Hilfe zu Transferfenstern &amp; Verhandlungen" onclick="openHelpModal('transfer')">?</button>
         </div>
 
         <div class="mkt-pos-row">
@@ -17933,7 +18144,10 @@ function renderBuyView() {
       </div>
     </div>
 
-    <div id="transfer-results-box" class="panel">${renderTransferResultsInner()}</div>`;
+    <div class="desktop-market-grid">
+      <div id="transfer-results-box" class="panel">${renderTransferResultsInner()}</div>
+      <div id="market-detail-col" class="market-detail-col">${renderMarketDetailPanel()}</div>
+    </div>`;
 }
 
 let pendingBuyNeg = null;
@@ -19182,6 +19396,39 @@ function renderStatsTab() {
           </tr>`;
         }).join('')}</tbody>
       </table></div>`;
+
+    // Punkt 27: Auf Desktop neben der Ligatabelle direkt den aktuellen Spieltag & Abstand anzeigen
+    const loSide = state.leagues[lid];
+    const sideMd = loSide && loSide.md > 0 ? Math.min(loSide.md - 1, loSide.max - 1) : 0;
+    const sideMatches = (loSide && loSide.sched[sideMd]) ? loSide.sched[sideMd] : [];
+    const uRowIdx = rows.findIndex(r => r.club.id === uc.id);
+    const gapBox = uRowIdx >= 0 ? (() => {
+      const myPts = rows[uRowIdx].pts;
+      const topPts = rows[0] ? rows[0].pts : myPts;
+      const gapTop = topPts - myPts;
+      return `<div class="stat-box mono" style="margin-bottom:8px; font-size:10.5px;">
+        <div class="flex-between"><span>Dein Platz</span><strong class="text-gold">${uRowIdx + 1}. (${myPts} Pkt)</strong></div>
+        <div class="flex-between" style="margin-top:3px;"><span>Abstand Platz 1</span><strong class="${gapTop===0?'text-green':'text-blue'}">${gapTop===0?'Tabellenführer':`-${gapTop} Pkt`}</strong></div>
+      </div>`;
+    })() : '';
+    const sidePanel = `
+      <div class="panel-navy" style="margin-bottom:0;">
+        <div class="panel-hdr">
+          <span class="panel-title">Spieltag ${sideMd + 1}/${loSide ? loSide.max : 34}</span>
+          <button type="button" class="btn btn-xs" style="padding:2px 6px; font-size:10px;" onclick="statsSub='results'; resultsMd=${sideMd}; renderCurrentTab();">Alle SpT</button>
+        </div>
+        ${gapBox}
+        ${sideMatches.map((m, mIdx) => {
+          const h = getClubInfo(m.h), a = getClubInfo(m.a);
+          const isU = m.h === uc.id || m.a === uc.id;
+          const played = m.hg !== null;
+          return `<div class="match-res-row ${played?'clickable':''} ${isU?'user-match':''}" ${played ? `onclick="openMatchStatsModal('league','${lid}',${sideMd},${mIdx})"` : ''}>
+            <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${h.short} – ${a.short}</span>
+            <span class="match-score-pill">${played ? `${m.hg}:${m.ag}` : '-:-'}</span>
+          </div>`;
+        }).join('')}
+      </div>`;
+    body = `<div class="desktop-standings-grid"><div>${body}</div><div class="standings-side-col">${sidePanel}</div></div>`;
   } else if (statsSub === 'results') {
     const lid = LEAGUE_MAP[statsFilter] ? statsFilter : uLid;
     const lo = state.leagues[lid];
@@ -19368,7 +19615,7 @@ function renderEuropaTab(embedded = false) {
     const rows = getUefaStandings(euroComp);
     body = `
       <div class="panel" style="padding:8px;">
-        <div class="text-muted" style="font-size:10px; margin-bottom:5px;">🟢 1–8 Direkt Achtelfinale • 🔵 9–24 Playoffs • 🔴 25–36 Ausgeschieden</div>
+        <div class="flex-between" style="margin-bottom:5px;"><span class="text-muted" style="font-size:10px;">🟢 1–8 Direkt Achtelfinale • 🔵 9–24 Playoffs • 🔴 25–36 Ausgeschieden</span><button type="button" class="help-q-btn" title="Hilfe zur UEFA 36er-Ligaphase" onclick="openHelpModal('uefa')">?</button></div>
         <div style="overflow-x:auto;">
         <table class="league-table mono">
           <thead><tr><th>#</th><th>Verein (36er Liga)</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
@@ -27253,9 +27500,199 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && state && state.clubs) saveGame();
 });
 
+
+/* ==========================================================================
+   UX REDESIGN SCHRITT 5: KONTEXT-HILFEN, MODAL-UX & DESKTOP-TASTENKÜRZEL
+   ========================================================================== */
+const HELP_TOPICS = {
+  shortcuts: {
+    label: 'Steuerung',
+    title: 'Tastenkürzel & Schnellsteuerung',
+    html: `
+      <div class="flex-col" style="gap:6px; font-size:11.5px;">
+        <div class="flex-between"><span>Büro / Team / Markt / Wettbew. / Verein</span><span><span class="kbd-chip">1</span> – <span class="kbd-chip">5</span></span></div>
+        <div class="flex-between"><span>Live-Spiel: Pause / Weiter</span><span><span class="kbd-chip">Leertaste</span></span></div>
+        <div class="flex-between"><span>Oberstes Fenster / Popover schließen</span><span><span class="kbd-chip">Esc</span></span></div>
+        <div class="flex-between"><span>Diese Schnellhilfe öffnen</span><span><span class="kbd-chip">?</span></span></div>
+      </div>
+      <div class="mono text-muted" style="font-size:10px; margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.08);">
+        Tipp: Ein Klick auf den dunklen Hintergrund schließt Dialoge ebenfalls. Kritische Pflicht-Dialoge (z.B. Live-Spiel) bleiben geschützt.
+      </div>`
+  },
+  strength: {
+    label: 'Stärke',
+    title: 'Teamstärke, Fitness, Moral & Stab',
+    html: `
+      <ul class="help-list">
+        <li><strong>Basis:</strong> Durchschnitt deiner 11 Startelf-Spieler.</li>
+        <li><strong>Fitness &amp; Position:</strong> Müde Spieler (&lt;75%) und Fremdpositionen ziehen Stärke ab — ein guter Cheftrainer mindert den Positions-Malus.</li>
+        <li><strong>Moral &amp; Prämien:</strong> Hohe Team-Moral (&gt;70%) und aktive Sieg-/Titelprämien geben spürbare Match-Boni.</li>
+        <li><strong>Taktikfeld-Tipp:</strong> Tippe einen Spieler auf dem 2D-Feld an, um ihn direkt zu tauschen, seine Akte zu öffnen oder als Kapitän/Schütze festzulegen.</li>
+      </ul>`
+  },
+  finance: {
+    label: 'Finanzen',
+    title: 'Bonität, Dispo, Kredite & Steuern',
+    html: `
+      <ul class="help-list">
+        <li><strong>Girokonto &amp; Dispo:</strong> Fällt das Konto unter 0 €, greifen Dispozinsen pro Spieltag; über dem Dispolimit droht der Strafzins (0,85%/SpT).</li>
+        <li><strong>Bonität (AAA–D):</strong> Bestimmt deinen Kreditrahmen und Zinsfaktor. Anlagen, Immobilien und Eigenkapital verbessern das Rating.</li>
+        <li><strong>Bilanz-Prognose:</strong> Zeigt deinen geschätzten Saldo pro Spieltag (Einnahmen minus Kader-, Stabs- und Kreditkosten).</li>
+        <li><strong>Steuern:</strong> Am Saisonende fällt auf positive Gewinne Körperschaftsteuer an — Stadionbau &amp; Investitionen mindern die Steuerlast.</li>
+      </ul>`
+  },
+  transfer: {
+    label: 'Markt',
+    title: 'Transferfenster, Deadline Day & Ablösefreie',
+    html: `
+      <ul class="help-list">
+        <li><strong>Transferfenster:</strong> Sommer (bis 01.09.) &amp; Winter (01.01.–02.02.). Außerhalb sind reguläre Käufe/Verkäufe gesperrt.</li>
+        <li><strong>Vereinslose (0 €):</strong> Spieler ohne Vertrag kannst du auch bei geschlossenem Fenster jederzeit ablösefrei holen.</li>
+        <li><strong>Deadline Day:</strong> In den letzten Tagen vor Fensterschluss erscheinen exklusive -30%-Schnäppchen und erhöhte Kaufangebote.</li>
+        <li><strong>Desktop-Scouting:</strong> Klicke auf eine Spielerzeile für den direkten Positionsvergleich mit deinem Kader rechts daneben.</li>
+      </ul>`
+  },
+  uefa: {
+    label: 'UEFA',
+    title: 'UEFA 36er-Ligaphase & K.-o.-System',
+    html: `
+      <ul class="help-list">
+        <li><strong>Ligaphase:</strong> 36 Klubs in einer Tabelle, 8 Spieltage (4 Heim, 4 Auswärts gegen 8 verschiedene ausländische Gegner).</li>
+        <li><strong>Platz 1–8 (Grün):</strong> Direkter Einzug ins Achtelfinale.</li>
+        <li><strong>Platz 9–24 (Blau):</strong> Zwischenrunde (Playoffs mit Hin- und Rückspiel) um die restlichen 8 Achtelfinal-Plätze.</li>
+        <li><strong>Platz 25–36 (Rot):</strong> Ausgeschieden — kein Abstieg in den nächsttieferen Wettbewerb.</li>
+      </ul>`
+  },
+  match: {
+    label: 'Live-Spiel',
+    title: 'Live-2D-Spiel, Wechselregel & Halbzeit',
+    html: `
+      <ul class="help-list">
+        <li><strong>Wechselregel:</strong> Bis zu 5 Auswechslungen in maximal 3 Spielunterbrechungen. Mehrere Wechsel gleichzeitig zählen als 1 Fenster; die Halbzeitpause zählt nicht mit. In der Verlängerung gibt es +1 Wechsel.</li>
+        <li><strong>Co-Trainer:</strong> Wechsle live zwischen <em>Manuell</em>, <em>Co-Tipp</em> (1-Klick-Vorschlag) und <em>Co-Auto</em>.</li>
+        <li><strong>Anzeige &amp; Ton:</strong> Über das <strong>⚙️</strong>-Symbol oben rechts im Spielfeld schaltest du Namen, Fitness-Balken, Effekte und Fangesänge um.</li>
+        <li><strong>Steuerung:</strong> Mit der <strong>Leertaste</strong> pausierst oder startest du das Spiel am Desktop.</li>
+      </ul>`
+  }
+};
+
+function openHelpModal(topic = 'shortcuts') {
+  const key = HELP_TOPICS[topic] ? topic : 'shortcuts';
+  const t = HELP_TOPICS[key];
+  const titleEl = document.getElementById('help-modal-title');
+  const tabsEl = document.getElementById('help-modal-tabs');
+  const bodyEl = document.getElementById('help-modal-body');
+  if (titleEl) titleEl.textContent = t.title;
+  if (tabsEl) {
+    tabsEl.innerHTML = Object.entries(HELP_TOPICS).map(([k, v]) =>
+      `<button type="button" class="seg-pill ${k===key?'active':''}" onclick="openHelpModal('${k}')">${v.label}</button>`
+    ).join('');
+  }
+  if (bodyEl) bodyEl.innerHTML = t.html;
+  const ov = document.getElementById('modal-help');
+  if (ov) ov.classList.add('open');
+}
+
+const MODAL_NO_DISMISS = new Set([
+  'modal-match', 'modal-sacked', 'modal-hotseat-turn', 'modal-online-wait',
+  'modal-season-end', 'modal-club-goals', 'modal-sponsor'
+]);
+
+function syncModalBodyLock() {
+  const anyOpen = !!document.querySelector('.modal-overlay.open');
+  document.body.classList.toggle('modal-open', anyOpen);
+}
+
+function getTopOpenModal() {
+  const list = Array.from(document.querySelectorAll('.modal-overlay.open'));
+  if (!list.length) return null;
+  list.sort((a, b) => {
+    const za = parseInt(getComputedStyle(a).zIndex, 10) || 100;
+    const zb = parseInt(getComputedStyle(b).zIndex, 10) || 100;
+    return za - zb;
+  });
+  return list[list.length - 1];
+}
+
+function dismissModalClean(id) {
+  if (!id || MODAL_NO_DISMISS.has(id)) return false;
+  if (id === 'modal-report') { closeMatchReport(); return true; }
+  if (id === 'modal-newspaper') { closeNewspaperModal(); return true; }
+  if (id === 'modal-draw') { closeDrawModal(); return true; }
+  if (id === 'modal-logos') { closeLogoManager(); return true; }
+  if (id === 'modal-stadiums') { closeStadiumManager(); return true; }
+  if (id === 'modal-chants') { closeChantsManager(); return true; }
+  if (id === 'modal-trophy-imgs') { closeTrophyImageManager(); return true; }
+  if (id === 'modal-dilemma') { postponeDilemmaEvent(); return true; }
+  if (id === 'modal-pk') { skipPressConference(); return true; }
+  closeModal(id);
+  return true;
+}
+
+function initGlobalUxHandlers() {
+  // 1. Scroll-Lock Observer auf allen Modal-Overlays + Backdrop-Klick zum Schließen
+  const obs = new MutationObserver(syncModalBodyLock);
+  document.querySelectorAll('.modal-overlay').forEach(ov => {
+    obs.observe(ov, { attributes: true, attributeFilter: ['class'] });
+    ov.addEventListener('click', (e) => {
+      if (e.target === ov) dismissModalClean(ov.id);
+    });
+  });
+
+  // 2. Schließt das 2D-Zahnrad-Popover bei Außenklick
+  document.addEventListener('click', (e) => {
+    const pop = document.getElementById('v2d-popover');
+    if (pop && !pop.classList.contains('hidden')) {
+      const btn = document.getElementById('v2d-gear-btn');
+      if (!pop.contains(e.target) && (!btn || !btn.contains(e.target))) close2dPopover();
+    }
+  });
+
+  // 3. Globale Tastenkürzel (Esc, Space im Live-Spiel, 1–5 Haupttabs, ? für Hilfe)
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+
+    if (e.key === 'Escape') {
+      const pop = document.getElementById('v2d-popover');
+      if (pop && !pop.classList.contains('hidden')) { close2dPopover(); return; }
+      const top = getTopOpenModal();
+      if (top) { dismissModalClean(top.id); return; }
+      if (pitchInspectIdx !== null) { pitchInspectIdx = null; renderCurrentTab(); return; }
+      if (selSwapIdx !== null) { selSwapIdx = null; renderCurrentTab(); return; }
+      return;
+    }
+
+    if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
+
+    const top = getTopOpenModal();
+    if (e.key === ' ' && top && top.id === 'modal-match') {
+      e.preventDefault();
+      if (typeof toggleMatchPause === 'function') toggleMatchPause();
+      return;
+    }
+
+    if (e.key === '?' || (e.key === 'h' && !top)) {
+      e.preventDefault();
+      if (top && top.id === 'modal-help') closeModal('modal-help');
+      else openHelpModal(top && top.id === 'modal-match' ? 'match' : 'shortcuts');
+      return;
+    }
+
+    if (!top && state && !document.getElementById('screen-game').classList.contains('hidden')) {
+      const tabKeys = { '1':'office', '2':'squad', '3':'transfers', '4':'stats', '5':'stadium' };
+      if (tabKeys[e.key]) {
+        e.preventDefault();
+        switchTab(tabKeys[e.key]);
+      }
+    }
+  });
+}
+
 // APP-START (lädt zuverlässig aus IndexedDB + localStorage-Fallback)
 window.onload = async function() {
   applyCrtFilter();
+  initGlobalUxHandlers();
   try {
     await Promise.all([
       loadLogos(),
