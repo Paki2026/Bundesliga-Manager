@@ -5695,7 +5695,7 @@ function renderNationalTeamView() {
     return header + `
       <div class="panel">
         <div class="grid-3" style="margin-bottom:7px;">
-          <select onchange="state.nat.team.formation=this.value; saveGame(); renderCurrentTab();" style="font-size:11px;">
+          <select onchange="state.nat.team.formation=this.value; alignSquadToFormation(state.nat.team, true); saveGame(); renderCurrentTab();" style="font-size:11px;">
             ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${t.formation===f?'selected':''}>${f}</option>`).join('')}
           </select>
           <select onchange="state.nat.team.tactic=this.value; saveGame(); renderCurrentTab();" style="font-size:11px;">
@@ -9184,6 +9184,10 @@ function startNewGame() {
 }
 function enterGame() {
   buyPresetInit = false;
+  if (state && state.clubs && state.userClubId && hasScrambledLineup(getUC())) {
+    alignSquadToFormation(getUC(), true);
+    saveGame();
+  }
   document.getElementById('screen-start').classList.add('hidden');
   document.getElementById('screen-game').classList.remove('hidden');
   switchTab('office');
@@ -15658,7 +15662,7 @@ function renderLineupView() {
       <div>
         <div class="panel">
           <div class="grid-3" style="margin-bottom:7px;">
-            <div><div class="stat-label">Formation</div><select onchange="getUC().formation=this.value; saveGame(); renderCurrentTab();">${Object.keys(FORMATIONS).map(f=>`<option value="${f}" ${uc.formation===f?'selected':''}>${f}</option>`).join('')}</select></div>
+            <div><div class="stat-label">Formation</div><select onchange="getUC().formation=this.value; alignSquadToFormation(getUC(), true); saveGame(); renderCurrentTab();">${Object.keys(FORMATIONS).map(f=>`<option value="${f}" ${uc.formation===f?'selected':''}>${f}</option>`).join('')}</select></div>
             <div><div class="stat-label">Taktik</div><select onchange="getUC().tactic=this.value; saveGame(); renderCurrentTab();"><option value="def" ${uc.tactic==='def'?'selected':''}>🛡️ Defensiv</option><option value="bal" ${uc.tactic==='bal'?'selected':''}>⚖️ Ausgew.</option><option value="off" ${uc.tactic==='off'?'selected':''}>⚔️ Offensiv</option><option value="allout" ${uc.tactic==='allout'?'selected':''}>🔥 Brechst.</option></select></div>
             <div><div class="stat-label">Einsatz</div><select onchange="getUC().effort=this.value; saveGame(); renderCurrentTab();"><option value="low" ${uc.effort==='low'?'selected':''}>😌 Locker</option><option value="norm" ${uc.effort==='norm'?'selected':''}>⚡ Normal</option><option value="high" ${uc.effort==='high'?'selected':''}>💪 Vollgas</option></select></div>
           </div>
@@ -15725,6 +15729,55 @@ function tapSquad(idx) {
   else if (selSwapIdx === idx) { selSwapIdx = null; renderCurrentTab(); }
   else { [uc.squad[selSwapIdx], uc.squad[idx]] = [uc.squad[idx], uc.squad[selSwapIdx]]; selSwapIdx = null; saveGame(); showToast('Spieler getauscht!'); renderCurrentTab(); }
 }
+function alignSquadToFormation(team, preserveStarters = true) {
+  if (!team || !Array.isArray(team.squad) || team.squad.length < 11) return false;
+  const req = FORMATIONS[team.formation] || FORMATIONS['4-4-2'];
+  const starterIds = new Set(team.squad.slice(0, 11).map(p => p.id));
+  const score = (p) => (p.str * 0.85) + (p.str * ((p.fit || 85) / 100) * 0.35);
+  const avail = team.squad.filter(p => !isPlayerUnavailable(p)).sort((a, b) => {
+    if (preserveStarters) {
+      const sa = starterIds.has(a.id) ? 1 : 0, sb = starterIds.has(b.id) ? 1 : 0;
+      if (sb !== sa) return sb - sa;
+    }
+    return score(b) - score(a);
+  });
+  const unavail = team.squad.filter(p => isPlayerUnavailable(p));
+  const pool = [...avail], picked = [];
+  for (const pos of ['TW', 'ABW', 'MF', 'ST']) {
+    let n = req[pos] || 0;
+    for (let i = 0; i < pool.length && n > 0; i++) {
+      if (pool[i].pos === pos) { picked.push(pool.splice(i, 1)[0]); i--; n--; }
+    }
+  }
+  while (picked.length < 11 && pool.length) picked.push(pool.shift());
+  while (picked.length < 11 && unavail.length) picked.push(unavail.shift());
+  team.squad = [...picked, ...pool, ...unavail];
+  return true;
+}
+
+function restorePreMatchSquadOrder(team, orderIds) {
+  if (!team || !Array.isArray(team.squad) || !Array.isArray(orderIds) || orderIds.length < 11) return false;
+  const byId = new Map(team.squad.map(p => [p.id, p]));
+  const restored = [];
+  const used = new Set();
+  orderIds.forEach(id => {
+    const p = byId.get(id);
+    if (p && !used.has(id)) { restored.push(p); used.add(id); }
+  });
+  team.squad.forEach(p => { if (!used.has(p.id)) restored.push(p); });
+  if (restored.length === team.squad.length) {
+    team.squad = restored;
+    return true;
+  }
+  return false;
+}
+
+function hasScrambledLineup(team) {
+  if (!team || !Array.isArray(team.squad) || team.squad.length < 11) return false;
+  const coords = FORMATION_COORDS[team.formation] || FORMATION_COORDS['4-4-2'];
+  return team.squad.slice(0, 11).some((p, i) => coords[i] && p.pos !== coords[i].pos);
+}
+
 function autoPickLineup(mode = 'best') {
   const uc = getUC(), req = FORMATIONS[uc.formation];
   const scoreFn = (p) => {
@@ -16766,6 +16819,7 @@ function execLoanOut(pid, targetClubId, fee) {
   const idx = uc.squad.findIndex(x => x.id === pid);
   if (idx < 0 || !tc || uc.squad.length <= 14) return;
   const p = uc.squad.splice(idx, 1)[0];
+  if (idx < 11) alignSquadToFormation(uc, true);
   p.listed = null;
   state.offers = (state.offers || []).filter(o => o.pid !== pid);
   uc.budget += fee;
@@ -17207,6 +17261,7 @@ function acceptOffer(i) {
       renderCurrentTab(); return;
     }
     const sold = uc.squad.splice(idx, 1)[0];
+    if (idx < 11) alignSquadToFormation(uc, true);
     uc.budget += o.price;
     ensureFinances().season.transfersNet += o.price;
     addLedgerEntry(`💰 Verkauf ${o.pName}`, o.price);
@@ -20008,6 +20063,7 @@ function launchLiveMatch(cfg) {
   const playedDateIso = (cfg.um && cfg.um.dateIso) ? cfg.um.dateIso : getCurrentGameDateIso();
   matchCtx = {
     ...cfg, playedDateIso, hc, ac, min:0, stopMin:0, stopAnnounced:{},
+    preMatchSquadOrder: uc && Array.isArray(uc.squad) ? uc.squad.map(p => p.id) : null,
     htStop: 1 + Math.floor(Math.random() * 4),
     ftStop: 2 + Math.floor(Math.random() * 5),
     et1Stop: 1 + Math.floor(Math.random() * 2),
@@ -21481,6 +21537,7 @@ function concludeMatch() {
     if (restNat > 0) {
       state.lastReport.recovery = applyCalendarFitnessRecovery(getUC(), restNat, false, nextIsoNat);
     }
+    if (matchCtx.preMatchSquadOrder) restorePreMatchSquadOrder(nt, matchCtx.preMatchSquadOrder);
     state.lastNewspaper = buildNewspaperEdition(state.lastReport);
     saveGame();
     document.getElementById('btn-to-report').classList.remove('hidden');
@@ -21974,6 +22031,7 @@ function concludeMatch() {
     state.lastNewspaper = buildNewspaperEdition(state.lastReport);
   }
 
+  if (matchCtx.preMatchSquadOrder) restorePreMatchSquadOrder(uc, matchCtx.preMatchSquadOrder);
   recordMatchCareerStats(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, isHome ? matchCtx.ac.name : matchCtx.hc.name);
   trackClubRecordsAfterMatch(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, isHome ? matchCtx.ac.name : matchCtx.hc.name, matchCtx.att || 0);
   syncTransferWindowEvents();
@@ -23537,6 +23595,7 @@ function startNextSeason() {
           val:calcValue(baseY, 18), sal:calcSalary(baseY, c.lg)
         });
       }
+      alignSquadToFormation(c, true);
       // Rücktritte für die neu startende Saison vorankündigen
       planSeasonRetirementsForClub(c, c.id === state.userClubId, c.id === state.userClubId);
     }
