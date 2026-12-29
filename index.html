@@ -1656,6 +1656,36 @@
     background: rgba(250,204,21,0.22); border: 1px solid var(--gold);
     color: var(--gold); font-size: 8.5px; font-weight: 900; line-height: 1.1;
   }
+
+  /* Kompaktes übergreifendes Spieltags-Banner */
+  .global-match-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 11px !important; margin-bottom: 8px !important;
+    flex-wrap: wrap;
+  }
+  .gmb-left {
+    display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 320px; flex-wrap: wrap;
+  }
+  .gmb-meta {
+    display: flex; flex-direction: column; gap: 1px; min-width: 140px;
+  }
+  .gmb-vs {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(0,0,0,0.38); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 4px; padding: 4px 9px; flex: 1 1 210px; justify-content: space-between;
+  }
+  .gmb-actions {
+    display: flex; align-items: center; gap: 5px; flex-shrink: 0;
+  }
+  .gmb-play-btn {
+    padding: 7px 13px !important; font-size: 11.5px !important; white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    .global-match-banner { gap: 6px; padding: 7px 8px !important; }
+    .gmb-actions { width: 100%; justify-content: flex-end; }
+    .gmb-play-btn { flex: 1; }
+  }
+
 </style>
 </head>
 <body>
@@ -1797,7 +1827,7 @@
           <span id="top-morale-wrap">🔥 Moral: <strong id="top-morale">76%</strong></span>
           <span id="top-euro-pill"></span>
         </div>
-        <button type="button" id="global-play-btn" class="btn btn-xs btn-green retro-title global-play-btn" onclick="triggerGlobalNextMatch()">⚽ SpT 1 ▶</button>
+
       </div>
     </header>
 
@@ -13401,270 +13431,172 @@ function renderGlobalNextMatchBanner() {
 
   if (globalMatchFolded) {
     const meta = getGlobalNextMatchMeta();
-    return `<div class="panel-navy flex-between" style="padding:6px 10px; margin-bottom:8px; border-color:var(--gold-d);">
+    return `<div class="panel-navy flex-between" style="padding:5px 10px; margin-bottom:8px; border-color:var(--gold-d);">
       <span class="mono" style="font-size:10.5px;">📅 <strong class="text-gold">${curDateLbl}</strong> • ${meta.title}</span>
       <div class="flex-center" style="gap:5px;">
         <button type="button" class="btn btn-xs ${meta.cls} retro-title" onclick="triggerGlobalNextMatch()">${meta.label}</button>
-        <button type="button" class="btn btn-xs" title="Spieltag-Ansicht aufklappen" onclick="globalMatchFolded=false; renderCurrentTab();">▾</button>
+        <button type="button" class="btn btn-xs" title="Aufklappen" onclick="globalMatchFolded=false; renderCurrentTab();">▾</button>
       </div>
     </div>`;
   }
 
-  let nextHtml = '';
+  let panelCls = 'panel', borderCol = 'var(--gold)', bgStyle = '';
+  let titleHtml = '', subHtml = '', pillHtml = '', vsHtml = '', actionHtml = '';
+
+  const mkVs = (hLogo, hName, hMeta, aLogo, aName, aMeta) => `
+    <div class="gmb-vs">
+      <div class="flex-center" style="gap:5px; min-width:0;">
+        ${hLogo}
+        <div style="min-width:0;">
+          <div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${hName}</div>
+          <div class="mono text-muted" style="font-size:9.5px;">${hMeta}</div>
+        </div>
+      </div>
+      <span class="mono text-muted" style="font-size:10px; font-weight:900;">vs</span>
+      <div class="flex-center" style="gap:5px; min-width:0;">
+        <div style="min-width:0; text-align:right;">
+          <div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${aName}</div>
+          <div class="mono text-muted" style="font-size:9.5px;">${aMeta}</div>
+        </div>
+        ${aLogo}
+      </div>
+    </div>`;
 
   if (natNext) {
     const natOv = ensureNatState(), nm = findNextUserNatMatch(lg.md >= lg.max);
     if (natOv.active && natOv.team && nm) {
-      const nt = natOv.team, isH = nm.h === nt.id;
-      const opp = getClubInfo(isH ? nm.a : nm.h);
-      nextHtml = `
-        <div class="panel-nat">
-          <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:4px;">
-            <span class="retro-title text-gold" style="font-size:11.5px;">${nt.flag} ${nm.label.toUpperCase()} <span class="mono text-blue">(${curDateLbl})</span></span>
-            <span class="pill lp-5">${nm.isKo?'K.O.-SPIEL':isH?'HEIM':'AUSWÄRTS'}</span>
-          </div>
-          <div class="grid-2" style="background:rgba(0,0,0,0.42); padding:8px; border-radius:4px; margin-bottom:8px;">
-            <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
-              <span style="font-size:26px;">${nt.flag}</span>
-              <div style="min-width:0;"><div style="font-weight:800; font-size:12px;">${nt.name}</div><div class="mono" style="font-size:10px;">⚡${getNatTeamStr(nt.id)} ${moraleEmoji(nt.morale)}${nt.morale}%</div></div>
-            </div>
-            <div class="flex-center" style="justify-content:flex-end; gap:6px; min-width:0;">
-              <div style="min-width:0; text-align:right;"><div style="font-weight:800; font-size:12px;">${opp.name}</div><div class="mono" style="font-size:10px;">⚡${getNatTeamStr(opp.id)}</div></div>
-              <span style="font-size:26px;">${opp.flag||'🏳️'}</span>
-            </div>
-          </div>
-          <div class="grid-2">
-            <button class="btn btn-gold retro-title" style="padding:11px; font-size:12.5px;" onclick="startNatLiveMatch()">${nt.flag} LIVE SPIELEN ▶</button>
-            <button class="btn btn-blue retro-title" style="padding:11px; font-size:11.5px;" onclick="simNatRoundQuick(false)">⏭ SCHNELL SIM.</button>
-          </div>
-        </div>`;
+      const nt = natOv.team, isH = nm.h === nt.id, opp = getClubInfo(isH ? nm.a : nm.h);
+      panelCls = 'panel-nat';
+      titleHtml = `${nt.flag} ${nm.label.toUpperCase()}`;
+      subHtml = curDateLbl;
+      pillHtml = `<span class="pill lp-5">${nm.isKo?'K.O.':isH?'HEIM':'AUSW.'}</span>`;
+      vsHtml = mkVs(`<span style="font-size:20px;">${nt.flag}</span>`, nt.name, `⚡${getNatTeamStr(nt.id)}`, `<span style="font-size:20px;">${opp.flag||'🏳️'}</span>`, opp.name, `⚡${getNatTeamStr(opp.id)}`);
+      actionHtml = `<button class="btn btn-gold retro-title gmb-play-btn" onclick="startNatLiveMatch()">${nt.flag} SPIELEN ▶</button><button class="btn btn-xs btn-blue" onclick="simNatRoundQuick(false)" title="Schnell simulieren">⏭</button>`;
     }
   } else if (uscNext) {
-    const usc = ensureUefaSupercup();
-    const isHome = usc.h === uc.id;
-    const oppId = isHome ? usc.a : usc.h, opp = getClubInfo(oppId);
-    nextHtml = `
-      <div class="panel-uefa" style="border-color:var(--gold);">
-        <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:4px;">
-          <span class="retro-title text-gold" style="font-size:12px;">${renderTrophyIcon('uefa_supercup', 18, '🌟')} UEFA SUPER CUP ${state.year} <span class="mono text-blue">(${curDateLbl})</span></span>
-          <span class="pill lp-ucl">FINALE</span>
-        </div>
-        <div class="stat-box mono" style="border-color:var(--blue); font-size:10.5px; margin-bottom:7px;">
-          🌟 <strong>Champions-League-Sieger vs. Europa-League-Sieger</strong><br>
-          💰 Prämie: <strong class="text-green">5,0 Mio €</strong> Sieger / <strong>3,5 Mio €</strong> Finalist • 🎯 Remis nach 90' = direkt Elfmeterschießen!
-        </div>
-        <div class="grid-2" style="background:rgba(0,0,0,0.4); padding:8px; border-radius:4px; margin-bottom:8px;">
-          <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
-            ${renderClubLogo(uc.id, 32)}
-            <div style="min-width:0;"><div style="font-weight:800; font-size:11.5px;">${uc.short}</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(uc.id)} ${moraleEmoji(uc.morale)}${uc.morale}%</div></div>
-          </div>
-          <div class="flex-center" style="justify-content:flex-end; gap:6px; min-width:0;">
-            <div style="min-width:0; text-align:right;"><div style="font-weight:800; font-size:11.5px;">${opp.country||''} ${opp.name}</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(oppId)}</div></div>
-            ${renderClubLogo(oppId, 32)}
-          </div>
-        </div>
-        <button class="btn btn-gold btn-block retro-title" style="padding:12px; font-size:13.5px;" onclick="startUefaSupercupMatch()">🌟 UEFA SUPER CUP STARTEN ▶</button>
-      </div>`;
+    const usc = ensureUefaSupercup(), isHome = usc.h === uc.id, oppId = isHome ? usc.a : usc.h, opp = getClubInfo(oppId);
+    panelCls = 'panel-uefa';
+    titleHtml = `${renderTrophyIcon('uefa_supercup', 15, '🌟')} UEFA SUPER CUP ${state.year}`;
+    subHtml = `${curDateLbl} • Prämie 5,0 Mio €`;
+    pillHtml = `<span class="pill lp-ucl">FINALE</span>`;
+    vsHtml = mkVs(renderClubLogo(uc.id, 24), uc.short, `⚡${getTeamStr(uc.id)}`, renderClubLogo(oppId, 24), `${opp.country||''} ${opp.short||opp.name}`, `⚡${getTeamStr(oppId)}`);
+    actionHtml = `<button class="btn btn-gold retro-title gmb-play-btn" onclick="startUefaSupercupMatch()">🌟 STARTEN ▶</button>`;
   } else if (clubWcNext) {
     const cm = findUserClubWcMatch();
     if (cm) {
       const oppId = cm.h === uc.id ? cm.a : cm.h, opp = getClubInfo(oppId);
-      nextHtml = `
-        <div class="panel-supercup" style="border-color:var(--gold);">
-          <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:4px;">
-            <span class="retro-title text-gold" style="font-size:12px;">${renderTrophyIcon('club_wc', 18, '🌐')} ${cm.label} <span class="mono text-blue">(${curDateLbl})</span></span>
-            <span class="pill lp-5">${cm.stage==='final'?'WELTPOKAL-FINALE':'HALBFINALE'}</span>
-          </div>
-          <div class="stat-box mono" style="border-color:var(--gold-d); font-size:10.5px; margin-bottom:7px;">
-            🌐 <strong>FIFA Klub-Weltmeisterschaft</strong> • Kontinentalmeister-Turnier<br>
-            💰 Prämie: <strong class="text-green">${cm.stage==='final'?'12,0 Mio € Sieger / 5,0 Mio € Finalist':'4,0 Mio € Halbfinal-Sieg'}</strong>
-          </div>
-          <div class="grid-2" style="background:rgba(0,0,0,0.4); padding:8px; border-radius:4px; margin-bottom:8px;">
-            <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
-              ${renderClubLogo(uc.id, 32)}
-              <div style="min-width:0;"><div style="font-weight:800; font-size:11.5px;">${uc.short}</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(uc.id)}</div></div>
-            </div>
-            <div class="flex-center" style="justify-content:flex-end; gap:6px; min-width:0;">
-              <div style="min-width:0; text-align:right;"><div style="font-weight:800; font-size:11.5px;">${opp.country||''} ${opp.name}</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(oppId)} (${opp.conf||'INT'})</div></div>
-              ${renderClubLogo(oppId, 32)}
-            </div>
-          </div>
-          <button class="btn btn-gold btn-block retro-title" style="padding:12px; font-size:13.5px;" onclick="startClubWcMatch()">🌐 ${cm.stage==='final'?'KLUB-WM FINALE STARTEN':'KLUB-WM HALBFINALE STARTEN'} ▶</button>
-        </div>`;
+      panelCls = 'panel-supercup';
+      titleHtml = `${renderTrophyIcon('club_wc', 15, '🌐')} ${cm.label}`;
+      subHtml = curDateLbl;
+      pillHtml = `<span class="pill lp-5">${cm.stage==='final'?'FINALE':'HF'}</span>`;
+      vsHtml = mkVs(renderClubLogo(uc.id, 24), uc.short, `⚡${getTeamStr(uc.id)}`, renderClubLogo(oppId, 24), `${opp.country||''} ${opp.short||opp.name}`, `⚡${getTeamStr(oppId)}`);
+      actionHtml = `<button class="btn btn-gold retro-title gmb-play-btn" onclick="startClubWcMatch()">🌐 STARTEN ▶</button>`;
     }
   } else if (scNext) {
-    const sc = ensureSupercup();
-    const isHome = sc.h === uc.id;
-    const oppId = isHome ? sc.a : sc.h, opp = getClubInfo(oppId);
-    const myRole = sc.champId === uc.id ? 'Deutscher Meister' : sc.oppRole;
-    const oppRole = sc.champId === oppId ? 'Deutscher Meister' : sc.oppRole;
-    nextHtml = `
-      <div class="panel-supercup">
-        <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:4px;">
-          <span class="retro-title text-gold" style="font-size:12px;">${renderTrophyIcon('supercup', 18, '⚡')} DFL-SUPERCUP ${state.year} <span class="mono text-blue">(${curDateLbl})</span></span>
-          <span class="pill lp-1">${isHome ? 'HEIMSPIEL' : 'AUSWÄRTS'}</span>
-        </div>
-        <div class="stat-box mono" style="border-color:var(--gold-d); font-size:10.5px; margin-bottom:7px;">
-          🏆 <strong>Franz Beckenbauer Supercup</strong> • 🏟️ ${getClubStadiumName(sc.h)}<br>
-          💰 Prämie: <strong class="text-green">3,0 Mio €</strong> Sieger / <strong>2,0 Mio €</strong> Finalist • 🎯 Remis nach 90' = direkt Elfmeterschießen!
-        </div>
-        <div class="grid-2" style="background:rgba(0,0,0,0.4); padding:8px; border-radius:4px; margin-bottom:8px;">
-          <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
-            ${renderClubLogo(uc.id, 32)}
-            <div style="min-width:0;"><div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${uc.short} <span class="text-gold" style="font-size:9px;">(${myRole})</span></div><div class="mono" style="font-size:10px;">⚡${getTeamStr(uc.id)} ${moraleEmoji(uc.morale)}${uc.morale}%</div></div>
-          </div>
-          <div class="flex-center" style="justify-content:flex-end; gap:6px; min-width:0;">
-            <div style="min-width:0; text-align:right;"><div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${opp.short} <span class="text-muted" style="font-size:9px;">(${oppRole})</span></div><div class="mono" style="font-size:10px;">⚡${getTeamStr(opp.id)} ${moraleEmoji(opp.morale||75)}${opp.morale||75}%</div></div>
-            ${renderClubLogo(opp.id, 32)}
-          </div>
-        </div>
-        <button class="btn btn-gold btn-block retro-title" style="padding:12px; font-size:13.5px;" onclick="startSupercupMatch()">⚡ DFL-SUPERCUP STARTEN ▶</button>
-      </div>`;
+    const sc = ensureSupercup(), isHome = sc.h === uc.id, oppId = isHome ? sc.a : sc.h, opp = getClubInfo(oppId);
+    panelCls = 'panel-supercup';
+    titleHtml = `${renderTrophyIcon('supercup', 15, '⚡')} DFL-SUPERCUP ${state.year}`;
+    subHtml = `${curDateLbl} • 🏟️ ${getClubStadiumName(sc.h)}`;
+    pillHtml = `<span class="pill lp-1">${isHome?'HEIM':'AUSW.'}</span>`;
+    vsHtml = mkVs(renderClubLogo(uc.id, 24), uc.short, `⚡${getTeamStr(uc.id)}`, renderClubLogo(opp.id, 24), opp.short, `⚡${getTeamStr(opp.id)}`);
+    actionHtml = `<button class="btn btn-gold retro-title gmb-play-btn" onclick="startSupercupMatch()">⚡ STARTEN ▶</button>`;
   } else if (relNext) {
     const rm = findUserRelegationMatch();
     if (rm) {
-      const isHome = rm.h === uc.id;
-      const oppId = isHome ? rm.a : rm.h, opp = getClubInfo(oppId);
-      const isHigher = rm.tie.a === uc.id;
-      const stakesTxt = isHigher ? 'Klassenerhalt sichern' : 'Aufstieg perfekt machen';
-      const l1Txt = rm.leg === 2 && rm.tie.l1
-        ? `Hinspiel in ${getClubInfo(rm.tie.a).short}: <strong>${rm.tie.l1[0]}:${rm.tie.l1[1]}</strong> • Bei Gleichstand nach 180 Min: Verlängerung &amp; Elfmeterschießen!`
-        : `Hinspiel beim höherklassigen Klub • Rückspiel am ${fmtDateShortDe(schedInfo.relDates[rm.key][1])}`;
-      nextHtml = `
-        <div class="panel-rel">
-          <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:4px;">
-            <span class="retro-title text-orange" style="font-size:11.5px;">🔥 ${rm.label.toUpperCase()} <span class="mono text-gold">(${curDateLbl})</span></span>
-            <span class="pill lp-5">${isHome ? 'HEIMSPIEL' : 'AUSWÄRTS'}</span>
-          </div>
-          <div class="stat-box mono" style="border-color:var(--orange); font-size:10.5px; margin-bottom:7px;">
-            🎯 Ziel: <strong class="text-gold">${stakesTxt}</strong><br>${l1Txt}
-          </div>
-          <div class="grid-2" style="background:rgba(0,0,0,0.38); padding:8px; border-radius:4px; margin-bottom:8px;">
-            <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
-              ${renderClubLogo(uc.id, 32)}
-              <div style="min-width:0;"><div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${uc.short}</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(uc.id)} ${moraleEmoji(uc.morale)}${uc.morale}%</div></div>
-            </div>
-            <div class="flex-center" style="justify-content:flex-end; gap:6px; min-width:0;">
-              <div style="min-width:0; text-align:right;"><div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${opp.short} (${getLeagueShort(getClubLid(opp))})</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(opp.id)} ${moraleEmoji(opp.morale||75)}${opp.morale||75}%</div></div>
-              ${renderClubLogo(opp.id, 32)}
-            </div>
-          </div>
-          <button class="btn btn-gold btn-block retro-title" style="padding:12px; font-size:13.5px;" onclick="startRelegationMatch()">🔥 RELEGATION ${rm.leg===1?'HINSPIEL':'RÜCKSPIEL'} STARTEN ▶</button>
-        </div>`;
+      const isHome = rm.h === uc.id, oppId = isHome ? rm.a : rm.h, opp = getClubInfo(oppId);
+      panelCls = 'panel-rel'; borderCol = 'var(--orange)';
+      titleHtml = `🔥 ${rm.label.toUpperCase()}`;
+      subHtml = curDateLbl;
+      pillHtml = `<span class="pill lp-5">${isHome?'HEIM':'AUSW.'}</span>`;
+      vsHtml = mkVs(renderClubLogo(uc.id, 24), uc.short, `⚡${getTeamStr(uc.id)}`, renderClubLogo(opp.id, 24), opp.short, `⚡${getTeamStr(opp.id)}`);
+      actionHtml = `<button class="btn btn-gold retro-title gmb-play-btn" onclick="startRelegationMatch()">🔥 STARTEN ▶</button>`;
     }
   } else if (pokalNext) {
     const pk = ensurePokal(), pm = findUserPokalMatch(), rName = POKAL_ROUND_NAMES[pk.round] || 'DFB-Pokal';
+    panelCls = 'panel-pokal'; borderCol = 'var(--purple)';
     if (isPokalRoundDrawPending()) {
-      nextHtml = `
-        <div class="panel-pokal">
-          <div class="flex-between" style="margin-bottom:7px;">
-            <span class="retro-title text-gold" style="font-size:12px;">🎱 DFB-POKAL AUSLOSUNG • ${rName}</span>
-            <span class="pill lp-4">LOSTROMMEL</span>
-          </div>
-          <p class="text-muted" style="margin:0 0 9px 0; font-size:11.5px;">Die Kugeln liegen bereit! Lose jetzt alle Paarungen der <strong>${rName}</strong> live aus${pm ? ' — dein Verein ist im Topf!' : '.'}</p>
-          <button class="btn btn-gold btn-block retro-title" style="padding:11px;" onclick="openPokalDraw()">🎱 LIVE-AUSLOSUNG STARTEN ▶</button>
-        </div>`;
+      titleHtml = `🎱 DFB-POKAL AUSLOSUNG • ${rName}`;
+      subHtml = `Lostrommel bereit (${curDateLbl})`;
+      pillHtml = `<span class="pill lp-4">LOS</span>`;
+      actionHtml = `<button class="btn btn-gold retro-title gmb-play-btn" onclick="openPokalDraw()">🎱 AUSLOSEN ▶</button>`;
     } else if (pm) {
       const oppId = pm.h === uc.id ? pm.a : pm.h, opp = getClubInfo(oppId);
-      nextHtml = `
-        <div class="panel-pokal">
-          <div class="flex-between" style="margin-bottom:7px;">
-            <span class="retro-title text-purple" style="font-size:11.5px;">🏆 DFB-POKAL • ${rName} <span class="mono text-gold">(${curDateLbl})</span></span>
-            <span class="pill lp-4">${pm.isFinal?'BERLIN':pm.h===uc.id?'HEIM':'AUSWÄRTS'}</span>
-          </div>
-          <div class="flex-between" style="background:rgba(0,0,0,0.4); padding:8px; border-radius:4px; margin-bottom:8px;">
-            <div class="flex-center" style="gap:7px; min-width:0;">
-              ${renderClubLogo(oppId, 36)}
-              <div style="min-width:0;">
-                <div style="font-weight:800; font-size:13.5px;">${opp.name}</div>
-                <div class="mono text-muted" style="font-size:10.5px;">${getLeagueShort(getClubLid(opp))} • ⚡${getTeamStr(oppId)} • Prämie: ${fmtShort(POKAL_PRIZES[pk.round]||0)}</div>
-              </div>
-            </div>
-          </div>
-          <button class="btn btn-gold btn-block retro-title" style="padding:11px;" onclick="startPokalNight()">🏆 DFB-POKAL STARTEN ▶</button>
-        </div>`;
+      titleHtml = `🏆 DFB-POKAL • ${rName}`;
+      subHtml = `${curDateLbl} • Prämie ${fmtShort(POKAL_PRIZES[pk.round]||0)}`;
+      pillHtml = `<span class="pill lp-4">${pm.isFinal?'BERLIN':pm.h===uc.id?'HEIM':'AUSW.'}</span>`;
+      vsHtml = mkVs(renderClubLogo(uc.id, 24), uc.short, `⚡${getTeamStr(uc.id)}`, renderClubLogo(oppId, 24), opp.short, `⚡${getTeamStr(oppId)}`);
+      actionHtml = `<button class="btn btn-gold retro-title gmb-play-btn" onclick="startPokalNight()">🏆 POKAL ▶</button>`;
     } else {
-      nextHtml = `
-        <div class="panel-pokal">
-          <div class="retro-title text-purple" style="font-size:11.5px; margin-bottom:5px;">🏆 DFB-POKAL • ${rName}</div>
-          <p class="text-muted" style="margin:0 0 8px 0; font-size:11.5px;">Dein Verein ist im DFB-Pokal nicht mehr vertreten. Simuliere die Pokalrunde.</p>
-          <button class="btn btn-gold btn-block retro-title" onclick="simPokalRoundQuick()">🏆 POKALRUNDE SIMULIEREN ▶</button>
-        </div>`;
+      titleHtml = `🏆 DFB-POKAL • ${rName}`;
+      subHtml = `Dein Verein ist spielfrei (${curDateLbl})`;
+      actionHtml = `<button class="btn btn-gold retro-title gmb-play-btn" onclick="simPokalRoundQuick()">🏆 SIMULIEREN ▶</button>`;
     }
   } else if (euroNext) {
     const ck = getUserUefaComp(), um = ck ? findUserUefaMatch(ck) : null;
+    panelCls = 'panel-uefa'; borderCol = 'var(--blue)';
     if (ck && um && isUefaStageDrawPending(ck)) {
-      const uefa = UEFA_CFG[ck], sk = getUefaDrawStageKey(state.europa[ck].stage);
-      nextHtml = `
-        <div class="panel-uefa">
-          <div class="flex-between" style="margin-bottom:7px;">
-            <span class="retro-title text-gold" style="font-size:11.5px;">🎱 ${uefa.short} AUSLOSUNG</span>
-            <span class="pill ${uefa.badge}">${uefa.short}</span>
-          </div>
-          <p class="text-muted" style="margin:0 0 9px 0; font-size:11.5px;"><strong>${getUefaDrawStageTitle(sk)}</strong>: Ziehe jetzt deine europäischen Gegner live aus der UEFA-Lostrommel!</p>
-          <button class="btn btn-gold btn-block retro-title" style="padding:11px;" onclick="openUefaDraw('${ck}')">🎱 UEFA-AUSLOSUNG STARTEN ▶</button>
-        </div>`;
+      const uefa = UEFA_CFG[ck];
+      titleHtml = `🎱 ${uefa.short} AUSLOSUNG`;
+      subHtml = `${getUefaDrawStageTitle(getUefaDrawStageKey(state.europa[ck].stage))} (${curDateLbl})`;
+      pillHtml = `<span class="pill ${uefa.badge}">${uefa.short}</span>`;
+      actionHtml = `<button class="btn btn-gold retro-title gmb-play-btn" onclick="openUefaDraw('${ck}')">🎱 AUSLOSEN ▶</button>`;
     } else if (um) {
       const oppId = um.h === uc.id ? um.a : um.h, opp = getClubInfo(oppId), uefa = UEFA_CFG[ck];
-      nextHtml = `
-        <div class="panel-uefa">
-          <div class="flex-between" style="margin-bottom:7px;">
-            <span class="retro-title text-blue" style="font-size:11px;">✨ FLUTLICHT • ${getUefaStageLabel(ck)} <span class="mono text-gold">(${curDateLbl})</span></span>
-            <span class="pill ${uefa.badge}">${uefa.short}</span>
-          </div>
-          <div class="flex-between" style="background:rgba(0,0,0,0.4); padding:8px; border-radius:6px; margin-bottom:8px;">
-            <div class="flex-center" style="gap:7px; min-width:0;">
-              ${renderClubLogo(oppId, 36)}
-              <div style="min-width:0;">
-                <div style="font-weight:800; font-size:13.5px;">${opp.country||'🇩🇪'} ${opp.name}</div>
-                <div class="mono text-muted" style="font-size:10.5px;">⚡${getTeamStr(oppId)} • ${moraleEmoji(opp.morale||75)} ${opp.morale||75}% • ${um.h===uc.id?'Heim':'Auswärts'}</div>
-              </div>
-            </div>
-          </div>
-          <button class="btn btn-blue btn-block retro-title" style="padding:11px;" onclick="startEuroNight()">🌍 EUROPAPOKAL STARTEN ▶</button>
-        </div>`;
+      titleHtml = `✨ ${getUefaStageLabel(ck)}`;
+      subHtml = `${curDateLbl} • ${um.h===uc.id?'Heim':'Auswärts'}`;
+      pillHtml = `<span class="pill ${uefa.badge}">${uefa.short}</span>`;
+      vsHtml = mkVs(renderClubLogo(uc.id, 24), uc.short, `⚡${getTeamStr(uc.id)}`, renderClubLogo(oppId, 24), `${opp.country||'🇩🇪'} ${opp.short||opp.name}`, `⚡${getTeamStr(oppId)}`);
+      actionHtml = `<button class="btn btn-blue retro-title gmb-play-btn" onclick="startEuroNight()">🌍 EUROPA ▶</button>`;
     } else {
-      nextHtml = `<div class="panel-uefa"><div class="retro-title text-blue" style="font-size:11.5px; margin-bottom:5px;">🌍 UEFA-ABEND (3×36 TEAMS)</div><p class="text-muted" style="margin:0 0 8px 0; font-size:11.5px;">Dein Verein ist heute spielfrei. Simuliere die Spiele in CL, EL &amp; ECL.</p><button class="btn btn-blue btn-block retro-title" onclick="simEuroNightQuick()">🌍 EUROPAPOKAL SIMULIEREN ▶</button></div>`;
+      titleHtml = `🌍 UEFA-ABEND (3×36 TEAMS)`;
+      subHtml = `Dein Verein ist spielfrei (${curDateLbl})`;
+      actionHtml = `<button class="btn btn-blue retro-title gmb-play-btn" onclick="simEuroNightQuick()">🌍 SIMULIEREN ▶</button>`;
     }
   } else if (!isFinished) {
     const m = lg.sched[lg.md].find(x => x.h === uc.id || x.a === uc.id);
     const opp = state.clubs[m.h === uc.id ? m.a : m.h];
-    nextHtml = `
-      <div class="panel ${getClubStadiumPhoto(m.h)?'stad-hero-bg':''}" style="border-color:var(--gold); ${getClubStadiumPhoto(m.h)?`background-image:url('${getClubStadiumPhoto(m.h)}')`:''}">
-        <div class="flex-between" style="margin-bottom:7px;">
-          <span class="retro-title text-gold" style="font-size:11.5px;">${getLeagueName(uLid)} • SpT ${lg.md+1}/${lg.max} <span class="mono text-blue">(${curDateLbl})</span></span>
-          <span class="pill lp-${uc.lg}">${m.h===uc.id?'HEIM':'AUSWÄRTS'}</span>
-        </div>
-        <div class="mono text-muted" style="font-size:9.5px; margin-bottom:5px;">🏟️ ${getClubStadiumName(m.h)}</div>
-        <div class="grid-2" style="background:rgba(0,0,0,0.3); padding:8px; border-radius:6px; margin-bottom:8px;">
-          <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0;">
-            ${renderClubLogo(uc.id, 30)}
-            <div style="min-width:0;"><div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${uc.short}</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(uc.id)} ${moraleEmoji(uc.morale)}${uc.morale}%</div></div>
-          </div>
-          <div class="flex-center" style="justify-content:flex-end; gap:6px; min-width:0;">
-            <div style="min-width:0; text-align:right;"><div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${opp.short} (#${getStandings(uLid).findIndex(c=>c.id===opp.id)+1})</div><div class="mono" style="font-size:10px;">⚡${getTeamStr(opp.id)} ${moraleEmoji(opp.morale)}${opp.morale}%</div></div>
-            ${renderClubLogo(opp.id, 30)}
-          </div>
-        </div>
-        <button class="btn btn-green btn-block retro-title" style="padding:12px; font-size:14px;" onclick="startLeagueMatchday()">⚽ SPIELTAG STARTEN ▶</button>
-      </div>`;
+    const stadPhoto = getClubStadiumPhoto(m.h);
+    if (stadPhoto) { panelCls = 'panel stad-hero-bg'; bgStyle = `background-image:url('${stadPhoto}');`; }
+    titleHtml = `${getLeagueShort(uLid)} • SpT ${lg.md+1}/${lg.max} <span class="mono text-blue">(${curDateLbl})</span>`;
+    subHtml = `🏟️ ${getClubStadiumName(m.h)}`;
+    pillHtml = `<span class="pill lp-${uc.lg}">${m.h===uc.id?'HEIM':'AUSW.'}</span>`;
+    vsHtml = mkVs(
+      renderClubLogo(uc.id, 24), uc.short, `⚡${getTeamStr(uc.id)} ${moraleEmoji(uc.morale)}${uc.morale}%`,
+      renderClubLogo(opp.id, 24), `${opp.short} (#${getStandings(uLid).findIndex(c=>c.id===opp.id)+1})`, `⚡${getTeamStr(opp.id)} ${moraleEmoji(opp.morale)}${opp.morale}%`
+    );
+    actionHtml = `<button class="btn btn-green retro-title gmb-play-btn" onclick="startLeagueMatchday()">⚽ SPIELTAG ▶</button>`;
   } else {
-    nextHtml = `<div class="panel" style="border-color:var(--gold);"><div class="retro-title text-gold" style="margin-bottom:5px;">🏁 SAISON BEENDET!</div><button class="btn btn-gold btn-block retro-title" onclick="openSeasonEnd()">🏆 SAISONABSCHLUSS &amp; NEUAUSLOSUNG ▶</button></div>`;
+    titleHtml = `🏁 SAISON ${state.year}/${(state.year+1)%100} BEENDET!`;
+    subHtml = `Bereit für Saisonabschluss &amp; Neuauslosung`;
+    actionHtml = `<button class="btn btn-gold retro-title gmb-play-btn" onclick="openSeasonEnd()">🏆 ABSCHLUSS ▶</button>`;
   }
 
+  let out = `
+    <div class="${panelCls} global-match-banner" style="border-color:${borderCol}; ${bgStyle}">
+      <div class="gmb-left">
+        <div class="gmb-meta">
+          <div class="flex-center" style="justify-content:flex-start; gap:5px; flex-wrap:wrap;">
+            <span class="retro-title text-gold" style="font-size:11px;">${titleHtml}</span>
+            ${pillHtml}
+          </div>
+          <div class="mono text-muted" style="font-size:9.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${subHtml}</div>
+        </div>
+        ${vsHtml}
+      </div>
+      <div class="gmb-actions">
+        ${actionHtml}
+        <button type="button" class="btn btn-xs" title="Banner einklappen" onclick="globalMatchFolded=true; renderCurrentTab();" style="padding:5px 6px; opacity:0.85;">▴</button>
+      </div>
+    </div>`;
 
   if (isOnlineMode) {
-    nextHtml = renderOnlineOfficeActionCard(nextHtml, { isFinished, relNext, pokalNext, euroNext });
+    out = renderOnlineOfficeActionCard(out, { isFinished, relNext, pokalNext, euroNext });
   }
-  if (isHotseatWaiting && nextHtml && nextHotseatMgr) {
-    const lockedBanner = `<div class="stat-box mono text-blue" style="text-align:center; border-color:var(--blue); font-size:10.5px;">✅ Dein Spiel ist bereits gespielt — übergib an <strong>${nextHotseatMgr.managerName}</strong> (Spieler ${nextHotseatIdx+1}/${mgrsOv.length}).</div>`;
-    nextHtml = nextHtml.replace(/<button[^>]*onclick="(?:startLeagueMatchday|startPokalNight|simPokalRoundQuick|startEuroNight|simEuroNightQuick|startSupercupMatch|startUefaSupercupMatch|startClubWcMatch|startRelegationMatch|startNatLiveMatch|simNatRoundQuick|openSeasonEnd)\([^"]*\)"[^>]*>[\s\S]*?<\/button>/g, lockedBanner);
+  if (isHotseatWaiting && out && nextHotseatMgr) {
+    const lockedBanner = `<span class="mono text-blue" style="font-size:10px; font-weight:800;">✅ Zug erledigt → ${nextHotseatMgr.managerName}</span>`;
+    out = out.replace(/<button[^>]*onclick="(?:startLeagueMatchday|startPokalNight|simPokalRoundQuick|startEuroNight|simEuroNightQuick|startSupercupMatch|startUefaSupercupMatch|startClubWcMatch|startRelegationMatch|startNatLiveMatch|simNatRoundQuick|openSeasonEnd)\([^"]*\)"[^>]*>[\s\S]*?<\/button>/g, lockedBanner);
   }
-  if (!nextHtml) return '';
-  return `<div style="position:relative; margin-bottom:2px;">
-    <button type="button" class="btn btn-xs" title="Spieltag-Ansicht einklappen" onclick="globalMatchFolded=true; renderCurrentTab();" style="position:absolute; top:7px; right:7px; z-index:4; padding:1px 6px; font-size:10px; opacity:0.85;">▴</button>
-    ${nextHtml}
-  </div>`;
+  return out;
 }
 
 function renderOfficeOverview() {
