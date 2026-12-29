@@ -22916,17 +22916,31 @@ function finishPostMatchTransition() {
   try {
     const mgrs = ensureManagers();
     if (mgrs.length > 1 && state.lastReport && state.lastReport.mode !== 'friendly') {
-      const nextUnplayed = getHotseatNextUnplayedIdx();
+      const curIdx = state.activeMgrIdx || 0;
+      const isLeagueMode = state.lastReport.mode === 'league';
       const lines = Array.isArray(state._pendingHotseatSummary) && state._pendingHotseatSummary.length
         ? [...state._pendingHotseatSummary]
         : [`• <strong>${state.managerName}</strong> (${getUC().short}): ${getClubInfo(state.lastReport.hId).short} <strong>${state.lastReport.hg}:${state.lastReport.ag}</strong> ${getClubInfo(state.lastReport.aId).short}`];
-      if (nextUnplayed !== -1) {
-        switchActiveManager(nextUnplayed, true, `<strong>📋 Bisherige Ergebnisse dieses Spieltags:</strong><br>${lines.join('<br>')}<br><span class="text-gold">Jetzt startet dein Live-Spiel!</span>`);
-        return;
+
+      if (isLeagueMode) {
+        const playedArr = Array.isArray(state._hotseatRoundPlayed) ? state._hotseatRoundPlayed : [];
+        // Wenn _hotseatRoundPlayed leer ist, wurde die Runde gerade komplett abgeschlossen -> zurück zu Spieler 1!
+        const nextUnplayed = playedArr.length > 0 ? getHotseatNextUnplayedIdx(curIdx) : -1;
+        if (nextUnplayed !== -1) {
+          switchActiveManager(nextUnplayed, true, `<strong>📋 Bisherige Ergebnisse dieses Spieltags:</strong><br>${lines.join('<br>')}<br><span class="text-gold">Jetzt startet dein Live-Spiel!</span>`);
+          return;
+        } else {
+          state._pendingHotseatSummary = [];
+          state._hotseatRoundPlayed = [];
+          const nextRoundStarter = curIdx === 0 ? (mgrs.length > 1 ? 1 : 0) : 0;
+          switchActiveManager(nextRoundStarter, true, `<strong>📋 Alle Ergebnisse der Hotseat-Manager:</strong><br>${lines.join('<br>')}`);
+          return;
+        }
       } else {
+        // Pokal / Supercup / Europa / Relegation: immer sauber an den nächsten Manager weitergeben!
+        const nextIdx = (curIdx + 1) % mgrs.length;
         state._pendingHotseatSummary = [];
-        state._hotseatRoundPlayed = [];
-        switchActiveManager(0, true, `<strong>📋 Alle Ergebnisse der Hotseat-Manager:</strong><br>${lines.join('<br>')}`);
+        switchActiveManager(nextIdx, true, `<strong>📋 Ergebnis (${state.lastReport.label}):</strong><br>${lines.join('<br>')}`);
         return;
       }
     }
