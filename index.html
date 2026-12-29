@@ -1856,6 +1856,497 @@
     #global-cta-dock { width: 205px; max-width: 205px; }
   }
 
+  /* ==========================================================================
+     UX REDESIGN — SCHRITT 2: MODERN-RETRO DESIGNSYSTEM (PUNKTE 7–12)
+     Einheitliche Ecken (4px), 3+1 Dunkelflächen, 4 Semantik-Farben,
+     klare Sans/Mono-Typografie, .panel-hdr & optionaler CRT-Filter.
+     ========================================================================== */
+  :root {
+    /* 3 abgestufte Hintergrundflächen + 1 tiefes Inset */
+    --bg: #07120c;
+    --bg-card: #0e1e16;
+    --bg-elevated: #12202e;
+    --bg-deep: #050c08;
+    --panel: #0e1e16;
+    --panel-hi: #13281e;
+    --navy: #12202e;
+    --slate: #182738;
+    --slate-l: #22354a;
+
+    /* Ruhige Rahmen */
+    --border: #254032;
+    --border-hi: #355a47;
+    --border-slate: #26394d;
+    --bl: #254032;
+    --bd: #050c08;
+
+    /* 4 semantische Akzentfarben */
+    --gold: #eab308;
+    --gold-hi: #facc15;
+    --gold-d: #a16207;
+    --green: #22c55e;
+    --green-d: #15803d;
+    --red: #ef4444;
+    --red-d: #b91c1c;
+    --blue: #38bdf8;
+    --blue-d: #0284c7;
+    /* Abgemilderte Wettbewerbs-Hilfstöne */
+    --orange: #f59e0b;
+    --purple: #a78bfa;
+
+    /* Text */
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+
+    /* Einheitliche Radien & Schatten */
+    --r: 4px;
+    --r-sm: 4px;
+    --r-md: 4px;
+    --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.32);
+    --shadow-modal: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 44px rgba(0, 0, 0, 0.88);
+
+    /* Typografie-System */
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  }
+
+  /* Punkt 12: CRT-Scanlines standardmäßig AUS (gestochen scharf auf OLED/Handy), opt-in via body.crt-on */
+  body {
+    background: #040a07;
+    font-family: var(--font-sans);
+    color: var(--text);
+  }
+  body::after {
+    display: none;
+    opacity: 0;
+  }
+  body.crt-on::after {
+    display: block;
+    opacity: 0.14;
+  }
+
+  /* Punkt 9: Klare Typografie-Trennung (Sans für UI/Titel/Buttons, Mono für Zahlen/Tabellen/Badges) */
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .retro-title {
+    font-family: var(--font-sans);
+    font-weight: 800;
+    letter-spacing: 0.35px;
+    text-transform: uppercase;
+  }
+
+  /* Punkt 7 & 8: Einheitliche Modern-Retro-Karten (4px Radius, 1px Rahmen, keine harten Bevels) */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 10px 11px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-card);
+  }
+  .panel-navy {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-slate);
+    border-radius: var(--r);
+    padding: 10px 11px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-card);
+  }
+  /* Spezial-Panels beruhigt: einheitliche dunkle Fläche + semantischer linker Akzentstreifen */
+  .panel-uefa {
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.08) 0%, var(--bg-elevated) 55%);
+    border: 1px solid var(--border-slate);
+    border-left: 3px solid var(--blue);
+    border-radius: var(--r);
+    padding: 10px 11px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-card);
+  }
+  .panel-pokal {
+    background: linear-gradient(90deg, rgba(167, 139, 250, 0.09) 0%, var(--bg-elevated) 55%);
+    border: 1px solid var(--border-slate);
+    border-left: 3px solid var(--purple);
+    border-radius: var(--r);
+    padding: 10px 11px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-card);
+  }
+  .panel-rel {
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.10) 0%, var(--bg-elevated) 55%);
+    border: 1px solid var(--border-slate);
+    border-left: 3px solid var(--orange);
+    border-radius: var(--r);
+    padding: 10px 11px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-card);
+  }
+  .panel-deadline {
+    background: linear-gradient(90deg, rgba(239, 68, 68, 0.12) 0%, var(--bg-elevated) 55%);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    border-left: 3px solid var(--red);
+    border-radius: var(--r);
+    padding: 10px 11px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-card);
+  }
+  .panel-supercup,
+  .panel-nat {
+    background: linear-gradient(90deg, rgba(234, 179, 8, 0.10) 0%, var(--bg-elevated) 55%);
+    border: 1px solid var(--border-slate);
+    border-left: 3px solid var(--gold);
+    border-radius: var(--r);
+    padding: 10px 11px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-card);
+  }
+  .panel-sacked {
+    background: linear-gradient(90deg, rgba(239, 68, 68, 0.16) 0%, var(--bg-elevated) 60%);
+    border: 1px solid rgba(239, 68, 68, 0.55);
+    border-left: 3px solid var(--red);
+    border-radius: var(--r);
+    padding: 11px 12px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Punkt 11: Einheitlicher Karten-Header */
+  .panel-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-wrap: wrap;
+  }
+  .panel-title {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.35px;
+    text-transform: uppercase;
+    color: var(--gold-hi);
+  }
+  .panel-kpi {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  /* Einheitliche UI-Primitives (4px Ecken, 1px Rahmen, Sans für Interaktion, Mono für Daten) */
+  .btn {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: 0.15px;
+    border-radius: var(--r);
+    border: 1px solid var(--border-slate);
+    background: var(--slate-l);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+    transition: background 0.12s ease, border-color 0.12s ease, filter 0.12s ease, transform 0.06s ease;
+  }
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+    border-color: var(--border-hi);
+  }
+  .btn-gold {
+    background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+    color: #0b1322;
+    border-color: #eab308;
+    text-shadow: none;
+  }
+  .btn-green {
+    background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+    color: #04130b;
+    border-color: #22c55e;
+  }
+  .btn-red {
+    background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+    color: #fff;
+    border-color: #ef4444;
+  }
+  .btn-blue {
+    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    color: #04131f;
+    border-color: #38bdf8;
+  }
+
+  .stat-box,
+  .player-row,
+  .set-tile,
+  .club-card,
+  .stand-card,
+  .merch-card,
+  .camp-card,
+  .news-item-card,
+  .ai-tr-row,
+  .spon-card,
+  .youth-card,
+  .chron-card,
+  .rec-card,
+  .trophy-slot-card,
+  .save-slot-card,
+  .draw-pair-row,
+  .toto-row,
+  .cal-row,
+  .cal-day,
+  .pk-q-box,
+  .pk-opt-btn,
+  .ht-speech-btn,
+  .dilemma-opt-btn,
+  .award-card,
+  .lineup-kpi-card,
+  .train-preview-box,
+  .match-focus-btn,
+  .news-ticker-box,
+  .report-hero,
+  .draw-drum,
+  .draw-highlight-box,
+  .online-bar,
+  .online-code-box,
+  .online-chat-log,
+  .online-h2h-banner,
+  .kit-preview-stage,
+  .stadium-svg-box,
+  .stad-photo-wrap,
+  .tactic-pitch,
+  .canvas-wrap,
+  .drop-zone,
+  .logo-grid-card,
+  .stad-finder-card,
+  .ticker-box,
+  .club-status-strip,
+  .match-timeline-box,
+  .warn-lamp-bar,
+  .warn-lamp,
+  .retro-fold-card,
+  .effect-chip,
+  .live-mini-stats,
+  .indoor-match,
+  .swap-banner,
+  .assist-blink,
+  .logo-box {
+    border-radius: var(--r);
+  }
+
+  .stat-box {
+    background: rgba(5, 12, 8, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 8px 9px;
+  }
+  .stat-label {
+    font-family: var(--font-sans);
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.45px;
+    text-transform: uppercase;
+  }
+  .stat-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 13.5px;
+    font-weight: 800;
+  }
+
+  .retro-fold-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+    margin-bottom: 10px;
+  }
+
+  .sub-tabs {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 3px;
+    gap: 3px;
+    margin-bottom: 10px;
+  }
+  .sub-tab {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0.1px;
+    border-radius: var(--r);
+    padding: 6px 6px;
+    color: var(--muted);
+  }
+  .sub-tab.active {
+    background: var(--gold);
+    color: #0b1322;
+    border-color: var(--gold);
+    box-shadow: none;
+  }
+  .seg-pill {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 10.5px;
+    border-radius: var(--r);
+    border: 1px solid var(--border);
+    background: var(--bg-deep);
+    color: var(--muted);
+  }
+  .seg-pill.active {
+    background: var(--blue);
+    color: #04131f;
+    border-color: var(--blue);
+  }
+
+  .lineup-chip,
+  .mode-pill-btn,
+  .live-2d-chip,
+  .cal-mpill,
+  .toto-pick,
+  .trophy-chip {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    border-radius: var(--r);
+  }
+
+  input[type="text"],
+  select,
+  textarea {
+    font-family: var(--font-sans);
+    border-radius: var(--r);
+    border: 1px solid var(--border);
+    background: var(--bg-deep);
+    box-shadow: none;
+  }
+  input[type="text"]:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--gold);
+  }
+
+  .pill,
+  .pos-badge,
+  .grade-pill,
+  .co-reason-badge,
+  .match-clock-badge,
+  .led-score,
+  .match-score-pill,
+  .cal-res,
+  .rating-badge,
+  .hotseat-pill,
+  .online-pill {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    border-radius: var(--r);
+  }
+
+  .gear-btn,
+  .menu-btn,
+  .info-dot-btn {
+    border-radius: var(--r);
+    border: 1px solid var(--border-slate);
+    background: var(--bg-elevated);
+    box-shadow: none;
+  }
+  .gear-btn:hover,
+  .menu-btn:hover,
+  .info-dot-btn:hover {
+    border-color: var(--gold);
+    background: rgba(234, 179, 8, 0.12);
+  }
+
+  .top-bar {
+    background: #0a1912;
+    border-bottom: 1px solid var(--border-hi);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  }
+  #top-budget {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    text-shadow: none;
+  }
+  .nav-item {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    border-radius: var(--r);
+  }
+  .modal-box {
+    background: var(--bg);
+    border: 1px solid var(--gold-d);
+    border-radius: var(--r);
+    padding: 12px;
+    box-shadow: var(--shadow-modal);
+  }
+  #toast {
+    background: var(--bg-elevated);
+    border: 1px solid var(--gold);
+    border-radius: var(--r);
+    font-family: var(--font-sans);
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
+  }
+  table.league-table {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  table.league-table thead th {
+    background: var(--bg-elevated);
+    border-bottom: 1.5px solid var(--gold-d);
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-size: 9.5px;
+    letter-spacing: 0.4px;
+  }
+  .office-col-hdr {
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.65px;
+    border-bottom: 1px solid rgba(234, 179, 8, 0.3);
+  }
+  .cta-dock-match {
+    font-family: var(--font-sans);
+    font-weight: 700;
+  }
+  .cta-dock-kicker {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .set-tile-title {
+    font-family: var(--font-sans);
+    font-weight: 700;
+  }
+  .set-tile-sub {
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .club-status-strip {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+  }
+  @media (min-width: 768px) {
+    .panel, .panel-navy, .panel-uefa, .panel-pokal, .panel-rel, .panel-supercup, .panel-nat, .panel-deadline {
+      padding: 12px 14px;
+      margin-bottom: 11px;
+    }
+    .bottom-nav::before {
+      font-family: var(--font-sans);
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-shadow: none;
+    }
+    .nav-item {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      text-transform: none;
+    }
+  }
+
 </style>
 </head>
 <body>
@@ -1899,21 +2390,21 @@
       </div>
       <div class="stat-box flex-between">
         <div>
-          <div style="font-weight:700; font-size:11.5px;">🏥 Verletzungen &amp; 🟨 Gelbsperren</div>
+          <div style="font-weight:700; font-size:11.5px;">Verletzungen &amp; Gelbsperren</div>
           <div class="text-muted" style="font-size:10px;">5. Gelbe = 1 SpT Sperre • leichte Verletzungen (1–3 SpT)</div>
         </div>
         <button id="start-inj-btn" type="button" class="switch-btn switch-on" onclick="startInjuries=!startInjuries; this.className='switch-btn '+(startInjuries?'switch-on':'switch-off'); this.textContent=startInjuries?'AN':'AUS';">AN</button>
       </div>
       <div class="stat-box flex-between" style="margin-top:6px;">
         <div>
-          <div style="font-weight:700; font-size:11.5px;">⏰ Echte Transferfenster &amp; Deadline Day</div>
+          <div style="font-weight:700; font-size:11.5px;">Transferfenster &amp; Deadline Day</div>
           <div class="text-muted" style="font-size:10px;">Sommer (bis 01.09.) &amp; Winter (01.01.–02.02.) • 🆓 Vereinslose immer frei</div>
         </div>
         <button id="start-tw-btn" type="button" class="switch-btn switch-on" onclick="startTransferWindows=!startTransferWindows; this.className='switch-btn '+(startTransferWindows?'switch-on':'switch-off'); this.textContent=startTransferWindows?'AN':'AUS';">AN</button>
       </div>
       <div class="stat-box flex-between" style="margin-top:6px;">
         <div>
-          <div style="font-weight:700; font-size:11.5px;">👔 Trainerentlassung &amp; Vorstandsvertrauen</div>
+          <div style="font-weight:700; font-size:11.5px;">Trainerentlassung &amp; Vorstand</div>
           <div class="text-muted" style="font-size:10px;">Saisonziel &amp; Ultimatum — bei Entlassung neue Vereinsangebote</div>
         </div>
         <button id="start-sack-btn" type="button" class="switch-btn switch-on" onclick="startSacking=!startSacking; this.className='switch-btn '+(startSacking?'switch-on':'switch-off'); this.textContent=startSacking?'AN':'AUS';">AN</button>
@@ -2001,10 +2492,10 @@
         <div id="cta-dock-kicker" class="cta-dock-kicker">1. BL • SpT 1/34</div>
         <div id="cta-dock-match" class="cta-dock-match">Nächster Termin</div>
       </div>
-      <button type="button" id="cta-dock-btn" class="btn btn-green retro-title cta-dock-btn" onclick="triggerGlobalNextMatch()">⚽ Spielen ▶</button>
+      <button type="button" id="cta-dock-btn" class="btn btn-green retro-title cta-dock-btn" onclick="triggerGlobalNextMatch()">Spielen ▶</button>
     </div>
 
-    <nav class="bottom-nav" data-season="⚽ BL 26/27">
+    <nav class="bottom-nav" data-season="BL 26/27">
       <button class="nav-item active" data-tab="office" onclick="switchTab('office')"><span class="nav-icon">🏠</span><span>Büro</span><span id="nav-office-badge" class="nav-badge hidden">0</span></button>
       <button class="nav-item" data-tab="squad" onclick="switchTab('squad')"><span class="nav-icon">⚽</span><span>Team</span></button>
       <button class="nav-item" data-tab="transfers" onclick="switchTab('transfers')"><span class="nav-icon">🤝</span><span>Markt</span><span id="nav-offer-badge" class="nav-badge hidden">0</span></button>
@@ -2027,67 +2518,74 @@
     </div>
 
     <div class="sub-tabs" style="margin-bottom:9px;">
-      <button type="button" class="sub-tab active" id="set-tab-rules" onclick="setSettingsTab('rules')">⚙️ Regeln</button>
-      <button type="button" class="sub-tab" id="set-tab-media" onclick="setSettingsTab('media')">🎨 Daten &amp; Grafik</button>
-      <button type="button" class="sub-tab" id="set-tab-modes" onclick="setSettingsTab('modes')">👥 Modi &amp; Spiel</button>
+      <button type="button" class="sub-tab active" id="set-tab-rules" onclick="setSettingsTab('rules')">Regeln &amp; Optik</button>
+      <button type="button" class="sub-tab" id="set-tab-media" onclick="setSettingsTab('media')">Daten &amp; Grafik</button>
+      <button type="button" class="sub-tab" id="set-tab-modes" onclick="setSettingsTab('modes')">Modi &amp; Spiel</button>
     </div>
 
     <!-- TAB 1: SPIELREGELN & ASSISTENT -->
     <div id="set-pane-rules">
       <div class="panel-navy" style="margin-bottom:8px;">
-        <div class="stat-label" style="margin-bottom:5px;">⚖️ Schwierigkeitsgrad (KI, Training &amp; Finanzen)</div>
+        <div class="panel-hdr"><span class="panel-title">Schwierigkeitsgrad</span><span class="panel-kpi">KI, Training &amp; Finanzen</span></div>
         <div class="grid-3" style="margin-bottom:6px;">
-          <button class="btn btn-xs" id="set-diff-normal" onclick="setDifficulty('normal')">⚽ Normal</button>
-          <button class="btn btn-xs" id="set-diff-profi" onclick="setDifficulty('profi')">🔥 Profi</button>
-          <button class="btn btn-xs" id="set-diff-legende" onclick="setDifficulty('legende')">💀 Legende</button>
+          <button class="btn btn-xs" id="set-diff-normal" onclick="setDifficulty('normal')">Normal</button>
+          <button class="btn btn-xs" id="set-diff-profi" onclick="setDifficulty('profi')">Profi</button>
+          <button class="btn btn-xs" id="set-diff-legende" onclick="setDifficulty('legende')">Legende</button>
         </div>
         <div id="set-diff-desc" class="mono text-muted" style="font-size:10px;"></div>
       </div>
 
       <div class="panel-navy" style="margin-bottom:8px;">
-        <div class="stat-label" style="margin-bottom:6px;">📋 Realismus-Schalter</div>
+        <div class="panel-hdr"><span class="panel-title">Realismus &amp; Darstellung</span></div>
         <div class="flex-col" style="gap:6px;">
           <div class="stat-box flex-between">
             <div>
-              <span style="font-size:11.5px; font-weight:700;">🏥 Verletzungen &amp; 🟨 Gelbsperren</span>
+              <span style="font-size:11.5px; font-weight:700;">Verletzungen &amp; Gelbsperren</span>
               <div class="mono text-muted" style="font-size:9.5px;">5. Gelbe = 1 SpT Sperre • Ausfälle 1–3 SpT</div>
             </div>
             <button id="set-inj-btn" class="switch-btn switch-on" onclick="toggleInjuriesSetting()">AN</button>
           </div>
           <div class="stat-box flex-between">
             <div>
-              <span style="font-size:11.5px; font-weight:700;">⏰ Transferfenster &amp; Deadline Day</span>
+              <span style="font-size:11.5px; font-weight:700;">Transferfenster &amp; Deadline Day</span>
               <div class="mono text-muted" style="font-size:9.5px;">Sommer/Winter-Fristen • AUS: Markt immer offen</div>
             </div>
             <button id="set-tw-btn" class="switch-btn switch-on" onclick="toggleTransferWindowsSetting()">AN</button>
           </div>
           <div class="stat-box flex-between">
             <div>
-              <span style="font-size:11.5px; font-weight:700;">👔 Trainerentlassung (Vorstand)</span>
+              <span style="font-size:11.5px; font-weight:700;">Trainerentlassung (Vorstand)</span>
               <div class="mono text-muted" style="font-size:9.5px;">Saisonziel &amp; Ultimatum + neue Job-Angebote</div>
             </div>
             <button id="set-sack-btn" class="switch-btn switch-on" onclick="toggleSackingSetting()">AN</button>
           </div>
           <div class="stat-box flex-between">
             <div>
-              <span style="font-size:11.5px; font-weight:700;">🎙️ Pressekonferenzen (Topspiele)</span>
+              <span style="font-size:11.5px; font-weight:700;">Pressekonferenzen (Topspiele)</span>
               <div class="mono text-muted" style="font-size:9.5px;">2 Fragen vor Derbys, Spitzenspielen &amp; Pokal-Krachern</div>
             </div>
             <button id="set-pk-btn" class="switch-btn switch-on" onclick="togglePkSetting()">AN</button>
           </div>
           <div class="stat-box flex-between">
             <div>
-              <span style="font-size:11.5px; font-weight:700;">🔊 Retro-Soundeffekte &amp; Torsound</span>
+              <span style="font-size:11.5px; font-weight:700;">Retro-Soundeffekte &amp; Torsound</span>
               <div class="mono text-muted" style="font-size:9.5px;">Pfiff, Torhorn + Jubel, Ansprachen, Kasse &amp; Los</div>
             </div>
             <button id="set-sfx-btn" class="switch-btn switch-on" onclick="toggleSoundSetting()">AN</button>
           </div>
           <div class="stat-box flex-between">
             <div>
-              <span style="font-size:11.5px; font-weight:700;">📣 Stadion-Fangesänge (Hintergrund)</span>
-              <div class="mono text-muted" style="font-size:9.5px;">Stadion-Atmosphäre, Olé-Gesänge &amp; Kurven-Klatschen im Live-Spiel</div>
+              <span style="font-size:11.5px; font-weight:700;">Stadion-Fangesänge (Hintergrund)</span>
+              <div class="text-muted" style="font-size:10px;">Stadion-Atmosphäre, Olé-Gesänge &amp; Kurven-Klatschen im Live-Spiel</div>
             </div>
             <button id="set-chants-btn" class="switch-btn switch-on" onclick="toggleChantsSetting()">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">Retro-CRT-Filter (Scanlines)</span>
+              <div class="text-muted" style="font-size:10px;">AUS = schärfer auf OLED/Handy • AN = 90er-Röhren-Look</div>
+            </div>
+            <button id="set-crt-btn" class="switch-btn switch-off" onclick="toggleCrtSetting()">AUS</button>
           </div>
           <div class="stat-box">
             <div class="flex-between" style="margin-bottom:4px;">
@@ -2096,7 +2594,7 @@
             </div>
             <input type="range" id="set-vol-slider" min="10" max="100" step="5" value="85" oninput="setSoundVolume(Number(this.value))" style="margin-bottom:6px;">
             <div class="flex-between" style="margin-bottom:5px;">
-              <span style="font-size:11px; font-weight:700;">🚨 Tor-Sound (Standard / Unbekannte Klubs)</span>
+              <span style="font-size:11px; font-weight:700;">Tor-Sound (Standard / unbekannte Klubs)</span>
               <button type="button" class="btn btn-xs btn-gold" onclick="unlockRetroAudio(); playClubGoalHymnOrSfx(null, true, {force:true});">▶ Nächster Tor-Sound</button>
             </div>
             <div class="grid-4" style="margin-bottom:6px;">
@@ -2106,10 +2604,10 @@
               <button type="button" id="set-gh-retro" class="btn btn-xs" onclick="setGoalHornStyle('retro')">🕹️ Retro</button>
             </div>
             <div class="grid-4">
-              <button type="button" class="btn btn-xs btn-blue" onclick="unlockRetroAudio(); playRetroSfx('kickoff', true);">📣 Pfiff</button>
-              <button type="button" class="btn btn-xs btn-green" onclick="unlockRetroAudio(); playPenaltyGoalSfx(null, true, false, true);">🎯 Elfer-Tor</button>
-              <button type="button" class="btn btn-xs btn-red" onclick="unlockRetroAudio(); playPenaltyMissSfx('post', true, true);">🧤 Pfosten</button>
-              <button type="button" class="btn btn-xs" onclick="unlockRetroAudio(); playRetroSfx('ht_fire', true);">🔥 Kabine</button>
+              <button type="button" class="btn btn-xs btn-blue" onclick="unlockRetroAudio(); playRetroSfx('kickoff', true);">Pfiff</button>
+              <button type="button" class="btn btn-xs btn-green" onclick="unlockRetroAudio(); playPenaltyGoalSfx(null, true, false, true);">Elfer-Tor</button>
+              <button type="button" class="btn btn-xs btn-red" onclick="unlockRetroAudio(); playPenaltyMissSfx('post', true, true);">Pfosten</button>
+              <button type="button" class="btn btn-xs" onclick="unlockRetroAudio(); playRetroSfx('ht_fire', true);">Kabine</button>
             </div>
           </div>
         </div>
@@ -2117,7 +2615,7 @@
 
       <button type="button" class="set-tile" style="border-color:var(--green);" onclick="closeModal('modal-settings'); openAutoModal();">
         <div class="flex-between" style="width:100%;">
-          <span class="set-tile-title text-green">🤖 KI-Automatik &amp; Assistenten</span>
+          <span class="set-tile-title text-green">KI-Automatik &amp; Assistenten</span>
           <span id="set-auto-badge" class="pill lp-3">0/8 AKTIV</span>
         </div>
         <span class="set-tile-sub">Aufstellung, Training, Sponsoren, Verträge, Fanshop &amp; Stadion delegieren</span>
@@ -2127,7 +2625,7 @@
     <!-- TAB 2: MEDIEN, GRAFIKEN & ORIGINALDATEN -->
     <div id="set-pane-media" class="hidden">
       <div class="panel-navy" style="margin-bottom:8px;">
-        <div class="stat-label" style="margin-bottom:7px;">📦 Eigene Wappen, Kader, Stadien &amp; Pokale (lokal gespeichert)</div>
+        <div class="panel-hdr"><span class="panel-title">Eigene Daten &amp; Packs</span><span class="panel-kpi">Lokal gespeichert</span></div>
         <div class="grid-2" style="gap:7px;">
           <button type="button" class="set-tile" style="border-color:var(--blue);" onclick="closeModal('modal-settings'); openLogoManager();">
             <span class="set-tile-title text-blue">🛡️ Wappen</span>
@@ -2155,7 +2653,7 @@
         </button>
       </div>
       <button type="button" class="set-tile" style="border-color:var(--gold);" onclick="closeModal('modal-settings'); openEditorModal();">
-        <span class="set-tile-title text-gold">🛠️ In-Game-Editor (384 Vereine &amp; Spieler)</span>
+        <span class="set-tile-title text-gold">In-Game-Editor (384 Vereine &amp; Spieler)</span>
         <span class="set-tile-sub">Vereinsnamen, Farben, Budgets, Stadien &amp; Spielerwerte direkt bearbeiten</span>
       </button>
     </div>
@@ -2163,7 +2661,7 @@
     <!-- TAB 3: MEHRSPIELER, SPEICHER & NEUSTART -->
     <div id="set-pane-modes" class="hidden">
       <div class="panel-navy" style="margin-bottom:8px;">
-        <div class="stat-label" style="margin-bottom:7px;">👥 Mehrspieler-Modi</div>
+        <div class="panel-hdr"><span class="panel-title">Mehrspieler-Modi</span></div>
         <div class="grid-2" style="gap:7px;">
           <button type="button" class="set-tile" style="border-color:var(--blue);" onclick="closeModal('modal-settings'); openHotseatModal();">
             <span class="set-tile-title text-blue">👥 Hotseat (1–4)</span>
@@ -2177,10 +2675,10 @@
       </div>
 
       <div class="panel-navy" style="margin-bottom:0;">
-        <div class="stat-label" style="margin-bottom:7px;">💾 Karriere &amp; Spielstand</div>
+        <div class="panel-hdr"><span class="panel-title">Karriere &amp; Spielstand</span></div>
         <div class="flex-col" style="gap:7px;">
-          <button class="btn btn-green btn-block" onclick="openSaveManager()">💾 Spielstand speichern &amp; laden (5 Slots / .json)</button>
-          <button class="btn btn-red btn-block btn-sm" onclick="confirmNewGame()">🔄 Neues Spiel starten (Karriere zurücksetzen)</button>
+          <button class="btn btn-green btn-block" onclick="openSaveManager()">Spielstand speichern &amp; laden (5 Slots / .json)</button>
+          <button class="btn btn-red btn-block btn-sm" onclick="confirmNewGame()">Neues Spiel starten (Karriere zurücksetzen)</button>
         </div>
       </div>
     </div>
@@ -2651,7 +3149,7 @@
         <div id="match-ticker" class="ticker-box mono"></div>
       </div>
     </div>
-    <button id="btn-to-report" class="btn btn-gold btn-block retro-title hidden" style="margin-top:6px;" onclick="openMatchReport()">📋 ZUM SPIELBERICHT &amp; TABELLE ▶</button>
+    <button id="btn-to-report" class="btn btn-gold btn-block retro-title hidden" style="margin-top:6px;" onclick="openMatchReport()">Spielbericht &amp; Tabelle ▶</button>
   </div>
 </div>
 
@@ -2659,7 +3157,7 @@
 <div id="modal-report" class="modal-overlay">
   <div class="modal-box" id="report-modal-box" style="border-color:var(--gold);">
     <div id="report-content"></div>
-    <button id="btn-report-continue" class="btn btn-green btn-block retro-title" style="margin-top:10px; padding:11px;" onclick="closeMatchReport()">🗞️ ZUR SPORT-ZEITUNG ▶</button>
+    <button id="btn-report-continue" class="btn btn-green btn-block retro-title" style="margin-top:10px; padding:11px;" onclick="closeMatchReport()">Sport-Zeitung ▶</button>
   </div>
 </div>
 
@@ -2669,8 +3167,8 @@
     <div class="paper-sheet">
       <div id="newspaper-content"></div>
       <div class="grid-2 paper-sticky-actions" style="margin-top:10px;">
-        <button class="btn btn-blue btn-sm" onclick="closeModal('modal-newspaper'); openMatchReport();">📋 Spielbericht</button>
-        <button class="btn btn-green retro-title" style="padding:10px;" onclick="closeNewspaperModal()">WEITER INS BÜRO ▶</button>
+        <button class="btn btn-blue btn-sm" onclick="closeModal('modal-newspaper'); openMatchReport();">Spielbericht</button>
+        <button class="btn btn-green retro-title" style="padding:10px;" onclick="closeNewspaperModal()">Weiter ins Büro ▶</button>
       </div>
     </div>
   </div>
@@ -2905,6 +3403,7 @@
    ========================================================================== */
 
 const SAVE_KEY = 'blm_ult_2627_v1';
+const CRT_KEY = 'blm_ult_crt_v1';
 const LOGO_KEY = 'blm_ult_2627_logos_v1';
 const KADER_KEY = 'blm_ult_2627_kader_v1';
 const STAD_META_KEY = 'blm_ult_2627_stad_meta_v1';
@@ -4699,7 +5198,7 @@ function createInitialState(mgrName, userClubId) {
   });
   return {
     year: 2026, marketVer: 2, _schedFixedV1: true, _uefaNatFixedV1: true, _retirePlanYear: 2026, managerName: mgrName || 'Manager', userClubId,
-    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, pkEnabled: true, soundEnabled: true, chantsEnabled: true, goalHornStyle: 'mix', pkState: null, clubRecords: {}, ewigeBl1: buildInitialEwigeBl1(), transferMeta: {}, pokal, supercup, uefaSupercup, clubWc: null, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
+    difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, pkEnabled: true, soundEnabled: true, chantsEnabled: true, crtEnabled: false, goalHornStyle: 'mix', pkState: null, clubRecords: {}, ewigeBl1: buildInitialEwigeBl1(), transferMeta: {}, pokal, supercup, uefaSupercup, clubWc: null, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
     autoTraining: false, trainedThisWeek: false, lastTrainReport: null,
@@ -6409,27 +6908,27 @@ function acceptNewClubAfterSacking(newClubId) {
 
 function renderBoardTrustPanel() {
   const b = ensureBoard(), uc = getUC(), rank = getUserRank();
-  const col = b.trust >= 65 ? '#22c55e' : b.trust >= 35 ? '#facc15' : '#ef4444';
-  const mood = b.trust >= 80 ? '😎 Begeistert' : b.trust >= 60 ? '🙂 Zufrieden' : b.trust >= 38 ? '😐 Kritisch' : '😡 Alarmstufe Rot';
+  const col = b.trust >= 65 ? 'var(--green)' : b.trust >= 35 ? 'var(--gold)' : 'var(--red)';
+  const mood = b.trust >= 80 ? 'Begeistert' : b.trust >= 60 ? 'Zufrieden' : b.trust >= 38 ? 'Kritisch' : 'Alarmstufe Rot';
   return `
-    <div class="panel" style="border-color:${b.ultimatum ? 'var(--red)' : b.trust < 35 ? 'var(--orange)' : 'var(--bl)'};">
-      <div class="flex-between" style="margin-bottom:4px; flex-wrap:wrap; gap:4px;">
-        <span class="retro-title text-gold" style="font-size:11px;">👔 Vorstand &amp; Saisonziel</span>
+    <div class="panel" style="border-left:3px solid ${b.ultimatum ? 'var(--red)' : col};">
+      <div class="panel-hdr">
+        <span class="panel-title">Vorstand &amp; Saisonziel</span>
         <div class="flex-center" style="gap:6px;">
-          <span class="mono" style="font-size:10.5px; font-weight:800; color:${col};">${mood} (${b.trust}%)</span>
-          <button type="button" class="btn btn-xs" style="padding:2px 6px; font-size:9.5px;" onclick="openClubGoalsModal('view')">🎯 Briefing</button>
+          <span class="panel-kpi" style="color:${col};">${mood} · ${b.trust}%</span>
+          <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:10px;" onclick="openClubGoalsModal('view')">Briefing</button>
         </div>
       </div>
       <div class="board-bar-bg"><div class="board-bar-fill" style="width:${b.trust}%; background:${col};"></div></div>
-      <div class="flex-between mono" style="font-size:10px; margin-top:4px; flex-wrap:wrap; gap:4px;">
-        <span>🎯 Ziel: <strong class="text-gold">${b.goal.label}</strong></span>
+      <div class="flex-between mono" style="font-size:10.5px; margin-top:5px; flex-wrap:wrap; gap:4px;">
+        <span>Ziel: <strong class="text-gold">${b.goal.label}</strong></span>
         <span>Aktuell: <strong class="${rank <= b.goal.targetRank ? 'text-green' : rank > b.goal.minRank ? 'text-red' : 'text-gold'}">Platz ${rank}</strong> (Soll ≤ ${b.goal.targetRank})</span>
       </div>
       ${b.ultimatum ? `
-        <div class="stat-box mono" style="margin-top:6px; border-color:var(--red); background:rgba(239,68,68,0.16); color:#fecaca; font-size:10.5px;">
-          🚨 <strong>ULTIMATUM AKTIV:</strong> Noch <strong>${Math.max(0, b.ultimatum.minPts - b.ultimatum.ptsEarned)} Pkt</strong> aus den nächsten <strong>${b.ultimatum.gamesLeft}</strong> Ligaspiel(en) holen — sonst droht die Entlassung!
+        <div class="stat-box" style="margin-top:7px; border-color:var(--red); border-left:3px solid var(--red); background:rgba(239,68,68,0.12); color:#fecaca; font-size:10.5px;">
+          <strong>ULTIMATUM AKTIV:</strong> Noch <strong class="mono">${Math.max(0, b.ultimatum.minPts - b.ultimatum.ptsEarned)} Pkt</strong> aus <strong class="mono">${b.ultimatum.gamesLeft}</strong> Ligaspiel(en) holen — sonst droht die Entlassung.
         </div>
-      ` : `<div class="mono text-muted" style="font-size:10px; margin-top:4px;">${b.lastNote || ''}</div>`}
+      ` : `<div class="text-muted" style="font-size:10.5px; margin-top:5px;">${b.lastNote || ''}</div>`}
     </div>`;
 }
 
@@ -9289,6 +9788,7 @@ function startNewGame() {
 }
 function enterGame() {
   buyPresetInit = false;
+  applyCrtFilter();
   if (state && state.clubs && state.userClubId && hasScrambledLineup(getUC())) {
     alignSquadToFormation(getUC(), true);
     saveGame();
@@ -9308,8 +9808,8 @@ function renderClubStatusStrip() {
   return `
     <div class="club-status-strip mono">
       <div class="flex-center" style="gap:10px; flex-wrap:wrap; justify-content:flex-start;">
-        <span>⚡ Stärke: <strong class="text-green">${getTeamStr(uc.id)}</strong></span>
-        <span>${moraleEmoji(uc.morale)} Moral: <strong style="color:${moraleColor(uc.morale)}">${uc.morale}%</strong></span>
+        <span>Stärke <strong class="text-green">${getTeamStr(uc.id)}</strong></span>
+        <span>Moral <strong style="color:${moraleColor(uc.morale)}">${uc.morale}%</strong></span>
       </div>
       <div class="flex-center" style="gap:4px;">
         <span class="pill" style="background:#334155; color:var(--gold); border:1px solid var(--gold-d);">${dCfg.short}</span>
@@ -9323,7 +9823,7 @@ function updateTopBar() {
   const navEl = document.querySelector('.bottom-nav');
   if (navEl && state) {
     const sy = state.year || 2026;
-    navEl.setAttribute('data-season', `⚽ BL ${String(sy).slice(-2)}/${String((sy + 1) % 100).padStart(2, '0')}`);
+    navEl.setAttribute('data-season', `BL ${String(sy).slice(-2)}/${String((sy + 1) % 100).padStart(2, '0')}`);
   }
   document.getElementById('top-logo').innerHTML = renderClubLogo(uc.id, 30);
   document.getElementById('top-club-name').textContent = uc.name;
@@ -9390,7 +9890,7 @@ function getGlobalNextMatchMeta() {
 
   if (typeof onlineCtx !== 'undefined' && onlineCtx.active && onlineCtx.role === 'guest') {
     return {
-      label: onlineCtx.localReady ? '⏳ Warte Host' : '✅ Bereit!',
+      label: onlineCtx.localReady ? 'Warte Host' : 'Bereit',
       cls: onlineCtx.localReady ? 'btn-blue' : 'btn-gold',
       title: 'Online-Modus: Zum Büro / Bereit-Status'
     };
@@ -9399,13 +9899,13 @@ function getGlobalNextMatchMeta() {
     const mgrs = ensureManagers();
     const nxt = mgrs[(state.activeMgrIdx || 0) + 1];
     return {
-      label: `🔄 Zug → M${(state.activeMgrIdx || 0) + 2} ▶`,
+      label: `Zug → M${(state.activeMgrIdx || 0) + 2} ▶`,
       cls: 'btn-blue',
       title: `Hotseat: Zug beenden & an ${nxt ? nxt.managerName : 'nächsten Spieler'} übergeben`
     };
   }
   if (t === 'season_end') {
-    return { label: '🏆 Saisonende ▶', cls: 'btn-gold', title: 'Saisonabschluss & Neuauslosung starten' };
+    return { label: 'Saisonende ▶', cls: 'btn-gold', title: 'Saisonabschluss & Neuauslosung starten' };
   }
   if (t === 'nat') {
     const nat = ensureNatState(), nm = findNextUserNatMatch(lg.md >= lg.max);
@@ -9413,43 +9913,43 @@ function getGlobalNextMatchMeta() {
     return { label: `${fl} Länderspiel ▶`, cls: 'btn-gold', title: `${nm ? nm.label : 'Länderspiel'} (${dateLbl})` };
   }
   if (t === 'uefa_supercup') {
-    return { label: '🌟 UEFA SC ▶', cls: 'btn-blue', title: `UEFA Super Cup (${dateLbl})` };
+    return { label: 'UEFA SC ▶', cls: 'btn-blue', title: `UEFA Super Cup (${dateLbl})` };
   }
   if (t === 'supercup') {
-    return { label: '⚡ Supercup ▶', cls: 'btn-gold', title: `DFL-Supercup (${dateLbl})` };
+    return { label: 'Supercup ▶', cls: 'btn-gold', title: `DFL-Supercup (${dateLbl})` };
   }
   if (t === 'club_wc') {
     const cm = findUserClubWcMatch();
-    return { label: '🌐 Klub-WM ▶', cls: 'btn-gold', title: `${cm ? cm.label : 'FIFA Klub-WM'} (${dateLbl})` };
+    return { label: 'Klub-WM ▶', cls: 'btn-gold', title: `${cm ? cm.label : 'FIFA Klub-WM'} (${dateLbl})` };
   }
   if (t === 'relegation') {
     const rm = findUserRelegationMatch();
-    return { label: `🔥 Relegation ▶`, cls: 'btn-red', title: `${rm ? rm.label : 'Relegation'} (${dateLbl})` };
+    return { label: `Relegation ▶`, cls: 'btn-red', title: `${rm ? rm.label : 'Relegation'} (${dateLbl})` };
   }
   if (t === 'pokal') {
-    if (isPokalDrawDueNow()) return { label: '🎱 Pokal-Los ▶', cls: 'btn-gold', title: `DFB-Pokal Auslosung (${dateLbl})` };
+    if (isPokalDrawDueNow()) return { label: 'Pokal-Los ▶', cls: 'btn-gold', title: `DFB-Pokal Auslosung (${dateLbl})` };
     const pm = findUserPokalMatch();
     if (pm) {
       const opp = getClubInfo(pm.h === uc.id ? pm.a : pm.h);
-      return { label: '🏆 Pokal ▶', cls: 'btn-gold', title: `DFB-Pokal ${pm.h===uc.id?'Heim':'Auswärts'} vs. ${opp.name} (${dateLbl})` };
+      return { label: 'Pokal ▶', cls: 'btn-gold', title: `DFB-Pokal ${pm.h===uc.id?'Heim':'Auswärts'} vs. ${opp.name} (${dateLbl})` };
     }
-    return { label: '🏆 Pokal sim. ▶', cls: 'btn-blue', title: `DFB-Pokalrunde simulieren (${dateLbl})` };
+    return { label: 'Pokal sim. ▶', cls: 'btn-blue', title: `DFB-Pokalrunde simulieren (${dateLbl})` };
   }
   if (t === 'euro') {
     const ck = getUserUefaComp();
-    if (ck && isUefaDrawDueNow(ck)) return { label: '🎱 UEFA-Los ▶', cls: 'btn-gold', title: `${UEFA_CFG[ck].short} Auslosung` };
+    if (ck && isUefaDrawDueNow(ck)) return { label: 'UEFA-Los ▶', cls: 'btn-gold', title: `${UEFA_CFG[ck].short} Auslosung` };
     if (ck && findUserUefaMatch(ck)) {
       const em = findUserUefaMatch(ck), opp = getClubInfo(em.h === uc.id ? em.a : em.h);
-      return { label: `🌍 ${UEFA_CFG[ck].short} ▶`, cls: 'btn-blue', title: `${UEFA_CFG[ck].short} ${em.h===uc.id?'Heim':'Auswärts'} vs. ${opp.name} (${dateLbl})` };
+      return { label: `${UEFA_CFG[ck].short} ▶`, cls: 'btn-blue', title: `${UEFA_CFG[ck].short} ${em.h===uc.id?'Heim':'Auswärts'} vs. ${opp.name} (${dateLbl})` };
     }
-    return { label: '🌍 Europa sim. ▶', cls: 'btn-blue', title: `Europapokalrunde simulieren (${dateLbl})` };
+    return { label: 'Europa sim. ▶', cls: 'btn-blue', title: `Europapokalrunde simulieren (${dateLbl})` };
   }
   const mdNum = Math.min(lg.md + 1, lg.max);
   const nxt = (lg.sched[lg.md] || []).find(m => m.h === uc.id || m.a === uc.id);
   const opp = nxt ? getClubInfo(nxt.h === uc.id ? nxt.a : nxt.h) : null;
   const venue = nxt ? (nxt.h === uc.id ? 'Heim' : 'Auswärts') : '';
   return {
-    label: `⚽ SpT ${mdNum} ▶`,
+    label: `SpT ${mdNum} ▶`,
     cls: 'btn-green',
     title: opp ? `Spieltag ${mdNum}/${lg.max}: ${venue} vs. ${opp.name} (${dateLbl})` : `Spieltag ${mdNum} starten`
   };
@@ -9640,6 +10140,12 @@ function refreshSettingsModal() {
     chBtn.className = 'switch-btn ' + (chOn ? 'switch-on' : 'switch-off');
     chBtn.textContent = chOn ? 'AN' : 'AUS';
   }
+  const crtBtn = document.getElementById('set-crt-btn');
+  if (crtBtn) {
+    const crtOn = isCrtEnabled();
+    crtBtn.className = 'switch-btn ' + (crtOn ? 'switch-on' : 'switch-off');
+    crtBtn.textContent = crtOn ? 'AN' : 'AUS';
+  }
   const gh = getGoalHornStyle();
   ['mix','stadium','horn','retro'].forEach(k => {
     const b = document.getElementById('set-gh-' + k);
@@ -9706,6 +10212,22 @@ function toggleSoundSetting() {
   }
   saveGame(); refreshSettingsModal(); updateTopBar(); syncLive2dBarUi();
   showToast('Retro-Sounds: ' + (isSoundEnabled() ? 'AN 🔊' : 'AUS 🔇'));
+}
+function isCrtEnabled() {
+  if (state && typeof state.crtEnabled === 'boolean') return state.crtEnabled;
+  try { return localStorage.getItem(CRT_KEY) === '1'; } catch (e) { return false; }
+}
+function applyCrtFilter() {
+  if (document && document.body) document.body.classList.toggle('crt-on', isCrtEnabled());
+}
+function toggleCrtSetting() {
+  const next = !isCrtEnabled();
+  if (state) state.crtEnabled = next;
+  try { localStorage.setItem(CRT_KEY, next ? '1' : '0'); } catch (e) {}
+  applyCrtFilter();
+  if (state) saveGame();
+  refreshSettingsModal();
+  showToast('Retro-CRT-Filter: ' + (next ? 'AN (90er-Röhren-Look)' : 'AUS (OLED-Schärfe)'));
 }
 function toggleChantsSetting() {
   unlockRetroAudio();
@@ -11472,11 +11994,11 @@ function renderOffice() {
   return `
     ${renderClubStatusStrip()}
     <div class="sub-tabs">
-      <button class="sub-tab ${officeSub==='overview'?'active':''}" onclick="officeSub='overview'; renderCurrentTab();">🏠 Zentrale</button>
-      <button class="sub-tab ${officeSub==='finances'?'active':''}" onclick="officeSub='finances'; renderCurrentTab();">🏦 Finanzen</button>
-      <button class="sub-tab ${officeSub==='sponsors'?'active':''}" onclick="officeSub='sponsors'; renderCurrentTab();">💼 Spons. (${activeSponCount}/4)</button>
-      <button class="sub-tab ${officeSub==='staff'?'active':''}" onclick="officeSub='staff'; renderCurrentTab();">👔 Personal (${STAFF_ROLES.filter(r=>state.staff&&state.staff[r.key]).length}/${STAFF_ROLES.length})</button>
-      <button class="sub-tab ${officeSub==='calendar'?'active':''}" onclick="officeSub='calendar'; renderCurrentTab();">📅 Kalender</button>
+      <button class="sub-tab ${officeSub==='overview'?'active':''}" onclick="officeSub='overview'; renderCurrentTab();">Zentrale</button>
+      <button class="sub-tab ${officeSub==='finances'?'active':''}" onclick="officeSub='finances'; renderCurrentTab();">Finanzen</button>
+      <button class="sub-tab ${officeSub==='sponsors'?'active':''}" onclick="officeSub='sponsors'; renderCurrentTab();">Spons. (${activeSponCount}/4)</button>
+      <button class="sub-tab ${officeSub==='staff'?'active':''}" onclick="officeSub='staff'; renderCurrentTab();">Personal (${STAFF_ROLES.filter(r=>state.staff&&state.staff[r.key]).length}/${STAFF_ROLES.length})</button>
+      <button class="sub-tab ${officeSub==='calendar'?'active':''}" onclick="officeSub='calendar'; renderCurrentTab();">Kalender</button>
     </div>
     ${officeSub==='overview' ? renderOfficeOverview() : officeSub==='staff' ? renderStaffView() : officeSub==='finances' ? renderFinancesView() : officeSub==='calendar' ? renderCalendarView() : renderSponsorsView()}
   `;
@@ -13986,7 +14508,7 @@ function renderOfficeOverview() {
   const latestNewsHtml = `
     <div class="news-ticker-box">
       <div class="flex-between" style="margin-bottom:4px;">
-        <span class="retro-title text-gold" style="font-size:10.5px;">📰 BMH NEWS-TICKER ${unreadNews?`<span class="pill lp-1" style="margin-left:4px;">${unreadNews} NEU</span>`:''}</span>
+        <span class="retro-title text-gold" style="font-size:10.5px;">NEWS-TICKER ${unreadNews?`<span class="pill lp-1" style="margin-left:4px;">${unreadNews} NEU</span>`:''}</span>
         <div class="flex-center" style="gap:4px; flex-wrap:wrap;">
           ${state.lastNewspaper ? `<button class="btn btn-xs btn-gold" onclick="openNewspaperModal(false)">🗞️ Zeitung</button>` : ''}
           <button class="btn btn-xs btn-green" onclick="openAutoModal()">🤖 KI-Auto (${AUTO_MODULES_DEF.filter(m=>ensureAutoCfg()[m.k]).length}/8)</button>
@@ -14022,7 +14544,7 @@ function renderOfficeOverview() {
       <button type="button" class="retro-fold-hdr" onclick="toggleOfficeFold('weekly')">
         <span class="flex-center" style="justify-content:flex-start; gap:5px;">
           <span class="retro-fold-caret">${foldSt.weekly ? '▾' : '▸'}</span>
-          <span class="retro-title text-gold" style="font-size:11px;">📊 Wochen-Bilanz &amp; Aktionen</span>
+          <span class="retro-title text-gold" style="font-size:11px;">Wochen-Bilanz &amp; Aktionen</span>
         </span>
         <span class="mono" style="font-size:10px;">
           <span class="${wk.netHome>=0?'text-green':'text-red'}">H ${wk.netHome>=0?'+':''}${fmtShort(wk.netHome)}</span>
@@ -14137,7 +14659,7 @@ function renderOfficeOverview() {
         ${renderBoardTrustPanel()}
         <div class="panel">
           <div class="flex-between" style="margin-bottom:7px;">
-            <span class="retro-title text-gold" style="font-size:11.5px;">💼 Vereins-Übersicht</span>
+            <span class="panel-title">Vereins-Übersicht</span>
             <button type="button" class="btn btn-xs" style="padding:2px 6px; font-size:9.5px;" onclick="toggleOfficeFold('strFormula')">${foldSt.strFormula ? '▾' : '▸'} ⚡ Formel</button>
           </div>
           <div class="grid-2">
@@ -15297,11 +15819,11 @@ function renderSquadTab() {
   return `
     ${renderClubStatusStrip()}
     <div class="sub-tabs">
-      <button class="sub-tab ${squadSub==='lineup'?'active':''}" onclick="squadSub='lineup'; renderCurrentTab();">👕 Aufstell.</button>
-      <button class="sub-tab ${squadSub==='training'?'active':''}" onclick="squadSub='training'; renderCurrentTab();">🏋️ Training</button>
-      <button class="sub-tab ${squadSub==='contracts'?'active':''}" onclick="squadSub='contracts'; renderCurrentTab();">📝 Verträge${expCount?` (${expCount}!)`:''}</button>
-      <button class="sub-tab ${squadSub==='subs'?'active':''}" onclick="squadSub='subs'; renderCurrentTab();">🔄 Wechsel</button>
-      <button class="sub-tab ${squadSub==='youth'?'active':''}" onclick="squadSub='youth'; renderCurrentTab();">🌱 U19</button>
+      <button class="sub-tab ${squadSub==='lineup'?'active':''}" onclick="squadSub='lineup'; renderCurrentTab();">Aufstellung</button>
+      <button class="sub-tab ${squadSub==='training'?'active':''}" onclick="squadSub='training'; renderCurrentTab();">Training</button>
+      <button class="sub-tab ${squadSub==='contracts'?'active':''}" onclick="squadSub='contracts'; renderCurrentTab();">Verträge${expCount?` (${expCount}!)`:''}</button>
+      <button class="sub-tab ${squadSub==='subs'?'active':''}" onclick="squadSub='subs'; renderCurrentTab();">Wechsel</button>
+      <button class="sub-tab ${squadSub==='youth'?'active':''}" onclick="squadSub='youth'; renderCurrentTab();">U19</button>
     </div>
     ${squadSub==='lineup'?renderLineupView():squadSub==='training'?renderTrainingCampsView():squadSub==='contracts'?renderContractsView():squadSub==='subs'?renderSubCfgView():squadSub==='youth'?renderYouthAcademyView():renderLineupView()}
   `;
@@ -16581,11 +17103,11 @@ function renderTransfersTab() {
   return `
     ${renderTransferWindowBanner()}
     <div class="sub-tabs">
-      <button class="sub-tab ${transSub==='buy'?'active':''}" onclick="transSub='buy'; renderCurrentTab();">🌍 Markt</button>
-      <button class="sub-tab ${transSub==='sell'?'active':''}" onclick="transSub='sell'; renderCurrentTab();">💰 Verkauf</button>
-      <button class="sub-tab ${transSub==='loans'?'active':''}" onclick="transSub='loans'; renderCurrentTab();">🔄 Leihen${loanCnt?` (${loanCnt})`:''}</button>
-      <button class="sub-tab ${transSub==='offers'?'active':''}" onclick="transSub='offers'; renderCurrentTab();">📩 Gebote (${state.offers.length})</button>
-      <button class="sub-tab ${transSub==='ticker'?'active':''}" onclick="transSub='ticker'; renderCurrentTab();">📰 KI (${aiCnt})</button>
+      <button class="sub-tab ${transSub==='buy'?'active':''}" onclick="transSub='buy'; renderCurrentTab();">Markt</button>
+      <button class="sub-tab ${transSub==='sell'?'active':''}" onclick="transSub='sell'; renderCurrentTab();">Verkauf</button>
+      <button class="sub-tab ${transSub==='loans'?'active':''}" onclick="transSub='loans'; renderCurrentTab();">Leihen${loanCnt?` (${loanCnt})`:''}</button>
+      <button class="sub-tab ${transSub==='offers'?'active':''}" onclick="transSub='offers'; renderCurrentTab();">Gebote (${state.offers.length})</button>
+      <button class="sub-tab ${transSub==='ticker'?'active':''}" onclick="transSub='ticker'; renderCurrentTab();">KI (${aiCnt})</button>
     </div>
     ${transSub==='buy'?renderBuyView():transSub==='sell'?renderSellView():transSub==='loans'?renderLoansTabView():transSub==='ticker'?renderAiTransfersTickerView():renderOffersView()}
   `;
@@ -17972,9 +18494,9 @@ function renderStatsTab() {
   const natFlagHub = (state.nat && state.nat.active && state.nat.team) ? state.nat.team.flag : '🇩🇪';
   const hubTabs = `
     <div class="sub-tabs">
-      <button class="sub-tab ${compHub==='league'?'active':''}" onclick="compHub='league'; if(!['standings','results','scorers'].includes(statsSub)) statsSub='standings'; if(!LEAGUE_MAP[statsFilter]) statsFilter='${uLid}'; renderCurrentTab();">🏟️ Liga</button>
-      <button class="sub-tab ${compHub==='pokal'?'active':''}" onclick="compHub='pokal'; statsSub='pokal'; renderCurrentTab();">🏆 DFB-Pokal</button>
-      <button class="sub-tab ${compHub==='europa'?'active':''}" onclick="compHub='europa'; if(euroComp==='nat') euroComp=getUserUefaComp()||'ucl'; renderCurrentTab();">🌍 Europa</button>
+      <button class="sub-tab ${compHub==='league'?'active':''}" onclick="compHub='league'; if(!['standings','results','scorers'].includes(statsSub)) statsSub='standings'; if(!LEAGUE_MAP[statsFilter]) statsFilter='${uLid}'; renderCurrentTab();">Liga</button>
+      <button class="sub-tab ${compHub==='pokal'?'active':''}" onclick="compHub='pokal'; statsSub='pokal'; renderCurrentTab();">DFB-Pokal</button>
+      <button class="sub-tab ${compHub==='europa'?'active':''}" onclick="compHub='europa'; if(euroComp==='nat') euroComp=getUserUefaComp()||'ucl'; renderCurrentTab();">Europa</button>
       <button class="sub-tab ${compHub==='nat'?'active':''}" onclick="compHub='nat'; renderCurrentTab();">${natFlagHub} National</button>
     </div>`;
 
@@ -18089,9 +18611,9 @@ function renderEuropaTab(embedded = false) {
   }
   return `
     <div class="seg-pills">
-      <button class="seg-pill ${euroComp==='ucl'?'active':''}" onclick="euroComp='ucl'; renderCurrentTab();">⭐ Champions League</button>
-      <button class="seg-pill ${euroComp==='uel'?'active':''}" onclick="euroComp='uel'; renderCurrentTab();">🟠 Europa League</button>
-      <button class="seg-pill ${euroComp==='uecl'?'active':''}" onclick="euroComp='uecl'; renderCurrentTab();">🟢 Conference League</button>
+      <button class="seg-pill ${euroComp==='ucl'?'active':''}" onclick="euroComp='ucl'; renderCurrentTab();">Champions League</button>
+      <button class="seg-pill ${euroComp==='uel'?'active':''}" onclick="euroComp='uel'; renderCurrentTab();">Europa League</button>
+      <button class="seg-pill ${euroComp==='uecl'?'active':''}" onclick="euroComp='uecl'; renderCurrentTab();">Conference League</button>
     </div>
     <div class="panel-uefa flex-between" style="flex-wrap:wrap; gap:6px;">
       <div class="flex-center" style="justify-content:flex-start; gap:8px;">
@@ -18639,9 +19161,9 @@ function renderStadiumSvg(uc) {
 function renderStadiumTab() {
   const clubTabs = `
     <div class="sub-tabs">
-      <button class="sub-tab ${clubSub==='stadium'?'active':''}" onclick="clubSub='stadium'; renderCurrentTab();">🏟️ Stadion</button>
-      <button class="sub-tab ${clubSub==='marketing'?'active':''}" onclick="clubSub='marketing'; renderCurrentTab();">📣 Marketing &amp; Shop</button>
-      <button class="sub-tab ${clubSub==='chronicle'?'active':''}" onclick="clubSub='chronicle'; renderCurrentTab();">📜 Chronik &amp; Rekorde</button>
+      <button class="sub-tab ${clubSub==='stadium'?'active':''}" onclick="clubSub='stadium'; renderCurrentTab();">Stadion</button>
+      <button class="sub-tab ${clubSub==='marketing'?'active':''}" onclick="clubSub='marketing'; renderCurrentTab();">Marketing &amp; Shop</button>
+      <button class="sub-tab ${clubSub==='chronicle'?'active':''}" onclick="clubSub='chronicle'; renderCurrentTab();">Chronik &amp; Rekorde</button>
     </div>`;
   if (clubSub === 'marketing') return clubTabs + renderMarketingView();
   if (clubSub === 'chronicle') return clubTabs + `<div class="panel">${renderChronicleView()}</div>`;
@@ -18692,9 +19214,9 @@ function renderStadiumTab() {
     </div>
 
     <div class="seg-pills">
-      <button class="seg-pill ${stadSub==='stands'?'active':''}" onclick="stadSub='stands'; renderCurrentTab();">🏗️ 4 Tribünen &amp; Preise</button>
-      <button class="seg-pill ${stadSub==='tech'?'active':''}" onclick="stadSub='tech'; renderCurrentTab();">🔧 Zustand &amp; Technik</button>
-      <button class="seg-pill ${stadSub==='infra'?'active':''}" onclick="stadSub='infra'; renderCurrentTab();">🏨 Peripherie (12)</button>
+      <button class="seg-pill ${stadSub==='stands'?'active':''}" onclick="stadSub='stands'; renderCurrentTab();">Tribünen &amp; Preise</button>
+      <button class="seg-pill ${stadSub==='tech'?'active':''}" onclick="stadSub='tech'; renderCurrentTab();">Zustand &amp; Technik</button>
+      <button class="seg-pill ${stadSub==='infra'?'active':''}" onclick="stadSub='infra'; renderCurrentTab();">Peripherie (12)</button>
     </div>
   `;
 
@@ -21717,7 +22239,7 @@ function concludeMatch() {
   const repBtnEl = document.getElementById('btn-to-report');
   if (repBtnEl) {
     const noTbl = ['pokal', 'supercup', 'uefa_supercup', 'club_wc', 'relegation', 'friendly'].includes(matchCtx.mode);
-    repBtnEl.textContent = noTbl ? '📋 ZUM SPIELBERICHT ▶' : '📋 ZUM SPIELBERICHT & TABELLE ▶';
+    repBtnEl.textContent = noTbl ? 'Spielbericht ▶' : 'Spielbericht & Tabelle ▶';
   }
   if (matchCtx.mode === 'nat') {
     const nt = getLiveUserTeam(), isHomeNat = matchCtx.hc.id === nt.id;
@@ -25885,6 +26407,7 @@ document.addEventListener('visibilitychange', () => {
 
 // APP-START (lädt zuverlässig aus IndexedDB + localStorage-Fallback)
 window.onload = async function() {
+  applyCrtFilter();
   try {
     await Promise.all([
       loadLogos(),
