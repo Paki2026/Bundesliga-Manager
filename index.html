@@ -653,10 +653,12 @@
 
   /* BMH Stadion: Originalfoto, 4 Tribünen, Baustellen & Technik */
   .stad-photo-wrap {
-    position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 5px;
-    overflow: hidden; border: 2px solid var(--gold-d); background: #040b07; margin-bottom: 8px;
+    position: relative; width: 100%; max-width: 560px; max-height: 250px;
+    aspect-ratio: 16 / 9; border-radius: 5px;
+    overflow: hidden; border: 2px solid var(--gold-d); background: #040b07;
+    margin: 0 auto 8px auto; box-shadow: 0 4px 14px rgba(0,0,0,0.55);
   }
-  .stad-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .stad-photo-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
   .stad-photo-overlay {
     position: absolute; inset: 0;
     background: linear-gradient(180deg, rgba(2,6,23,0.55) 0%, rgba(2,6,23,0.12) 45%, rgba(2,6,23,0.88) 100%);
@@ -1294,9 +1296,16 @@
       padding: 11px 13px;
       margin-bottom: 10px;
     }
+    .stadium-svg-box {
+      max-width: 780px;
+      margin: 0 auto 9px auto;
+      padding: 8px;
+    }
     .stadium-svg-box svg {
-      max-height: 205px;
+      width: 100%;
+      max-height: 295px;
       margin: 0 auto;
+      display: block;
     }
     table.league-table { font-size: 12.5px; }
     table.league-table th { font-size: 10.5px; padding: 6px 5px; }
@@ -18068,81 +18077,181 @@ function renderStadiumSvg(uc) {
   const sd = ensureStadiumData(uc);
   const capInfo = getActiveStadiumCap(uc);
   const st = sd.stands;
-  const colStand = (s) => s.build ? '#eab308' : s.roof ? uc.c1 : '#334155';
-  const strokeStand = (s) => s.build ? '#ef4444' : s.roof ? '#facc15' : uc.c2;
-  const pitchCol = sd.pitch >= 75 ? '#15803d' : sd.pitch >= 50 ? '#3f6212' : '#713f12';
+  const inf = uc.infra || {};
+  const pLv = inf.trainings || 0;
+  const hLv = inf.med || 0;
+  const rLv = inf.reha || 0;
+  const hoLv = inf.hotel || 0;
+  const fsLv = inf.fanshop || 0;
+  const pkLv = inf.parkhaus || 0;
+  const jugLv = inf.jugend || 1;
+
+  const colStand = (s) => s.build ? 'url(#buildHatch)' : (s.roof ? uc.c1 : '#334155');
+  const strokeStand = (s) => s.build ? '#ef4444' : (s.roof ? '#e2e8f0' : '#64748b');
   const lbl = (s) => {
     const t = (s.st||0)+(s.si||0)+(s.vp||0);
-    return s.build ? `🚧 ${s.build.weeksLeft}W` : `${Math.round(t/100)/10}k${s.roof?' ☂️':''}`;
+    return s.build ? `🚧 ${s.build.weeksLeft}W` : `${(t/1000).toFixed(1).replace('.',',')}k`;
   };
-  const flGlow = sd.floodlight >= 4 ? 7 : sd.floodlight >= 2 ? 5 : 3.5;
+  const pitchBase = sd.pitch >= 75 ? '#166534' : sd.pitch >= 50 ? '#3f6212' : '#713f12';
+  const pitchStripe = sd.pitch >= 75 ? '#15803d' : sd.pitch >= 50 ? '#4d7c0f' : '#854d0e';
+  const flOp = sd.floodlight >= 4 ? 0.34 : sd.floodlight >= 2 ? 0.22 : 0.12;
+  const pitchCount = Math.min(3, Math.max(1, pLv + 1));
 
-  return `<svg viewBox="0 0 340 182" style="width:100%; height:auto; display:block;" xmlns="http://www.w3.org/2000/svg">
+  // Mini training pitches on the campus (1 to 3 pitches depending on level)
+  const miniPitches = Array.from({ length: pitchCount }, (_, i) => {
+    const px = 432 + i * 62;
+    return `<g>
+      <rect x="${px}" y="30" width="54" height="36" rx="2" fill="#15803d" stroke="#86efac" stroke-width="1"/>
+      <line x1="${px+27}" y1="30" x2="${px+27}" y2="66" stroke="rgba(255,255,255,0.55)" stroke-width="0.9"/>
+      <circle cx="${px+27}" cy="48" r="5.5" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.9"/>
+      <rect x="${px}" y="40" width="8" height="16" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="0.8"/>
+      <rect x="${px+46}" y="40" width="8" height="16" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="0.8"/>
+    </g>`;
+  }).join('');
+
+  return `<svg viewBox="0 0 640 256" style="width:100%; height:auto; display:block;" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <pattern id="buildHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width="8" height="8" fill="#1e293b"/>
         <rect width="4" height="8" fill="#eab308"/>
       </pattern>
+      <pattern id="seatRowsH" width="8" height="5" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="2.5" x2="8" y2="2.5" stroke="rgba(0,0,0,0.34)" stroke-width="1.4"/>
+      </pattern>
+      <pattern id="seatRowsV" width="5" height="8" patternUnits="userSpaceOnUse">
+        <line x1="2.5" y1="0" x2="2.5" y2="8" stroke="rgba(0,0,0,0.34)" stroke-width="1.4"/>
+      </pattern>
+      <pattern id="grassStripes" width="24" height="120" patternUnits="userSpaceOnUse">
+        <rect width="12" height="120" fill="${pitchBase}"/>
+        <rect x="12" width="12" height="120" fill="${pitchStripe}"/>
+      </pattern>
+      <radialGradient id="flBeam" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fef08a" stop-opacity="${flOp}"/>
+        <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="bowlBg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1e293b"/>
+        <stop offset="100%" stop-color="#0f172a"/>
+      </linearGradient>
     </defs>
+
+    <!-- HINTERGRUND: STADION-UMFELD & GRÜNANLAGE -->
+    <rect x="0" y="0" width="640" height="256" rx="6" fill="#07160e"/>
+    <rect x="4" y="4" width="406" height="248" rx="10" fill="#0a1f14" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+
+    <!-- ÄUSSERE ARENA-SCHALE (LUFTBILD) -->
+    <rect x="16" y="12" width="382" height="218" rx="54" fill="url(#bowlBg)" stroke="#475569" stroke-width="2.5"/>
+    <rect x="24" y="20" width="366" height="202" rx="46" fill="#09111c" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+
+    <!-- VERBINDENDE STADION-ECKEN (SCHÜSSEL-OPTIK) -->
+    <path d="M52,58 Q52,32 82,32 L82,58 Z" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <path d="M362,58 Q362,32 332,32 L332,58 Z" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <path d="M52,184 Q52,210 82,210 L82,184 Z" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <path d="M362,184 Q362,210 332,210 L332,184 Z" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+
     <!-- NORDTRIBÜNE (OBEN) -->
-    <rect x="66" y="8" width="208" height="28" rx="6" fill="${st.nord.build?'url(#buildHatch)':colStand(st.nord)}" stroke="${strokeStand(st.nord)}" stroke-width="2.5"/>
-    <text x="170" y="25" font-family="monospace" font-size="9.5" font-weight="900" fill="#ffffff" text-anchor="middle" stroke="#000" stroke-width="2.2" paint-order="stroke">NORD ${lbl(st.nord)}</text>
+    <g style="cursor:pointer;" onclick="stadSub='stands'; renderCurrentTab();">
+      <rect x="82" y="26" width="250" height="32" rx="5" fill="${colStand(st.nord)}" stroke="${strokeStand(st.nord)}" stroke-width="1.8"/>
+      <rect x="82" y="26" width="250" height="32" rx="5" fill="url(#seatRowsH)"/>
+      ${st.nord.roof ? `<rect x="82" y="26" width="250" height="9" rx="3" fill="rgba(255,255,255,0.22)"/>` : ''}
+      <rect x="156" y="34" width="102" height="16" rx="3" fill="rgba(2,6,23,0.78)" stroke="rgba(250,204,21,0.55)" stroke-width="0.9"/>
+      <text x="207" y="45" font-family="monospace" font-size="9.5" font-weight="900" fill="#fff" text-anchor="middle">NORD ${lbl(st.nord)}${st.nord.roof?' ☂':''}</text>
+    </g>
+
     <!-- SÜDTRIBÜNE (UNTEN) -->
-    <rect x="66" y="138" width="208" height="28" rx="6" fill="${st.sued.build?'url(#buildHatch)':colStand(st.sued)}" stroke="${strokeStand(st.sued)}" stroke-width="2.5"/>
-    <text x="170" y="155" font-family="monospace" font-size="9.5" font-weight="900" fill="#ffffff" text-anchor="middle" stroke="#000" stroke-width="2.2" paint-order="stroke">SÜD ${lbl(st.sued)}</text>
+    <g style="cursor:pointer;" onclick="stadSub='stands'; renderCurrentTab();">
+      <rect x="82" y="184" width="250" height="32" rx="5" fill="${colStand(st.sued)}" stroke="${strokeStand(st.sued)}" stroke-width="1.8"/>
+      <rect x="82" y="184" width="250" height="32" rx="5" fill="url(#seatRowsH)"/>
+      ${st.sued.roof ? `<rect x="82" y="207" width="250" height="9" rx="3" fill="rgba(255,255,255,0.22)"/>` : ''}
+      <rect x="156" y="192" width="102" height="16" rx="3" fill="rgba(2,6,23,0.78)" stroke="rgba(250,204,21,0.55)" stroke-width="0.9"/>
+      <text x="207" y="203" font-family="monospace" font-size="9.5" font-weight="900" fill="#fff" text-anchor="middle">SÜD ${lbl(st.sued)}${st.sued.roof?' ☂':''}</text>
+    </g>
+
     <!-- WESTTRIBÜNE (LINKS - HAUPTTRIBÜNE) -->
-    <rect x="12" y="40" width="46" height="94" rx="6" fill="${st.west.build?'url(#buildHatch)':colStand(st.west)}" stroke="${strokeStand(st.west)}" stroke-width="2.5"/>
-    <text x="35" y="84" font-family="monospace" font-size="8.5" font-weight="900" fill="#ffffff" text-anchor="middle" stroke="#000" stroke-width="2" paint-order="stroke">WEST</text>
-    <text x="35" y="97" font-family="monospace" font-size="8.5" font-weight="900" fill="#facc15" text-anchor="middle" stroke="#000" stroke-width="2" paint-order="stroke">${lbl(st.west)}</text>
+    <g style="cursor:pointer;" onclick="stadSub='stands'; renderCurrentTab();">
+      <rect x="30" y="60" width="48" height="122" rx="5" fill="${colStand(st.west)}" stroke="${strokeStand(st.west)}" stroke-width="1.8"/>
+      <rect x="30" y="60" width="48" height="122" rx="5" fill="url(#seatRowsV)"/>
+      ${st.west.roof ? `<rect x="30" y="60" width="10" height="122" rx="3" fill="rgba(255,255,255,0.22)"/>` : ''}
+      <rect x="33" y="106" width="42" height="30" rx="3" fill="rgba(2,6,23,0.82)" stroke="rgba(250,204,21,0.55)" stroke-width="0.9"/>
+      <text x="54" y="118" font-family="monospace" font-size="8.5" font-weight="900" fill="#fff" text-anchor="middle">WEST</text>
+      <text x="54" y="130" font-family="monospace" font-size="8.5" font-weight="900" fill="#facc15" text-anchor="middle">${lbl(st.west)}</text>
+    </g>
+
     <!-- OSTTRIBÜNE (RECHTS - GÄSTE) -->
-    <rect x="282" y="40" width="46" height="94" rx="6" fill="${st.ost.build?'url(#buildHatch)':colStand(st.ost)}" stroke="${strokeStand(st.ost)}" stroke-width="2.5"/>
-    <text x="305" y="84" font-family="monospace" font-size="8.5" font-weight="900" fill="#ffffff" text-anchor="middle" stroke="#000" stroke-width="2" paint-order="stroke">OST</text>
-    <text x="305" y="97" font-family="monospace" font-size="8.5" font-weight="900" fill="#facc15" text-anchor="middle" stroke="#000" stroke-width="2" paint-order="stroke">${lbl(st.ost)}</text>
-    <!-- SPIELFELD -->
-    <rect x="68" y="42" width="204" height="90" rx="3" fill="${pitchCol}" stroke="#e2e8f0" stroke-width="2"/>
-    <line x1="170" y1="42" x2="170" y2="132" stroke="#e2e8f0" stroke-width="1.5"/>
-    <circle cx="170" cy="87" r="15" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
-    <rect x="68" y="62" width="26" height="50" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
-    <rect x="246" y="62" width="26" height="50" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
-    <!-- FLUTLICHTMASTEN -->
-    <circle cx="58" cy="36" r="${flGlow}" fill="#facc15"/><circle cx="282" cy="36" r="${flGlow}" fill="#facc15"/>
-    <circle cx="58" cy="138" r="${flGlow}" fill="#facc15"/><circle cx="282" cy="138" r="${flGlow}" fill="#facc15"/>
-    <!-- STATUSZEILE -->
-    <text x="170" y="178" font-family="monospace" font-size="9" font-weight="900" fill="#facc15" text-anchor="middle">AKTIV: ${capInfo.activeTotal.toLocaleString('de-DE')} / ${capInfo.total.toLocaleString('de-DE')} • DACH ${getStadiumRoofCount(uc)}/4 • RASEN ${sd.pitch}%</text>
-  </svg>
-  ${(() => {
-    const inf = uc.infra || {};
-    const pLv = inf.trainings || 0;
-    const hLv = inf.med || 0;
-    const rLv = inf.reha || 0;
-    const hoLv = inf.hotel || 0;
-    const fsLv = inf.fanshop || 0;
-    const pkLv = inf.parkhaus || 0;
-    const pCol = pLv >= 2 ? '#16a34a' : pLv === 1 ? '#15803d' : '#1e293b';
-    const hCol = hLv > 0 ? '#dc2626' : '#334155';
-    return `<svg viewBox="0 0 340 66" style="width:100%; height:auto; display:block; margin-top:4px; border-top:1px dashed rgba(255,255,255,0.16); padding-top:4px;" xmlns="http://www.w3.org/2000/svg">
-      <rect x="4" y="4" width="108" height="56" rx="4" fill="${pCol}" stroke="#86efac" stroke-width="1.5"/>
-      <line x1="58" y1="4" x2="58" y2="60" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
-      <circle cx="58" cy="32" r="9" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
-      <text x="58" y="18" font-family="monospace" font-size="8.5" font-weight="900" fill="#fff" text-anchor="middle">⚽ PLATZ 1–${Math.max(1,pLv+1)}</text>
-      <text x="58" y="53" font-family="monospace" font-size="7.5" fill="#dcfce7" text-anchor="middle">${pLv>0?'Ausgebaut Lv.'+pLv:'Basis-Rasen'}</text>
+    <g style="cursor:pointer;" onclick="stadSub='stands'; renderCurrentTab();">
+      <rect x="336" y="60" width="48" height="122" rx="5" fill="${colStand(st.ost)}" stroke="${strokeStand(st.ost)}" stroke-width="1.8"/>
+      <rect x="336" y="60" width="48" height="122" rx="5" fill="url(#seatRowsV)"/>
+      ${st.ost.roof ? `<rect x="374" y="60" width="10" height="122" rx="3" fill="rgba(255,255,255,0.22)"/>` : ''}
+      <rect x="339" y="106" width="42" height="30" rx="3" fill="rgba(2,6,23,0.82)" stroke="rgba(250,204,21,0.55)" stroke-width="0.9"/>
+      <text x="360" y="118" font-family="monospace" font-size="8.5" font-weight="900" fill="#fff" text-anchor="middle">OST</text>
+      <text x="360" y="130" font-family="monospace" font-size="8.5" font-weight="900" fill="#facc15" text-anchor="middle">${lbl(st.ost)}</text>
+    </g>
 
-      <rect x="118" y="4" width="72" height="56" rx="4" fill="#0f172a" stroke="${hCol}" stroke-width="1.8"/>
-      <rect x="148" y="10" width="12" height="4" fill="#ef4444"/><rect x="152" y="6" width="4" height="12" fill="#ef4444"/>
-      <text x="154" y="33" font-family="monospace" font-size="8.5" font-weight="900" fill="#fecaca" text-anchor="middle">🏥 KLINIK</text>
-      <text x="154" y="46" font-family="monospace" font-size="7.5" fill="#94a3b8" text-anchor="middle">Lv.${hLv} • Reha ${rLv}</text>
+    <!-- RASEN-FLÄCHE MIT MÄHSTREIFEN & MARKIERUNGEN -->
+    <rect x="86" y="64" width="242" height="114" rx="2" fill="url(#grassStripes)" stroke="#f8fafc" stroke-width="1.8"/>
+    <line x1="207" y1="64" x2="207" y2="178" stroke="rgba(255,255,255,0.85)" stroke-width="1.4"/>
+    <circle cx="207" cy="121" r="18" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.4"/>
+    <circle cx="207" cy="121" r="2.2" fill="#fff"/>
+    <!-- Strafraum & Torraum Links -->
+    <rect x="86" y="88" width="34" height="66" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.4"/>
+    <rect x="86" y="104" width="12" height="34" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.2"/>
+    <circle cx="109" cy="121" r="1.6" fill="#fff"/>
+    <rect x="81" y="111" width="5" height="20" fill="rgba(255,255,255,0.22)" stroke="#e2e8f0" stroke-width="1"/>
+    <!-- Strafraum & Torraum Rechts -->
+    <rect x="294" y="88" width="34" height="66" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.4"/>
+    <rect x="316" y="104" width="12" height="34" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.2"/>
+    <circle cx="305" cy="121" r="1.6" fill="#fff"/>
+    <rect x="328" y="111" width="5" height="20" fill="rgba(255,255,255,0.22)" stroke="#e2e8f0" stroke-width="1"/>
 
-      <rect x="196" y="4" width="70" height="56" rx="4" fill="#1e293b" stroke="#facc15" stroke-width="1.4"/>
-      <text x="231" y="22" font-family="monospace" font-size="8.5" font-weight="900" fill="#facc15" text-anchor="middle">🏨 HOTEL</text>
-      <text x="231" y="35" font-family="monospace" font-size="7.5" fill="#e2e8f0" text-anchor="middle">Lv.${hoLv} • Shop ${fsLv}</text>
-      <text x="231" y="49" font-family="monospace" font-size="7" fill="#94a3b8" text-anchor="middle">Parken Lv.${pkLv}</text>
+    <!-- FLUTLICHT-KEGEL & MASTEN -->
+    <circle cx="80" cy="60" r="34" fill="url(#flBeam)"/><circle cx="334" cy="60" r="34" fill="url(#flBeam)"/>
+    <circle cx="80" cy="182" r="34" fill="url(#flBeam)"/><circle cx="334" cy="182" r="34" fill="url(#flBeam)"/>
+    <circle cx="76" cy="56" r="4" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
+    <circle cx="338" cy="56" r="4" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
+    <circle cx="76" cy="186" r="4" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
+    <circle cx="338" cy="186" r="4" fill="#fef08a" stroke="#0f172a" stroke-width="1.2"/>
 
-      <rect x="272" y="4" width="64" height="56" rx="4" fill="#172554" stroke="#38bdf8" stroke-width="1.4"/>
-      <text x="304" y="22" font-family="monospace" font-size="8.5" font-weight="900" fill="#7dd3fc" text-anchor="middle">🏟️ CAMPUS</text>
-      <text x="304" y="36" font-family="monospace" font-size="7.5" fill="#e2e8f0" text-anchor="middle">NLZ Lv.${inf.jugend||1}</text>
-      <text x="304" y="49" font-family="monospace" font-size="7" fill="#94a3b8" text-anchor="middle">TV/Mus. ${inf.press||0}/${inf.museum||0}</text>
-    </svg>`;
-  })()}`;
+    <!-- STATUSZEILE UNTER DEM STADION -->
+    <text x="207" y="244" font-family="monospace" font-size="9.5" font-weight="900" fill="#facc15" text-anchor="middle">AKTIV: ${capInfo.activeTotal.toLocaleString('de-DE')} / ${capInfo.total.toLocaleString('de-DE')} • DACH ${getStadiumRoofCount(uc)}/4 • FLUTLICHT LV.${sd.floodlight} • RASEN ${sd.pitch}%</text>
+
+    <!-- RECHTE SEITE: VEREINS-CAMPUS & PERIPHERIE (KLICKBAR) -->
+    <rect x="418" y="4" width="218" height="248" rx="8" fill="#0b1f15" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
+    <text x="430" y="21" font-family="monospace" font-size="9.5" font-weight="900" fill="#facc15">🏟️ VEREINS-CAMPUS (KLICK = AUSBAU)</text>
+
+    <!-- TRAININGSPLÄTZE -->
+    <g style="cursor:pointer;" onclick="stadSub='infra'; renderCurrentTab();">
+      <rect x="426" y="25" width="202" height="60" rx="5" fill="rgba(2,6,23,0.45)" stroke="#22c55e" stroke-width="1"/>
+      ${miniPitches}
+      <text x="527" y="79" font-family="monospace" font-size="8.5" font-weight="800" fill="#86efac" text-anchor="middle">⚽ Trainingsgelände • ${pitchCount} Platz/Plätze (Lv.${pLv})</text>
+    </g>
+
+    <!-- KLINIK & REHA -->
+    <g style="cursor:pointer;" onclick="stadSub='infra'; renderCurrentTab();">
+      <rect x="426" y="92" width="98" height="72" rx="5" fill="#0f172a" stroke="${hLv>0?'#ef4444':'#475569'}" stroke-width="1.3"/>
+      <rect x="467" y="102" width="16" height="5" fill="#ef4444"/><rect x="472.5" y="96.5" width="5" height="16" fill="#ef4444"/>
+      <text x="475" y="132" font-family="monospace" font-size="9.5" font-weight="900" fill="#fecaca" text-anchor="middle">KLINIK</text>
+      <text x="475" y="145" font-family="monospace" font-size="8" fill="#cbd5e1" text-anchor="middle">Medizin Lv.${hLv}</text>
+      <text x="475" y="157" font-family="monospace" font-size="8" fill="#94a3b8" text-anchor="middle">Reha Lv.${rLv}</text>
+    </g>
+
+    <!-- HOTEL, SHOP & PARKHAUS -->
+    <g style="cursor:pointer;" onclick="stadSub='infra'; renderCurrentTab();">
+      <rect x="530" y="92" width="98" height="72" rx="5" fill="#172033" stroke="#eab308" stroke-width="1.3"/>
+      <text x="579" y="114" font-family="monospace" font-size="11" text-anchor="middle">🏨</text>
+      <text x="579" y="131" font-family="monospace" font-size="9.5" font-weight="900" fill="#facc15" text-anchor="middle">HOTEL/SHOP</text>
+      <text x="579" y="145" font-family="monospace" font-size="8" fill="#e2e8f0" text-anchor="middle">Hotel ${hoLv} • Shop ${fsLv}</text>
+      <text x="579" y="157" font-family="monospace" font-size="8" fill="#94a3b8" text-anchor="middle">Parkhaus Lv.${pkLv}</text>
+    </g>
+
+    <!-- NLZ & MEDIEN-CAMPUS -->
+    <g style="cursor:pointer;" onclick="stadSub='infra'; renderCurrentTab();">
+      <rect x="426" y="171" width="202" height="72" rx="5" fill="#0f1d3a" stroke="#38bdf8" stroke-width="1.3"/>
+      <text x="527" y="191" font-family="monospace" font-size="9.5" font-weight="900" fill="#7dd3fc" text-anchor="middle">🎓 NLZ &amp; MEDIEN-ZENTRUM</text>
+      <text x="527" y="207" font-family="monospace" font-size="8.5" fill="#e2e8f0" text-anchor="middle">Jugend-Akademie Lv.${jugLv} • Imbiss Lv.${inf.imbiss||1}</text>
+      <text x="527" y="222" font-family="monospace" font-size="8.5" fill="#94a3b8" text-anchor="middle">TV-Presse Lv.${inf.press||0} • Museum Lv.${inf.museum||0}</text>
+      <text x="527" y="236" font-family="monospace" font-size="8" fill="#facc15" text-anchor="middle">→ Klick zum Ausbauen</text>
+    </g>
+  </svg>`;
 }
 
 function renderStadiumTab() {
