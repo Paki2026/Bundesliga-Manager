@@ -7054,6 +7054,45 @@ function ensureClubWc() {
   return state.clubWc;
 }
 
+function simClubWcMatchSingle(m) {
+  if (!m || m.winner) return m;
+  const r = simQuickMatch(m.h, m.a, true, true, true);
+  let hg = r.hg, ag = r.ag, pen = false, penScore = null, winner = null;
+  if (hg === ag) {
+    pen = true;
+    let ph = 0, pa = 0;
+    for (let i = 0; i < 5; i++) {
+      if (Math.random() < 0.76) ph++;
+      if (Math.random() < 0.76) pa++;
+      if (ph > pa + (4 - i) || pa > ph + (4 - i)) break;
+    }
+    while (ph === pa) {
+      if (Math.random() < 0.76) ph++;
+      if (Math.random() < 0.76) pa++;
+    }
+    penScore = [ph, pa];
+    winner = ph > pa ? m.h : m.a;
+  } else {
+    winner = hg > ag ? m.h : m.a;
+  }
+  m.hg = hg; m.ag = ag; m.pen = pen; m.penScore = penScore; m.winner = winner;
+  return m;
+}
+
+function simClubWcQuick(cwc) {
+  if (!cwc || cwc.done) return cwc;
+  if (cwc.sf && cwc.sf[0] && !cwc.sf[0].winner) simClubWcMatchSingle(cwc.sf[0]);
+  if (cwc.sf && cwc.sf[1] && !cwc.sf[1].winner) simClubWcMatchSingle(cwc.sf[1]);
+  if (!cwc.final && cwc.sf && cwc.sf[0] && cwc.sf[1]) {
+    cwc.final = { h: cwc.sf[0].winner, a: cwc.sf[1].winner, hg: null, ag: null, pen: false, penScore: null, winner: null };
+  }
+  if (cwc.final && !cwc.final.winner) simClubWcMatchSingle(cwc.final);
+  cwc.winner = cwc.final ? cwc.final.winner : (cwc.sf && cwc.sf[0] ? cwc.sf[0].winner : cwc.uclWinner);
+  cwc.step = 2;
+  cwc.done = true;
+  return cwc;
+}
+
 function findUserClubWcMatch() {
   if (!state) return null;
   const cwc = ensureClubWc();
@@ -9041,6 +9080,10 @@ function archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies, seasonAwards = 
   const pk = ensurePokal();
   const sc = ensureSupercup();
   if (sc && !sc.played) simSupercupQuick(sc);
+  const usc = ensureUefaSupercup();
+  if (usc && !usc.played) simUefaSupercupQuick(usc);
+  const cwc = ensureClubWc();
+  if (cwc && !cwc.done) simClubWcQuick(cwc);
   const mkClubSnap = (id) => {
     if (!id) return null;
     const c = getClubInfo(id);
@@ -9057,6 +9100,19 @@ function archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies, seasonAwards = 
     supercup: sc && sc.played ? {
       h: sc.h, a: sc.a, hg: sc.hg, ag: sc.ag, pen: sc.pen, penScore: sc.penScore,
       winner: sc.winner, winnerName: getClubInfo(sc.winner).name, winnerShort: getClubInfo(sc.winner).short
+    } : null,
+    uefaSupercup: usc && usc.played ? {
+      h: usc.h, a: usc.a, hg: usc.hg, ag: usc.ag, pen: usc.pen, penScore: usc.penScore,
+      winner: usc.winner, winnerName: getClubInfo(usc.winner).name, winnerShort: getClubInfo(usc.winner).short
+    } : null,
+    clubWc: cwc && cwc.winner ? {
+      h: cwc.final ? cwc.final.h : cwc.winner,
+      a: cwc.final ? cwc.final.a : null,
+      hg: cwc.final ? cwc.final.hg : null,
+      ag: cwc.final ? cwc.final.ag : null,
+      pen: !!(cwc.final && cwc.final.pen),
+      penScore: cwc.final ? cwc.final.penScore : null,
+      winner: cwc.winner, winnerName: getClubInfo(cwc.winner).name, winnerShort: getClubInfo(cwc.winner).short
     } : null,
     uclWinner: mkClubSnap(state.europa.ucl.ko.winner),
     uelWinner: mkClubSnap(state.europa.uel.ko.winner),
@@ -19204,8 +19260,8 @@ function renderChronicleAndHofView() {
             <div>
               📈 2. BL Meister: <strong>${h.bl2Champ.short}</strong><br>
               📈 3. Liga Meister: <strong>${h.bl3Champ.short}</strong><br>
-              ⭐ UCL: <strong class="text-blue">${h.uclWinner ? h.uclWinner.short : '—'}</strong><br>
-              🟠 UEL: <strong class="text-orange">${h.uelWinner ? h.uelWinner.short : '—'}</strong> • 🟢 ECL: <strong class="text-green">${h.ueclWinner ? h.ueclWinner.short : '—'}</strong>
+              ⭐ UCL: <strong class="text-blue">${h.uclWinner ? h.uclWinner.short : '—'}</strong> • 🟠 UEL: <strong class="text-orange">${h.uelWinner ? h.uelWinner.short : '—'}</strong> • 🟢 ECL: <strong class="text-green">${h.ueclWinner ? h.ueclWinner.short : '—'}</strong><br>
+              🌟 UEFA SC: <strong class="text-blue">${h.uefaSupercup ? `${h.uefaSupercup.winnerShort} (${h.uefaSupercup.hg}:${h.uefaSupercup.ag})` : '—'}</strong> • 🌐 Klub-WM: <strong class="text-gold">${h.clubWc ? `${h.clubWc.winnerShort}${h.clubWc.hg!==null?` (${h.clubWc.hg}:${h.clubWc.ag})`:''}` : '—'}</strong>
             </div>
           </div>
           ${renderSeasonAwardsBox(h.awards, true)}
@@ -23442,8 +23498,9 @@ function concludeMatch() {
         uc.morale = Math.min(100, uc.morale + 5);
         addNews('match', '🌐', `KLUB-WM FINALE! ${uc.short} schlägt ${oppNmW}!`, `Mit ${matchCtx.hg}:${matchCtx.ag}${penW} zieht ${uc.name} ins Finale der FIFA Klub-WM gegen ${getClubInfo(m1.winner).name} ein (+${fmtShort(prize)})!`);
       } else {
-        cwc.done = true; cwc.step = 2; cwc.winner = m1.winner;
-        addNews('match', '🌐', `Klub-WM Halbfinal-Aus gegen ${oppNmW}`, `Schade! Trotz ${fmtShort(prize)} Antrittsprämie reicht es nicht fürs Finale.`);
+        cwc.final = { h: oppIdW, a: m1.winner, hg: null, ag: null, pen: false, penScore: null, winner: null };
+        simClubWcQuick(cwc);
+        addNews('match', '🌐', `Klub-WM Halbfinal-Aus gegen ${oppNmW}`, `Schade! Trotz ${fmtShort(prize)} Antrittsprämie reicht es nicht fürs Finale. Weltmeister wurde ${getClubInfo(cwc.winner).name}.`);
       }
     } else if (stg === 'final' && cwc && cwc.final) {
       cwc.final.hg = matchCtx.hg; cwc.final.ag = matchCtx.ag; cwc.final.pen = matchCtx.pen; cwc.final.penScore = matchCtx.penScore;
@@ -24724,6 +24781,35 @@ function renderPostMatchModalContent() {
         <div style="flex:1; text-align:center;">${renderClubLogo(r.aId, 38)}<div style="font-weight:800; font-size:12.5px; margin-top:3px;">${r.aName}</div></div>
       </div>
     </div>
+    ${(() => {
+      const parseScorer = (ev) => {
+        let raw = String(ev.text || '').replace(/^⚽\s*(?:TOR!\s*)?/i, '').replace(/\s*[—-]\s*\d+:\d+.*$/, '').trim();
+        let tag = '';
+        if (/Elfm\./i.test(raw)) tag = ' (Elfm.)';
+        else if (/Freist\./i.test(raw)) tag = ' (Freist.)';
+        const nm = raw.replace(/\s*\([^)]*\)\s*$/, '').trim() || raw;
+        return { min: ev.min || 0, name: nm + tag };
+      };
+      const goalEvs = (r.events || []).filter(e => e && e.type === 'goal' && (e.team === 'h' || e.team === 'a'));
+      const hGoals = goalEvs.filter(e => e.team === 'h').map(parseScorer);
+      const aGoals = goalEvs.filter(e => e.team === 'a').map(parseScorer);
+      const hasGoals = hGoals.length > 0 || aGoals.length > 0;
+      const isZeroZero = (r.hg || 0) === 0 && (r.ag || 0) === 0;
+      if (!hasGoals && !isZeroZero) return '';
+      return `
+        <div class="panel-navy" style="padding:9px 10px; margin-bottom:10px;">
+          <div class="panel-hdr" style="margin-bottom:6px; padding-bottom:4px;">
+            <span class="panel-title">Torschützen</span>
+            <span class="panel-kpi">${r.hg} : ${r.ag}${r.pen && r.penScore ? ` (${r.penScore[0]}:${r.penScore[1]} n.E.)` : r.et ? ' n.V.' : ''}</span>
+          </div>
+          ${hasGoals ? `
+            <div class="grid-2 mono" style="font-size:11px; line-height:1.55;">
+              <div>${hGoals.map(g => `<div>⚽ <strong class="text-gold">${g.min}'</strong> ${escHtml(g.name)}</div>`).join('') || '<span class="text-muted">—</span>'}</div>
+              <div style="text-align:right;">${aGoals.map(g => `<div>${escHtml(g.name)} <strong class="text-gold">${g.min}'</strong> ⚽</div>`).join('') || '<span class="text-muted">—</span>'}</div>
+            </div>
+          ` : '<div class="mono text-muted" style="font-size:10.5px; text-align:center;">Keine Tore (0:0)</div>'}
+        </div>`;
+    })()}
     <div class="desktop-report-grid">
       <div class="report-col">
         ${statsPanel}
@@ -25160,6 +25246,12 @@ function openSeasonEnd() {
   });
   ['ucl','uel','uecl'].forEach(k => { while (state.europa[k].stage <= 16) advanceUefaStage(k, false); });
   while (ensurePokal().round < 6) advancePokalRound(false);
+  const scSe = ensureSupercup();
+  if (scSe && !scSe.played) simSupercupQuick(scSe);
+  const uscSe = ensureUefaSupercup();
+  if (uscSe && !uscSe.played) simUefaSupercupQuick(uscSe);
+  const cwcSe = ensureClubWc();
+  if (cwcSe && !cwcSe.done) simClubWcQuick(cwcSe);
 
   const t1 = getStandings('bl1'), t2 = getStandings('bl2'), t3 = getStandings('bl3');
   const t3e = t3.filter(c => !c.u23);
@@ -25276,6 +25368,28 @@ function openSeasonEnd() {
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--gold);"><div class="stat-label">Deutscher Meister ${state.year}/${(state.year+1)%100}</div><div class="stat-val text-gold">🏆 ${t1[0].name}</div></div>
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--purple);"><div class="stat-label">DFB-Pokalsieger</div><div class="stat-val text-purple">🏆 ${ensurePokal().winner ? getClubInfo(ensurePokal().winner).name : '—'}</div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">UEFA-Sieger</div><div style="font-size:11.5px;">⭐ CL: <strong>${getClubInfo(state.europa.ucl.ko.winner).name}</strong><br>🟠 EL: <strong>${getClubInfo(state.europa.uel.ko.winner).name}</strong><br>🟢 ECL: <strong>${getClubInfo(state.europa.uecl.ko.winner).name}</strong></div></div>
+    ${(() => {
+      const fmtCupRes = (obj) => {
+        if (!obj || !obj.winner) return '—';
+        const w = getClubInfo(obj.winner);
+        const oppId = obj.h === obj.winner ? obj.a : obj.h;
+        const opp = oppId ? getClubInfo(oppId) : null;
+        const penSuf = obj.pen && obj.penScore ? ` (${obj.penScore[0]}:${obj.penScore[1]} n.E.)` : '';
+        const scTxt = (obj.hg !== null && obj.hg !== undefined && obj.ag !== null && obj.ag !== undefined)
+          ? ` <span class="mono text-muted">(${obj.hg}:${obj.ag}${penSuf}${opp ? ` vs ${opp.short}` : ''})</span>`
+          : '';
+        return `<strong>${w.country ? w.country + ' ' : ''}${w.name}</strong>${scTxt}`;
+      };
+      const cwcFinObj = cwcSe && cwcSe.final ? { ...cwcSe.final, winner: cwcSe.winner } : (cwcSe && cwcSe.winner ? { winner: cwcSe.winner } : null);
+      return `<div class="stat-box" style="margin-bottom:7px; border-color:var(--blue);">
+        <div class="stat-label text-blue">Supercups &amp; FIFA Klub-WM</div>
+        <div style="font-size:11.5px; line-height:1.55; margin-top:2px;">
+          ⚡ DFL-Supercup: ${fmtCupRes(scSe)}<br>
+          🌟 UEFA Super Cup: ${fmtCupRes(uscSe)}<br>
+          🌐 FIFA Klub-WM: ${fmtCupRes(cwcFinObj)}
+        </div>
+      </div>`;
+    })()}
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--orange);"><div class="stat-label text-orange">🔥 Relegation (Hin- &amp; Rückspiel)</div><div class="mono" style="font-size:10.5px; line-height:1.5; margin-top:2px;">1./2. BL: ${fmtRelLine(r12)}<br>2. BL/3. L: ${fmtRelLine(r23)}</div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">Aufsteiger in 1., 2. &amp; 3. Liga</div><div style="font-size:11px;">2.BL Meister: <strong>${t2[0].name}</strong> • 3.L Meister: <strong>${t3[0].name}</strong><br>4× RL-Meister → 3. Liga: ${rlChamps.map(c=>c.short).join(', ')}</div></div>
     ${(() => { const retP = getUC().squad.filter(p => p.retiring || isHardRetireAge(p.age + 1, p.pos)); return retP.length ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--purple);"><div class="stat-label text-purple">🏁 Karriereenden nach dieser Saison (${retP.length})</div><div class="mono" style="font-size:10.5px; margin-top:3px;">${retP.map(p=>`${p.name} (${p.pos}, ${p.age}J, ⚡${p.str})`).join(', ')}</div></div>` : ''; })()}
