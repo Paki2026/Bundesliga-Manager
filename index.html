@@ -19516,6 +19516,49 @@ function renderChronicleAndHofView() {
     </div>`;
 }
 
+function renderPokalView() {
+  const pk = ensurePokal();
+  const maxR = pk.rounds.length - 1;
+  if (typeof window._pokalViewRound !== 'number' || window._pokalViewRound > maxR) window._pokalViewRound = maxR;
+  const rIdx = window._pokalViewRound;
+  return `
+    <div class="panel-pokal flex-between" style="margin-bottom:8px;">
+      <div class="flex-center" style="justify-content:flex-start; gap:8px;">
+        ${customTrophyImgs && customTrophyImgs.dfb_pokal ? `<img src="${customTrophyImgs.dfb_pokal}" alt="DFB-Pokal" style="width:32px; height:32px; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.7));">` : ''}
+        <div>
+          <div class="retro-title text-purple" style="font-size:12px;">🏆 DFB-POKAL ${state.year}/${(state.year+1)%100}</div>
+          <div class="mono text-muted" style="font-size:10px;">Aktuelle Runde: ${pk.winner ? 'Abgeschlossen' : POKAL_ROUND_NAMES[pk.round]} • Klick auf Ergebnis = Statistik</div>
+        </div>
+      </div>
+      ${pk.winner ? `<span class="pill lp-4">🏆 ${getClubInfo(pk.winner).short}</span>` : ''}
+    </div>
+    <div class="sub-tabs" style="margin-bottom:7px;">
+      ${pk.rounds.map((_, i) => `<button class="sub-tab ${rIdx===i?'active':''}" onclick="window._pokalViewRound=${i}; renderCurrentTab();">${i===5?'Finale':['R1','R2','AF','VF','HF'][i]}</button>`).join('')}
+    </div>
+    ${(rIdx === pk.round && isPokalRoundDrawPending(rIdx)) ? (() => {
+      const dIso = getPokalDrawDate(rIdx, state.year || 2026);
+      const mIso = getPokalDates(state.year || 2026)[rIdx];
+      const cIso = getCurrentGameDateIso();
+      const userIn = hasHumanInPokalRound(rIdx);
+      const skipOn = isSkipInactiveCupsEnabled() && !userIn;
+      const ready = !dIso || cIso >= dIso;
+      const waitDays = dIso ? Math.max(0, diffDaysIso(cIso, dIso)) : 0;
+      return `
+      <div class="panel-pokal" style="text-align:center; padding:16px;">
+        <div class="retro-title text-gold" style="font-size:13px; margin-bottom:6px;">🎱 ${POKAL_ROUND_NAMES[rIdx]} noch nicht ausgelost!</div>
+        <div class="mono text-muted" style="font-size:10.5px; margin-bottom:10px;">
+          Spieltermin: <strong class="text-gold">${fmtDateShortDe(mIso)}</strong> • Auslosungstermin: <strong class="text-blue">${fmtDateShortDe(dIso)}</strong>
+        </div>
+        ${skipOn
+          ? `<div class="stat-box mono" style="border-color:var(--border-slate); font-size:11px;">Dein Verein ist in dieser Runde nicht beteiligt — sie wird automatisch am Termin im Hintergrund simuliert.<br><span class="text-muted" style="font-size:10px;">(Im ☰ Menü unter „Regeln &amp; Optik“ jederzeit umschaltbar.)</span></div>`
+          : ready
+            ? `<button class="btn btn-gold retro-title" onclick="openPokalDraw()">🎱 LIVE-AUSLOSUNG STARTEN ▶</button>`
+            : `<div class="stat-box mono" style="border-color:var(--purple); font-size:11px;">⏳ Die Lostrommel öffnet in <strong>${waitDays} Tagen</strong> (${fmtDateShortDe(dIso)}).</div>`}
+      </div>`;
+    })() : `<div style="max-height:56vh; overflow-y:auto;">${renderRoundResultsListHtml('pokal', 'pokal', rIdx)}</div>`}
+  `;
+}
+
 function renderStatsTab() {
   const uc = getUC(), uLid = getClubLid(uc);
   let body = '';
@@ -19632,46 +19675,7 @@ function renderStatsTab() {
         ${renderRoundResultsListHtml('league', lid, resultsMd)}
       </div>`;
   } else if (statsSub === 'pokal') {
-    const pk = ensurePokal();
-    const maxR = pk.rounds.length - 1;
-    if (typeof window._pokalViewRound !== 'number' || window._pokalViewRound > maxR) window._pokalViewRound = maxR;
-    const rIdx = window._pokalViewRound;
-    body = `
-      <div class="panel-pokal flex-between" style="margin-bottom:8px;">
-        <div class="flex-center" style="justify-content:flex-start; gap:8px;">
-          ${customTrophyImgs && customTrophyImgs.dfb_pokal ? `<img src="${customTrophyImgs.dfb_pokal}" alt="DFB-Pokal" style="width:32px; height:32px; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.7));">` : ''}
-          <div>
-            <div class="retro-title text-purple" style="font-size:12px;">🏆 DFB-POKAL ${state.year}/${(state.year+1)%100}</div>
-            <div class="mono text-muted" style="font-size:10px;">Aktuelle Runde: ${pk.winner ? 'Abgeschlossen' : POKAL_ROUND_NAMES[pk.round]} • Klick auf Ergebnis = Statistik</div>
-          </div>
-        </div>
-        ${pk.winner ? `<span class="pill lp-4">🏆 ${getClubInfo(pk.winner).short}</span>` : ''}
-      </div>
-      <div class="sub-tabs" style="margin-bottom:7px;">
-        ${pk.rounds.map((_, i) => `<button class="sub-tab ${rIdx===i?'active':''}" onclick="window._pokalViewRound=${i}; renderCurrentTab();">${i===5?'Finale':['R1','R2','AF','VF','HF'][i]}</button>`).join('')}
-      </div>
-      ${(rIdx === pk.round && isPokalRoundDrawPending(rIdx)) ? (() => {
-        const dIso = getPokalDrawDate(rIdx, state.year || 2026);
-        const mIso = getPokalDates(state.year || 2026)[rIdx];
-        const cIso = getCurrentGameDateIso();
-        const userIn = hasHumanInPokalRound(rIdx);
-        const skipOn = isSkipInactiveCupsEnabled() && !userIn;
-        const ready = !dIso || cIso >= dIso;
-        const waitDays = dIso ? Math.max(0, diffDaysIso(cIso, dIso)) : 0;
-        return `
-        <div class="panel-pokal" style="text-align:center; padding:16px;">
-          <div class="retro-title text-gold" style="font-size:13px; margin-bottom:6px;">🎱 ${POKAL_ROUND_NAMES[rIdx]} noch nicht ausgelost!</div>
-          <div class="mono text-muted" style="font-size:10.5px; margin-bottom:10px;">
-            Spieltermin: <strong class="text-gold">${fmtDateShortDe(mIso)}</strong> • Auslosungstermin: <strong class="text-blue">${fmtDateShortDe(dIso)}</strong>
-          </div>
-          ${skipOn
-            ? `<div class="stat-box mono" style="border-color:var(--border-slate); font-size:11px;">Dein Verein ist in dieser Runde nicht beteiligt — sie wird automatisch am Termin im Hintergrund simuliert.<br><span class="text-muted" style="font-size:10px;">(Im ☰ Menü unter „Regeln &amp; Optik“ jederzeit umschaltbar.)</span></div>`
-            : ready
-              ? `<button class="btn btn-gold retro-title" onclick="openPokalDraw()">🎱 LIVE-AUSLOSUNG STARTEN ▶</button>`
-              : `<div class="stat-box mono" style="border-color:var(--purple); font-size:11px;">⏳ Die Lostrommel öffnet in <strong>${waitDays} Tagen</strong> (${fmtDateShortDe(dIso)}).</div>`}
-        </div>`;
-      })() : `<div style="max-height:56vh; overflow-y:auto;">${renderRoundResultsListHtml('pokal', 'pokal', rIdx)}</div>`}
-      `;
+    body = renderPokalView();
   } else if (statsSub === 'chronicle') {
     body = renderChronicleAndHofView();
   } else {
@@ -20398,7 +20402,7 @@ function renderStadiumTab() {
       <button class="sub-tab ${clubSub==='chronicle'?'active':''}" onclick="clubSub='chronicle'; renderCurrentTab();">Chronik &amp; Rekorde</button>
     </div>`;
   if (clubSub === 'marketing') return clubTabs + renderMarketingView();
-  if (clubSub === 'chronicle') return clubTabs + `<div class="panel">${renderChronicleView()}</div>`;
+  if (clubSub === 'chronicle') return clubTabs + `<div class="panel">${renderChronicleAndHofView()}</div>`;
   const uc = getUC(), sd = ensureStadiumData(uc);
   const capInfo = getActiveStadiumCap(uc);
   const stadName = getClubStadiumName(uc.id);
