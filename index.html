@@ -3490,7 +3490,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 let state = null, customLogos = {}, customSquads = {}, customStadiums = {}, customTrophyImgs = {}, customAudioMeta = {}, pendingTrophyType = null, pendingAudioSlot = null, chantMgrFilter = 1, chantMgrLid = 'bl1', chantMgrSearch = '', lastManualSaveTs = '';
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSound = true, startChants = true;
 let view2dOpts = { names: true, fit: true, fx: true };
-let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', officeFoldState = { weekly: false, trophies: false, strFormula: false }, finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
+let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', staffCatFilter = 'all', officeFoldState = { weekly: false, trophies: false, strFormula: false }, finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', reportRightTab = 'table', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, lineupListTab = 'bench', lineupPosFilter = 'ALL', lineupSort = 'str', buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
@@ -11171,12 +11171,13 @@ function renderOffice() {
   return `
     <div class="sub-tabs">
       <button class="sub-tab ${officeSub==='overview'?'active':''}" onclick="officeSub='overview'; renderCurrentTab();">🏠 Büro</button>
+      <button class="sub-tab ${officeSub==='staff'?'active':''}" onclick="officeSub='staff'; renderCurrentTab();">👔 Personal (${STAFF_ROLES.filter(r=>state.staff&&state.staff[r.key]).length}/${STAFF_ROLES.length})</button>
       <button class="sub-tab ${officeSub==='finances'?'active':''}" onclick="officeSub='finances'; renderCurrentTab();">🏦 Finanzen</button>
       <button class="sub-tab ${officeSub==='marketing'?'active':''}" onclick="officeSub='marketing'; renderCurrentTab();">📣 Marketing</button>
       <button class="sub-tab ${officeSub==='calendar'?'active':''}" onclick="officeSub='calendar'; renderCurrentTab();">📅 Kalender</button>
       <button class="sub-tab ${officeSub==='sponsors'?'active':''}" onclick="officeSub='sponsors'; renderCurrentTab();">💼 Spons. (${activeSponCount}/4)</button>
     </div>
-    ${officeSub==='overview' ? renderOfficeOverview() : officeSub==='finances' ? renderFinancesView() : officeSub==='marketing' ? renderMarketingView() : officeSub==='calendar' ? renderCalendarView() : renderSponsorsView()}
+    ${officeSub==='overview' ? renderOfficeOverview() : officeSub==='staff' ? renderStaffView() : officeSub==='finances' ? renderFinancesView() : officeSub==='marketing' ? renderMarketingView() : officeSub==='calendar' ? renderCalendarView() : renderSponsorsView()}
   `;
 }
 
@@ -15062,9 +15063,8 @@ function renderSquadTab() {
       <button class="sub-tab ${squadSub==='contracts'?'active':''}" onclick="squadSub='contracts'; renderCurrentTab();">📝 Verträge${expCount?` (${expCount}!)`:''}</button>
       <button class="sub-tab ${squadSub==='subs'?'active':''}" onclick="squadSub='subs'; renderCurrentTab();">🔄 Wechsel</button>
       <button class="sub-tab ${squadSub==='youth'?'active':''}" onclick="squadSub='youth'; renderCurrentTab();">🌱 U19</button>
-      <button class="sub-tab ${squadSub==='staff'?'active':''}" onclick="squadSub='staff'; renderCurrentTab();">🎓 Stab</button>
     </div>
-    ${squadSub==='lineup'?renderLineupView():squadSub==='training'?renderTrainingCampsView():squadSub==='contracts'?renderContractsView():squadSub==='subs'?renderSubCfgView():squadSub==='youth'?renderYouthAcademyView():renderStaffView()}
+    ${squadSub==='lineup'?renderLineupView():squadSub==='training'?renderTrainingCampsView():squadSub==='contracts'?renderContractsView():squadSub==='subs'?renderSubCfgView():squadSub==='youth'?renderYouthAcademyView():renderLineupView()}
   `;
 }
 
@@ -15780,6 +15780,38 @@ function renderSubCfgView() {
     </div>`;
 }
 
+const STAFF_DEPARTMENTS = {
+  sport: ['chef','co','tw','ath','off','jug'],
+  med:   ['phys','doc','surg'],
+  mgmt:  ['fin','ment','scout']
+};
+
+function autoFillMissingStaff() {
+  const uc = getUC();
+  if (!uc || !state.staff) return;
+  let hired = 0, totalFee = 0;
+  // Wähle pro freier Stelle einen zum Budget passenden Kandidaten (max. 15% Restbudget pro Stelle)
+  STAFF_ROLES.forEach(r => {
+    if (state.staff[r.key]) return;
+    const cands = (STAFF_CANDS[r.key] || []).filter(c => c.fee <= Math.max(25000, uc.budget * 0.12));
+    if (!cands.length) return;
+    // Bevorzuge 3★ wenn gut bezahlbar (1./2. Liga), sonst 1★
+    const pick = uc.lg <= 2 && cands.length >= 2 ? cands[Math.min(1, cands.length - 1)] : cands[0];
+    if (uc.budget - pick.fee < 0) return;
+    uc.budget -= pick.fee;
+    totalFee += pick.fee;
+    state.staff[r.key] = { ...pick };
+    hired++;
+  });
+  if (hired > 0) {
+    saveGame();
+    renderCurrentTab();
+    showToast(`✅ ${hired} freie Stellen besetzt (${fmtShort(totalFee)} Handgeld)!`);
+  } else {
+    showToast('Alle Stellen sind bereits besetzt oder das Budget reicht nicht.');
+  }
+}
+
 function renderStaffView() {
   const uc = getUC(), eff = getStaffEffects(), meta = ensureStaffMeta();
   const curMd = state.leagues[getClubLid(uc)].md;
@@ -15788,69 +15820,99 @@ function renderStaffView() {
   const youthCd = Math.max(0, 5 - (curMd - meta.youthScoutMd));
   const canYouth = eff.jugStars > 0 && youthCd === 0;
 
+  const hiredCnt = STAFF_ROLES.filter(r => state.staff && state.staff[r.key]).length;
+  const freeCnt = STAFF_ROLES.length - hiredCnt;
+  const weeklySal = getStaffWeeklySalary();
+  const boostPct = getStaffBoostPct();
+
+  const depCounts = {
+    sport: STAFF_DEPARTMENTS.sport.filter(k => state.staff[k]).length,
+    med:   STAFF_DEPARTMENTS.med.filter(k => state.staff[k]).length,
+    mgmt:  STAFF_DEPARTMENTS.mgmt.filter(k => state.staff[k]).length
+  };
+
+  const visibleRoles = staffCatFilter === 'all'
+    ? STAFF_ROLES
+    : STAFF_ROLES.filter(r => (STAFF_DEPARTMENTS[staffCatFilter] || []).includes(r.key));
+
   return `
-    <div class="desktop-2col">
-    <div class="panel" style="border-color:var(--green);">
-      <div class="flex-between" style="margin-bottom:7px;">
-        <div><div class="retro-title text-green" style="font-size:12.5px;">🎓 Trainerstab-Effekte (+${getStaffBoostPct()}%)</div><div class="mono text-muted" style="font-size:10.5px;">Gehalt: ${fmtShort(getStaffWeeklySalary())}/W</div></div>
-        <button class="switch-btn ${state.autoTraining?'switch-on':'switch-off'}" onclick="if(!state.staff.chef && !state.autoTraining){showToast('Cheftrainer für Auto-Training nötig!'); return;} state.autoTraining=!state.autoTraining; saveGame(); renderCurrentTab();">🤖 Auto: ${state.autoTraining?'AN':'AUS'}</button>
+    <div class="panel" style="border-color:var(--gold);">
+      <div class="flex-between" style="margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+        <div>
+          <div class="retro-title text-gold" style="font-size:13px;">👔 Vereins-Mitarbeiter &amp; Fachabteilungen</div>
+          <div class="mono text-muted" style="font-size:10.5px;">Besetzt: <strong class="text-green">${hiredCnt}/${STAFF_ROLES.length}</strong> • Stab-Bonus: <strong class="text-gold">+${boostPct}%</strong> • Gehalt: <strong class="text-orange">${fmtShort(weeklySal)}/W</strong></div>
+        </div>
+        <div class="flex-center" style="gap:6px; flex-wrap:wrap;">
+          ${freeCnt > 0 ? `<button class="btn btn-xs btn-green" onclick="autoFillMissingStaff()">⚡ ${freeCnt} freie Stellen füllen</button>` : ''}
+          <button class="switch-btn ${state.autoTraining?'switch-on':'switch-off'}" onclick="if(!state.staff.chef && !state.autoTraining){showToast('Cheftrainer für Auto-Training nötig!'); return;} state.autoTraining=!state.autoTraining; saveGame(); renderCurrentTab();">🤖 Auto-Training: ${state.autoTraining?'AN':'AUS'}</button>
+        </div>
       </div>
 
-      <div class="effect-grid mono">
-        <div class="effect-chip ${eff.chefStars?'active':''}">👔 Taktik: <strong class="text-gold">+${eff.tacticStrBonus}</strong><br><span class="text-muted">Pos-Malus -${Math.round(eff.posMalusReduction*100)}%</span></div>
-        <div class="effect-chip ${eff.coStars?'active':''}">📋 Match-Co: <strong class="text-gold">+${eff.coStrBonus}</strong><br><span class="text-muted">${eff.scoutActive?'Gegner analysiert ✓':'Analyse bereit'}</span></div>
-        <div class="effect-chip ${eff.twStars?'active':''}">🧤 Paraden: <strong class="text-blue">-${Math.round(eff.gkConcedeReduction*100)}%</strong><br><span class="text-muted">Gegentore-Chance</span></div>
-        <div class="effect-chip ${eff.offStars?'active':''}">🎯 Abschluss: <strong class="text-green">+${Math.round(eff.offGoalBoost*100)}%</strong><br><span class="text-muted">Eigene Tor-Chance</span></div>
-        <div class="effect-chip ${eff.athStars?'active':''}">🏃 Ausdauer: <strong class="text-gold">-${eff.matchFitDrain}%/10'</strong><br><span class="text-muted">Regen. +${eff.regenBonus}%</span></div>
-        <div class="effect-chip ${eff.jugStars?'active':''}">🌱 Jugend: <strong class="text-purple">×${eff.youthDevMult.toFixed(1)}</strong><br><span class="text-muted">${eff.jugStars?(youthCd===0?'Talent bereit!':'In '+youthCd+' SpT'):'Kein Scout'}</span></div>
-        <div class="effect-chip ${eff.physStars?'active':''}">💆 Physio: <strong class="text-green">+${eff.physRegenPct}%</strong><br><span class="text-muted">Massage &amp; Frische</span></div>
-        <div class="effect-chip ${eff.docStars?'active':''}">🩺 Arzt: <strong class="text-blue">-${Math.round(eff.docInjRiskRed*100)}%</strong><br><span class="text-muted">Verletzungsrisiko</span></div>
-        <div class="effect-chip ${eff.surgStars?'active':''}">🏥 Klinik: <strong class="text-purple">${Math.round(eff.surgHealMult*100)}%</strong><br><span class="text-muted">Ausfalldauer</span></div>
-        <div class="effect-chip ${eff.finStars?'active':''}">💼 Finanzen: <strong class="text-gold">+${eff.finBoostPct}%</strong><br><span class="text-muted">Sponsoren &amp; Zinsen</span></div>
-        <div class="effect-chip ${eff.mentStars?'active':''}">🧠 Mental: <strong class="text-green">+${eff.mentMoraleBonus}%</strong><br><span class="text-muted">Moral &amp; Nerven</span></div>
-        <div class="effect-chip ${eff.scoutStars?'active':''}">🔭 Scouting: <strong class="text-blue">${eff.scoutStars?'★'.repeat(eff.scoutStars):'—'}</strong><br><span class="text-muted">Markt-Radar</span></div>
+      <!-- Direkte Mitarbeiter-Aktionen (Chef, Co, Jugend) -->
+      <div class="grid-3" style="margin-bottom:8px;">
+        <button class="btn btn-xs ${canTalk?'btn-gold':''}" ${canTalk?'':'disabled'} onclick="runChefTalk()" title="Cheftrainer-Ansprache (+0,5 Stärke für diesen Spieltag)">👔 Ansprache ${eff.chefStars?(canTalk?'(Bereit)':'✓'):'(Frei)'}</button>
+        <button class="btn btn-xs ${canScout?'btn-blue':''}" ${canScout?'':'disabled'} onclick="runCoScout()" title="Co-Trainer Gegner-Analyse (+0,8 Stärke)">📋 Analyse ${eff.coStars?(canScout?'(Bereit)':'✓'):'(Frei)'}</button>
+        <button class="btn btn-xs ${canYouth?'btn-green':''}" ${canYouth?'':'disabled'} onclick="runYouthScout()" title="U19-Talent scouten (alle 5 SpT)">🌱 U19-Scout ${eff.jugStars?(canYouth?'(Bereit)':`(${youthCd} SpT)`):'(Frei)'}</button>
       </div>
 
-      <div class="grid-3" style="margin-bottom:7px;">
-        <button class="btn btn-xs ${canTalk?'btn-gold':''}" ${canTalk?'':'disabled'} onclick="runChefTalk()">👔 Ansprache</button>
-        <button class="btn btn-xs ${canScout?'btn-blue':''}" ${canScout?'':'disabled'} onclick="runCoScout()">📋 Analyse</button>
-        <button class="btn btn-xs ${canYouth?'btn-green':''}" ${canYouth?'':'disabled'} onclick="runYouthScout()">🌱 U19-Scout</button>
-      </div>
+      ${meta.coScoutMd === curMd && meta.coScoutOpp ? `<div class="stat-box" style="border-color:var(--blue); margin-bottom:8px; font-size:11px;">📋 <strong>Co-Trainer Analyse:</strong> ${meta.coScoutOpp}</div>` : ''}
 
-      ${meta.coScoutMd === curMd && meta.coScoutOpp ? `<div class="stat-box" style="border-color:var(--blue); margin-bottom:7px; font-size:11px;">📋 <strong>Co-Trainer Analyse:</strong> ${meta.coScoutOpp}</div>` : ''}
-
-      <div class="flex-between" style="margin-bottom:4px;">
-        <span class="stat-label">Schnell-Training</span>
-        <button class="btn btn-xs btn-gold" onclick="squadSub='training'; renderCurrentTab();">🏋️ Wochenplan &amp; Camps →</button>
-      </div>
-      <div class="grid-4">
-        <button class="btn btn-xs" ${state.trainedThisWeek||state.autoTraining?'disabled':''} onclick="doManualTrain('cond')">🏃 Kondi</button>
-        <button class="btn btn-xs" ${state.trainedThisWeek||state.autoTraining?'disabled':''} onclick="doManualTrain('tech')">⚽ Techn.</button>
-        <button class="btn btn-xs" ${state.trainedThisWeek||state.autoTraining?'disabled':''} onclick="doManualTrain('tact')">📐 Taktik</button>
-        <button class="btn btn-xs btn-green" ${state.trainedThisWeek||state.autoTraining?'disabled':''} onclick="doManualTrain('regen')">🛁 Regen.</button>
+      <!-- Kompakte aktive Effekte -->
+      <div class="effect-grid mono" style="margin-bottom:0;">
+        <div class="effect-chip ${eff.chefStars||eff.coStars?'active':''}">⚽ Match-Stab: <strong class="text-gold">+${(eff.tacticStrBonus+eff.coStrBonus).toFixed(1)} ⚡</strong><br><span class="text-muted">Pos-Malus -${Math.round(eff.posMalusReduction*100)}%</span></div>
+        <div class="effect-chip ${eff.twStars||eff.offStars?'active':''}">🎯 Tor &amp; TW: <strong class="text-green">+${Math.round(eff.offGoalBoost*100)}%</strong> / <strong class="text-blue">-${Math.round(eff.gkConcedeReduction*100)}%</strong><br><span class="text-muted">Abschluss / Paraden</span></div>
+        <div class="effect-chip ${eff.athStars||eff.physStars?'active':''}">🏃 Fitness: <strong class="text-green">+${eff.regenBonus+eff.physRegenPct}%</strong><br><span class="text-muted">Verlust -${eff.matchFitDrain}%/10'</span></div>
+        <div class="effect-chip ${eff.docStars||eff.surgStars?'active':''}">🏥 Medizin: <strong class="text-blue">-${Math.round(eff.docInjRiskRed*100)}% Risiko</strong><br><span class="text-muted">Ausfallzeit ${Math.round(eff.surgHealMult*100)}%</span></div>
+        <div class="effect-chip ${eff.finStars||eff.mentStars?'active':''}">💼 Klub: <strong class="text-gold">+${eff.finBoostPct}% Fin.</strong><br><span class="text-muted">Mental +${eff.mentMoraleBonus}%</span></div>
+        <div class="effect-chip ${eff.jugStars||eff.scoutStars?'active':''}">🌱 Nachwuchs: <strong class="text-purple">×${eff.youthDevMult.toFixed(1)}</strong><br><span class="text-muted">Scout ${eff.scoutStars?'★'.repeat(eff.scoutStars):'—'}</span></div>
       </div>
     </div>
 
+    <!-- Abteilungs-Filter -->
+    <div class="sub-tabs" style="margin-bottom:8px;">
+      <button class="sub-tab ${staffCatFilter==='all'?'active':''}" onclick="staffCatFilter='all'; renderCurrentTab();">Alle (${hiredCnt}/12)</button>
+      <button class="sub-tab ${staffCatFilter==='sport'?'active':''}" onclick="staffCatFilter='sport'; renderCurrentTab();">⚽ Trainer (${depCounts.sport}/6)</button>
+      <button class="sub-tab ${staffCatFilter==='med'?'active':''}" onclick="staffCatFilter='med'; renderCurrentTab();">🏥 Medizin (${depCounts.med}/3)</button>
+      <button class="sub-tab ${staffCatFilter==='mgmt'?'active':''}" onclick="staffCatFilter='mgmt'; renderCurrentTab();">💼 Mgmt/Scout (${depCounts.mgmt}/3)</button>
+    </div>
+
     <div class="desktop-staff-grid">
-    ${STAFF_ROLES.map(r => {
+    ${visibleRoles.map(r => {
       const cur = state.staff[r.key];
-      return `<div class="panel">
-        <div class="flex-between" style="margin-bottom:4px;">
-          <div><div style="font-weight:800; font-size:12.5px;">${r.icon} ${r.title}</div><div class="text-muted" style="font-size:10px;">${r.desc}</div></div>
-          ${cur?`<button class="btn btn-xs btn-red" onclick="state.staff['${r.key}']=null; if('${r.key}'==='chef') state.autoTraining=false; saveGame(); renderCurrentTab();">Feuern</button>`:'<span class="mono text-red" style="font-size:10px;">Frei</span>'}
+      const depTag = STAFF_DEPARTMENTS.sport.includes(r.key) ? '⚽ Sport' : STAFF_DEPARTMENTS.med.includes(r.key) ? '🏥 Medizin' : '💼 Mgmt';
+      return `<div class="panel" style="border-left:3px solid ${cur?'var(--green)':'var(--red)'};">
+        <div class="flex-between" style="margin-bottom:4px; gap:6px;">
+          <div style="min-width:0;">
+            <div style="font-weight:800; font-size:12.5px;">${r.icon} ${r.title} <span class="mono text-muted" style="font-size:9.5px; font-weight:600;">• ${depTag}</span></div>
+            <div class="text-muted" style="font-size:10px;">${r.desc}</div>
+          </div>
+          ${cur
+            ? `<button class="btn btn-xs btn-red" onclick="state.staff['${r.key}']=null; if('${r.key}'==='chef') state.autoTraining=false; saveGame(); renderCurrentTab();">Entlassen</button>`
+            : '<span class="pill lp-1">VAKANT</span>'}
         </div>
-        ${cur?`<div class="stat-box" style="margin-bottom:5px; border-color:var(--green);"><strong class="text-gold">${cur.name} ${'★'.repeat(cur.stars)}</strong> <span class="mono text-muted">(${fmtShort(cur.sal)}/W)</span></div>`:''}
-        <details><summary class="mono text-blue" style="cursor:pointer; font-size:10.5px; font-weight:700;">📋 Kandidaten anzeigen</summary>
+        ${cur
+          ? `<div class="stat-box flex-between" style="margin-bottom:5px; border-color:var(--green); padding:5px 8px;">
+               <strong class="text-gold" style="font-size:11.5px;">${cur.name} ${'★'.repeat(cur.stars)}</strong>
+               <span class="mono text-muted" style="font-size:10.5px;">${fmtShort(cur.sal)}/W</span>
+             </div>`
+          : ''}
+        <details ${!cur?'open':''}><summary class="mono text-blue" style="cursor:pointer; font-size:10.5px; font-weight:700;">📋 ${cur?'Mitarbeiter wechseln / upgraden':'Kandidaten auswählen'}</summary>
           <div class="flex-col" style="margin-top:5px;">
-            ${STAFF_CANDS[r.key].map(c => `<div class="flex-between" style="background:rgba(0,0,0,0.25); padding:5px; border-radius:4px;">
-              <div><div style="font-weight:700; font-size:11.5px;">${c.name} <span class="text-gold">${'★'.repeat(c.stars)}</span></div><div class="mono text-muted" style="font-size:9.5px;">Handgeld: ${fmtShort(c.fee)} • ${fmtShort(c.sal)}/W</div></div>
-              <button class="btn btn-xs ${cur&&cur.id===c.id?'btn-gold':'btn-green'}" ${cur&&cur.id===c.id?'disabled':''} onclick="hireStaff('${r.key}','${c.id}')">${cur&&cur.id===c.id?'Aktiv':'Einstellen'}</button>
-            </div>`).join('')}
+            ${STAFF_CANDS[r.key].map(c => {
+              const isAct = cur && cur.id === c.id;
+              const canAfford = uc.budget >= c.fee;
+              return `<div class="flex-between" style="background:rgba(0,0,0,0.28); padding:5px 7px; border-radius:4px; border:1px solid ${isAct?'var(--gold)':'rgba(255,255,255,0.06)'};">
+                <div>
+                  <div style="font-weight:700; font-size:11.5px;">${c.name} <span class="text-gold">${'★'.repeat(c.stars)}</span></div>
+                  <div class="mono text-muted" style="font-size:9.5px;">Handgeld: <span class="${canAfford?'':'text-red'}">${fmtShort(c.fee)}</span> • ${fmtShort(c.sal)}/W</div>
+                </div>
+                <button class="btn btn-xs ${isAct?'btn-gold':canAfford?'btn-green':''}" ${isAct||!canAfford?'disabled':''} onclick="hireStaff('${r.key}','${c.id}')">${isAct?'Aktiv ✓':canAfford?'Einstellen':'Zu teuer'}</button>
+              </div>`;
+            }).join('')}
           </div>
         </details>
       </div>`;
     }).join('')}
-    </div>
     </div>`;
 }
 
