@@ -1686,19 +1686,67 @@
     .gmb-play-btn { flex: 1; }
   }
 
-  /* Mobile-Fix: Weiter-Buttons nach dem Spiel sofort sichtbar ohne Scrollen */
+  /* Mobile-Fix: Halbzeit-Kabine, Wechsel, Elfmeter & Weiter-Buttons sofort sichtbar ohne Scrollen */
   @media (max-width: 959px) {
-    #btn-to-report,
+    #halftime-box,
+    #live-sub-box,
+    #penalty-box {
+      position: fixed;
+      left: 8px;
+      right: 8px;
+      bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      max-width: 464px;
+      margin: 0 auto !important;
+      max-height: 64vh;
+      overflow-y: auto;
+      background: #0c1f16;
+    }
+    #halftime-box {
+      z-index: 120;
+      padding: 8px 9px !important;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.94), 0 0 0 2px var(--gold);
+    }
+    #halftime-box .ht-speech-btn {
+      padding: 4px 6px;
+      gap: 1px;
+    }
+    #halftime-box .ht-speech-btn strong {
+      font-size: 10.5px !important;
+    }
+    #halftime-box .ht-speech-btn span {
+      font-size: 8.5px !important;
+      line-height: 1.2;
+    }
+    #live-sub-box {
+      z-index: 130;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.94), 0 0 0 2px var(--green);
+    }
+    #penalty-box {
+      z-index: 118;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.94), 0 0 0 2px var(--purple);
+    }
+    #penalty-box.is-done {
+      bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+    #btn-to-report {
+      position: fixed;
+      left: 8px;
+      right: 8px;
+      bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      max-width: 464px;
+      width: auto !important;
+      margin: 0 auto !important;
+      z-index: 135;
+      padding: 13px 12px;
+      font-size: 13px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.95), 0 0 0 2px #020617;
+    }
     #btn-report-continue,
     #modal-newspaper .paper-sticky-actions {
       position: sticky;
       bottom: calc(8px + env(safe-area-inset-bottom, 0px));
       z-index: 35;
       box-shadow: 0 6px 22px rgba(0, 0, 0, 0.92), 0 0 0 2px #020617;
-    }
-    #btn-to-report {
-      padding: 13px 12px;
-      font-size: 13px;
     }
     #modal-newspaper .paper-sticky-actions {
       background: #f4efe1;
@@ -2427,7 +2475,10 @@
         <div id="assist-hint-box" class="assist-blink hidden"></div>
 
         <div id="live-sub-box" class="panel hidden" style="border-color:var(--green); padding:8px; margin-bottom:6px;">
-          <div class="stat-label text-green" style="margin-bottom:4px; text-transform:none;">Max. 5 Spieler in 3 Unterbrechungen (mehrere Wechsel gleichzeitig = 1 Fenster, Halbzeit zählt nicht, +1 Wechsel in der Verlängerung)</div>
+          <div class="flex-between" style="margin-bottom:4px; gap:6px;">
+            <span class="stat-label text-green" style="text-transform:none;">🔄 Auswechslung (max. 5 Spieler / 3 Fenster, HZ frei)</span>
+            <button type="button" class="btn btn-xs" style="padding:2px 6px;" onclick="toggleLiveSubBox()">✕</button>
+          </div>
           <div class="grid-2" style="margin-bottom:5px;">
             <select id="sub-out-sel" style="padding:4px; font-size:11px;"></select>
             <select id="sub-in-sel" style="padding:4px; font-size:11px;"></select>
@@ -2468,7 +2519,10 @@
             </button>
           </div>
           <div id="ht-reaction-box" class="stat-box hidden" style="margin-bottom:6px; border-color:var(--green); font-size:10.5px;"></div>
-          <button class="btn btn-gold btn-block btn-sm retro-title" onclick="resumeSecondHalf()">2. HALBZEIT STARTEN ▶</button>
+          <div style="display:flex; gap:6px; align-items:stretch;">
+            <button type="button" class="btn btn-green btn-sm" style="flex:0 0 auto; white-space:nowrap;" onclick="toggleLiveSubBox()">🔄 Wechsel</button>
+            <button type="button" class="btn btn-gold btn-sm retro-title" style="flex:1;" onclick="resumeSecondHalf()">2. HALBZEIT STARTEN ▶</button>
+          </div>
         </div>
 
         <div id="penalty-box" class="panel-pokal hidden" style="margin-bottom:6px;">
@@ -21212,6 +21266,8 @@ function startPenaltyShootout(instant = false) {
   matchCtx.goalAnim = null;
   matchCtx.pass = null;
   document.getElementById('goal-banner').classList.add('hidden');
+  const _pbInit = document.getElementById('penalty-box');
+  if (_pbInit) _pbInit.classList.remove('is-done');
   matchCtx.penState = {
     hScore: 0, aScore: 0, hKicks: [], aKicks: [], turn: 'h',
     hTakers: getPenaltyTakers(matchCtx.hc.id),
@@ -21385,6 +21441,8 @@ function concludeMatch() {
   updateMatchTimeline();
   stopStadiumAmbience();
   playRetroSfx('fulltime');
+  const penBoxDone = document.getElementById('penalty-box');
+  if (penBoxDone) penBoxDone.classList.add('is-done');
   const repBtnEl = document.getElementById('btn-to-report');
   if (repBtnEl) {
     const noTbl = ['pokal', 'supercup', 'uefa_supercup', 'club_wc', 'relegation', 'friendly'].includes(matchCtx.mode);
