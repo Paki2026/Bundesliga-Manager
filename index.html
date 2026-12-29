@@ -3944,6 +3944,13 @@
   </div>
 </div>
 
+<!-- MODAL: INTERNATIONALE VEREINS- & GEGNER-AKTE -->
+<div id="modal-euro-club" class="modal-overlay" style="z-index:162;">
+  <div class="modal-box" style="max-width:600px; border-color:var(--blue); background:linear-gradient(180deg,#0f172a 0%,#07140d 100%);">
+    <div id="euro-club-modal-body"></div>
+  </div>
+</div>
+
 <!-- MODAL: SPIELER-AKTE (DETAIL-PROFIL & DIREKTAKTIONEN) -->
 <div id="modal-player" class="modal-overlay" style="z-index:160;">
   <div class="modal-box" style="max-width:540px; border-color:var(--blue); background:linear-gradient(180deg,#0f172a 0%,#07140d 100%);">
@@ -4785,7 +4792,7 @@ let view2dOpts = { names: true, fit: true, fx: true };
 let clubSub = 'stadium', compHub = 'league', startWizardStep = 1, showAllWarnLamps = false, postMatchTab = 'report', liveInfoTab = 'stats';
 let pitchInspectIdx = null, buyFilterOpen = false, finExtraSub = 'bank', playerModalTab = 'overview', marketPreviewKey = null;
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', staffCatFilter = 'all', globalMatchFolded = false, officeFoldState = { weekly: false, trophies: false, strFormula: false }, finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
-let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, standingsMode = 'all', reportTableMode = 'all', reportRightTab = 'table', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
+let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, foreignLeagueSel = 'eng', standingsMode = 'all', reportTableMode = 'all', reportRightTab = 'table', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, lineupListTab = 'bench', lineupPosFilter = 'ALL', lineupSort = 'str', buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
 let logoFilter = 1, logoLid = 'bl1', pendingLogoCid = null, confirmCb = null;
@@ -5612,6 +5619,443 @@ function downloadEuropaPackTemplate() {
   showToast('⬇️ europa_pack_template.json heruntergeladen!');
 }
 
+
+/* ==========================================================================
+   EUROPA STUFE 2: SIMULIERTE AUSLANDSLIGEN, DYNAMISCHE UEFA-QUALI & KADER-MARKT
+   ========================================================================== */
+const FOREIGN_LEAGUE_DEFS = [
+  { id:'eng', flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', code:'EN', name:'Premier League',        short:'ENG', ucl:5, uel:2, uecl:2, maxMd:34 },
+  { id:'esp', flag:'🇪🇸',       code:'ES', name:'La Liga',               short:'ESP', ucl:4, uel:4, uecl:2, maxMd:34 },
+  { id:'ita', flag:'🇮🇹',       code:'IT', name:'Serie A',               short:'ITA', ucl:6, uel:2, uecl:1, maxMd:34 },
+  { id:'fra', flag:'🇫🇷',       code:'FR', name:'Ligue 1',               short:'FRA', ucl:4, uel:3, uecl:1, maxMd:34 },
+  { id:'ned', flag:'🇳🇱',       code:'NL', name:'Eredivisie',            short:'NED', ucl:2, uel:3, uecl:1, maxMd:34 },
+  { id:'por', flag:'🇵🇹',       code:'PT', name:'Liga Portugal',         short:'POR', ucl:2, uel:2, uecl:1, maxMd:34 },
+  { id:'bel', flag:'🇧🇪',       code:'BE', name:'Jupiler Pro League',    short:'BEL', ucl:1, uel:2, uecl:2, maxMd:34 },
+  { id:'tur', flag:'🇹🇷',       code:'TR', name:'Süper Lig',             short:'TUR', ucl:1, uel:2, uecl:2, maxMd:34 },
+  { id:'aut', flag:'🇦🇹',       code:'AT', name:'Österr. Bundesliga',    short:'AUT', ucl:1, uel:1, uecl:2, maxMd:34 },
+  { id:'gre', flag:'🇬🇷',       code:'GR', name:'Super League (GR)',     short:'GRE', ucl:0, uel:2, uecl:2, maxMd:34 },
+  { id:'sco', flag:'🏴󠁧󠁢󠁳󠁣󠁴󠁿', code:'SC', name:'Scottish Premiership',  short:'SCO', ucl:1, uel:1, uecl:1, maxMd:34 },
+  { id:'sui', flag:'🇨🇭',       code:'CH', name:'Super League (CH)',     short:'SUI', ucl:1, uel:0, uecl:2, maxMd:34 },
+  { id:'cze', flag:'🇨🇿',       code:'CZ', name:'Chance Liga',           short:'CZE', ucl:1, uel:2, uecl:0, maxMd:34 },
+  { id:'swe', flag:'🇸🇪',       code:'SE', name:'Allsvenskan',           short:'SWE', ucl:0, uel:2, uecl:1, maxMd:34 },
+  { id:'pol', flag:'🇵🇱',       code:'PL', name:'Ekstraklasa',           short:'POL', ucl:0, uel:0, uecl:3, maxMd:34 }
+];
+const FOREIGN_LEAGUE_MAP = Object.fromEntries(FOREIGN_LEAGUE_DEFS.map(l => [l.id, l]));
+const FOREIGN_LEAGUE_BY_FLAG = Object.fromEntries(FOREIGN_LEAGUE_DEFS.map(l => [l.flag, l]));
+
+const FLAG_TO_MARKET_CODE = {
+  '🏴󠁧󠁢󠁥󠁮󠁧󠁿':'EN', '🇪🇸':'ES', '🇮🇹':'IT', '🇫🇷':'FR', '🇳🇱':'NL', '🇵🇹':'PT',
+  '🇦🇹':'AT', '🇨🇭':'CH', '🇹🇷':'TR', '🇧🇪':'BE', '🇵🇱':'PL', '🇨🇿':'CZ',
+  '🇩🇰':'DK', '🇭🇷':'HR', '🇬🇷':'GR', '🏴󠁧󠁢󠁳󠁣󠁴󠁿':'SC', '🇸🇪':'SE', '🇳🇴':'NO',
+  '🇺🇦':'UA', '🇧🇷':'SA', '🇦🇷':'SA'
+};
+
+function getForeignLeagueNameForClub(ec) {
+  if (!ec) return 'Europa';
+  if (ec.league) return ec.league;
+  const fl = FOREIGN_LEAGUE_BY_FLAG[ec.country];
+  if (fl) return fl.name;
+  const cn = UEFA_NATION_INIT[ec.country];
+  return cn ? `Liga ${cn.name}` : 'Europa';
+}
+
+function buildForeignLeaguesState(euroClubsMap = null) {
+  const ecMap = euroClubsMap || (state && state.euroClubs) || {};
+  const out = {};
+  FOREIGN_LEAGUE_DEFS.forEach(ld => {
+    const ids = Object.values(ecMap)
+      .filter(ec => ec && ec.country === ld.flag)
+      .sort((a, b) => (b.str || 75) - (a.str || 75))
+      .map(ec => ec.id);
+    const table = {};
+    ids.forEach(id => { table[id] = { id, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 }; });
+    out[ld.id] = { id: ld.id, md: 0, max: ld.maxMd || 34, teams: ids, table, champion: null };
+  });
+  return out;
+}
+
+function ensureForeignLeagues() {
+  if (!state) return {};
+  if (!state.foreignLeagues || typeof state.foreignLeagues !== 'object') {
+    state.foreignLeagues = buildForeignLeaguesState(state.euroClubs);
+    const uc = getUC();
+    const uLo = uc && state.leagues && state.leagues[getClubLid(uc)];
+    const targetMd = Math.min(34, uLo ? (uLo.md || 0) : 0);
+    for (let i = 0; i < targetMd; i++) advanceForeignLeaguesStep();
+  }
+  return state.foreignLeagues;
+}
+
+function fastPoissonGoals(lam) {
+  const L = Math.exp(-Math.max(0.15, Math.min(4.2, lam)));
+  let k = 0, p = 1.0;
+  do { k++; p *= Math.random(); } while (p > L && k < 8);
+  return k - 1;
+}
+
+function applyForeignMatchToRow(row, gf, ga) {
+  if (!row) return;
+  row.p++; row.gf += gf; row.ga += ga;
+  if (gf > ga) { row.w++; row.pts += 3; }
+  else if (gf === ga) { row.d++; row.pts += 1; }
+  else row.l++;
+}
+
+function advanceForeignLeaguesStep() {
+  if (!state || !state.euroClubs) return;
+  const fls = state.foreignLeagues;
+  if (!fls) return;
+
+  FOREIGN_LEAGUE_DEFS.forEach(ld => {
+    const lo = fls[ld.id];
+    if (!lo || lo.md >= lo.max || !lo.teams || !lo.teams.length) return;
+    const teams = lo.teams.filter(id => state.euroClubs[id]);
+    if (!teams.length) { lo.md++; return; }
+
+    const avgTopStr = teams.reduce((s, id) => s + (state.euroClubs[id].str || 75), 0) / teams.length;
+    const midStr = Math.max(62, avgTopStr - 5.5);
+
+    const sh = shuffleArr(teams);
+    const paired = new Set();
+    const numDirect = teams.length >= 2 ? Math.min(Math.floor(teams.length / 2), Math.max(1, Math.floor(teams.length * 0.38))) : 0;
+    for (let i = 0; i < numDirect; i++) {
+      const hId = sh[i * 2], aId = sh[i * 2 + 1];
+      if (!hId || !aId) continue;
+      paired.add(hId); paired.add(aId);
+      const sH = (state.euroClubs[hId].str || 75) + (Math.random() - 0.5) * 3.5;
+      const sA = (state.euroClubs[aId].str || 75) + (Math.random() - 0.5) * 3.5;
+      const diff = sH - sA;
+      const hg = fastPoissonGoals(Math.max(0.3, Math.min(3.2, 1.42 * Math.exp(diff * 0.04))));
+      const ag = fastPoissonGoals(Math.max(0.25, Math.min(2.9, 1.16 * Math.exp(-diff * 0.045))));
+      applyForeignMatchToRow(lo.table[hId], hg, ag);
+      applyForeignMatchToRow(lo.table[aId], ag, hg);
+    }
+
+    teams.forEach(cid => {
+      if (paired.has(cid)) return;
+      const isHome = ((lo.md + hashStr(cid)) % 2) === 0;
+      const oppStr = midStr + (Math.random() - 0.45) * 8.5;
+      const myStr = (state.euroClubs[cid].str || 75) + (Math.random() - 0.5) * 3.0;
+      const diff = myStr - oppStr;
+      const myG = fastPoissonGoals(Math.max(0.35, Math.min(3.4, (isHome ? 1.50 : 1.24) * Math.exp(diff * 0.042))));
+      const opG = fastPoissonGoals(Math.max(0.25, Math.min(2.8, (isHome ? 1.08 : 1.34) * Math.exp(-diff * 0.045))));
+      applyForeignMatchToRow(lo.table[cid], myG, opG);
+    });
+
+    lo.md++;
+    if (lo.md >= lo.max) {
+      const st = getForeignLeagueStandings(ld.id);
+      lo.champion = st[0] ? st[0].id : null;
+    }
+  });
+}
+
+function finishAllForeignLeagues() {
+  const fls = ensureForeignLeagues();
+  for (let i = 0; i < 40; i++) {
+    const anyLeft = FOREIGN_LEAGUE_DEFS.some(ld => fls[ld.id] && fls[ld.id].md < fls[ld.id].max);
+    if (!anyLeft) break;
+    advanceForeignLeaguesStep();
+  }
+}
+
+function getForeignLeagueStandings(flId) {
+  const fls = ensureForeignLeagues();
+  const lo = fls[flId];
+  if (!lo || !lo.table) return [];
+  return Object.values(lo.table)
+    .filter(r => state.euroClubs && state.euroClubs[r.id])
+    .sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf) || ((state.euroClubs[b.id].str || 75) - (state.euroClubs[a.id].str || 75)));
+}
+
+function getEuroClubLeagueRankInfo(cid) {
+  const ec = state && state.euroClubs && state.euroClubs[cid];
+  if (!ec) return null;
+  const ld = FOREIGN_LEAGUE_BY_FLAG[ec.country];
+  if (!ld) return null;
+  const rows = getForeignLeagueStandings(ld.id);
+  const idx = rows.findIndex(r => r.id === cid);
+  if (idx < 0) return null;
+  return { league: ld, rank: idx + 1, total: rows.length, row: rows[idx] };
+}
+
+function computeDynamicForeignQualifiers(deClSlotsNext = 4, uelWinnerId = null) {
+  finishAllForeignLeagues();
+  const compMap = {};
+  const champions = [];
+  const highlights = [];
+
+  Object.values(state.euroClubs || {}).forEach(ec => {
+    compMap[ec.id] = ec.comp || 'uecl';
+  });
+
+  FOREIGN_LEAGUE_DEFS.forEach(ld => {
+    const st = getForeignLeagueStandings(ld.id);
+    if (!st.length) return;
+    const champEc = state.euroClubs[st[0].id];
+    if (champEc) {
+      champions.push({ flId: ld.id, flag: ld.flag, leagueShort: ld.short, leagueName: ld.name, clubId: champEc.id, clubName: champEc.name, short: champEc.short, pts: st[0].pts });
+    }
+    st.forEach((row, idx) => {
+      const oldComp = state.euroClubs[row.id] ? state.euroClubs[row.id].comp : 'uecl';
+      const newComp = idx < ld.ucl ? 'ucl' : (idx < ld.ucl + ld.uel ? 'uel' : 'uecl');
+      compMap[row.id] = newComp;
+      if (oldComp !== newComp && newComp === 'ucl') {
+        highlights.push({ id: row.id, name: state.euroClubs[row.id].name, flag: ld.flag, from: oldComp.toUpperCase(), to: 'UCL' });
+      }
+    });
+  });
+
+  // Titelverteidiger-Regel: Ausländischer UEL-Sieger steigt direkt in die UCL auf!
+  if (uelWinnerId && state.euroClubs[uelWinnerId] && compMap[uelWinnerId] !== 'ucl') {
+    const wEc = state.euroClubs[uelWinnerId];
+    const prev = compMap[uelWinnerId];
+    compMap[uelWinnerId] = 'ucl';
+    const sameNatUcl = Object.keys(compMap).filter(id => id !== uelWinnerId && compMap[id] === 'ucl' && state.euroClubs[id] && state.euroClubs[id].country === wEc.country);
+    if (sameNatUcl.length) {
+      const dropId = sameNatUcl.sort((a, b) => (state.euroClubs[a].str || 75) - (state.euroClubs[b].str || 75))[0];
+      compMap[dropId] = prev;
+    }
+    highlights.unshift({ id: wEc.id, name: wEc.name, flag: wEc.country, from: 'UEL-Sieger', to: 'UCL' });
+  }
+
+  // Exakte Slot-Anzahl für 3x36 UEFA-Ligaphase balancieren (bei DE=4 CL -> 32 Ausl. UCL; bei DE=5 CL -> 31 Ausl. UCL)
+  const targetForeignUcl = 36 - deClSlotsNext;
+  const targetForeignUel = 34;
+  const uclIds = Object.keys(compMap).filter(id => compMap[id] === 'ucl');
+  while (uclIds.length > targetForeignUcl) {
+    uclIds.sort((a, b) => getClubCoeff(a) - getClubCoeff(b));
+    const mv = uclIds.shift();
+    compMap[mv] = 'uel';
+  }
+  while (uclIds.length < targetForeignUcl) {
+    const uelPool = Object.keys(compMap).filter(id => compMap[id] === 'uel').sort((a, b) => getClubCoeff(b) - getClubCoeff(a));
+    if (!uelPool.length) break;
+    compMap[uelPool[0]] = 'ucl';
+    uclIds.push(uelPool[0]);
+  }
+  const uelIds = Object.keys(compMap).filter(id => compMap[id] === 'uel');
+  while (uelIds.length > targetForeignUel) {
+    uelIds.sort((a, b) => getClubCoeff(a) - getClubCoeff(b));
+    const mv = uelIds.shift();
+    compMap[mv] = 'uecl';
+  }
+  while (uelIds.length < targetForeignUel) {
+    const ueclPool = Object.keys(compMap).filter(id => compMap[id] === 'uecl').sort((a, b) => getClubCoeff(b) - getClubCoeff(a));
+    if (!ueclPool.length) break;
+    compMap[ueclPool[0]] = 'uel';
+    uelIds.push(ueclPool[0]);
+  }
+
+  return { compMap, champions, highlights: highlights.slice(0, 6) };
+}
+
+function syncEuroClubScorersFromSquad(ec) {
+  if (!ec || !Array.isArray(ec.squad) || !ec.squad.length) return;
+  const att = ec.squad.filter(p => p.pos === 'ST' || p.pos === 'MF').sort((a, b) => (b.str || 75) - (a.str || 75));
+  ec.scorers = att.length ? att.slice(0, 8) : ec.squad.slice(0, 6);
+}
+
+function refreshEuroClubsOffseason(compMap = null) {
+  Object.values(state.euroClubs || {}).forEach(ec => {
+    if (compMap && compMap[ec.id]) ec.comp = compMap[ec.id];
+    ec.str = Math.max(68, Math.min(93, (ec.str || 76) + Math.floor(Math.random() * 3) - 1));
+    (ec.scorers || []).forEach(p => { p.euGoals = 0; p.assists = 0; });
+    if (Array.isArray(ec.squad) && ec.squad.length) {
+      const kept = [];
+      const retiredPos = [];
+      ec.squad.forEach(p => {
+        p.age = (p.age || 25) + 1;
+        p.euGoals = 0; p.lgGoals = 0; p.assists = 0; p.apps = 0; p.yc = 0; p.fit = 96;
+        if (isHardRetireAge(p.age, p.pos) || Math.random() < getRetireChance(p.age, p.pos) * 0.7) {
+          retiredPos.push(p.pos);
+          return;
+        }
+        if (p.age >= 34 && Math.random() < 0.65) p.str = Math.max(55, p.str - 1);
+        else if (p.age <= 22 && p.str < 92 && Math.random() < 0.35) p.str++;
+        p.val = calcValue(p.str, p.age);
+        kept.push(p);
+      });
+      retiredPos.forEach(pos => {
+        const fn = REGEN_FNAMES[Math.floor(Math.random() * REGEN_FNAMES.length)];
+        const ln = REGEN_LNAMES[Math.floor(Math.random() * REGEN_LNAMES.length)];
+        const rStr = Math.max(60, Math.min(89, (ec.str || 78) - 2 + Math.floor(Math.random() * 4)));
+        const rAge = 18 + Math.floor(Math.random() * 4);
+        kept.push({
+          id: `${ec.id}_rg_${state.year}_${Math.floor(Math.random() * 99999)}`,
+          name: `${fn} ${ln}`, pos, str: rStr, age: rAge,
+          fit: 96, morale: 76, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0,
+          val: calcValue(rStr, rAge)
+        });
+      });
+      ec.squad = kept;
+      syncEuroClubScorersFromSquad(ec);
+    }
+  });
+}
+
+function getBuyCandidateByRef(intl, cid, pid) {
+  if (!intl) {
+    return (state.clubs[cid] && state.clubs[cid].squad.find(x => x.id === pid)) || null;
+  }
+  if (cid && state.euroClubs && state.euroClubs[cid] && Array.isArray(state.euroClubs[cid].squad)) {
+    const ep = state.euroClubs[cid].squad.find(x => x.id === pid);
+    if (ep) {
+      if (!ep.val) ep.val = calcValue(ep.str, ep.age);
+      return ep;
+    }
+  }
+  return (state.intlMarket || []).find(x => x.id === pid) || null;
+}
+
+function openEuroClubModal(cid) {
+  if (!state) return;
+  if (state.clubs && state.clubs[cid]) {
+    const c = state.clubs[cid];
+    showToast(`🇩🇪 ${c.name} (${getLeagueShort(getClubLid(c))} • ⚡${getTeamStr(c.id)})`);
+    return;
+  }
+  const ec = state.euroClubs && state.euroClubs[cid];
+  if (!ec) return;
+  const body = document.getElementById('euro-club-modal-body');
+  if (!body) return;
+
+  const compKey = ec.comp || 'ucl';
+  const uefa = UEFA_CFG[compKey] || UEFA_CFG.ucl;
+  const compObj = state.europa && state.europa[compKey];
+  const stUefa = compObj ? getUefaStandings(compKey) : [];
+  const uefaIdx = stUefa.findIndex(r => r.id === cid);
+  const uefaRow = uefaIdx >= 0 ? stUefa[uefaIdx] : null;
+  const pots = compObj ? ensureCompPots(compObj) : {};
+  const pot = pots[cid] || 4;
+  const lgInfo = getEuroClubLeagueRankInfo(cid);
+  const stadName = ec.stadium || `${ec.name} Arena`;
+  const hasRealSquad = Array.isArray(ec.squad) && ec.squad.length > 0;
+  const uc = getUC();
+  const tw = getTransferWindowStatus();
+  const myNames = new Set((uc.squad || []).map(p => (p.name || '').trim().toLowerCase()));
+
+  const squadHtml = hasRealSquad
+    ? [...ec.squad]
+        .sort((a, b) => (b.str - a.str) || a.name.localeCompare(b.name))
+        .map(p => {
+          const val = p.val || calcValue(p.str, p.age);
+          const fee = getBuyTotalPrice({ ...p, val }, true);
+          const owned = myNames.has((p.name || '').trim().toLowerCase());
+          const canBuyNow = tw.open && !owned;
+          return `<div class="player-row" style="cursor:default; padding:5.5px 7px;">
+            <div class="flex-center" style="justify-content:flex-start; gap:6px; min-width:0; flex:1;">
+              <span class="pos-badge pos-${p.pos}">${p.pos}</span>
+              <div style="min-width:0;">
+                <div style="font-weight:700; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(p.name)}</div>
+                <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • MW ${fmtShort(val)}${(p.euGoals||0)>0?` • ⚽${p.euGoals}`:''}</div>
+              </div>
+            </div>
+            <div class="flex-center" style="gap:6px; flex-shrink:0;">
+              <span class="mono text-gold" style="font-weight:900; font-size:12px;">⚡${p.str}</span>
+              ${owned
+                ? `<span class="pill lp-3">DEIN KLUB</span>`
+                : `<button class="btn btn-xs ${canBuyNow ? 'btn-gold' : ''}" ${canBuyNow ? '' : 'disabled'} title="${tw.open ? 'Verhandeln & Kaufen' : 'Transferfenster geschlossen'}" onclick="closeModal('modal-euro-club'); openBuyDialog(true,'${cid}','${String(p.id).replace(/'/g,"\'")}')">${tw.open ? fmtShort(fee) : '🔒 Zu'}</button>`}
+            </div>
+          </div>`;
+        }).join('')
+    : `<div class="stat-box mono text-muted" style="font-size:10.5px; text-align:center; padding:12px;">
+        Noch kein Original-Kader für ${escHtml(ec.name)} importiert.<br>
+        <span style="font-size:9.5px;">Tipp: Importiere <code>original_kader.json</code> oder <code>europa_pack.json</code> im ☰ Menü → Daten &amp; Grafik, um alle echten Spieler hier zu sehen &amp; direkt zu verpflichten!</span>
+        ${(ec.scorers || []).length ? `<div style="margin-top:8px; color:var(--text);">Schlüsselspieler: ${(ec.scorers || []).map(s => `${escHtml(s.name)}${s.euGoals ? ` (⚽${s.euGoals})` : ''}`).join(' • ')}</div>` : ''}
+      </div>`;
+
+  body.innerHTML = `
+    <div class="ev-banner ev-blue">
+      <div class="flex-center" style="justify-content:flex-start; gap:9px; min-width:0;">
+        ${renderClubLogo(cid, 34)}
+        <div style="min-width:0;">
+          <div class="ev-kicker">${ec.country || '🇪🇺'} ${escHtml(getForeignLeagueNameForClub(ec))} • ${uefa.short} (Topf ${pot})</div>
+          <h2 class="ev-title" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(ec.name)}</h2>
+        </div>
+      </div>
+      <button class="btn btn-xs" onclick="closeModal('modal-euro-club')">✕</button>
+    </div>
+
+    <div class="grid-4" style="margin-bottom:8px;">
+      <div class="stat-box" style="text-align:center;"><div class="stat-label">Stärke</div><div class="stat-val text-gold">⚡${ec.str}</div></div>
+      <div class="stat-box" style="text-align:center;"><div class="stat-label">5J-Koeff.</div><div class="stat-val text-blue">${getClubCoeff(cid).toFixed(1)}</div></div>
+      <div class="stat-box" style="text-align:center;"><div class="stat-label">Liga-Platz</div><div class="stat-val text-green">${lgInfo ? `#${lgInfo.rank}` : '–'}</div></div>
+      <div class="stat-box" style="text-align:center;"><div class="stat-label">${uefa.short}</div><div class="stat-val">${uefaRow ? `#${uefaIdx + 1} (${uefaRow.pts}P)` : '–'}</div></div>
+    </div>
+
+    <div class="stat-box mono" style="margin-bottom:8px; font-size:10.5px;">
+      🏟️ Stadion: <strong class="text-gold">${escHtml(stadName)}</strong>
+      ${lgInfo ? ` • ${lgInfo.league.name}: ${lgInfo.row.p} Sp (${lgInfo.row.w}S-${lgInfo.row.d}U-${lgInfo.row.l}N • ${lgInfo.row.gf}:${lgInfo.row.ga} • <strong>${lgInfo.row.pts} Pkt</strong>)` : ''}
+    </div>
+
+    <div class="panel-hdr" style="margin-bottom:5px;">
+      <span class="panel-title">Kader &amp; Direkt-Scouting (${hasRealSquad ? ec.squad.length + ' Spieler' : 'Standard'})</span>
+      <span class="panel-kpi">${tw.open ? 'Direkt kauf-/leihbar' : '🔒 Fenster zu'}</span>
+    </div>
+    <div style="max-height:46vh; overflow-y:auto; margin-bottom:9px;">
+      ${squadHtml}
+    </div>
+
+    <button class="btn btn-gold btn-block btn-sm" onclick="closeModal('modal-euro-club')">Schließen</button>
+  `;
+  document.getElementById('modal-euro-club').classList.add('open');
+}
+
+function renderForeignLeaguesView() {
+  const fls = ensureForeignLeagues();
+  if (!FOREIGN_LEAGUE_MAP[foreignLeagueSel]) foreignLeagueSel = 'eng';
+  const ld = FOREIGN_LEAGUE_MAP[foreignLeagueSel];
+  const lo = fls[ld.id];
+  const rows = getForeignLeagueStandings(ld.id);
+
+  const pills = `
+    <div class="seg-pills" style="margin-bottom:8px;">
+      ${FOREIGN_LEAGUE_DEFS.map(d => `<button class="seg-pill ${foreignLeagueSel===d.id?'active':''}" onclick="foreignLeagueSel='${d.id}'; renderCurrentTab();">${d.flag} ${d.short}</button>`).join('')}
+    </div>`;
+
+  const legendParts = [];
+  if (ld.ucl > 0) legendParts.push(`🟢 1${ld.ucl > 1 ? `–${ld.ucl}` : ''} CL`);
+  if (ld.uel > 0) legendParts.push(`🔵 ${ld.ucl + 1}${ld.uel > 1 ? `–${ld.ucl + ld.uel}` : ''} EL`);
+  if (ld.uecl > 0) legendParts.push(`🟣 ${ld.ucl + ld.uel + 1}${ld.uecl > 1 ? `–${ld.ucl + ld.uel + ld.uecl}` : ''} ECL`);
+
+  return `
+    <div class="panel" style="padding:9px;">
+      ${pills}
+      <div class="panel-hdr">
+        <span class="panel-title">${ld.flag} ${ld.name} • SpT ${lo ? lo.md : 0}/${lo ? lo.max : 34}</span>
+        <span class="panel-kpi">${legendParts.join(' • ')}</span>
+      </div>
+      <div class="mono text-muted" style="font-size:10px; margin-bottom:6px;">
+        Die Top-Auslandsligen laufen parallel zur Bundesliga mit und bestimmen am Saisonende dynamisch die neuen CL-/EL-/ECL-Starter! Klick auf einen Verein = Kader &amp; Direkt-Transfer.
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="league-table mono">
+          <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>S-U-N</th><th>Tore</th><th>Diff</th><th>Pkt</th><th>Nächste Saison</th></tr></thead>
+          <tbody>
+            ${rows.map((r, i) => {
+              const ec = state.euroClubs[r.id];
+              const d = r.gf - r.ga;
+              const z = i < ld.ucl ? 'zone-cl' : i < (ld.ucl + ld.uel) ? 'zone-po' : 'zone-uecl';
+              const nextTag = i < ld.ucl ? '<span class="pill lp-ucl">UCL</span>' : i < (ld.ucl + ld.uel) ? '<span class="pill lp-uel">UEL</span>' : '<span class="pill lp-uecl">UECL</span>';
+              const hasSq = Array.isArray(ec.squad) && ec.squad.length > 0;
+              return `<tr style="cursor:pointer;" onclick="openEuroClubModal('${r.id}')">
+                <td class="${z}" style="padding-left:4px;">${i + 1}${i === 0 && lo && lo.md >= lo.max ? ' 🏆' : ''}</td>
+                <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:5px;">${renderClubLogo(r.id, 16)} <span style="font-weight:700;">${escHtml(ec.name)}</span>${hasSq ? ' <span class="text-blue" style="font-size:9px;">●</span>' : ''}</div></td>
+                <td>${r.p}</td>
+                <td class="text-muted">${r.w}-${r.d}-${r.l}</td>
+                <td>${r.gf}:${r.ga}</td>
+                <td>${d > 0 ? '+' + d : d}</td>
+                <td style="font-weight:900; color:var(--gold);">${r.pts}</td>
+                <td>${nextTag}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
 function generateSwissLeagueRounds(teams36, euroClubsMap = null, potsMap = null) {
   // Offizielle UEFA-Ligaphase (36 Teams, 8 Spieltage):
   // 1. KEINE Duelle derselben Nationalität in der Vorrunde (harte Regel!)
@@ -6392,7 +6836,7 @@ function createInitialState(mgrName, userClubId) {
     subCfg: { mode:'assist', startMin:55, fitThresh:65, subWeakPerf:true, perfThresh:4.0, subYellow:true, subKnock:true, reactScore:true, subYouthLead:true, htAuto:true, maxSubs:5 },
     euroStep: 0, uefaEarnings: startUefa, offers: [],
     staffMeta: { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 },
-    uefaCoeffs: initCoeffs, deClSlots: 4, clubs, euroClubs, leagues, europa, intlMarket, lastReport: null
+    uefaCoeffs: initCoeffs, deClSlots: 4, foreignLeagues: buildForeignLeaguesState(euroClubs), clubs, euroClubs, leagues, europa, intlMarket, lastReport: null
   };
 }
 
@@ -6817,6 +7261,7 @@ function finishRemainingOtherLeaguesIfUserDone() {
       lo.md++;
     }
   });
+  finishAllForeignLeagues();
 }
 
 function ensureRelegationPairings() {
@@ -15991,7 +16436,8 @@ function renderGlobalNextMatchBanner() {
       subHtml = `${curDateLbl} • ${um.h===uc.id?'Heim':'Auswärts'}`;
       pillHtml = `<span class="pill ${uefa.badge}">${uefa.short}</span>`;
       vsHtml = mkVs(renderClubLogo(uc.id, 24), uc.short, `⚡${getTeamStr(uc.id)}`, renderClubLogo(oppId, 24), `${opp.country||'🇩🇪'} ${opp.short||opp.name}`, `⚡${getTeamStr(oppId)}`);
-      actionHtml = `<button class="btn btn-blue retro-title gmb-play-btn" onclick="startEuroNight()">🌍 EUROPA ▶</button>`;
+      const scoutOppBtn = (state.euroClubs && state.euroClubs[oppId]) ? `<button class="btn btn-xs" title="Gegner-Akte &amp; Kader ansehen" onclick="openEuroClubModal('${oppId}')">🔍 Gegner</button>` : '';
+      actionHtml = `${scoutOppBtn}<button class="btn btn-blue retro-title gmb-play-btn" onclick="startEuroNight()">🌍 EUROPA ▶</button>`;
     } else {
       titleHtml = `🌍 UEFA-ABEND (3×36 TEAMS)`;
       subHtml = `Dein Verein ist spielfrei (${curDateLbl})`;
@@ -18629,6 +19075,12 @@ function applyMarketPreset(preset) {
     buyMaxStr = 95;
     buySort = 'str_desc';
     buyAffordable = false;
+  } else if (preset === 'uefa') {
+    buySource = 'UEFA';
+    buyMinStr = 45;
+    buyMaxStr = 95;
+    buySort = 'str_desc';
+    buyAffordable = false;
   } else if (preset === 'bargain') {
     buySource = 'BARGAIN';
     buyMinStr = 45;
@@ -18678,19 +19130,40 @@ function collectTransferCandidates() {
       });
     });
   }
-  (state.intlMarket || []).forEach(p => {
-    if (isAlreadyMine(p)) return;
-    const pCat = p.cat || (p.c === 'FREE' ? 'free' : 'intl');
-    if (buySource === 'DEADLINE' && pCat !== 'deadline') return;
-    if (buySource === 'FREE' && pCat !== 'free') return;
-    if (buySource === 'BARGAIN' && pCat !== 'bargain' && pCat !== 'deadline') return;
-    if (buySource === 'INTL' && pCat !== 'intl') return;
-    if (['DE1','DE2','DE3','DE4','DE5'].includes(buySource)) return;
-    if (buySource === 'DE' && pCat !== 'bargain') return;
-    if (!['ALL','DEADLINE','FREE','BARGAIN','INTL','DE'].includes(buySource) && p.c !== buySource) return;
-    const fee = getBuyTotalPrice(p, pCat === 'intl');
-    list.push({ p, intl:true, cid:'', cl:p.cl, short:p.cl, lg:p.lg, fl:p.fl, fee, cat:pCat });
-  });
+  const realEuroNames = new Set();
+  const wantEuroClubs = !['DEADLINE','FREE','BARGAIN','DE','DE1','DE2','DE3','DE4','DE5'].includes(buySource);
+  if (wantEuroClubs && state.euroClubs) {
+    Object.values(state.euroClubs).forEach(ec => {
+      if (!ec || !Array.isArray(ec.squad) || !ec.squad.length) return;
+      const mCode = FLAG_TO_MARKET_CODE[ec.country] || 'EU';
+      if (!['ALL','INTL','UEFA'].includes(buySource) && mCode !== buySource) return;
+      const lgName = getForeignLeagueNameForClub(ec);
+      ec.squad.forEach(p => {
+        if (isAlreadyMine(p)) return;
+        const nmKey = (p.name || '').trim().toLowerCase();
+        if (nmKey) realEuroNames.add(nmKey);
+        if (!p.val) p.val = calcValue(p.str, p.age);
+        const fee = getBuyTotalPrice(p, true);
+        list.push({ p, intl:true, cid:ec.id, cl:ec.name, short:ec.name, lg:lgName, fl:ec.country || '🇪🇺', fee, cat:'euroclub' });
+      });
+    });
+  }
+  if (buySource !== 'UEFA') {
+    (state.intlMarket || []).forEach(p => {
+      if (isAlreadyMine(p)) return;
+      const pCat = p.cat || (p.c === 'FREE' ? 'free' : 'intl');
+      if (pCat === 'intl' && realEuroNames.has((p.name || '').trim().toLowerCase())) return;
+      if (buySource === 'DEADLINE' && pCat !== 'deadline') return;
+      if (buySource === 'FREE' && pCat !== 'free') return;
+      if (buySource === 'BARGAIN' && pCat !== 'bargain' && pCat !== 'deadline') return;
+      if (buySource === 'INTL' && pCat !== 'intl') return;
+      if (['DE1','DE2','DE3','DE4','DE5'].includes(buySource)) return;
+      if (buySource === 'DE' && pCat !== 'bargain') return;
+      if (!['ALL','DEADLINE','FREE','BARGAIN','INTL','DE'].includes(buySource) && p.c !== buySource) return;
+      const fee = getBuyTotalPrice(p, pCat === 'intl');
+      list.push({ p, intl:true, cid:'', cl:p.cl, short:p.cl, lg:p.lg, fl:p.fl, fee, cat:pCat });
+    });
+  }
 
   const q = (buySearch || '').trim().toLowerCase();
   const minS = Math.min(buyMinStr, buyMaxStr);
@@ -18746,7 +19219,9 @@ function renderTransferResultsInner() {
       ? '<span class="pill lp-1">⏰ -30%</span>'
       : x.cat === 'free'
         ? '<span class="pill lp-3">FREI</span>'
-        : (x.cat === 'bargain' ? '<span class="pill lp-5">-20%</span>' : '');
+        : x.cat === 'euroclub'
+          ? '<span class="pill lp-2">UEFA</span>'
+          : (x.cat === 'bargain' ? '<span class="pill lp-5">-20%</span>' : '');
     const btnCls = winBlocked ? '' : (isFree ? 'btn-green' : (x.cat === 'deadline' ? 'btn-red' : canAfford ? 'btn-gold' : ''));
     const btnTxt = winBlocked ? '🔒 Zu' : (isFree ? '0 € (Frei)' : fmtShort(x.fee));
     const pKey = `${x.intl ? 'i' : 'c'}:${x.cid || ''}:${x.p.id}`;
@@ -18973,6 +19448,7 @@ function renderBuyView() {
           <div class="flex-center" style="gap:4px;">
             ${(state.intlMarket||[]).some(p=>p.cat==='deadline') ? `<button class="btn btn-xs btn-red" onclick="applyMarketPreset('deadline')">-30%</button>` : ''}
             <button class="btn btn-xs ${buySource==='FREE'?'btn-green':''}" onclick="applyMarketPreset('free')">Ablösefrei</button>
+            <button class="btn btn-xs ${buySource==='UEFA'?'btn-blue':''}" onclick="applyMarketPreset('uefa')">🌍 UEFA-Klubs</button>
             <button class="btn btn-xs ${buySource==='BARGAIN'?'btn-blue':''}" onclick="applyMarketPreset('bargain')">-20%</button>
           </div>
         </div>
@@ -19000,7 +19476,8 @@ function renderBuyView() {
                   <option value="DE5" ${buySource==='DE5'?'selected':''}>16× Oberliga</option>
                 </optgroup>
                 <optgroup label="International (ab Stärke 50)">
-                  <option value="INTL" ${buySource==='INTL'?'selected':''}>Alle Auslandsligen</option>
+                  <option value="UEFA" ${buySource==='UEFA'?'selected':''}>🌍 Echte UEFA-Vereinskader</option>
+                  <option value="INTL" ${buySource==='INTL'?'selected':''}>Alle Auslandsligen (inkl. UEFA-Kader)</option>
                   <option value="AT" ${buySource==='AT'?'selected':''}>🇦🇹 Österreich</option>
                   <option value="CH" ${buySource==='CH'?'selected':''}>🇨🇭 Schweiz</option>
                   <option value="NL" ${buySource==='NL'?'selected':''}>🇳🇱 Niederlande</option>
@@ -19054,13 +19531,15 @@ function renderBuyView() {
 
 let pendingBuyNeg = null;
 function openBuyDialog(intl, cid, pid, negPrice = null, negTried = false) {
-  const uc = getUC(), p = intl ? state.intlMarket.find(x=>x.id===pid) : (state.clubs[cid] ? state.clubs[cid].squad.find(x=>x.id===pid) : null);
+  const uc = getUC();
+  const euroClub = (intl && cid && state.euroClubs && state.euroClubs[cid]) ? state.euroClubs[cid] : null;
+  const p = getBuyCandidateByRef(intl, cid, pid);
   if (!p) return;
   if (uc.squad.some(x => x.id === p.id || (x.name||'').trim().toLowerCase() === (p.name||'').trim().toLowerCase())) {
     showToast(`⚠️ ${p.name} spielt bereits in deinem Kader!`);
     return;
   }
-  const pCat = intl ? (p.cat || (p.c === 'FREE' ? 'free' : 'intl')) : 'club';
+  const pCat = euroClub ? 'intl' : (intl ? (p.cat || (p.c === 'FREE' ? 'free' : 'intl')) : 'club');
   const tw = getTransferWindowStatus();
   if (!tw.open && pCat !== 'free') {
     showToast(`🔒 Transferfenster geschlossen! Öffnet am ${fmtDateShortDe(tw.nextOpenIso)} (Vereinslose frei).`);
@@ -19069,7 +19548,9 @@ function openBuyDialog(intl, cid, pid, negPrice = null, negTried = false) {
   const baseTotal = getBuyTotalPrice(p, intl && pCat === 'intl');
   const total = negPrice !== null ? negPrice : baseTotal;
   const salHere = calcSalary(p.str, uc.lg);
-  const fromLbl = intl ? `${p.fl} ${p.cl} (${p.lg})` : `🇩🇪 ${state.clubs[cid].name} (${getLeagueShort(getClubLid(state.clubs[cid]))})`;
+  const fromLbl = euroClub
+    ? `${euroClub.country || '🇪🇺'} ${euroClub.name} (${getForeignLeagueNameForClub(euroClub)})`
+    : (intl ? `${p.fl} ${p.cl} (${p.lg})` : `🇩🇪 ${state.clubs[cid].name} (${getLeagueShort(getClubLid(state.clubs[cid]))})`);
   const feeNote = pCat === 'free'
     ? '<span class="text-green">Ablösefrei (0 €)</span>'
     : pCat === 'deadline'
@@ -19139,7 +19620,24 @@ function execBuy(intl, cid, pid, total) {
     }
   }
   let p = null;
-  if (intl) {
+  const fromEuroClub = (intl && cid && state.euroClubs && state.euroClubs[cid]) ? state.euroClubs[cid] : null;
+  if (fromEuroClub && Array.isArray(fromEuroClub.squad)) {
+    const idx = fromEuroClub.squad.findIndex(x => x.id === pid);
+    if (idx < 0) return;
+    p = fromEuroClub.squad.splice(idx, 1)[0];
+    if (p.str >= (fromEuroClub.str || 78) + 2 && fromEuroClub.str > 68) fromEuroClub.str--;
+    const fn = REGEN_FNAMES[Math.floor(Math.random() * REGEN_FNAMES.length)];
+    const ln = REGEN_LNAMES[Math.floor(Math.random() * REGEN_LNAMES.length)];
+    const rStr = Math.max(58, Math.min(88, (fromEuroClub.str || 76) - 3 + Math.floor(Math.random() * 4)));
+    const rAge = 18 + Math.floor(Math.random() * 4);
+    fromEuroClub.squad.push({
+      id: `${fromEuroClub.id}_r_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+      name: `${fn} ${ln}`, pos: p.pos, str: rStr, age: rAge,
+      fit: 96, morale: 76, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0,
+      val: calcValue(rStr, rAge)
+    });
+    syncEuroClubScorersFromSquad(fromEuroClub);
+  } else if (intl) {
     const idx = state.intlMarket.findIndex(x => x.id === pid);
     if (idx < 0) return;
     p = state.intlMarket.splice(idx, 1)[0];
@@ -19168,7 +19666,7 @@ function execBuy(intl, cid, pid, total) {
     }
   }
   uc.budget -= total;
-  if (total > 0) { ensureFinances().season.transfersNet -= total; addLedgerEntry(`🤝 Kauf ${p.name}`, -total); trackClubRecordTransfer('buy', p, total, intl ? (p.cl || p.lg) : (state.clubs[cid]?.name || '')); playRetroSfx('cash'); }
+  if (total > 0) { ensureFinances().season.transfersNet -= total; addLedgerEntry(`🤝 Kauf ${p.name}`, -total); trackClubRecordTransfer('buy', p, total, fromEuroClub ? fromEuroClub.name : (intl ? (p.cl || p.lg) : (state.clubs[cid]?.name || ''))); playRetroSfx('cash'); }
   const newPlayer = {
     id:`${uc.id}_b_${Date.now()}_${Math.floor(Math.random()*999)}`,
     name:p.name, pos:p.pos, str:p.str, age:p.age, fit:96, morale:80,
@@ -19246,7 +19744,21 @@ function execLoanIn(intl, cid, pid) {
     if (partnerCid && cid === partnerCid) { showToast('⚠️ Dieser Spieler gehört deinem Online-Mitspieler!'); return; }
   }
   let p = null, fromName = 'Ausland', fromId = null;
-  if (intl) {
+  const fromEuroLoan = (intl && cid && state.euroClubs && state.euroClubs[cid]) ? state.euroClubs[cid] : null;
+  if (fromEuroLoan && Array.isArray(fromEuroLoan.squad)) {
+    const idx = fromEuroLoan.squad.findIndex(x => x.id === pid);
+    if (idx < 0) return;
+    p = fromEuroLoan.squad[idx];
+    if (!p.val) p.val = calcValue(p.str, p.age);
+    fromName = fromEuroLoan.name; fromId = fromEuroLoan.id;
+    const lt = calcLoanTerms(p);
+    if (uc.budget < lt.fee) { showToast('Zu wenig Budget für die Leihgebühr!'); return; }
+    fromEuroLoan.squad.splice(idx, 1);
+    syncEuroClubScorersFromSquad(fromEuroLoan);
+    uc.budget -= lt.fee;
+    ensureFinances().season.transfersNet -= lt.fee;
+    addLedgerEntry(`🔄 Leihgebühr ${p.name} (${fromName})`, -lt.fee);
+  } else if (intl) {
     const idx = state.intlMarket.findIndex(x => x.id === pid);
     if (idx < 0) return;
     p = state.intlMarket[idx];
@@ -20535,7 +21047,8 @@ function renderEuropaBracketHtml(c, uid) {
     }
     const rowHtml = (cid, info, agg) => {
       const cls = winId ? (winId === cid ? 'win' : 'lose') : '';
-      return `<div class="bracket-team ${cls}">
+      const canOpen = !!(state.euroClubs && state.euroClubs[cid]);
+      return `<div class="bracket-team ${cls}" ${canOpen ? `style="cursor:pointer;" onclick="openEuroClubModal('${cid}')"` : ''}>
         <span class="bracket-name">${renderClubLogo(cid, 14)}<span>${info.country ? info.country + ' ' : ''}${escHtml(info.short || info.name)}</span></span>
         <span class="bracket-scores"><span class="bracket-agg">${agg}</span></span>
       </div>`;
@@ -20731,7 +21244,8 @@ function renderEuropaTab(embedded = false) {
           <tbody>${rows.map((r, i) => {
             const info = getClubInfo(r.id), z = i<8?'zone-cl':i<24?'zone-po':'zone-down', d = r.gf - r.ga;
             const pot = pots[r.id] || 4;
-            return `<tr class="${r.id===uid?'user-row':''}">
+            const isEuClick = !!(state.euroClubs && state.euroClubs[r.id]);
+            return `<tr class="${r.id===uid?'user-row':''}" ${isEuClick ? `style="cursor:pointer;" onclick="openEuroClubModal('${r.id}')"` : ''}>
               <td class="${z}" style="padding-left:4px;">${i+1}</td>
               <td><span class="pot-badge pot-${pot}">T${pot}</span></td>
               <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(r.id,15)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:135px;">${info.country||'🇩🇪'} ${escHtml(info.name)}</span></div></td>
@@ -20787,6 +21301,8 @@ function renderEuropaTab(embedded = false) {
       </div>`;
   } else if (euroSub === 'coeff') {
     body = renderEuropaCoeffView(uid);
+  } else if (euroSub === 'leagues') {
+    body = renderForeignLeaguesView();
   } else {
     body = renderEuropaBracketHtml(c, uid);
   }
@@ -20812,6 +21328,7 @@ function renderEuropaTab(embedded = false) {
       <button class="sub-tab ${euroSub==='results'?'active':''}" onclick="euroSub='results'; euroResRound=Math.max(0,Math.min(7,state.europa[euroComp].stage-1)); renderCurrentTab();">Ergebnisse</button>
       <button class="sub-tab ${euroSub==='ko'?'active':''}" onclick="euroSub='ko'; renderCurrentTab();">Turnierbaum</button>
       <button class="sub-tab ${euroSub==='scorers'?'active':''}" onclick="euroSub='scorers'; renderCurrentTab();">Torjäger</button>
+      <button class="sub-tab ${euroSub==='leagues'?'active':''}" onclick="euroSub='leagues'; renderCurrentTab();">Ligen</button>
       <button class="sub-tab ${euroSub==='coeff'?'active':''}" onclick="euroSub='coeff'; renderCurrentTab();">5-Jahresw.</button>
     </div>
     ${body}`;
@@ -24768,6 +25285,7 @@ function concludeMatch() {
           lo.md++;
         }
       });
+      advanceForeignLeaguesStep();
       if (_isHotseatLg) state._hotseatRoundPlayed = [];
     }
     const spMap = ensureSponsors(), diff = getDiffCfg();
@@ -26440,10 +26958,15 @@ function openSeasonEnd() {
       const uelIds = (pw && !uclIds.includes(pw) && !baseUel.includes(pw)) ? [pw, t1[clCnt].id] : baseUel;
       const used = new Set([...uclIds, ...uelIds]);
       const ueclPick = t1.find(c => !used.has(c.id));
+      const uelWinId = (state.europa && state.europa.uel && state.europa.uel.ko && state.europa.uel.ko.winner) || null;
+      const dynEu = computeDynamicForeignQualifiers(clCnt, uelWinId);
       return {
         deClSlotsNext: clCnt,
         deEarnedEps,
         epsTop2: sRows.slice(0, 2).map(x => ({ flag: x.flag, name: x.name, curScore: x.curScore })),
+        foreignCompMap: dynEu.compMap,
+        foreignChampions: dynEu.champions,
+        foreignHighlights: dynEu.highlights,
         ucl: uclIds,
         uel: uelIds,
         uecl: [ueclPick ? ueclPick.id : t1[clCnt + 2].id]
@@ -26509,7 +27032,17 @@ function openSeasonEnd() {
             ? `<strong class="text-green">🎉 Deutschland holt den 5. Champions-League-Startplatz!</strong> (1. BL Plätze 1–5 in der UCL)`
             : `Deutschland stellt nächste Saison regulär <strong>4 Champions-League-Starter</strong>.`}
         </div>
-      </div>`;
+      </div>
+      ${(state._next.foreignChampions && state._next.foreignChampions.length) ? `
+      <div class="stat-box" style="margin-bottom:7px; border-color:var(--blue);">
+        <div class="stat-label text-blue">🌍 Europäische Meister &amp; neue UEFA-Qualifikanten</div>
+        <div class="mono" style="font-size:10px; margin-top:3px; line-height:1.55;">
+          ${state._next.foreignChampions.slice(0, 8).map(c => `${c.flag} <strong>${escHtml(c.short)}</strong>`).join(' • ')}
+          ${(state._next.foreignHighlights && state._next.foreignHighlights.length)
+            ? `<br><span class="text-green">Neu in der UCL:</span> ${state._next.foreignHighlights.slice(0, 4).map(h => `${h.flag} ${escHtml(h.name)} (${h.from})`).join(', ')}`
+            : ''}
+        </div>
+      </div>` : ''}`;
     })()}
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--orange);"><div class="stat-label text-orange">🔥 Relegation (Hin- &amp; Rückspiel)</div><div class="mono" style="font-size:10.5px; line-height:1.5; margin-top:2px;">1./2. BL: ${fmtRelLine(r12)}<br>2. BL/3. L: ${fmtRelLine(r23)}</div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">Aufsteiger in 1., 2. &amp; 3. Liga</div><div style="font-size:11px;">2.BL Meister: <strong>${t2[0].name}</strong> • 3.L Meister: <strong>${t3[0].name}</strong><br>4× RL-Meister → 3. Liga: ${rlChamps.map(c=>c.short).join(', ')}</div></div>
@@ -26593,12 +27126,19 @@ function startNextSeason() {
         if (p.loanIn) {
           loanInEnded.push(p.name);
           const parentC = p.loanIn.fromClubId && state.clubs[p.loanIn.fromClubId];
+          const parentEu = p.loanIn.fromClubId && state.euroClubs && state.euroClubs[p.loanIn.fromClubId];
           if (parentC && parentC.id !== c.id && parentC.squad.length < 24) {
             delete p.loanIn;
             p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96; p.contract=2;
             p.val = calcValue(p.str, p.age); p.sal = calcSalary(p.str, parentC.lg);
             parentC.squad.push(p);
             optimizeAiStartingXI(parentC);
+          } else if (parentEu && Array.isArray(parentEu.squad)) {
+            delete p.loanIn;
+            p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.fit=96;
+            p.val = calcValue(p.str, p.age);
+            parentEu.squad.push(p);
+            syncEuroClubScorersFromSquad(parentEu);
           }
           return;
         }
@@ -26669,10 +27209,8 @@ function startNextSeason() {
     delete c._oldLg;
   });
   state._retirePlanYear = state.year;
-  Object.values(state.euroClubs).forEach(ec => {
-    ec.scorers.forEach(s => { s.euGoals=0; s.assists=0; });
-    ec.str = Math.max(68, Math.min(93, ec.str + Math.floor(Math.random() * 3) - 1));
-  });
+  refreshEuroClubsOffseason(n.foreignCompMap || null);
+  state.foreignLeagues = buildForeignLeaguesState(state.euroClubs);
 
   state.leagues = {};
   LEAGUE_DEFS.forEach(ld => {
@@ -26968,6 +27506,7 @@ function migrateStateIfNeeded() {
   if (typeof state.transferWindowsEnabled !== 'boolean') { state.transferWindowsEnabled = true; dirty = true; }
   if (typeof state.skipInactiveCups !== 'boolean') { state.skipInactiveCups = true; dirty = true; }
   if (!state.uefaCoeffs || !state.uefaCoeffs.countries) { ensureUefaCoeffs(); dirty = true; }
+  if (!state.foreignLeagues) { ensureForeignLeagues(); dirty = true; }
   if (typeof state.deClSlots !== 'number') { state.deClSlots = 4; dirty = true; }
   if (state.europa) { ['ucl','uel','uecl'].forEach(k => { if (state.europa[k] && !state.europa[k].pots) { ensureCompPots(state.europa[k]); dirty = true; } }); }
   if (!state.transferMeta) { state.transferMeta = {}; dirty = true; }
