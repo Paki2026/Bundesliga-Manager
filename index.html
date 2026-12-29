@@ -9081,19 +9081,34 @@ function updateTopBar() {
   updateGlobalPlayButton();
 }
 
+function getHotseatNextUnplayedIdx(excludeIdx = -1) {
+  if (!state || (typeof onlineCtx !== 'undefined' && onlineCtx.active)) return -1;
+  const mgrs = ensureManagers();
+  if (mgrs.length <= 1) return -1;
+  const played = Array.isArray(state._hotseatRoundPlayed) ? state._hotseatRoundPlayed : [];
+  for (let i = 0; i < mgrs.length; i++) {
+    if (i === excludeIdx) continue;
+    if (!played.includes(i)) return i;
+  }
+  return -1;
+}
+
 function isHotseatWaitingForNextPlayer() {
   if (!state) return false;
   if (typeof onlineCtx !== 'undefined' && onlineCtx.active) return false;
   const mgrs = ensureManagers();
-  return mgrs.length > 1 && (state.activeMgrIdx || 0) < mgrs.length - 1;
+  if (mgrs.length <= 1) return false;
+  const played = Array.isArray(state._hotseatRoundPlayed) ? state._hotseatRoundPlayed : [];
+  return played.includes(state.activeMgrIdx || 0) && getHotseatNextUnplayedIdx() !== -1;
 }
 
 function guardHotseatBeforeMatchStart() {
   if (!isHotseatWaitingForNextPlayer()) return true;
   const mgrs = ensureManagers();
-  const nextIdx = (state.activeMgrIdx || 0) + 1;
-  const nxt = mgrs[nextIdx];
-  showToast(`⏳ Hotseat: Erst Zug beenden und an ${nxt ? nxt.managerName : 'Spieler ' + (nextIdx + 1)} übergeben!`);
+  const nextIdx = getHotseatNextUnplayedIdx();
+  const nxt = nextIdx >= 0 ? mgrs[nextIdx] : null;
+  showToast(`⏳ Hotseat: Dein Spiel ist schon gespielt — übergib an ${nxt ? nxt.managerName : 'den nächsten Spieler'}!`);
+  if (nextIdx >= 0) switchActiveManager(nextIdx, true);
   return false;
 }
 
@@ -9187,7 +9202,8 @@ function triggerGlobalNextMatch() {
     return;
   }
   if (isHotseatWaitingForNextPlayer()) {
-    switchActiveManager((state.activeMgrIdx || 0) + 1, true);
+    const nxtIdx = getHotseatNextUnplayedIdx();
+    switchActiveManager(nxtIdx >= 0 ? nxtIdx : 0, true);
     return;
   }
   const runMatchAction = (fn) => {
@@ -13659,24 +13675,26 @@ function renderOfficeOverview() {
       </div>` + nextHtml;
   }
   const isOnlineMode = !!(typeof onlineCtx !== 'undefined' && onlineCtx.active);
-  const isHotseatWaiting = !isOnlineMode && mgrsOv.length > 1 && state.activeMgrIdx < mgrsOv.length - 1;
+  const isHotseatMulti = !isOnlineMode && mgrsOv.length > 1;
+  const isHotseatWaiting = isHotseatWaitingForNextPlayer();
   if (isOnlineMode) {
     nextHtml = renderOnlineOfficeActionCard(nextHtml, { isFinished, relNext, pokalNext, euroNext });
   }
-  const nextHotseatMgr = isHotseatWaiting ? mgrsOv[state.activeMgrIdx + 1] : null;
-  if (isHotseatWaiting && nextHtml) {
-    // Im Hotseat darf erst der letzte Manager der Runde den Spieltag starten!
-    const lockedBanner = `<div class="stat-box mono text-blue" style="text-align:center; border-color:var(--blue); font-size:10.5px;">🔒 Spieltag startet erst, nachdem <strong>${nextHotseatMgr.managerName}</strong> (Spieler ${state.activeMgrIdx+2}/${mgrsOv.length}) seinen Zug abgeschlossen hat.</div>`;
+  const nextHotseatIdx = isHotseatMulti ? getHotseatNextUnplayedIdx(state.activeMgrIdx) : -1;
+  const nextHotseatMgr = nextHotseatIdx >= 0 ? mgrsOv[nextHotseatIdx] : null;
+  if (isHotseatWaiting && nextHtml && nextHotseatMgr) {
+    const lockedBanner = `<div class="stat-box mono text-blue" style="text-align:center; border-color:var(--blue); font-size:10.5px;">✅ Dein Spiel ist bereits gespielt — übergib an <strong>${nextHotseatMgr.managerName}</strong> (Spieler ${nextHotseatIdx+1}/${mgrsOv.length}).</div>`;
     nextHtml = nextHtml.replace(/<button[^>]*onclick="(?:startLeagueMatchday|startPokalNight|simPokalRoundQuick|startEuroNight|simEuroNightQuick|startSupercupMatch|startUefaSupercupMatch|startClubWcMatch|startRelegationMatch|startNatLiveMatch|simNatRoundQuick|openSeasonEnd)\([^"]*\)"[^>]*>[\s\S]*?<\/button>/g, lockedBanner);
   }
-  const hotseatBarHtml = isHotseatWaiting ? `
-    <div class="panel" style="border-color:var(--blue); background:linear-gradient(135deg,#0c1c2e 0%,#10261b 100%);">
-      <div class="flex-between" style="margin-bottom:5px;">
-        <span class="retro-title text-blue" style="font-size:11.5px;">👥 HOTSEAT-ZUG (MANAGER ${state.activeMgrIdx+1}/${mgrsOv.length})</span>
-        <span class="pill lp-2">Vorbereitung</span>
+  const hotseatBarHtml = isHotseatMulti ? `
+    <div class="panel" style="border-color:var(--blue); background:linear-gradient(135deg,#0c1c2e 0%,#10261b 100%); padding:8px 10px;">
+      <div class="flex-between" style="margin-bottom:${isHotseatWaiting?'6px':'2px'}; flex-wrap:wrap; gap:4px;">
+        <span class="retro-title text-blue" style="font-size:11px;">👥 HOTSEAT • SPIELER ${state.activeMgrIdx+1}/${mgrsOv.length}: ${state.managerName}</span>
+        <span class="pill lp-2">${isHotseatWaiting ? 'Zug beendet' : 'Am Zug (Live-Spiel)'}</span>
       </div>
-      <div class="text-muted" style="font-size:10.5px; margin-bottom:7px;">Wenn deine Aufstellung, Transfers &amp; Finanzen stehen, übergib das Gerät an <strong>${nextHotseatMgr.managerName}</strong> (${getClubInfo(nextHotseatMgr.userClubId).name}).</div>
-      <button class="btn btn-blue btn-block retro-title" style="padding:10px;" onclick="switchActiveManager(${state.activeMgrIdx+1}, true)">✅ ZUG BEENDEN → WEITER AN ${nextHotseatMgr.managerName.toUpperCase()} ▶</button>
+      ${isHotseatWaiting && nextHotseatMgr ? `
+        <button class="btn btn-blue btn-block retro-title btn-sm" style="padding:9px;" onclick="switchActiveManager(${nextHotseatIdx}, true)">🔄 WEITER AN ${nextHotseatMgr.managerName.toUpperCase()} ▶</button>
+      ` : `<div class="mono text-muted" style="font-size:10px;">Starte unten direkt dein Live-Spiel — danach ist automatisch ${nextHotseatMgr ? `<strong>${nextHotseatMgr.managerName}</strong>` : 'der nächste Spieltag'} dran!</div>`}
     </div>` : '';
 
   const newsArr = ensureNews();
@@ -21416,18 +21434,45 @@ function concludeMatch() {
       stats: { ...matchCtx.stats, ycH: matchCtx.events.filter(e=>e.type==='yc' && e.text.includes(matchCtx.hc.short)).length, ycA: matchCtx.events.filter(e=>e.type==='yc' && e.text.includes(matchCtx.ac.short)).length }
     };
     applyLgRes(state.clubs[matchCtx.hc.id], state.clubs[matchCtx.ac.id], matchCtx.hg, matchCtx.ag);
-    matchCtx.others.forEach(om => {
-      const r = simQuickMatch(om.h, om.a, true, false, true);
-      om.hg = r.hg; om.ag = r.ag; om.details = r.details;
-      applyLgRes(state.clubs[om.h], state.clubs[om.a], om.hg, om.ag);
-    });
-    ulg.md++;
-    // Alle anderen 22 deutschen Ligen parallel simulieren (inkl. Torschützen!)
-    LEAGUE_DEFS.forEach(ld => {
-      if (ld.id === uLid) return;
-      const lo = state.leagues[ld.id];
-      if (lo && lo.md < lo.max) { lo.sched[lo.md].forEach(m => { const r = simQuickMatch(m.h, m.a, true, false); m.hg = r.hg; m.ag = r.ag; applyLgRes(state.clubs[m.h], state.clubs[m.a], m.hg, m.ag); }); lo.md++; }
-    });
+    const _hsMgrs = ensureManagers();
+    const _isHotseatLg = _hsMgrs.length > 1 && !(typeof onlineCtx !== 'undefined' && onlineCtx.active);
+    let _hsStillPending = false;
+    if (_isHotseatLg) {
+      if (!Array.isArray(state._hotseatRoundPlayed)) state._hotseatRoundPlayed = [];
+      if (!state._hotseatRoundPlayed.includes(state.activeMgrIdx)) state._hotseatRoundPlayed.push(state.activeMgrIdx);
+      // Direktes Duell zwischen zwei Hotseat-Managern: Gegner zählt ebenfalls als gespielt!
+      const _oppClubId = matchCtx.hc.id === uc.id ? matchCtx.ac.id : matchCtx.hc.id;
+      const _oppMgrIdx = _hsMgrs.findIndex((m, idx) => idx !== state.activeMgrIdx && m.userClubId === _oppClubId);
+      if (_oppMgrIdx >= 0 && !state._hotseatRoundPlayed.includes(_oppMgrIdx)) {
+        state._hotseatRoundPlayed.push(_oppMgrIdx);
+      }
+      _hsStillPending = getHotseatNextUnplayedIdx() !== -1;
+    }
+    if (!_hsStillPending) {
+      // Alle Hotseat-Manager dieser Runde haben gespielt -> restliche KI-Partien & alle anderen Ligen simulieren!
+      const curRoundAll = ulg.sched[ulg.md] || [];
+      curRoundAll.forEach(om => {
+        if (om.hg !== null) return;
+        const r = simQuickMatch(om.h, om.a, true, false, true);
+        om.hg = r.hg; om.ag = r.ag; om.details = r.details;
+        applyLgRes(state.clubs[om.h], state.clubs[om.a], om.hg, om.ag);
+      });
+      ulg.md++;
+      LEAGUE_DEFS.forEach(ld => {
+        if (ld.id === uLid) return;
+        const lo = state.leagues[ld.id];
+        if (lo && lo.md < lo.max) {
+          lo.sched[lo.md].forEach(m => {
+            if (m.hg !== null) return;
+            const r = simQuickMatch(m.h, m.a, true, false);
+            m.hg = r.hg; m.ag = r.ag;
+            applyLgRes(state.clubs[m.h], state.clubs[m.a], m.hg, m.ag);
+          });
+          lo.md++;
+        }
+      });
+      if (_isHotseatLg) state._hotseatRoundPlayed = [];
+    }
     const spMap = ensureSponsors(), diff = getDiffCfg();
     const userGoals = isHome ? matchCtx.hg : matchCtx.ag;
     ensureStadiumData(uc);
@@ -21607,11 +21652,16 @@ function concludeMatch() {
     }
   }
 
-  let hotseatSummaries = [];
+  const _isOnlineHostMode = !!(typeof onlineCtx !== 'undefined' && onlineCtx.active);
+  if (!Array.isArray(state._pendingHotseatSummary)) state._pendingHotseatSummary = [];
   if (matchCtx.mode === 'league' && ensureManagers().length > 1) {
-    hotseatSummaries = settleOtherHotseatManagersAfterLeagueMatchday();
+    if (_isOnlineHostMode) {
+      try { state._pendingHotseatSummary = settleOtherHotseatManagersAfterLeagueMatchday(); } catch (e) { console.error('Hotseat settle error:', e); }
+    } else {
+      const _ownLineHs = `• <strong>${state.managerName}</strong> (${uc.short}): ${matchCtx.hc.short} <strong>${matchCtx.hg}:${matchCtx.ag}</strong> ${matchCtx.ac.short}`;
+      if (!state._pendingHotseatSummary.includes(_ownLineHs)) state._pendingHotseatSummary.push(_ownLineHs);
+    }
   }
-  state._pendingHotseatSummary = hotseatSummaries;
 
   const uLidRep = getClubLid(uc);
   const playedRoundIdx = matchCtx.mode === 'league'
@@ -21647,7 +21697,7 @@ function concludeMatch() {
   syncTransferWindowEvents();
   syncActiveManagerToSlot();
   if (matchCtx.mode !== 'league' && matchCtx.mode !== 'friendly' && ensureManagers().length > 1 && typeof settleOtherManagersAfterCupNight === 'function') {
-    settleOtherManagersAfterCupNight(matchCtx.mode, matchCtx.ck || null);
+    try { settleOtherManagersAfterCupNight(matchCtx.mode, matchCtx.ck || null); } catch (e) { console.error('Cup settle error:', e); }
   }
   saveGame();
   if (typeof onlineHostBroadcastState === 'function' && onlineCtx.active && onlineCtx.role === 'host' && matchCtx.mode !== 'friendly') {
@@ -22851,6 +22901,9 @@ function openNewspaperModal(fromMatchFlow = false) {
 }
 
 function finishPostMatchTransition() {
+  closeModal('modal-match');
+  closeModal('modal-report');
+  closeModal('modal-newspaper');
   if (typeof onlineCtx !== 'undefined' && onlineCtx.active) {
     renderCurrentTab();
     return;
@@ -22860,14 +22913,25 @@ function finishPostMatchTransition() {
     openSackedModal();
     return;
   }
-  const mgrs = ensureManagers();
-  if (mgrs.length > 1 && state.lastReport && state.lastReport.mode !== 'friendly') {
-    const r = state.lastReport;
-    const ownLine = `• <strong>${state.managerName}</strong> (${getUC().short}): ${getClubInfo(r.hId).short} <strong>${r.hg}:${r.ag}</strong> ${getClubInfo(r.aId).short}`;
-    const allLines = [ownLine, ...(state._pendingHotseatSummary || [])];
-    state._pendingHotseatSummary = [];
-    switchActiveManager(0, true, `<strong>📋 Ergebnisse der Hotseat-Manager:</strong><br>${allLines.join('<br>')}`);
-    return;
+  try {
+    const mgrs = ensureManagers();
+    if (mgrs.length > 1 && state.lastReport && state.lastReport.mode !== 'friendly') {
+      const nextUnplayed = getHotseatNextUnplayedIdx();
+      const lines = Array.isArray(state._pendingHotseatSummary) && state._pendingHotseatSummary.length
+        ? [...state._pendingHotseatSummary]
+        : [`• <strong>${state.managerName}</strong> (${getUC().short}): ${getClubInfo(state.lastReport.hId).short} <strong>${state.lastReport.hg}:${state.lastReport.ag}</strong> ${getClubInfo(state.lastReport.aId).short}`];
+      if (nextUnplayed !== -1) {
+        switchActiveManager(nextUnplayed, true, `<strong>📋 Bisherige Ergebnisse dieses Spieltags:</strong><br>${lines.join('<br>')}<br><span class="text-gold">Jetzt startet dein Live-Spiel!</span>`);
+        return;
+      } else {
+        state._pendingHotseatSummary = [];
+        state._hotseatRoundPlayed = [];
+        switchActiveManager(0, true, `<strong>📋 Alle Ergebnisse der Hotseat-Manager:</strong><br>${lines.join('<br>')}`);
+        return;
+      }
+    }
+  } catch (e) {
+    console.error('Hotseat transition error:', e);
   }
   renderCurrentTab();
   if (state && state.lastReport && state.lastReport.mode === 'league') {
