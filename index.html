@@ -3212,7 +3212,7 @@
       </div>
 
       <div class="panel-navy" style="margin-bottom:8px;">
-        <div class="panel-hdr"><span class="panel-title">Realismus &amp; Darstellung</span></div>
+        <div class="panel-hdr"><span class="panel-title">⚖️ Spielregeln</span></div>
         <div class="flex-col" style="gap:6px;">
           <div class="stat-box flex-between">
             <div>
@@ -3244,6 +3244,19 @@
           </div>
           <div class="stat-box flex-between">
             <div>
+              <span style="font-size:11.5px; font-weight:700;">Pokal &amp; UEFA ohne Beteiligung automatisch</span>
+              <div class="mono text-muted" style="font-size:9.5px;">AN = Auslosung &amp; Simulation still im Hintergrund • AUS = manuell anzeigen</div>
+            </div>
+            <button id="set-skip-cups-btn" class="switch-btn switch-on" onclick="toggleSkipInactiveCupsSetting()">AN</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-navy" style="margin-bottom:8px;">
+        <div class="panel-hdr"><span class="panel-title">⚽ Matchday &amp; Tempo</span></div>
+        <div class="flex-col" style="gap:6px;">
+          <div class="stat-box flex-between">
+            <div>
               <span style="font-size:11.5px; font-weight:700;">📋 Vorbericht &amp; Gegner-Analyse</span>
               <div class="mono text-muted" style="font-size:9.5px;">Vor jedem Spielstart: Analyse, Formation &amp; Aufstellung</div>
             </div>
@@ -3266,11 +3279,52 @@
           </div>
           <div class="stat-box flex-between">
             <div>
-              <span style="font-size:11.5px; font-weight:700;">Pokal &amp; UEFA ohne Beteiligung automatisch</span>
-              <div class="mono text-muted" style="font-size:9.5px;">AN = Auslosung &amp; Simulation still im Hintergrund • AUS = manuell anzeigen</div>
+              <span style="font-size:11.5px; font-weight:700;">🗣️ Halbzeit-Ansprache</span>
+              <div class="mono text-muted" style="font-size:9.5px;">AUS = Pause automatisch durchlaufen (spart 1 Klick pro Spiel)</div>
             </div>
-            <button id="set-skip-cups-btn" class="switch-btn switch-on" onclick="toggleSkipInactiveCupsSetting()">AN</button>
+            <button id="set-ht-talk-btn" class="switch-btn switch-on" onclick="toggleHtTalkSetting()">AN</button>
           </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">⏸️ Auto-Pause bei Schlüsselszenen</span>
+              <div class="mono text-muted" style="font-size:9.5px;">Pausiert bei eigener Roter Karte oder Elfmeter (ideal auf 3×/5×)</div>
+            </div>
+            <button id="set-autopause-btn" class="switch-btn switch-off" onclick="toggleAutoPauseEventsSetting()">AUS</button>
+          </div>
+          <div class="stat-box">
+            <div class="flex-between" style="margin-bottom:4px;">
+              <div>
+                <span style="font-size:11.5px; font-weight:700;">📰 Spielbericht-Starttab</span>
+                <div class="mono text-muted" style="font-size:9.5px;">Welcher Reiter sich nach Abpfiff zuerst öffnet</div>
+              </div>
+              <span id="set-rep-tab-lbl" class="mono text-gold" style="font-size:10px; font-weight:900;">Bericht</span>
+            </div>
+            <div class="grid-3" style="gap:5px;">
+              <button type="button" class="btn btn-xs btn-gold" id="set-rt-report" onclick="setReportStartTabSetting('report')">Bericht</button>
+              <button type="button" class="btn btn-xs" id="set-rt-paper" onclick="setReportStartTabSetting('paper')">Zeitung</button>
+              <button type="button" class="btn btn-xs" id="set-rt-table" onclick="setReportStartTabSetting('table')">Tabelle</button>
+            </div>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">🎱 Auslosungs-Animation</span>
+              <div class="mono text-muted" style="font-size:9.5px;">Show = Kugeln einzeln ziehen • Sofort = alle Lose direkt zeigen</div>
+            </div>
+            <button id="set-draw-anim-btn" class="switch-btn switch-on" onclick="toggleDrawAnimSetting()">Show</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">⚡ Tor- &amp; Standard-Animation</span>
+              <div class="mono text-muted" style="font-size:9.5px;">Kurz = verkürzte Jubel- &amp; Elfmeter-Wartezeit für flottes Spielen</div>
+            </div>
+            <button id="set-goal-fast-btn" class="switch-btn switch-off" onclick="toggleGoalAnimFastSetting()">Normal</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-navy" style="margin-bottom:8px;">
+        <div class="panel-hdr"><span class="panel-title">🎨 Optik, Audio &amp; Komfort</span></div>
+        <div class="flex-col" style="gap:6px;">
           <div class="stat-box flex-between">
             <div>
               <span style="font-size:11.5px; font-weight:700;">Retro-Soundeffekte &amp; Torsound</span>
@@ -3312,6 +3366,41 @@
               <div class="text-muted" style="font-size:10px;">Stadion-Nacht • Kontrast • Tageslicht</div>
             </div>
             <button id="set-theme-btn" class="switch-btn switch-off" onclick="cycleUiThemeSetting()">Nacht</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">✨ Tor-Effekte &amp; Screen-Shake</span>
+              <div class="text-muted" style="font-size:10px;">Torblitz, Ruckler, Konfetti &amp; Rand-Puls im Live-Spiel</div>
+            </div>
+            <button id="set-goal-fx-btn" class="switch-btn switch-on" onclick="toggleGoalFxSetting()">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">🌧️ Wetter- &amp; Flutlicht-Effekte</span>
+              <div class="text-muted" style="font-size:10px;">Regen-, Schnee- &amp; Wind-Partikel sowie Flutlicht-Kegel</div>
+            </div>
+            <button id="set-weather-fx-btn" class="switch-btn switch-on" onclick="toggleWeatherFxSetting()">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">📱 Wachhalte-Schutz (Wake Lock)</span>
+              <div class="text-muted" style="font-size:10px;">Hält das iPhone-Display im Live-Spiel eingeschaltet</div>
+            </div>
+            <button id="set-wakelock-btn" class="switch-btn switch-on" onclick="toggleWakeLockSetting()">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">🛡️ Backup-Erinnerung</span>
+              <div class="text-muted" style="font-size:10px;">Hinweis am Saisonende, falls lange keine .json gesichert wurde</div>
+            </div>
+            <button id="set-backup-nudge-btn" class="switch-btn switch-on" onclick="toggleBackupNudgeSetting()">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">💬 Routine-Bestätigungen</span>
+              <div class="text-muted" style="font-size:10px;">AUS = weniger Klicks bei Postfach/Leihabbruch (Löschen bleibt geschützt)</div>
+            </div>
+            <button id="set-routine-confirm-btn" class="switch-btn switch-on" onclick="toggleRoutineConfirmSetting()">AN</button>
           </div>
           <div class="stat-box">
             <div class="flex-between" style="margin-bottom:4px;">
@@ -13657,10 +13746,18 @@ function deleteNewsItem(id, ev) {
   showToast('🗑️ Nachricht gelöscht.');
 }
 
+function confirmRoutine(title, text, cb) {
+  if (!isRoutineConfirmEnabled()) {
+    if (typeof cb === 'function') cb();
+    return;
+  }
+  openConfirm(title, text, cb);
+}
+
 function clearNewsInbox() {
   const arr = ensureNews();
   if (!arr.length) { showToast('Postfach ist bereits leer.'); return; }
-  openConfirm('Postfach leeren?', `Alle ${arr.length} Nachrichten im Postfach unwiderruflich löschen?`, () => {
+  confirmRoutine('Postfach leeren?', `Alle ${arr.length} Nachrichten im Postfach unwiderruflich löschen?`, () => {
     state.news = [];
     saveGame();
     renderNewsModalList();
@@ -14836,6 +14933,29 @@ function refreshSettingsModal() {
     const sb = document.getElementById('set-spd-' + k);
     if (sb) sb.classList.toggle('btn-gold', k === defSpd);
   });
+  const _syncSw = (id, on, onTxt = 'AN', offTxt = 'AUS') => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = 'switch-btn ' + (on ? 'switch-on' : 'switch-off');
+    el.textContent = on ? onTxt : offTxt;
+  };
+  _syncSw('set-ht-talk-btn', isHtTalkEnabled());
+  _syncSw('set-autopause-btn', isAutoPauseEventsEnabled());
+  _syncSw('set-draw-anim-btn', isDrawAnimEnabled(), 'Show', 'Sofort');
+  _syncSw('set-goal-fast-btn', isGoalAnimFast(), 'Kurz', 'Normal');
+  _syncSw('set-goal-fx-btn', isGoalFxEnabled());
+  _syncSw('set-weather-fx-btn', isWeatherFxEnabled());
+  _syncSw('set-wakelock-btn', isWakeLockEnabled());
+  _syncSw('set-backup-nudge-btn', isBackupNudgeEnabled());
+  _syncSw('set-routine-confirm-btn', isRoutineConfirmEnabled());
+  const rt = getReportStartTab();
+  const rtLblMap = { report: 'Bericht', paper: 'Zeitung', table: 'Tabelle' };
+  const rtLbl = document.getElementById('set-rep-tab-lbl');
+  if (rtLbl) rtLbl.textContent = rtLblMap[rt] || 'Bericht';
+  ['report', 'paper', 'table'].forEach(k => {
+    const rb = document.getElementById('set-rt-' + k);
+    if (rb) rb.classList.toggle('btn-gold', k === rt);
+  });
   const scBtn = document.getElementById('set-skip-cups-btn');
   if (scBtn) {
     const scOn = isSkipInactiveCupsEnabled();
@@ -15095,6 +15215,7 @@ function renderCmdPaletteList(query = '') {
 /* ---------- iPHONE-SPIELTAGS-WÄCHTER (Wake Lock, Edge-Pulse & Backup) ---------- */
 let _matchWakeLock = null;
 async function requestMatchWakeLock() {
+  if (!isWakeLockEnabled()) return;
   try {
     if (typeof navigator !== 'undefined' && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
       if (_matchWakeLock) return;
@@ -15107,6 +15228,7 @@ function releaseMatchWakeLock() {
   try { if (_matchWakeLock) { _matchWakeLock.release?.(); _matchWakeLock = null; } } catch (e) { _matchWakeLock = null; }
 }
 function triggerMatchEdgePulse(color = 'rgba(34,197,94,0.7)') {
+  if (!isGoalFxEnabled()) return;
   try {
     const ov = document.getElementById('modal-match');
     if (!ov || !ov.style || !ov.classList) return;
@@ -23393,7 +23515,7 @@ function recallLoanedOutPlayer(loanIdx) {
   if (!entry) return;
   if (uc.squad.length >= 30) { showToast('Kader voll (30/30)! Erst Platz schaffen.'); return; }
   const breakFee = Math.max(10000, Math.round((entry.fee || 20000) * 0.5 / 5000) * 5000);
-  openConfirm(
+  confirmRoutine(
     `${entry.player.name} vorzeitig zurückholen?`,
     `Leihabbruch bei ${entry.toClubName} kostet ${fmtEuro(breakFee)} Entschädigung.`,
     () => {
@@ -26927,6 +27049,9 @@ function launchDrawModal(cfg) {
   setDrawSpeed(drawSpeedMode);
   updateDrawModalButtons();
   document.getElementById('modal-draw').classList.add('open');
+  if (!isDrawAnimEnabled()) {
+    drawAllBallsInstant();
+  }
 }
 
 function stopAutoDraw() {
@@ -27379,6 +27504,93 @@ function setDefaultMatchSpeed(s) {
   if (typeof refreshSettingsModal === 'function') refreshSettingsModal();
   const labels = { 1: 'Normal', 2: 'Flott', 3: 'Schnell', 5: 'Turbo' };
   showToast(`Spielgeschwindigkeit: ${spd}× (${labels[spd]})`);
+}
+
+function isHtTalkEnabled() { return !state || state.htTalkEnabled !== false; }
+function toggleHtTalkSetting() {
+  if (!state) return;
+  state.htTalkEnabled = !isHtTalkEnabled();
+  saveGame(); refreshSettingsModal();
+  showToast('Halbzeit-Ansprache: ' + (state.htTalkEnabled ? 'AN' : 'AUS (automatisch weiter)'));
+}
+
+function isAutoPauseEventsEnabled() { return !!(state && state.autoPauseEvents === true); }
+function toggleAutoPauseEventsSetting() {
+  if (!state) return;
+  state.autoPauseEvents = !isAutoPauseEventsEnabled();
+  saveGame(); refreshSettingsModal();
+  showToast('Auto-Pause bei Schlüsselszenen: ' + (state.autoPauseEvents ? 'AN' : 'AUS'));
+}
+
+const VALID_REPORT_TABS = ['report', 'paper', 'table'];
+function getReportStartTab() {
+  if (state && VALID_REPORT_TABS.includes(state.reportStartTab)) return state.reportStartTab;
+  return 'report';
+}
+function setReportStartTabSetting(tab) {
+  if (!state || !VALID_REPORT_TABS.includes(tab)) return;
+  state.reportStartTab = tab;
+  saveGame(); refreshSettingsModal();
+  const lbl = { report: 'Bericht', paper: 'Zeitung', table: 'Tabelle' };
+  showToast('Spielbericht-Starttab: ' + lbl[tab]);
+}
+
+function isDrawAnimEnabled() { return !state || state.drawAnimEnabled !== false; }
+function toggleDrawAnimSetting() {
+  if (!state) return;
+  state.drawAnimEnabled = !isDrawAnimEnabled();
+  saveGame(); refreshSettingsModal();
+  showToast('Auslosungs-Animation: ' + (state.drawAnimEnabled ? 'Show (einzeln)' : 'Sofort (alle Lose)'));
+}
+
+function isGoalAnimFast() { return !!(state && state.goalAnimFast === true); }
+function toggleGoalAnimFastSetting() {
+  if (!state) return;
+  state.goalAnimFast = !isGoalAnimFast();
+  saveGame(); refreshSettingsModal();
+  showToast('Tor- & Standard-Animation: ' + (state.goalAnimFast ? 'Kurz' : 'Normal'));
+}
+
+function isGoalFxEnabled() { return !state || state.goalFxEnabled !== false; }
+function toggleGoalFxSetting() {
+  if (!state) return;
+  state.goalFxEnabled = !isGoalFxEnabled();
+  saveGame(); refreshSettingsModal();
+  showToast('Tor-Effekte & Screen-Shake: ' + (state.goalFxEnabled ? 'AN' : 'AUS'));
+}
+
+function isWeatherFxEnabled() { return !state || state.weatherFxEnabled !== false; }
+function toggleWeatherFxSetting() {
+  if (!state) return;
+  state.weatherFxEnabled = !isWeatherFxEnabled();
+  saveGame(); refreshSettingsModal();
+  showToast('Wetter- & Flutlicht-Effekte: ' + (state.weatherFxEnabled ? 'AN' : 'AUS'));
+}
+
+function isWakeLockEnabled() { return !state || state.wakeLockEnabled !== false; }
+function toggleWakeLockSetting() {
+  if (!state) return;
+  state.wakeLockEnabled = !isWakeLockEnabled();
+  if (!state.wakeLockEnabled) releaseMatchWakeLock();
+  else if (matchCtx && !matchCtx.finished) requestMatchWakeLock();
+  saveGame(); refreshSettingsModal();
+  showToast('Wachhalte-Schutz (Wake Lock): ' + (state.wakeLockEnabled ? 'AN' : 'AUS'));
+}
+
+function isBackupNudgeEnabled() { return !state || state.backupNudgeEnabled !== false; }
+function toggleBackupNudgeSetting() {
+  if (!state) return;
+  state.backupNudgeEnabled = !isBackupNudgeEnabled();
+  saveGame(); refreshSettingsModal();
+  showToast('Backup-Erinnerung: ' + (state.backupNudgeEnabled ? 'AN' : 'AUS'));
+}
+
+function isRoutineConfirmEnabled() { return !state || state.routineConfirmEnabled !== false; }
+function toggleRoutineConfirmSetting() {
+  if (!state) return;
+  state.routineConfirmEnabled = !isRoutineConfirmEnabled();
+  saveGame(); refreshSettingsModal();
+  showToast('Routine-Bestätigungen: ' + (state.routineConfirmEnabled ? 'AN' : 'AUS'));
 }
 
 function calcWinProbsFromXg(lamH, lamA) {
@@ -28565,7 +28777,10 @@ function triggerSetPieceEvent(kind, isHomeTeam, instant = false) {
     addTicker(`${curMinLbl} ⚡ FREISTOSS in Tornähe (${dist}m) für ${team.short}! ${takerName} steht bereit…`, false);
   }
 
-  const delayMs = kind === 'penalty' ? 1450 : 1250;
+  const delayMs = isGoalAnimFast() ? (kind === 'penalty' ? 500 : 450) : (kind === 'penalty' ? 1450 : 1250);
+  if (kind === 'penalty' && isAutoPauseEventsEnabled() && !matchCtx.paused) {
+    matchCtx.autoPauseAfterSetPiece = true;
+  }
   _setPieceTimer = setTimeout(() => {
     _setPieceTimer = null;
     if (!matchCtx || matchCtx.finished) return;
@@ -28630,12 +28845,15 @@ function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
   matchCtx.tx = side === 'right' ? 0.985 : 0.015;
   matchCtx.ty = 0.44 + Math.random() * 0.12;
   matchCtx.goalAnim = { side, start: performance.now() };
-  matchCtx.shakeUntil = performance.now() + 420;
+  if (isGoalFxEnabled()) {
+    matchCtx.shakeUntil = performance.now() + 420;
+    const scoringClub = side === 'right' ? matchCtx.hc : matchCtx.ac;
+    matchCtx.goalFlash = { color: (scoringClub && scoringClub.c1) || '#facc15', start: performance.now(), dur: 520 };
+    spawnGoalConfetti(side, scoringClub.c1, scoringClub.c2);
+  }
   const scoringClub = side === 'right' ? matchCtx.hc : matchCtx.ac;
-  matchCtx.goalFlash = { color: (scoringClub && scoringClub.c1) || '#facc15', start: performance.now(), dur: 520 };
   pushMatchMomentum(side === 'right' ? 32 : -32);
   updateLiveMomentumSvg();
-  spawnGoalConfetti(side, scoringClub.c1, scoringClub.c2);
   const liveUserId = getLiveUserTeam().id;
   const isHomeGoal = (side === 'right');
   const isUserGoal = (side === 'right' && matchCtx.hc.id === liveUserId) || (side === 'left' && matchCtx.ac.id === liveUserId);
@@ -28656,10 +28874,19 @@ function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
     matchCtx.ballTrail = [];
     document.getElementById('goal-banner').classList.add('hidden');
     if (!matchCtx.paused && !matchCtx.finished) {
-      setStadiumAmbienceMode('normal');
-      setMatchSpeed(matchCtx.speed);
+      if (matchCtx.autoPauseAfterSetPiece) {
+        matchCtx.autoPauseAfterSetPiece = false;
+        matchCtx.paused = true;
+        const pBtn = document.getElementById('spd-0');
+        if (pBtn) { pBtn.classList.add('btn-gold'); pBtn.textContent = '▶ Weiter'; }
+        setStadiumAmbienceMode('paused');
+        updateMatchTimeline();
+      } else {
+        setStadiumAmbienceMode('normal');
+        setMatchSpeed(matchCtx.speed);
+      }
     }
-  }, 1750);
+  }, isGoalAnimFast() ? 650 : 1750);
 }
 
 function tickMinute(instant = false) {
@@ -28785,6 +29012,14 @@ function tickMinute(instant = false) {
         updateMatchTimeline(true);
         playRetroSfx('whistle');
         addTicker(`${matchCtx.min}' 🟥 GELB-ROT für ${p.name}! Dein Team spielt in Unterzahl!`, true);
+        if (!instant && isAutoPauseEventsEnabled() && !matchCtx.paused && !matchCtx.finished) {
+          matchCtx.paused = true;
+          clearInterval(matchTimer); matchTimer = null;
+          const pBtn = document.getElementById('spd-0');
+          if (pBtn) { pBtn.classList.add('btn-gold'); pBtn.textContent = '▶ Weiter'; }
+          setStadiumAmbienceMode('paused');
+          updateMatchTimeline();
+        }
       }
     }
   }
@@ -28955,12 +29190,16 @@ function tickMinute(instant = false) {
   if (matchCtx.min === 45 && !matchCtx.htDone && (matchCtx.stopMin || 0) >= (matchCtx.htStop || 1)) {
     matchCtx.htDone = true; matchCtx.htH = matchCtx.hg; matchCtx.htA = matchCtx.ag;
     if (!instant) {
-      matchCtx.paused = true; clearInterval(matchTimer); matchTimer = null;
       playRetroSfx('halftime');
-      setStadiumAmbienceMode('halftime');
       updateMatchTimeline();
-      openHalftimeBox();
       runCoTrainerSubCheck(true);
+      if (isHtTalkEnabled()) {
+        matchCtx.paused = true; clearInterval(matchTimer); matchTimer = null;
+        setStadiumAmbienceMode('halftime');
+        openHalftimeBox();
+      } else {
+        addTicker(`45' ⏱️ Halbzeit (${matchCtx.hg}:${matchCtx.ag}) — direkt weiter (Ansprache AUS).`, false, true);
+      }
     }
   }
 
@@ -30446,7 +30685,7 @@ function drawPitch() {
   const wxKey = (matchCtx.weather && matchCtx.weather.key) || 'sun';
   const reducedMotion = (typeof window !== 'undefined' && window.matchMedia) ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
   let didShake = false;
-  if (view2dOpts.fx && !reducedMotion && matchCtx.shakeUntil && nowPre < matchCtx.shakeUntil) {
+  if (view2dOpts.fx && isGoalFxEnabled() && !reducedMotion && matchCtx.shakeUntil && nowPre < matchCtx.shakeUntil) {
     const mag = Math.max(1.5, w / 160) * ((matchCtx.shakeUntil - nowPre) / 420);
     ctx.save();
     ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
@@ -30731,7 +30970,8 @@ function drawPitch() {
 
   // 7. Flutlicht-Kegel (Nacht/UEFA/Pokal/Derby), Wetter-Partikel & Klubfarben-Torblitz
   if (view2dOpts.fx) {
-    const isFloodlit = night || ['pokal','fa_cup','copa_rey','coppa_it','community_shield','supercopa_es','supercoppa_it'].includes(matchCtx.mode) || (matchCtx.hc && matchCtx.ac && isClassicDerby(matchCtx.hc.id, matchCtx.ac.id));
+    const wxFxOn = isWeatherFxEnabled();
+    const isFloodlit = wxFxOn && (night || ['pokal','fa_cup','copa_rey','coppa_it','community_shield','supercopa_es','supercoppa_it'].includes(matchCtx.mode) || (matchCtx.hc && matchCtx.ac && isClassicDerby(matchCtx.hc.id, matchCtx.ac.id)));
     if (isFloodlit) {
       [[0,0],[w,0],[0,h],[w,h]].forEach(([cx, cy]) => {
         const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, w * 0.34);
@@ -30741,7 +30981,7 @@ function drawPitch() {
         ctx.fillRect(0, 0, w, h);
       });
     }
-    if (!reducedMotion && (wxKey === 'rain' || wxKey === 'snow' || wxKey === 'wind')) {
+    if (wxFxOn && !reducedMotion && (wxKey === 'rain' || wxKey === 'snow' || wxKey === 'wind')) {
       const tSec = now * 0.001;
       const seed0 = matchCtx.weatherSeed || 7;
       const cnt = wxKey === 'rain' ? 38 : wxKey === 'snow' ? 28 : 14;
@@ -30768,7 +31008,7 @@ function drawPitch() {
       }
       ctx.restore();
     }
-    if (matchCtx.goalFlash && !reducedMotion) {
+    if (matchCtx.goalFlash && isGoalFxEnabled() && !reducedMotion) {
       const gf = matchCtx.goalFlash;
       const elapsed = now - gf.start;
       if (elapsed < gf.dur) {
@@ -31248,11 +31488,11 @@ function renderPostMatchModalContent() {
   `;
 }
 
-function openMatchReport(initialTab = 'report') {
+function openMatchReport(initialTab = null) {
   closeModal('modal-match');
   const r = state.lastReport; if (!r) return;
   reportRightTab = 'table';
-  postMatchTab = initialTab || 'report';
+  postMatchTab = initialTab || getReportStartTab() || 'report';
   renderPostMatchModalContent();
 
   const contBtn = document.getElementById('btn-report-continue');
@@ -32023,7 +32263,7 @@ function _openSeasonEndImpl() {
         <div class="mono" style="font-size:10.5px; margin-top:2px;">Ziel „${escHtml(cl.label)}“ (Platz ${uRk}): <strong class="${met?'text-green':'text-red'}">${met?`ERFÜLLT! +${fmtShort(cl.bonus)}`:`Verfehlt: -${fmtShort(cl.penalty)}`}</strong></div>
       </div>`;
     })()}
-    ${(state.year - (state.lastBackupSeason || state.year) >= 2) ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--blue);"><div class="flex-between" style="gap:6px; flex-wrap:wrap;"><span class="mono" style="font-size:10px;">🛡️ <strong>Backup-Tipp:</strong> Letzte Sicherung vor ${state.year - (state.lastBackupSeason || state.year)} Saisons!</span><button type="button" class="btn btn-xs btn-blue" onclick="downloadSaveJson()">⬇️ .json sichern</button></div></div>` : ''}
+    ${(isBackupNudgeEnabled() && (state.year - (state.lastBackupSeason || state.year) >= 2)) ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--blue);"><div class="flex-between" style="gap:6px; flex-wrap:wrap;"><span class="mono" style="font-size:10px;">🛡️ <strong>Backup-Tipp:</strong> Letzte Sicherung vor ${state.year - (state.lastBackupSeason || state.year)} Saisons!</span><button type="button" class="btn btn-xs btn-blue" onclick="downloadSaveJson()">⬇️ .json sichern</button></div></div>` : ''}
   `;
   document.getElementById('modal-season-end').classList.add('open');
   if (seasonTrophies.length) {
@@ -32666,6 +32906,16 @@ function migrateStateIfNeeded() {
   if (typeof state.pkEnabled !== 'boolean') { state.pkEnabled = true; dirty = true; }
   if (typeof state.briefingEnabled !== 'boolean') { state.briefingEnabled = true; dirty = true; }
   if (!VALID_MATCH_SPEEDS.includes(Number(state.defaultMatchSpeed))) { state.defaultMatchSpeed = getDefaultMatchSpeed(); dirty = true; }
+  if (typeof state.htTalkEnabled !== 'boolean') { state.htTalkEnabled = true; dirty = true; }
+  if (typeof state.autoPauseEvents !== 'boolean') { state.autoPauseEvents = false; dirty = true; }
+  if (!VALID_REPORT_TABS.includes(state.reportStartTab)) { state.reportStartTab = 'report'; dirty = true; }
+  if (typeof state.drawAnimEnabled !== 'boolean') { state.drawAnimEnabled = true; dirty = true; }
+  if (typeof state.goalAnimFast !== 'boolean') { state.goalAnimFast = false; dirty = true; }
+  if (typeof state.goalFxEnabled !== 'boolean') { state.goalFxEnabled = true; dirty = true; }
+  if (typeof state.weatherFxEnabled !== 'boolean') { state.weatherFxEnabled = true; dirty = true; }
+  if (typeof state.wakeLockEnabled !== 'boolean') { state.wakeLockEnabled = true; dirty = true; }
+  if (typeof state.backupNudgeEnabled !== 'boolean') { state.backupNudgeEnabled = true; dirty = true; }
+  if (typeof state.routineConfirmEnabled !== 'boolean') { state.routineConfirmEnabled = true; dirty = true; }
   if (typeof state.soundEnabled !== 'boolean') { state.soundEnabled = true; dirty = true; }
   if (typeof state.chantsEnabled !== 'boolean') { state.chantsEnabled = true; dirty = true; }
   if (!state.goalHornStyle) { state.goalHornStyle = 'mix'; dirty = true; }
