@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BL Ultimate">
@@ -268,8 +268,8 @@
   .lp-4 { background: #7c3aed; color: #fff; }
   .lp-5 { background: #b45309; color: #fff; }
   .lp-ucl { background: #1d4ed8; color: #fff; border: 1px solid #93c5fd; }
-  .lp-uel { background: #ea580c; color: #fff; border: 1px solid #fed7aa; }
-  .lp-uecl { background: #16a34a; color: #fff; border: 1px solid #bbf7d0; }
+  .lp-uel { background: #c2410c; color: #fff; border: 1px solid #fed7aa; }
+  .lp-uecl { background: #15803d; color: #fff; border: 1px solid #bbf7d0; }
 
   .player-row {
     display: flex; align-items: center; justify-content: space-between;
@@ -289,9 +289,9 @@
   table.league-table td { padding: 4.5px 2px; border-bottom: 1px solid rgba(255,255,255,0.07); vertical-align: middle; }
   table.league-table tr.user-row { background: rgba(250, 204, 21, 0.18); font-weight: 700; }
 
-  .zone-cl { border-left: 3px solid var(--green); }
-  .zone-po { border-left: 3px solid var(--blue); }
-  .zone-uecl { border-left: 3px solid var(--purple); }
+  .zone-cl { border-left: 3px solid var(--blue); }
+  .zone-po { border-left: 3px solid var(--orange); }
+  .zone-uecl { border-left: 3px solid var(--green); }
   .zone-rel { border-left: 3px solid var(--orange); }
   .zone-down { border-left: 3px solid var(--red); }
 
@@ -2813,11 +2813,11 @@
     border-bottom: 2px solid var(--club-primary) !important;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35), 0 1px 0 var(--club-accent) inset;
   }
-  body.club-theme-on .nav-btn.active {
+  body.club-theme-on .nav-item.active {
     border-top: 2px solid var(--club-accent) !important;
     color: var(--club-accent) !important;
   }
-  body.club-theme-on #modal-match .match-board {
+  body.club-theme-on #modal-match .panel-navy {
     border-color: var(--club-primary) !important;
   }
   .shout-bar {
@@ -2845,6 +2845,44 @@
   @media (prefers-reduced-motion: reduce) {
     .edge-pulse-on { animation: none !important; }
   }
+
+  /* UX Paket A: iPhone-Ergonomie, Anti-Auto-Zoom, Touch-Targets, Scroll-Fade & Tabellen-Schutz */
+  button, .btn, .nav-item, .player-row { touch-action: manipulation; }
+  .sub-tabs {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 91%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 91%, transparent 100%);
+  }
+  .sub-tabs::-webkit-scrollbar { display: none; }
+  .sub-tab { flex: 0 0 auto; scroll-snap-align: start; }
+  @media (max-width: 767px), (pointer: coarse) {
+    input[type="text"], input[type="search"], input[type="number"], select, textarea {
+      font-size: 16px !important;
+    }
+    .btn-xs, .shout-btn, .menu-btn, .gear-btn, .canvas-gear-btn, .toto-pick {
+      min-height: 36px;
+    }
+    .help-q-btn, .info-dot-btn {
+      position: relative;
+    }
+    .help-q-btn::after, .info-dot-btn::after {
+      content: "";
+      position: absolute;
+      inset: -9px;
+    }
+    table.league-table {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+  }
+  .btn-red { background: #b91c1c; color: #fff; }
+  .co-r-green, .g-top, .switch-on, .pen-dot.hit { background: #15803d; }
+  .co-r-orange { background: #c2410c; }
+  .co-r-blue, .pill-loan { background: #0369a1; }
 
 </style>
 </head>
@@ -19639,7 +19677,7 @@ function renderOfficeOverview() {
         <div class="flex-center" style="gap:4px; flex-wrap:wrap;">
           ${state.lastNewspaper ? `<button class="btn btn-xs btn-gold" onclick="openNewspaperModal(false)">🗞️ Zeitung</button>` : ''}
           <button class="btn btn-xs btn-green" onclick="openAutoModal()">🤖 KI-Auto (${AUTO_MODULES_DEF.filter(m=>ensureAutoCfg()[m.k]).length}/8)</button>
-          <button class="btn btn-xs btn-blue" onclick="openNewsModal()">📰 Postfach${newsArr.length?` (${newsArr.length})`:''}</button>
+          <button class="btn btn-xs btn-blue" onclick="openNewsModal()">📰 Postfach${unreadNews?` (${unreadNews} neu)`:''}</button>
           ${newsArr.length ? `<button class="btn btn-xs btn-red" title="Postfach leeren" onclick="clearNewsInbox()">🗑️</button>` : ''}
         </div>
       </div>
@@ -19709,8 +19747,8 @@ function renderOfficeOverview() {
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='toto'; renderCurrentTab();">🎰 Toto ${fnQuick.toto.active?'(Aktiv ✓)':'tippen'}</button>
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='tax'; renderCurrentTab();">🏅 Prämie ${fnQuick.bonuses.nextWinTier>0?'+'+WIN_BONUS_TIERS[fnQuick.bonuses.nextWinTier].str+'⚡':'Aus'}</button>
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='finances'; finSub='tax'; renderCurrentTab();">🏛️ Steuer ${fmtShort(txQuick.taxDue)}</button>
-            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='marketing'; mktSub='pr'; renderCurrentTab();">❤️ Beliebt. ${ensureMarketing().popularity}%</button>
-            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='marketing'; mktSub='season'; renderCurrentTab();">🎟️ DK ${ensureMarketing().seasonTickets.sold?'✓':'verkaufen!'}</button>
+            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="clubSub='marketing'; mktSub='pr'; switchTab('stadium');">❤️ Beliebt. ${ensureMarketing().popularity}%</button>
+            <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="clubSub='marketing'; mktSub='season'; switchTab('stadium');">🎟️ DK ${ensureMarketing().seasonTickets.sold?'✓':'verkaufen!'}</button>
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="switchTab('squad'); squadSub='training'; renderCurrentTab();">🏕️ Camp ${ensureTrainingData().campsUsed}/3</button>
             <button class="btn btn-xs" style="padding:2px 5px; font-size:9.5px;" onclick="officeSub='calendar'; renderCurrentTab();">🤝 Test/Halle</button>
           </div>
@@ -20223,6 +20261,22 @@ function openContractModal(pid) {
   document.getElementById('modal-contract').classList.add('open');
 }
 
+function onContractSliderInput(val) {
+  if (!contractDraft) return;
+  const uc = getUC(), p = uc && uc.squad.find(x => x.id === contractDraft.pid);
+  if (!p) return;
+  const d = contractDraft;
+  d.offerSal = Number(val);
+  const salEl = document.getElementById('cm-offer-sal');
+  if (salEl) salEl.textContent = `${fmtEuro(d.offerSal)}/W`;
+  const chance = Math.min(99, calcContractAcceptChance(p, d.offerSal, d.addYears, d.bonus) + (d.releaseClause ? 12 : 0));
+  const chCol = chance >= 75 ? 'var(--green)' : chance >= 48 ? 'var(--gold)' : 'var(--red)';
+  const chValEl = document.getElementById('cm-chance-val');
+  if (chValEl) { chValEl.textContent = `${chance}%`; chValEl.style.color = chCol; }
+  const chBoxEl = document.getElementById('cm-chance-box');
+  if (chBoxEl) chBoxEl.style.borderColor = chCol;
+}
+
 function renderContractModalBody() {
   if (!contractDraft) return;
   const uc = getUC(), p = uc.squad.find(x => x.id === contractDraft.pid);
@@ -20258,9 +20312,9 @@ function renderContractModalBody() {
 
     <div class="flex-between mono" style="font-size:11px; margin-bottom:2px;">
       <span>Dein Gehaltsangebot:</span>
-      <strong class="text-gold">${fmtEuro(d.offerSal)}/W</strong>
+      <strong id="cm-offer-sal" class="text-gold">${fmtEuro(d.offerSal)}/W</strong>
     </div>
-    <input type="range" min="${minSal}" max="${maxSal}" step="200" value="${d.offerSal}" oninput="contractDraft.offerSal=Number(this.value); renderContractModalBody();" style="margin-bottom:8px;">
+    <input type="range" min="${minSal}" max="${maxSal}" step="200" value="${d.offerSal}" oninput="onContractSliderInput(this.value);" style="margin-bottom:8px;">
 
     <div class="stat-label" style="margin-bottom:4px;">Handgeld (einmalig):</div>
     <div class="grid-3" style="margin-bottom:9px;">
@@ -20272,14 +20326,15 @@ function renderContractModalBody() {
       <input type="checkbox" ${d.releaseClause?'checked':''} onchange="contractDraft.releaseClause=this.checked; contractDraft.offerSal=Math.max(500, Math.round((contractDraft.desired*(this.checked?0.88:1.0))/200)*200); renderContractModalBody();">
     </label>
 
-    <div class="stat-box flex-between" style="margin-bottom:9px; border-color:${chCol};">
+    <div id="cm-chance-box" class="stat-box flex-between" style="margin-bottom:9px; border-color:${chCol};">
       <span class="mono" style="font-size:11px;">Einigungs-Chance:</span>
-      <strong class="mono" style="font-size:14px; color:${chCol};">${Math.min(99, chance)}%</strong>
+      <strong id="cm-chance-val" class="mono" style="font-size:14px; color:${chCol};">${Math.min(99, chance)}%</strong>
     </div>
 
+    ${d.bonus > uc.budget ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--red); color:#fca5a5; font-size:10.5px;">⚠️ Zu wenig Guthaben fürs Handgeld (es fehlen <strong>${fmtShort(d.bonus - uc.budget)}</strong>).</div>` : ''}
     <div class="grid-2">
       <button class="btn" onclick="closeModal('modal-contract')">Abbrechen</button>
-      <button class="btn btn-green" ${d.bonus>uc.budget?'disabled':''} onclick="submitContractOffer()">Angebot vorlegen ✍️</button>
+      <button class="btn btn-green" ${d.bonus>uc.budget?'disabled':''} onclick="submitContractOffer()">${d.bonus>uc.budget?`Fehlt ${fmtShort(d.bonus - uc.budget)}`:'Angebot vorlegen ✍️'}</button>
     </div>
   `;
 }
@@ -22681,7 +22736,8 @@ function openBuyDialog(intl, cid, pid, negPrice = null, negTried = false) {
       if (pCat === 'free') return '';
       const lt = calcLoanTerms(p);
       const canLoan = uc.squad.length < 30 && uc.budget >= lt.fee;
-      return `<button class="btn btn-sm btn-gold btn-block" style="margin-bottom:7px;" ${canLoan?'':'disabled'} onclick="execLoanIn(${!!intl},'${String(cid||'').replace(/'/g,"\\'")}','${String(pid).replace(/'/g,"\\'")}')">🔄 1 Saison ausleihen (${fmtShort(lt.fee)} Gebühr • KO ${fmtShort(lt.buyOption)})</button>`;
+      const loanReason = uc.squad.length >= 30 ? ' (Kader voll 30/30)' : uc.budget < lt.fee ? ` (fehlt ${fmtShort(lt.fee - uc.budget)})` : '';
+      return `<button class="btn btn-sm btn-gold btn-block" style="margin-bottom:7px;" ${canLoan?'':'disabled'} onclick="execLoanIn(${!!intl},'${String(cid||'').replace(/'/g,"\\'")}','${String(pid).replace(/'/g,"\\'")}')">🔄 1 Saison ausleihen (${fmtShort(lt.fee)} Gebühr • KO ${fmtShort(lt.buyOption)})${loanReason}</button>`;
     })()}
     <div class="grid-2">
       <button class="btn" onclick="closeModal('modal-trade')">Abbrechen</button>
@@ -23549,7 +23605,7 @@ function renderBosmanView() {
             <div style="font-size:11.5px; font-weight:700;"><span class="pos-badge pos-${escHtml(t.p.pos)}">${escHtml(t.p.pos)}</span> ${escHtml(t.p.name)} <span class="text-gold mono">⚡${t.p.str}</span></div>
             <div class="mono text-muted" style="font-size:9.5px;">${t.p.age}J • ${escHtml(t.fromShort)} (${LEAGUE_SHORT[t.lg]||''}) • Handgeld: <strong>${fmtShort(fee)}</strong></div>
           </div>
-          <button type="button" class="btn btn-xs btn-green" ${uc.budget<fee?'disabled':''} onclick="signBosmanPreContract('${t.fromId}','${escHtml(t.p.id)}')">Vorvertrag</button>
+          <button type="button" class="btn btn-xs btn-green" ${uc.budget<fee?'disabled':''} onclick="signBosmanPreContract('${t.fromId}','${escHtml(t.p.id)}')">${uc.budget<fee?`Fehlt ${fmtShort(fee-uc.budget)}`:'Vorvertrag'}</button>
         </div>`;
       }).join('') : `<div class="mono text-muted" style="text-align:center; padding:12px;">Aktuell keine auslaufenden Verträge gefunden.</div>`}
     </div>`;
@@ -23559,9 +23615,10 @@ function renderOffersView() {
   if (!state.offers.length) return `<div class="panel text-muted" style="text-align:center; padding:18px;">Keine offenen Angebote.</div>`;
   return `<div class="panel">${state.offers.map((o, i) => `<div class="stat-box" style="margin-bottom:7px; border-color:var(--gold);">
     <div style="font-weight:800;">${o.buyer}</div><div style="font-size:11.5px;">bietet für <strong>${o.pName}</strong> (⚡${o.pStr}): <strong class="mono text-gold">${fmtEuro(o.price)}</strong></div>
+    <div class="mono text-muted" style="font-size:9.5px; margin-top:2px;">+15% Sell-on: sofort −8% (${fmtShort(Math.round((o.price*0.92)/1000)*1000)}), dafür 15% bei Weiterverkauf • Verhandeln: ~60% Chance auf +14%</div>
     <div class="grid-4" style="margin-top:6px; gap:4px;">
       <button class="btn btn-xs btn-green" onclick="acceptOffer(${i}, 0)">Annehmen</button>
-      <button class="btn btn-xs btn-gold" title="Sofort -8 %, dafür +15 % Weiterverkaufsbeteiligung!" onclick="acceptOffer(${i}, 15)">+15% Sell-on</button>
+      <button class="btn btn-xs btn-gold" onclick="acceptOffer(${i}, 15)">+15% Sell-on</button>
       <button class="btn btn-xs btn-blue" ${o.neg?'disabled':''} onclick="negOffer(${i})">Verhandeln</button>
       <button class="btn btn-xs btn-red" onclick="state.offers.splice(${i},1); saveGame(); renderCurrentTab();">Ablehnen</button>
     </div></div>`).join('')}</div>`;
