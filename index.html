@@ -28681,6 +28681,8 @@ function tickMinute(instant = false) {
   // Gelbe Karte, Gelb-Rot-Gefahr & echter Platzverweis
   const _wxTick = matchCtx.weather || WEATHER_DEFS.sun;
   const _refTick = matchCtx.referee || REFEREE_PROFILES[0];
+  const shoutM = getActiveShoutMods();
+  const derbyHeat = (matchCtx && matchCtx.hc && matchCtx.ac && isClassicDerby(matchCtx.hc.id, matchCtx.ac.id)) ? 1.15 : 1.0;
   const foulRiskMult = (uc.effort === 'high' ? 1.45 : uc.effort === 'low' ? 0.65 : 1.0) * shoutM.foulMult * derbyHeat * _wxTick.foulMult * _refTick.foulMult;
   if (Math.random() < 0.024 * foulRiskMult) {
     const activeField = uc.squad.slice(1, 11).filter(x => x && !(matchCtx.userRedIds && matchCtx.userRedIds.has(x.id)));
@@ -28808,8 +28810,6 @@ function tickMinute(instant = false) {
   const htDef = matchCtx.min > 45 ? (matchCtx.htDefMult || 1.0) : 1.0;
   const mfDef = getActiveMatchFocus();
   const koAi = evaluateKoAiMode(isHome, instant);
-  const shoutM = getActiveShoutMods();
-  const derbyHeat = (matchCtx && matchCtx.hc && matchCtx.ac && isClassicDerby(matchCtx.hc.id, matchCtx.ac.id)) ? 1.15 : 1.0;
   const userAtkMult = Math.max(0.72, Math.min(1.42, tac * effBoost * (1 + stEff.offGoalBoost) * htAtk * (mfDef.atk || 1.0) * (koAi.userAtk || 1.0) * shoutM.atk));
   const oppAtkMult = Math.max(0.62, Math.min(1.42, (uc.tactic==='def'?0.88:uc.tactic==='allout'?1.16:1.0) * (1 - stEff.gkConcedeReduction) * htDef * (mfDef.def || 1.0) * (koAi.oppAtk || 1.0) * shoutM.oppAtk));
   updateLiveShoutBar();
@@ -28892,7 +28892,7 @@ function tickMinute(instant = false) {
     return matchCtx.hg === matchCtx.ag;
   };
 
-  if (matchCtx.min === 90 && !matchCtx.inExtraTime && (matchCtx.stopMin || 0) >= (matchCtx.ftStop || 2)) {
+  if (matchCtx.min >= 90 && !matchCtx.inExtraTime && (matchCtx.min > 90 || (matchCtx.stopMin || 0) >= (matchCtx.ftStop || 2))) {
     if (matchCtx.isKoDecider && isKoTied()) {
       matchCtx.stopMin = 0;
       if (matchCtx.directPenalties) {
@@ -28916,7 +28916,7 @@ function tickMinute(instant = false) {
     addTicker(`${curMinLbl} Seitenwechsel in der Verlängerung.`);
   }
 
-  if (matchCtx.min >= 120 && matchCtx.inExtraTime && (matchCtx.stopMin || 0) >= (matchCtx.et2Stop || 1)) {
+  if (matchCtx.min >= 120 && matchCtx.inExtraTime && (matchCtx.min > 120 || (matchCtx.stopMin || 0) >= (matchCtx.et2Stop || 1))) {
     if (isKoTied()) {
       startPenaltyShootout(instant);
       return;
