@@ -3718,6 +3718,7 @@
         <div id="mt-cursor" class="mt-cursor"></div>
       </div>
       <div id="mt-scale" class="mt-scale"></div>
+      <div id="live-momentum-wrap" style="margin-top:4px;"></div>
     </div>
 
     <div class="desktop-match-grid">
@@ -14802,6 +14803,83 @@ function getActiveShoutMods() {
   }
   return matchCtx.shoutBuff;
 }
+
+/* ---------- PAKET B: SCHIEDSRICHTER, WETTER, MOMENTUM & SPARKLINE-SVG ---------- */
+const REFEREE_PROFILES = [
+  { key:'relaxed', name:'Laufenlassen',        icon:'⚖️', foulMult:0.80, penMult:0.85, extraStop:0, homeAtk:1.00, desc:'Lässt viel laufen, wenige Karten.' },
+  { key:'strict',  name:'Strenger Kartenzücker', icon:'🟨', foulMult:1.30, penMult:1.10, extraStop:1, homeAtk:1.00, desc:'Pfeift kleinlich, schnelle Karten.' },
+  { key:'home',    name:'Heim-freundlich',     icon:'🏠', foulMult:0.95, penMult:1.05, extraStop:0, homeAtk:1.05, desc:'Leichter Vorteil fürs Heimteam.' },
+  { key:'penalty', name:'Elfmeter-Fan',        icon:'🎯', foulMult:1.05, penMult:1.65, extraStop:1, homeAtk:1.00, desc:'Zeigt häufiger auf den Punkt.' }
+];
+const WEATHER_DEFS = {
+  sun:   { key:'sun',   icon:'☀️', label:'Sonne / Top-Rasen',  foulMult:1.00, fitDrain:0, atkMult:1.00 },
+  cloud: { key:'cloud', icon:'⛅', label:'Bewölkt',            foulMult:1.00, fitDrain:0, atkMult:1.00 },
+  rain:  { key:'rain',  icon:'🌧️', label:'Regen (nasser Rasen)',foulMult:1.12, fitDrain:0, atkMult:1.04 },
+  snow:  { key:'snow',  icon:'❄️', label:'Schnee / Frost',     foulMult:1.10, fitDrain:1, atkMult:0.97 },
+  wind:  { key:'wind',  icon:'💨', label:'Böiger Wind',        foulMult:1.02, fitDrain:0, atkMult:0.99 }
+};
+function rollMatchReferee(hId, aId, dateIso) {
+  const seed = hashStr(`${hId}|${aId}|${dateIso || ''}|ref`);
+  return REFEREE_PROFILES[Math.abs(seed) % REFEREE_PROFILES.length];
+}
+function rollMatchWeather(dateIso, hId) {
+  const m = parseInt(String(dateIso || '2026-09-15').slice(5, 7), 10) || 9;
+  const r = (Math.abs(hashStr(`${hId || ''}|${dateIso || ''}|wx`)) % 100) / 100;
+  if (m === 12 || m === 1 || m === 2) {
+    if (r < 0.28) return WEATHER_DEFS.snow;
+    if (r < 0.56) return WEATHER_DEFS.rain;
+    if (r < 0.78) return WEATHER_DEFS.wind;
+    return WEATHER_DEFS.cloud;
+  }
+  if (m >= 6 && m <= 8) {
+    if (r < 0.62) return WEATHER_DEFS.sun;
+    if (r < 0.85) return WEATHER_DEFS.cloud;
+    return WEATHER_DEFS.rain;
+  }
+  if (r < 0.34) return WEATHER_DEFS.sun;
+  if (r < 0.60) return WEATHER_DEFS.cloud;
+  if (r < 0.82) return WEATHER_DEFS.rain;
+  return WEATHER_DEFS.wind;
+}
+function renderSparklineSvg(values, opts = {}) {
+  const arr = Array.isArray(values) && values.length ? values : [0];
+  const w = opts.width || 120, h = opts.height || 26;
+  const minV = typeof opts.min === 'number' ? opts.min : Math.min(...arr);
+  const maxV = typeof opts.max === 'number' ? opts.max : Math.max(...arr);
+  const span = (maxV - minV) || 1;
+  const invert = !!opts.invert;
+  const pts = arr.map((v, i) => {
+    const x = arr.length === 1 ? w / 2 : (i / (arr.length - 1)) * (w - 2) + 1;
+    const norm = (v - minV) / span;
+    const y = invert ? (norm * (h - 4) + 2) : ((1 - norm) * (h - 4) + 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  const midLine = opts.showZero ? `<line x1="0" y1="${(h/2).toFixed(1)}" x2="${w}" y2="${(h/2).toFixed(1)}" stroke="rgba(148,163,184,0.35)" stroke-dasharray="2,2" stroke-width="1"/>` : '';
+  const col = opts.color || '#22c55e';
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" style="display:block; overflow:visible;">${midLine}<polyline fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+}
+function pushMatchMomentum(delta) {
+  if (!matchCtx) return;
+  const cur = typeof matchCtx.momentum === 'number' ? matchCtx.momentum : 0;
+  matchCtx.momentum = Math.max(-100, Math.min(100, cur + delta));
+  if (!Array.isArray(matchCtx.momentumHist)) matchCtx.momentumHist = [0];
+  matchCtx.momentumHist.push(Math.round(matchCtx.momentum));
+  if (matchCtx.momentumHist.length > 95) matchCtx.momentumHist.shift();
+}
+function updateLiveMomentumSvg() {
+  const wrap = document.getElementById('live-momentum-wrap');
+  if (!wrap || !matchCtx) return;
+  const mom = Math.round(matchCtx.momentum || 0);
+  const hist = (Array.isArray(matchCtx.momentumHist) && matchCtx.momentumHist.length) ? matchCtx.momentumHist : [0];
+  const isHot = Math.abs(mom) >= 65;
+  const hClub = matchCtx.hc ? matchCtx.hc.short : 'H';
+  const aClub = matchCtx.ac ? matchCtx.ac.short : 'A';
+  const col = mom >= 20 ? '#22c55e' : mom <= -20 ? '#ef4444' : '#facc15';
+  const hotBadge = isHot
+    ? `<span style="color:${mom>0?'#4ade80':'#f87171'}; font-weight:900;">🔥 DRANGPHASE ${mom>0?escHtml(hClub):escHtml(aClub)}!</span>`
+    : `<span class="text-muted">Momentum ${mom>=0?'+':''}${mom}</span>`;
+  wrap.innerHTML = `<div style="display:flex; justify-content:space-between; font-size:9px; margin-bottom:1px;"><span>${escHtml(hClub)}</span>${hotBadge}<span>${escHtml(aClub)}</span></div><div style="border:1px solid ${isHot?col:'rgba(255,255,255,0.08)'}; border-radius:4px; padding:1px 3px; background:rgba(2,6,23,0.45);">${renderSparklineSvg(hist, { width: 220, height: 18, min: -100, max: 100, showZero: true, color: col })}</div>`;
+}
 function toggleCrtSetting() {
   const next = !isCrtEnabled();
   if (state) state.crtEnabled = next;
@@ -19697,8 +19775,9 @@ function renderOfficeOverview() {
             <div class="stat-box"><div class="stat-label">UEFA / Pokal</div><div class="stat-val mono text-blue">${fmtShort(state.uefaEarnings + (ensurePokal().earnings||0))}</div></div>
           </div>
           ${foldSt.strFormula ? `<div class="stat-box mono text-muted" style="margin-top:6px; font-size:10px; border-color:rgba(34,197,94,0.3);"><strong class="text-green">Stärke-Formel:</strong> ${strExplain}</div>` : ''}
-          <div class="stat-box flex-between" style="margin-top:6px;">
+          <div class="stat-box flex-between" style="margin-top:6px; gap:8px; flex-wrap:wrap;">
             <div><div class="stat-label">Form (letzte 5)</div><div class="mono" style="margin-top:2px;">${formStr}</div></div>
+            ${(Array.isArray(state.posHistory) && state.posHistory.length >= 2) ? `<div style="flex:1; min-width:85px; max-width:130px;"><div class="stat-label" style="font-size:9px;">Tabellenverlauf</div>${renderSparklineSvg(state.posHistory, { width: 110, height: 22, min: 1, max: 20, invert: true, color: '#facc15' })}</div>` : ''}
             <div style="text-align:right;"><div class="stat-label">Schulden: ${fmtShort(totalDebt)}</div><div style="margin-top:2px;"><button class="btn btn-xs btn-blue" onclick="officeSub='finances'; renderCurrentTab();">Bank öffnen</button></div></div>
           </div>
         </div>
@@ -27050,12 +27129,15 @@ function renderMatchBriefingModal() {
 
   const derbyName = (!isNat && cfg.mode !== 'friendly') ? getDerbyName(hId, aId) : '';
   const h2hRec = (!isNat && cfg.mode !== 'friendly') ? getH2hSummary(oppId) : null;
+  const brDateIso = (cfg.um && cfg.um.dateIso) ? cfg.um.dateIso : getCurrentGameDateIso();
+  const brWx = rollMatchWeather(brDateIso, hId);
+  const brRef = rollMatchReferee(hId, aId, brDateIso);
   body.innerHTML = `
     <div class="ev-banner ${pkInfo || derbyName ? 'ev-red' : cfg.mode==='euro'||cfg.mode==='uecl_po' ? 'ev-blue' : 'ev-purple'}" style="margin-bottom:8px;">
       <div style="min-width:0; flex:1;">
         <div class="ev-kicker">${escHtml(cfg.label || 'SPIELTAG')} ${derbyName ? `• 🔥 ${escHtml(derbyName.toUpperCase())}` : pkInfo ? `• ${escHtml(pkInfo.tag)}` : storyline ? `• ${escHtml(storyline.tag)}` : ''}</div>
         <h2 class="ev-title" style="font-size:15px;">Vorbericht &amp; Gegner-Analyse</h2>
-        <div class="mono text-muted" style="font-size:10px; margin-top:2px;">🏟️ ${escHtml(stadName)} • ca. ${estAtt.toLocaleString('de-DE')} Zuschauer${isNeutral ? ' • Neutraler Platz' : ''}${travel && travel.loss > 0 ? ` • ${escHtml(travel.badge)}` : ''}${h2hRec ? ` • H2H: ${h2hRec.w}S-${h2hRec.d}U-${h2hRec.l}N (${h2hRec.gf}:${h2hRec.ga})` : ''}</div>
+        <div class="mono text-muted" style="font-size:10px; margin-top:2px;">🏟️ ${escHtml(stadName)} • ca. ${estAtt.toLocaleString('de-DE')} Zuschauer • ${brWx.icon} ${escHtml(brWx.label)} • ${brRef.icon} Schiri: ${escHtml(brRef.name)}${isNeutral ? ' • Neutraler Platz' : ''}${travel && travel.loss > 0 ? ` • ${escHtml(travel.badge)}` : ''}${h2hRec ? ` • H2H: ${h2hRec.w}S-${h2hRec.d}U-${h2hRec.l}N (${h2hRec.gf}:${h2hRec.ga})` : ''}</div>
       </div>
       <button type="button" class="btn btn-xs" onclick="cancelMatchBriefing()" title="Abbrechen">✕</button>
     </div>
@@ -27188,6 +27270,10 @@ function launchLiveMatch(cfg) {
     ballTrail: [], confetti: [], shotAnim: null, flashEvent: null, subHighlightIdx: -1, subHighlightUntil: 0,
     goalAnim: null, // { side:'right'|'left', timer:0 } -> Ball tief im Tornetz!
     shoutsLeft: 3, shoutCooldownUntil: 0, shoutBuff: null,
+    weather: rollMatchWeather(playedDateIso, hc.id),
+    referee: rollMatchReferee(hc.id, ac.id, playedDateIso),
+    weatherSeed: Math.random() * 1000,
+    momentum: 0, momentumHist: [0], shakeUntil: 0, goalFlash: null,
     otherScores: cfg.others.map(() => ({ hg:0, ag:0 }))
   };
   initMatchAgents();
@@ -27211,7 +27297,10 @@ function launchLiveMatch(cfg) {
   document.getElementById('match-home-meta').textContent = `⚡${getTeamStr(hc.id)} ${moraleEmoji(hc.morale||75)}${hc.morale||75}%`;
   document.getElementById('match-away-meta').textContent = `⚡${getTeamStr(ac.id)} ${moraleEmoji(ac.morale||75)}${ac.morale||75}%`;
   document.getElementById('match-score').textContent = '0 : 0';
-  document.getElementById('match-attendance').textContent = `${cfg.mode==='euro'?'✨ Flutlicht • ':''}Zuschauer: ${att.toLocaleString('de-DE')}`;
+  const _wx = matchCtx.weather || WEATHER_DEFS.sun;
+  const _rf = matchCtx.referee || REFEREE_PROFILES[0];
+  if (_rf.extraStop) matchCtx.ftStop = Math.min(7, (matchCtx.ftStop || 2) + _rf.extraStop);
+  document.getElementById('match-attendance').textContent = `${cfg.mode==='euro'?'✨ Flutlicht • ':''}${_wx.icon} ${_wx.label} • ${_rf.icon} ${_rf.name} • Zuschauer: ${att.toLocaleString('de-DE')}`;
   const leg1Banner = (cfg.um && cfg.um.leg === 2 && cfg.um.tie && cfg.um.tie.l1)
     ? `<div class="ticker-line ticker-sub">📌 Hinspiel-Ergebnis: ${getClubInfo(cfg.um.tie.a).short} ${cfg.um.tie.l1[0]}:${cfg.um.tie.l1[1]} ${getClubInfo(cfg.um.tie.b).short} • Bei Gesamt-Gleichstand folgt Verlängerung &amp; Elfmeterschießen!</div>`
     : '';
@@ -27234,6 +27323,7 @@ function launchLiveMatch(cfg) {
   setLiveInfoTab('stats');
   if (!cfg.isOnlineMirror) { unlockRetroAudio(); setMatchSpeed(1); playRetroSfx('kickoff'); startStadiumAmbience(att, hc.id, uc.id); requestMatchWakeLock(); } // STANDARD: 1x!
   updateLiveShoutBar();
+  updateLiveMomentumSvg();
 
   document.getElementById('modal-match').classList.add('open');
   resizeMatchCanvas();
@@ -27915,7 +28005,15 @@ function triggerSetPieceEvent(kind, isHomeTeam, instant = false) {
       }
       const tag = kind === 'penalty' ? '🎯 ELFMETER-TOR!' : '⚡ TRAUM-FREISTOSS!';
       matchCtx.events.push({ min: matchCtx.min, type: 'goal', team: isHomeTeam ? 'h' : 'a', text: `⚽ ${finalName} (${team.short}, ${kind==='penalty'?'Elfm.':'Freist.'}) — ${matchCtx.hg}:${matchCtx.ag}` });
-      document.getElementById('match-score').textContent = `${matchCtx.hg} : ${matchCtx.ag}`;
+      if (matchCtx.min % 2 === 0 || r < pH + pA) {
+    const drift = (matchCtx.momentum || 0) * 0.90;
+    matchCtx.momentum = Math.max(-100, Math.min(100, drift + (Math.random() - 0.5) * 14));
+    if (!Array.isArray(matchCtx.momentumHist)) matchCtx.momentumHist = [0];
+    matchCtx.momentumHist.push(Math.round(matchCtx.momentum));
+    if (matchCtx.momentumHist.length > 95) matchCtx.momentumHist.shift();
+    if (!instant) updateLiveMomentumSvg();
+  }
+  document.getElementById('match-score').textContent = `${matchCtx.hg} : ${matchCtx.ag}`;
       updateMatchTimeline(true);
       updateLiveMiniStats();
       updateLiveBlitztabelle();
@@ -27946,7 +28044,11 @@ function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
   matchCtx.tx = side === 'right' ? 0.985 : 0.015;
   matchCtx.ty = 0.44 + Math.random() * 0.12;
   matchCtx.goalAnim = { side, start: performance.now() };
+  matchCtx.shakeUntil = performance.now() + 420;
   const scoringClub = side === 'right' ? matchCtx.hc : matchCtx.ac;
+  matchCtx.goalFlash = { color: (scoringClub && scoringClub.c1) || '#facc15', start: performance.now(), dur: 520 };
+  pushMatchMomentum(side === 'right' ? 32 : -32);
+  updateLiveMomentumSvg();
   spawnGoalConfetti(side, scoringClub.c1, scoringClub.c2);
   const liveUserId = getLiveUserTeam().id;
   const isHomeGoal = (side === 'right');
@@ -28012,7 +28114,8 @@ function tickMinute(instant = false) {
   const uc = getLiveUserTeam(), isHome = matchCtx.hc.id === uc.id;
   if (matchCtx.min % 10 === 0) {
     const effMod = uc.effort==='high'?1:uc.effort==='low'?-1:0;
-    const dr = Math.max(1, getStaffEffects().matchFitDrain + effMod);
+    const wxFit = (matchCtx.weather && matchCtx.weather.fitDrain) ? matchCtx.weather.fitDrain : 0;
+    const dr = Math.max(1, getStaffEffects().matchFitDrain + effMod + wxFit + (getActiveShoutMods().fitDrain || 0));
     uc.squad.slice(0,11).forEach(p => {
       if (matchCtx.userRedIds && matchCtx.userRedIds.has(p.id)) return;
       const knockExtra = (matchCtx.knockIds && matchCtx.knockIds.has(p.id)) ? 4 : 0;
@@ -28068,7 +28171,9 @@ function tickMinute(instant = false) {
   if (Math.random() < 0.11) matchCtx.stats.foulsA++;
 
   // Gelbe Karte, Gelb-Rot-Gefahr & echter Platzverweis
-  const foulRiskMult = (uc.effort === 'high' ? 1.45 : uc.effort === 'low' ? 0.65 : 1.0) * shoutM.foulMult * derbyHeat;
+  const _wxTick = matchCtx.weather || WEATHER_DEFS.sun;
+  const _refTick = matchCtx.referee || REFEREE_PROFILES[0];
+  const foulRiskMult = (uc.effort === 'high' ? 1.45 : uc.effort === 'low' ? 0.65 : 1.0) * shoutM.foulMult * derbyHeat * _wxTick.foulMult * _refTick.foulMult;
   if (Math.random() < 0.024 * foulRiskMult) {
     const activeField = uc.squad.slice(1, 11).filter(x => x && !(matchCtx.userRedIds && matchCtx.userRedIds.has(x.id)));
     const p = activeField.length ? activeField[Math.floor(Math.random() * activeField.length)] : null;
@@ -28200,11 +28305,14 @@ function tickMinute(instant = false) {
   const userAtkMult = Math.max(0.72, Math.min(1.42, tac * effBoost * (1 + stEff.offGoalBoost) * htAtk * (mfDef.atk || 1.0) * (koAi.userAtk || 1.0) * shoutM.atk));
   const oppAtkMult = Math.max(0.62, Math.min(1.42, (uc.tactic==='def'?0.88:uc.tactic==='allout'?1.16:1.0) * (1 - stEff.gkConcedeReduction) * htDef * (mfDef.def || 1.0) * (koAi.oppAtk || 1.0) * shoutM.oppAtk));
   updateLiveShoutBar();
-  const pH = Math.min(0.072, (xgInfo.lamH / 90) * (isHome ? userAtkMult : oppAtkMult));
-  const pA = Math.min(0.072, (xgInfo.lamA / 90) * (!isHome ? userAtkMult : oppAtkMult));
+  const momNow = typeof matchCtx.momentum === 'number' ? matchCtx.momentum : 0;
+  const momHomeBoost = momNow >= 65 ? 1.10 : momNow >= 25 ? 1.04 : 1.0;
+  const momAwayBoost = momNow <= -65 ? 1.10 : momNow <= -25 ? 1.04 : 1.0;
+  const pH = Math.min(0.075, (xgInfo.lamH / 90) * (isHome ? userAtkMult : oppAtkMult) * momHomeBoost * (_wxTick.atkMult || 1.0) * (_refTick.homeAtk || 1.0));
+  const pA = Math.min(0.075, (xgInfo.lamA / 90) * (!isHome ? userAtkMult : oppAtkMult) * momAwayBoost * (_wxTick.atkMult || 1.0));
   if (!instant && !matchCtx.setPiecePending && matchCtx.min >= 4 && matchCtx.min < 90 && matchCtx.stopMin === 0) {
     const spR = Math.random();
-    if (spR < 0.0028) {
+    if (spR < 0.0028 * (_refTick.penMult || 1.0)) {
       const homePen = Math.random() < (pH / Math.max(0.001, pH + pA));
       if (triggerSetPieceEvent('penalty', homePen, instant)) return;
     } else if (spR < 0.0105) {
@@ -28242,6 +28350,14 @@ function tickMinute(instant = false) {
     triggerGoalCelebration('left', matchCtx.ac.short, sc.name, instant);
   }
 
+  if (matchCtx.min % 2 === 0 || r < pH + pA) {
+    const drift = (matchCtx.momentum || 0) * 0.90;
+    matchCtx.momentum = Math.max(-100, Math.min(100, drift + (Math.random() - 0.5) * 14));
+    if (!Array.isArray(matchCtx.momentumHist)) matchCtx.momentumHist = [0];
+    matchCtx.momentumHist.push(Math.round(matchCtx.momentum));
+    if (matchCtx.momentumHist.length > 95) matchCtx.momentumHist.shift();
+    if (!instant) updateLiveMomentumSvg();
+  }
   document.getElementById('match-score').textContent = `${matchCtx.hg} : ${matchCtx.ag}`;
   if (!instant && (r < pH + pA || matchCtx.min === 45 || matchCtx.min === 90)) updateMatchAggBar();
   if (!instant && !matchCtx.isOnlineMirror && typeof onlineHostBroadcastTick === 'function' && onlineCtx.active && onlineCtx.role === 'host') {
@@ -29411,6 +29527,11 @@ function concludeMatch() {
 
   if (matchCtx.preMatchSquadOrder) restorePreMatchSquadOrder(uc, matchCtx.preMatchSquadOrder);
   recordMatchCareerStats(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, isHome ? matchCtx.ac.name : matchCtx.hc.name);
+  if (matchCtx.mode === 'league') {
+    if (!Array.isArray(state.posHistory)) state.posHistory = [];
+    state.posHistory.push(getUserRank());
+    if (state.posHistory.length > 40) state.posHistory.shift();
+  }
   if (matchCtx.mode !== 'friendly' && matchCtx.mode !== 'nat') {
     recordUserH2hMatch(isHome ? matchCtx.ac.id : matchCtx.hc.id, isHome ? matchCtx.hg : matchCtx.ag, isHome ? matchCtx.ag : matchCtx.hg, won, draw);
   }
@@ -29733,10 +29854,23 @@ function drawPitch() {
   updateMatchAgents();
 
   const ctx = c.getContext('2d'), w = c.width, h = c.height, night = ['euro','uecl_po','club_wc','uefa_supercup'].includes(matchCtx.mode);
+  const nowPre = performance.now();
+  const wxKey = (matchCtx.weather && matchCtx.weather.key) || 'sun';
+  const reducedMotion = (typeof window !== 'undefined' && window.matchMedia) ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+  let didShake = false;
+  if (view2dOpts.fx && !reducedMotion && matchCtx.shakeUntil && nowPre < matchCtx.shakeUntil) {
+    const mag = Math.max(1.5, w / 160) * ((matchCtx.shakeUntil - nowPre) / 420);
+    ctx.save();
+    ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+    didShake = true;
+  }
 
-  // Rasenstreifen
+  // Rasenstreifen (leicht abgedunkelt bei Regen, Frostschimmer bei Schnee)
   for (let i = 0; i < 10; i++) {
-    ctx.fillStyle = night ? (i%2?'#0b3b20':'#0f4c29') : (i%2?'#166534':'#15803d');
+    ctx.fillStyle = night ? (i%2?'#0b3b20':'#0f4c29')
+      : wxKey === 'rain' ? (i%2?'#124f2a':'#115c30')
+      : wxKey === 'snow' ? (i%2?'#36624a':'#3f6e54')
+      : (i%2?'#166534':'#15803d');
     ctx.fillRect((w/10)*i, 0, w/10+1, h);
   }
 
@@ -29765,6 +29899,7 @@ function drawPitch() {
   // Im Elfmeterschießen: NUR der Schütze am Elfmeterpunkt & der Torwart im Tor!
   if (matchCtx.penState) {
     drawPenaltyScene(ctx, w, h, fx, fw, fy, fh, gy, gh, gw);
+    if (didShake) ctx.restore();
     return;
   }
 
@@ -30005,6 +30140,61 @@ function drawPitch() {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(fe.text, w / 2, fy + 18);
   }
+
+  // 7. Flutlicht-Kegel (Nacht/UEFA/Pokal/Derby), Wetter-Partikel & Klubfarben-Torblitz
+  if (view2dOpts.fx) {
+    const isFloodlit = night || ['pokal','fa_cup','copa_rey','coppa_it','community_shield','supercopa_es','supercoppa_it'].includes(matchCtx.mode) || (matchCtx.hc && matchCtx.ac && isClassicDerby(matchCtx.hc.id, matchCtx.ac.id));
+    if (isFloodlit) {
+      [[0,0],[w,0],[0,h],[w,h]].forEach(([cx, cy]) => {
+        const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, w * 0.34);
+        g.addColorStop(0, 'rgba(255,248,214,0.18)');
+        g.addColorStop(1, 'rgba(255,248,214,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      });
+    }
+    if (!reducedMotion && (wxKey === 'rain' || wxKey === 'snow' || wxKey === 'wind')) {
+      const tSec = now * 0.001;
+      const seed0 = matchCtx.weatherSeed || 7;
+      const cnt = wxKey === 'rain' ? 38 : wxKey === 'snow' ? 28 : 14;
+      ctx.save();
+      for (let pi = 0; pi < cnt; pi++) {
+        const px0 = ((Math.sin(seed0 + pi * 12.9898) * 43758.5453) % 1 + 1) % 1;
+        const py0 = ((Math.sin(seed0 + pi * 78.233) * 19341.123) % 1 + 1) % 1;
+        if (wxKey === 'rain') {
+          const rx = ((px0 + tSec * 0.12) % 1) * w;
+          const ry = ((py0 + tSec * 0.95) % 1) * h;
+          ctx.strokeStyle = 'rgba(186,230,253,0.42)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 10); ctx.stroke();
+        } else if (wxKey === 'snow') {
+          const sx = ((px0 + tSec * 0.04 + Math.sin(tSec * 2 + pi) * 0.01) % 1) * w;
+          const sy = ((py0 + tSec * 0.16) % 1) * h;
+          ctx.fillStyle = 'rgba(255,255,255,0.72)';
+          ctx.beginPath(); ctx.arc(sx, sy, 1.5 + (pi % 2) * 0.8, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const wxp = ((px0 + tSec * 0.55) % 1) * w;
+          const wyp = py0 * h;
+          ctx.strokeStyle = 'rgba(226,232,240,0.22)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(wxp, wyp); ctx.lineTo(wxp + 22, wyp + 1); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    if (matchCtx.goalFlash && !reducedMotion) {
+      const gf = matchCtx.goalFlash;
+      const elapsed = now - gf.start;
+      if (elapsed < gf.dur) {
+        const a = (1 - elapsed / gf.dur) * 0.30;
+        ctx.fillStyle = gf.color;
+        ctx.globalAlpha = a;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalAlpha = 1;
+      } else {
+        matchCtx.goalFlash = null;
+      }
+    }
+  }
+  if (didShake) ctx.restore();
 }
 
 /* ==========================================================================
@@ -31320,7 +31510,7 @@ function _startNextSeasonImpl() {
     c.lg = newLg;
     c.lid = newLid;
   });
-  state.year++; state.euroStep = 0;
+  state.year++; state.euroStep = 0; state.posHistory = [];
   Object.values(state.clubs || {}).forEach(c => (c.squad || []).forEach(p => { p.totwCount = 0; }));
   if (state.bmhDyn) { state.bmhDyn.nextEventMd = 3; state.bmhDyn.lastOfferMd = -10; state.bmhDyn.pendingEvent = null; state.bmhDyn.pendingOffer = null; } state.uefaEarnings = 0; state.relegation = null; state.transferMeta = {}; state.offers = []; state.aiTransfers = []; state.lastReport = null; state.lastNewspaper = null; state.staffMeta = { chefTalkMd: -1, coScoutMd: -1, coScoutOpp: null, youthScoutMd: -5 };
   const finNx = ensureFinances(), ucNx = getUC();
