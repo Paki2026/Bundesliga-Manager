@@ -2804,6 +2804,48 @@
     background: rgba(34, 197, 94, 0.10) !important;
   }
 
+  /* Paket A Quick Wins: Klub-Farben, Coaching-Zone & Edge-Pulse */
+  :root {
+    --club-primary: #22c55e;
+    --club-accent: #facc15;
+  }
+  body.club-theme-on .top-bar {
+    border-bottom: 2px solid var(--club-primary) !important;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35), 0 1px 0 var(--club-accent) inset;
+  }
+  body.club-theme-on .nav-btn.active {
+    border-top: 2px solid var(--club-accent) !important;
+    color: var(--club-accent) !important;
+  }
+  body.club-theme-on #modal-match .match-board {
+    border-color: var(--club-primary) !important;
+  }
+  .shout-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .shout-btn {
+    padding: 5px 3px !important;
+    font-size: 9.5px !important;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @keyframes blmEdgePulse {
+    0%   { box-shadow: inset 0 0 0 0 rgba(250, 204, 21, 0); }
+    25%  { box-shadow: inset 0 0 34px 8px var(--pulse-col, rgba(34, 197, 94, 0.65)); }
+    100% { box-shadow: inset 0 0 0 0 rgba(250, 204, 21, 0); }
+  }
+  .edge-pulse-on {
+    animation: blmEdgePulse 0.85s ease-out 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .edge-pulse-on { animation: none !important; }
+  }
+
 </style>
 </head>
 <body>
@@ -3106,6 +3148,13 @@
               <div class="text-muted" style="font-size:10px;">AUS = schärfer auf OLED/Handy • AN = 90er-Röhren-Look</div>
             </div>
             <button id="set-crt-btn" class="switch-btn switch-off" onclick="toggleCrtSetting()">AUS</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">🎨 Vereinsfarben-Atmosphäre</span>
+              <div class="text-muted" style="font-size:10px;">AN = Header, Tab &amp; Scoreboard in Klubfarben • AUS = Klassik-Grün</div>
+            </div>
+            <button id="set-club-theme-btn" class="switch-btn switch-on" onclick="toggleClubThemeSetting()">AN</button>
           </div>
           <div class="stat-box">
             <div class="flex-between" style="margin-bottom:4px;">
@@ -3732,6 +3781,13 @@
           </select>
           <button class="btn btn-xs btn-green" title="Auswechslungen: Max. 5 Spieler in 3 Unterbrechungen (mehrere Wechsel gleichzeitig = 1 Fenster, Halbzeit zählt nicht, +1 Wechsel in der Verlängerung)" onclick="toggleLiveSubBox()">🔄 <span id="sub-count-lbl">0/5 Wech. • 0/3 Fen.</span></button>
           <button type="button" id="live-co-mode-btn" class="btn btn-xs btn-gold" title="Co-Trainer Wechselmodus live umschalten" onclick="cycleLiveCoSubMode()">💡 Co: Tipp</button>
+        </div>
+        <!-- Coaching-Zone: 3 zeitgesteuerte Zwischenrufe -->
+        <div id="live-shout-bar" class="shout-bar">
+          <button type="button" class="btn btn-xs shout-btn" data-shout="press" onclick="triggerLiveShout('press')">🔥 Druck!</button>
+          <button type="button" class="btn btn-xs shout-btn" data-shout="calm" onclick="triggerLiveShout('calm')">🧊 Ruhe!</button>
+          <button type="button" class="btn btn-xs shout-btn" data-shout="stall" onclick="triggerLiveShout('stall')">⏱️ Zeit!</button>
+          <button type="button" class="btn btn-xs shout-btn" data-shout="encourage" onclick="triggerLiveShout('encourage')">💪 Auf! (3)</button>
         </div>
       </div>
 
@@ -5196,9 +5252,9 @@ function getSponsorOffersForSlot(slotKey, lg) {
   const r = v => Math.max(1000, Math.round((v * mult * prBonus) / 1000) * 1000);
   if (slotKey === 'main') {
     return [
-      { id:'m1', name:'Telekom Retro',    base:r(950000), bonus:r(280000), years:2, tag:'Sicher' },
-      { id:'m2', name:'Rhein-Energie AG', base:r(780000), bonus:r(420000), years:1, tag:'Ausgew.' },
-      { id:'m3', name:'AutoWerk Süd',     base:r(640000), bonus:r(580000), years:3, tag:'Erfolg' }
+      { id:'m1', name:'Telekom Retro',    base:r(950000), bonus:r(280000), years:2, tag:'Sicher',  clause:{ type:'top_rank', target:12, label:'Klassenerhalt / Top 12', bonus:r(220000), penalty:r(100000) } },
+      { id:'m2', name:'Rhein-Energie AG', base:r(780000), bonus:r(420000), years:1, tag:'Ausgew.', clause:{ type:'top_rank', target:7,  label:'Top 7 in der Liga',      bonus:r(450000), penalty:r(180000) } },
+      { id:'m3', name:'AutoWerk Süd',     base:r(640000), bonus:r(580000), years:3, tag:'Erfolg',  clause:{ type:'top_rank', target:4,  label:'Top 4 (Champions League)',bonus:r(850000), penalty:r(240000) } }
     ];
   }
   if (slotKey === 'kit') {
@@ -5284,7 +5340,7 @@ function copyTextToClipboard(text, successMsg = '📋 Kopiert!') {
     fallback();
   }
 }
-function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('open'); if (id === 'modal-match') { if (typeof stopStadiumAmbience === 'function') stopStadiumAmbience(); if (typeof clearAllMatchTimers === 'function') clearAllMatchTimers(); } }
+function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('open'); if (id === 'modal-match') { if (typeof stopStadiumAmbience === 'function') stopStadiumAmbience(); if (typeof clearAllMatchTimers === 'function') clearAllMatchTimers(); if (typeof releaseMatchWakeLock === 'function') releaseMatchWakeLock(); } }
 function openConfirm(title, text, cb) {
   document.getElementById('confirm-title').textContent = title;
   document.getElementById('confirm-text').textContent = text;
@@ -12029,6 +12085,46 @@ function isPkEnabled() {
   return !state || state.pkEnabled !== false;
 }
 
+const DERBY_NAMES = {
+  'fcb|bvb':'Der Klassiker','s04|bvb':'Revierderby','hsv|stp':'Hamburger Stadtderby','koe|bmg':'Rheinisches Derby',
+  'koe|lev':'Rheinland-Derby','vfb|ksc':'Baden-Württemberg-Derby','vfb|scf':'Schwaben-Baden-Derby',
+  'fcu|bsc':'Berliner Stadtderby','svw|hsv':'Nordderby','h96|ebs':'Niedersachsen-Derby','fcn|sgf':'Franken-Derby',
+  'm60|fcb':'Münchner Stadtderby','sge|m05':'Rhein-Main-Derby','sge|d98':'Hessen-Derby','fck|wma':'Südwest-Derby',
+  'rwe|msv':'Revier-Klassiker','lok|chl':'Leipziger Stadtderby','hro|sgd':'Ost-Klassiker','f95|koe':'Rheinderby',
+  'pl_ars|pl_tot':'North London Derby','pl_mci|pl_mun':'Manchester Derby','pl_liv|pl_eve':'Merseyside Derby',
+  'pl_liv|pl_mun':'North West Derby','pl_new|pl_sun':'Tyne-Wear Derby','pl_ars|pl_che':'London Derby',
+  'eu_ucl_0|eu_ucl_4':'El Clásico','eu_ucl_0|eu_ucl_7':'Derbi Madrileño','eu_ucl_4|es_esp':'Derbi Barceloní',
+  'eu_ucl_6|eu_ucl_8':'Derby della Madonnina','eu_ucl_6|eu_ucl_9':'Derby d\'Italia','eu_uel_2|eu_uel_3':'Derby della Capitale',
+  'eu_ucl_9|it_tor':'Derby della Mole'
+};
+function _pairKey(a, b) { return DERBY_NAMES[`${a}|${b}`] ? `${a}|${b}` : DERBY_NAMES[`${b}|${a}`] ? `${b}|${a}` : ''; }
+function getDerbyName(idA, idB) {
+  const k = _pairKey(idA, idB);
+  return k ? DERBY_NAMES[k] : (isClassicDerby(idA, idB) ? 'Klassiker-Derby' : '');
+}
+function ensureH2h() {
+  if (!state) return {};
+  if (!state.h2h || typeof state.h2h !== 'object') state.h2h = {};
+  return state.h2h;
+}
+function recordUserH2hMatch(oppId, myG, opG, won, draw) {
+  if (!state || !oppId || !state.userClubId) return;
+  const h2h = ensureH2h();
+  const uid = state.userClubId;
+  if (!h2h[uid]) h2h[uid] = {};
+  const rec = h2h[uid][oppId] || (h2h[uid][oppId] = { p:0, w:0, d:0, l:0, gf:0, ga:0, bestDiff:-99, bestScore:'', lastRes:'', lastYear:state.year });
+  rec.p++;
+  if (won) rec.w++; else if (draw) rec.d++; else rec.l++;
+  rec.gf += myG; rec.ga += opG;
+  rec.lastRes = `${myG}:${opG}`; rec.lastYear = state.year;
+  if (myG - opG > rec.bestDiff) { rec.bestDiff = myG - opG; rec.bestScore = `${myG}:${opG}`; }
+}
+function getH2hSummary(oppId) {
+  if (!state || !state.h2h || !state.userClubId) return null;
+  const bucket = state.h2h[state.userClubId];
+  return (bucket && bucket[oppId]) ? bucket[oppId] : null;
+}
+
 function isClassicDerby(idA, idB) {
   return CLASSIC_DERBIES.some(([x, y]) => (x === idA && y === idB) || (x === idB && y === idA));
 }
@@ -12617,6 +12713,21 @@ function archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies, seasonAwards = 
     uclTopScorer: (getUefaTopScorers('ucl', 1)[0] || null),
     uelTopScorer: (getUefaTopScorers('uel', 1)[0] || null),
     ueclTopScorer: (getUefaTopScorers('uecl', 1)[0] || null),
+    pl1Champ: (() => { try { const s = state.leagues.pl1 ? getStandings('pl1')[0] : null; return s ? { id:s.id, name:s.name, short:s.short, pts:s.stats.pts } : null; } catch (e) { return null; } })(),
+    es1Champ: (() => { try { const s = state.leagues.es1 ? getStandings('es1')[0] : null; return s ? { id:s.id, name:s.name, short:s.short, pts:s.stats.pts } : null; } catch (e) { return null; } })(),
+    it1Champ: (() => { try { const s = state.leagues.it1 ? getStandings('it1')[0] : null; return s ? { id:s.id, name:s.name, short:s.short, pts:s.stats.pts } : null; } catch (e) { return null; } })(),
+    u19Champ: (state.youth && state.youth.u19Champ) ? state.youth.u19Champ : null,
+    youthLeagueWinner: (state.youth && state.youth.youthLeague && state.youth.youthLeague.winner) ? mkClubSnap(state.youth.youthLeague.winner) : null,
+    seasonHeadline: (() => {
+      const ch = t1[0];
+      const streak = 1 + hist.findIndex(x => !x.bl1Champ || x.bl1Champ.id !== ch.id);
+      const realStreak = (hist.length && hist[0].bl1Champ && hist[0].bl1Champ.id === ch.id) ? (streak === 0 ? hist.length + 1 : streak) : 1;
+      if ((seasonTrophies || []).length >= 3) return `🔥 TRIPLE-SAISON von ${uc.name}!`;
+      if (realStreak >= 3) return `👑 ${ch.short}-Hegemonie: ${realStreak}. Meisterschaft in Folge!`;
+      if (promoted) return `⬆️ Märchen-Aufstieg: ${uc.name} steigt in ${getLeagueShort(uLid === 'bl2' ? 'bl1' : 'bl2')} auf!`;
+      if (ch.id !== 'fcb' && ch.id !== 'bvb' && ch.id !== 'lev') return `🌟 Überraschungs-Meister: ${ch.name} entthront die Favoriten!`;
+      return `🏆 ${ch.name} krönt sich zum Meister ${state.year}/${(state.year + 1) % 100}`;
+    })(),
     bl1TopScorer: bl1Top,
     awards: seasonAwards,
     user: {
@@ -12630,6 +12741,18 @@ function archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies, seasonAwards = 
       titles: (seasonTrophies || []).filter(tr => tr && tr.title).map(tr => tr.title)
     }
   });
+  if (!Array.isArray(state.milestones)) state.milestones = [];
+  const _addMs = (key, label) => {
+    if (!state.milestones.some(m => m.key === key)) {
+      state.milestones.unshift({ key, year: state.year, season: `${state.year}/${(state.year+1)%100}`, label });
+    }
+  };
+  if ((seasonTrophies || []).length) _addMs('first_title', `Erster Titel mit ${uc.short}: ${seasonTrophies[0].title}`);
+  if (promoted) _addMs(`promo_${state.year}`, `Aufstieg mit ${uc.short}`);
+  if (state.careerStats && state.careerStats.w >= 50) _addMs('wins_50', '50 Karrieresiege erreicht!');
+  if (state.careerStats && state.careerStats.w >= 100) _addMs('wins_100', '100 Karrieresiege — Trainer-Legende!');
+  if (hist.length === 5) _addMs('season_5', '5. Saison abgeschlossen');
+  if (hist.length === 10) _addMs('season_10', '10. Jubiläums-Saison abgeschlossen!');
 }
 
 function isSkipInactiveCupsEnabled() {
@@ -14051,6 +14174,7 @@ function startNewGame() {
 function enterGame() {
   buyPresetInit = false;
   applyCrtFilter();
+  if (typeof applyClubTheme === 'function') applyClubTheme(getUC());
   if (state && state.clubs && state.userClubId && hasScrambledLineup(getUC())) {
     alignSquadToFormation(getUC(), true);
     saveGame();
@@ -14471,6 +14595,12 @@ function refreshSettingsModal() {
     crtBtn.className = 'switch-btn ' + (crtOn ? 'switch-on' : 'switch-off');
     crtBtn.textContent = crtOn ? 'AN' : 'AUS';
   }
+  const ctBtn = document.getElementById('set-club-theme-btn');
+  if (ctBtn) {
+    const ctOn = isClubThemeEnabled();
+    ctBtn.className = 'switch-btn ' + (ctOn ? 'switch-on' : 'switch-off');
+    ctBtn.textContent = ctOn ? 'AN' : 'AUS';
+  }
   const stStrip = document.getElementById('set-status-strip');
   if (stStrip) {
     const svTxt = lastManualSaveTs ? `Gesichert ${lastManualSaveTs} (${_lastSaveBackend}${_lastSaveSizeKb ? `, ${_lastSaveSizeKb} KB` : ''})` : `Speicher: ${_lastSaveBackend}`;
@@ -14562,6 +14692,115 @@ function isCrtEnabled() {
 }
 function applyCrtFilter() {
   if (document && document.body) document.body.classList.toggle('crt-on', isCrtEnabled());
+}
+function isClubThemeEnabled() {
+  return !state || state.clubThemeEnabled !== false;
+}
+function _clampThemeColor(hex, fallback) {
+  if (!hex || typeof hex !== 'string') return fallback;
+  const h = hex.replace('#', '');
+  if (!/^[0-9a-f]{6}$/i.test(h)) return fallback;
+  let r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+  const lum = (0.299*r + 0.587*g + 0.114*b);
+  if (lum < 75) {
+    const lift = 95 - lum;
+    r = Math.min(255, Math.round(r + lift)); g = Math.min(255, Math.round(g + lift)); b = Math.min(255, Math.round(b + lift));
+  }
+  return '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
+}
+function applyClubTheme(club) {
+  if (typeof document === 'undefined' || !document.body || !document.documentElement) return;
+  const on = isClubThemeEnabled() && club && club.c1;
+  document.body.classList.toggle('club-theme-on', !!on);
+  if (on) {
+    document.documentElement.style?.setProperty?.('--club-primary', _clampThemeColor(club.c1, '#22c55e'));
+    document.documentElement.style?.setProperty?.('--club-accent', _clampThemeColor(club.c2, '#facc15'));
+  } else {
+    document.documentElement.style?.setProperty?.('--club-primary', '#22c55e');
+    document.documentElement.style?.setProperty?.('--club-accent', '#facc15');
+  }
+}
+function toggleClubThemeSetting() {
+  const next = !isClubThemeEnabled();
+  if (state) state.clubThemeEnabled = next;
+  applyClubTheme(state ? getUC() : null);
+  saveGame(); refreshSettingsModal();
+  showToast('Vereinsfarben: ' + (next ? 'AN 🎨' : 'AUS (Klassik-Grün)'));
+}
+
+/* ---------- iPHONE-SPIELTAGS-WÄCHTER (Wake Lock, Edge-Pulse & Backup) ---------- */
+let _matchWakeLock = null;
+async function requestMatchWakeLock() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+      if (_matchWakeLock) return;
+      _matchWakeLock = await navigator.wakeLock.request('screen');
+      _matchWakeLock.addEventListener?.('release', () => { _matchWakeLock = null; });
+    }
+  } catch (e) { _matchWakeLock = null; }
+}
+function releaseMatchWakeLock() {
+  try { if (_matchWakeLock) { _matchWakeLock.release?.(); _matchWakeLock = null; } } catch (e) { _matchWakeLock = null; }
+}
+function triggerMatchEdgePulse(color = 'rgba(34,197,94,0.7)') {
+  try {
+    const ov = document.getElementById('modal-match');
+    if (!ov || !ov.style || !ov.classList) return;
+    ov.style.setProperty('--pulse-col', color);
+    ov.classList.remove('edge-pulse-on');
+    void ov.offsetWidth;
+    ov.classList.add('edge-pulse-on');
+    setTimeout(() => { ov.classList.remove('edge-pulse-on'); }, 900);
+  } catch (e) {}
+}
+
+/* ---------- COACHING-ZONE LIVE: ZWISCHENRUFE AN DER SEITENLINIE ---------- */
+const LIVE_SHOUT_DEFS = {
+  press:     { label:'🔥 Druck!',    atk:1.14, oppAtk:1.02, fitDrain:1, foulMult:1.15, msg:'„Vor! Draufgehen! Presst sie hinten rein!“' },
+  calm:      { label:'🧊 Ruhe!',     atk:0.96, oppAtk:0.88, fitDrain:0, foulMult:0.88, msg:'„Ruhig bleiben, Ball laufen lassen!“' },
+  stall:     { label:'⏱️ Zeit!',     atk:0.88, oppAtk:0.82, fitDrain:-1,foulMult:1.10, extraStop:1, msg:'„Tiefe Staffel, Zeit von der Uhr nehmen!“' },
+  encourage: { label:'💪 Auf!',      atk:1.06, oppAtk:0.94, fitDrain:0, foulMult:1.00, msg:'„Kopf hoch, Jungs! Wir holen das Ding!“' }
+};
+function triggerLiveShout(key) {
+  if (!matchCtx || matchCtx.finished) return;
+  const def = LIVE_SHOUT_DEFS[key];
+  if (!def) return;
+  const left = typeof matchCtx.shoutsLeft === 'number' ? matchCtx.shoutsLeft : 3;
+  if (left <= 0) { showToast('📣 Keine Zwischenrufe mehr übrig!'); return; }
+  const cd = matchCtx.shoutCooldownUntil || 0;
+  if (matchCtx.min < cd) { showToast(`📣 Nächster Zwischenruf ab ${cd}' möglich!`); return; }
+  matchCtx.shoutsLeft = left - 1;
+  matchCtx.shoutCooldownUntil = matchCtx.min + 15;
+  matchCtx.shoutBuff = { key, untilMin: matchCtx.min + 10, atk: def.atk, oppAtk: def.oppAtk, fitDrain: def.fitDrain, foulMult: def.foulMult };
+  if (def.extraStop && matchCtx.min >= 70) matchCtx.ftStop = Math.min(7, (matchCtx.ftStop || 2) + def.extraStop);
+  if (typeof addTicker === 'function') addTicker(`${matchCtx.min}' 📣 Trainer: ${def.msg}`, false, true);
+  if (typeof playRetroSfx === 'function') playRetroSfx('click');
+  triggerMatchEdgePulse('rgba(250,204,21,0.55)');
+  updateLiveShoutBar();
+  showToast(`📣 ${def.label} aktiv (bis ${matchCtx.min + 10}')`);
+}
+function updateLiveShoutBar() {
+  const bar = document.getElementById('live-shout-bar');
+  if (!bar) return;
+  const left = matchCtx && typeof matchCtx.shoutsLeft === 'number' ? matchCtx.shoutsLeft : 3;
+  const cd = matchCtx ? (matchCtx.shoutCooldownUntil || 0) : 0;
+  const curMin = matchCtx ? (matchCtx.min || 0) : 0;
+  const onCd = curMin < cd;
+  const activeKey = (matchCtx && matchCtx.shoutBuff && curMin <= matchCtx.shoutBuff.untilMin) ? matchCtx.shoutBuff.key : null;
+  bar.querySelectorAll?.('button[data-shout]').forEach(btn => {
+    const k = btn.getAttribute?.('data-shout') || '';
+    const d = LIVE_SHOUT_DEFS[k];
+    if (!d) return;
+    btn.disabled = left <= 0 || onCd || !matchCtx || !!matchCtx.finished;
+    btn.classList?.toggle?.('btn-gold', activeKey === k);
+    btn.textContent = k === 'encourage' ? `${d.label} (${left})` : onCd ? `${d.label.split(' ')[0]} ${cd}'` : d.label;
+  });
+}
+function getActiveShoutMods() {
+  if (!matchCtx || !matchCtx.shoutBuff || matchCtx.min > matchCtx.shoutBuff.untilMin) {
+    return { atk: 1.0, oppAtk: 1.0, fitDrain: 0, foulMult: 1.0 };
+  }
+  return matchCtx.shoutBuff;
 }
 function toggleCrtSetting() {
   const next = !isCrtEnabled();
@@ -14998,6 +15237,7 @@ function copySaveJson() {
 
 function downloadSaveJson() {
   if (!state) return;
+  state.lastBackupSeason = state.year;
   const payload = serializeGameState(state);
   saveGame();
   const d = new Date();
@@ -18194,6 +18434,7 @@ function renderSponsorsView() {
               <div class="mono text-muted" style="font-size:10px; margin-top:3px;">
                 Fix (${slot.fixLabel}): <strong>${fmtShort(cur.base)}</strong><br>
                 Prämie (${slot.bonusLabel}): <strong>${fmtShort(cur.bonus)}</strong>
+                ${cur.clause ? `<br>🎯 Klausel: <strong class="text-gold">${escHtml(cur.clause.label)}</strong> (+${fmtShort(cur.clause.bonus)} / -${fmtShort(cur.clause.penalty)})` : ''}
               </div>
             </div>
           ` : `
@@ -18203,7 +18444,7 @@ function renderSponsorsView() {
                 <div class="flex-between" style="background:rgba(0,0,0,0.32); padding:6px 7px; border-radius:5px; border:1px solid rgba(255,255,255,0.08);">
                   <div style="min-width:0;">
                     <div style="font-weight:700; font-size:11.5px;">${o.name} <span class="pill lp-2">${o.years}J</span> <span class="text-muted" style="font-size:9.5px;">${o.tag}</span></div>
-                    <div class="mono text-muted" style="font-size:9.5px;">${slot.fixLabel}: <strong class="text-green">${fmtShort(o.base)}</strong> • ${slot.bonusLabel}: <strong class="text-gold">${fmtShort(o.bonus)}</strong></div>
+                    <div class="mono text-muted" style="font-size:9.5px;">${slot.fixLabel}: <strong class="text-green">${fmtShort(o.base)}</strong> • ${slot.bonusLabel}: <strong class="text-gold">${fmtShort(o.bonus)}</strong>${o.clause ? `<br>🎯 Ziel: <strong>${escHtml(o.clause.label)}</strong> <span class="text-green">+${fmtShort(o.clause.bonus)}</span> / <span class="text-red">-${fmtShort(o.clause.penalty)}</span>` : ''}</div>
                   </div>
                   <button class="btn btn-xs btn-gold" onclick="signSponsor('${slot.key}', ${idx}, false)">Deal ✓</button>
                 </div>
@@ -23378,6 +23619,7 @@ function renderChronicleAndHofView() {
             <span class="retro-title text-gold" style="font-size:12.5px;">📅 SAISON ${h.season}</span>
             <div class="flex-center" style="gap:4px; flex-wrap:wrap;">${statusBadge} ${titleBadges}</div>
           </div>
+          ${h.seasonHeadline ? `<div class="mono text-blue" style="font-size:10px; font-weight:800; margin-bottom:5px;">${escHtml(h.seasonHeadline)}</div>` : ''}
           <div class="stat-box" style="margin-bottom:6px; border-color:var(--green);">
             <div class="flex-between" style="flex-wrap:wrap; gap:4px;">
               <div class="flex-center" style="justify-content:flex-start; gap:6px;">
@@ -23401,6 +23643,8 @@ function renderChronicleAndHofView() {
               📈 3. Liga Meister: <strong>${h.bl3Champ.short}</strong><br>
               ⭐ UCL: <strong class="text-blue">${h.uclWinner ? h.uclWinner.short : '—'}</strong> • 🟠 UEL: <strong class="text-orange">${h.uelWinner ? h.uelWinner.short : '—'}</strong> • 🟢 ECL: <strong class="text-green">${h.ueclWinner ? h.ueclWinner.short : '—'}</strong><br>
               🌟 UEFA SC: <strong class="text-blue">${h.uefaSupercup ? `${h.uefaSupercup.winnerShort} (${h.uefaSupercup.hg}:${h.uefaSupercup.ag})` : '—'}</strong> • 🌐 Klub-WM: <strong class="text-gold">${h.clubWc ? `${h.clubWc.winnerShort}${h.clubWc.hg!==null?` (${h.clubWc.hg}:${h.clubWc.ag})`:''}` : '—'}</strong>
+              ${(h.pl1Champ || h.es1Champ || h.it1Champ) ? `<br>🌍 ${h.pl1Champ?`🏴󠁧󠁢󠁥󠁮󠁧󠁿 ${escHtml(h.pl1Champ.short)} `:''}${h.es1Champ?`🇪🇸 ${escHtml(h.es1Champ.short)} `:''}${h.it1Champ?`🇮🇹 ${escHtml(h.it1Champ.short)}`:''}` : ''}
+              ${h.youthLeagueWinner ? `<br>🌱 Youth League: <strong class="text-green">${escHtml(h.youthLeagueWinner.short)}</strong>` : ''}
             </div>
           </div>
           ${renderSeasonAwardsBox(h.awards, true)}
@@ -26804,12 +27048,14 @@ function renderMatchBriefingModal() {
       </div>`;
   };
 
+  const derbyName = (!isNat && cfg.mode !== 'friendly') ? getDerbyName(hId, aId) : '';
+  const h2hRec = (!isNat && cfg.mode !== 'friendly') ? getH2hSummary(oppId) : null;
   body.innerHTML = `
-    <div class="ev-banner ${pkInfo ? 'ev-red' : cfg.mode==='euro'||cfg.mode==='uecl_po' ? 'ev-blue' : 'ev-purple'}" style="margin-bottom:8px;">
+    <div class="ev-banner ${pkInfo || derbyName ? 'ev-red' : cfg.mode==='euro'||cfg.mode==='uecl_po' ? 'ev-blue' : 'ev-purple'}" style="margin-bottom:8px;">
       <div style="min-width:0; flex:1;">
-        <div class="ev-kicker">${escHtml(cfg.label || 'SPIELTAG')} ${pkInfo ? `• ${escHtml(pkInfo.tag)}` : storyline ? `• ${escHtml(storyline.tag)}` : ''}</div>
+        <div class="ev-kicker">${escHtml(cfg.label || 'SPIELTAG')} ${derbyName ? `• 🔥 ${escHtml(derbyName.toUpperCase())}` : pkInfo ? `• ${escHtml(pkInfo.tag)}` : storyline ? `• ${escHtml(storyline.tag)}` : ''}</div>
         <h2 class="ev-title" style="font-size:15px;">Vorbericht &amp; Gegner-Analyse</h2>
-        <div class="mono text-muted" style="font-size:10px; margin-top:2px;">🏟️ ${escHtml(stadName)} • ca. ${estAtt.toLocaleString('de-DE')} Zuschauer${isNeutral ? ' • Neutraler Platz' : ''}${travel && travel.loss > 0 ? ` • ${escHtml(travel.badge)}` : ''}</div>
+        <div class="mono text-muted" style="font-size:10px; margin-top:2px;">🏟️ ${escHtml(stadName)} • ca. ${estAtt.toLocaleString('de-DE')} Zuschauer${isNeutral ? ' • Neutraler Platz' : ''}${travel && travel.loss > 0 ? ` • ${escHtml(travel.badge)}` : ''}${h2hRec ? ` • H2H: ${h2hRec.w}S-${h2hRec.d}U-${h2hRec.l}N (${h2hRec.gf}:${h2hRec.ga})` : ''}</div>
       </div>
       <button type="button" class="btn btn-xs" onclick="cancelMatchBriefing()" title="Abbrechen">✕</button>
     </div>
@@ -26941,6 +27187,7 @@ function launchLiveMatch(cfg) {
     htSpeechUsed: false, htUserMod: 0, htAtkMult: 1.0, htDefMult: 1.0, oppKoMode: 'norm', storyline: (['euro','uecl_po','club_wc'].includes(cfg.mode) ? getEuroMatchStoryline(hc.id === uc.id ? ac.id : hc.id) : null),
     ballTrail: [], confetti: [], shotAnim: null, flashEvent: null, subHighlightIdx: -1, subHighlightUntil: 0,
     goalAnim: null, // { side:'right'|'left', timer:0 } -> Ball tief im Tornetz!
+    shoutsLeft: 3, shoutCooldownUntil: 0, shoutBuff: null,
     otherScores: cfg.others.map(() => ({ hg:0, ag:0 }))
   };
   initMatchAgents();
@@ -26985,7 +27232,8 @@ function launchLiveMatch(cfg) {
   syncLive2dBarUi();
   updateLiveMiniStats();
   setLiveInfoTab('stats');
-  if (!cfg.isOnlineMirror) { unlockRetroAudio(); setMatchSpeed(1); playRetroSfx('kickoff'); startStadiumAmbience(att, hc.id, uc.id); } // STANDARD: 1x!
+  if (!cfg.isOnlineMirror) { unlockRetroAudio(); setMatchSpeed(1); playRetroSfx('kickoff'); startStadiumAmbience(att, hc.id, uc.id); requestMatchWakeLock(); } // STANDARD: 1x!
+  updateLiveShoutBar();
 
   document.getElementById('modal-match').classList.add('open');
   resizeMatchCanvas();
@@ -27706,6 +27954,7 @@ function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
   // Heimteam: Vereins-Torhymne (falls vorhanden) • Auswärtsteam: allgemeiner Torjubel (ohne Vereins-Torhymne)
   playClubGoalHymnOrSfx(isHomeGoal && scoringClub ? scoringClub.id : null, isUserGoal);
   setStadiumAmbienceMode('goal');
+  triggerMatchEdgePulse(isUserGoal ? 'rgba(34,197,94,0.75)' : 'rgba(239,68,68,0.68)');
   document.getElementById('goal-banner-sub').textContent = `${getMatchMinStr()} ${scorerName} (${teamShort})`;
   document.getElementById('goal-banner').classList.remove('hidden');
 
@@ -27819,7 +28068,7 @@ function tickMinute(instant = false) {
   if (Math.random() < 0.11) matchCtx.stats.foulsA++;
 
   // Gelbe Karte, Gelb-Rot-Gefahr & echter Platzverweis
-  const foulRiskMult = uc.effort === 'high' ? 1.45 : uc.effort === 'low' ? 0.65 : 1.0;
+  const foulRiskMult = (uc.effort === 'high' ? 1.45 : uc.effort === 'low' ? 0.65 : 1.0) * shoutM.foulMult * derbyHeat;
   if (Math.random() < 0.024 * foulRiskMult) {
     const activeField = uc.squad.slice(1, 11).filter(x => x && !(matchCtx.userRedIds && matchCtx.userRedIds.has(x.id)));
     const p = activeField.length ? activeField[Math.floor(Math.random() * activeField.length)] : null;
@@ -27946,8 +28195,11 @@ function tickMinute(instant = false) {
   const htDef = matchCtx.min > 45 ? (matchCtx.htDefMult || 1.0) : 1.0;
   const mfDef = getActiveMatchFocus();
   const koAi = evaluateKoAiMode(isHome, instant);
-  const userAtkMult = Math.max(0.72, Math.min(1.34, tac * effBoost * (1 + stEff.offGoalBoost) * htAtk * (mfDef.atk || 1.0) * (koAi.userAtk || 1.0)));
-  const oppAtkMult = Math.max(0.70, Math.min(1.34, (uc.tactic==='def'?0.88:uc.tactic==='allout'?1.16:1.0) * (1 - stEff.gkConcedeReduction) * htDef * (mfDef.def || 1.0) * (koAi.oppAtk || 1.0)));
+  const shoutM = getActiveShoutMods();
+  const derbyHeat = (matchCtx && matchCtx.hc && matchCtx.ac && isClassicDerby(matchCtx.hc.id, matchCtx.ac.id)) ? 1.15 : 1.0;
+  const userAtkMult = Math.max(0.72, Math.min(1.42, tac * effBoost * (1 + stEff.offGoalBoost) * htAtk * (mfDef.atk || 1.0) * (koAi.userAtk || 1.0) * shoutM.atk));
+  const oppAtkMult = Math.max(0.62, Math.min(1.42, (uc.tactic==='def'?0.88:uc.tactic==='allout'?1.16:1.0) * (1 - stEff.gkConcedeReduction) * htDef * (mfDef.def || 1.0) * (koAi.oppAtk || 1.0) * shoutM.oppAtk));
+  updateLiveShoutBar();
   const pH = Math.min(0.072, (xgInfo.lamH / 90) * (isHome ? userAtkMult : oppAtkMult));
   const pA = Math.min(0.072, (xgInfo.lamA / 90) * (!isHome ? userAtkMult : oppAtkMult));
   if (!instant && !matchCtx.setPiecePending && matchCtx.min >= 4 && matchCtx.min < 90 && matchCtx.stopMin === 0) {
@@ -29159,6 +29411,10 @@ function concludeMatch() {
 
   if (matchCtx.preMatchSquadOrder) restorePreMatchSquadOrder(uc, matchCtx.preMatchSquadOrder);
   recordMatchCareerStats(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, isHome ? matchCtx.ac.name : matchCtx.hc.name);
+  if (matchCtx.mode !== 'friendly' && matchCtx.mode !== 'nat') {
+    recordUserH2hMatch(isHome ? matchCtx.ac.id : matchCtx.hc.id, isHome ? matchCtx.hg : matchCtx.ag, isHome ? matchCtx.ag : matchCtx.hg, won, draw);
+  }
+  releaseMatchWakeLock();
   trackClubRecordsAfterMatch(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, isHome ? matchCtx.ac.name : matchCtx.hc.name, matchCtx.att || 0);
   syncTransferWindowEvents();
   syncActiveManagerToSlot();
@@ -30974,6 +31230,22 @@ function _openSeasonEndImpl() {
         ${titleBonusDue>0?`<br>🏅 Meister-/Aufstiegsprämie: <strong class="text-gold">-${fmtShort(titleBonusDue)}</strong>`:''}
       </div>
     </div>
+    ${(() => {
+      const spM = ensureSponsors().main;
+      if (!spM || !spM.clause || spM.clause._evalYear === state.year) return '';
+      const cl = spM.clause;
+      const uRk = getUserRank();
+      const met = cl.type === 'top_rank' ? (uRk <= cl.target) : true;
+      cl._evalYear = state.year;
+      const delta = met ? cl.bonus : -cl.penalty;
+      getUC().budget += delta;
+      addLedgerEntry(`🤝 Sponsor-Klausel (${spM.name}: ${met?'erfüllt':'verfehlt'})`, delta);
+      return `<div class="stat-box" style="margin-bottom:7px; border-color:${met?'var(--green)':'var(--red)'};">
+        <div class="stat-label ${met?'text-green':'text-red'}">🤝 Sponsoren-Poker: ${escHtml(spM.name)}</div>
+        <div class="mono" style="font-size:10.5px; margin-top:2px;">Ziel „${escHtml(cl.label)}“ (Platz ${uRk}): <strong class="${met?'text-green':'text-red'}">${met?`ERFÜLLT! +${fmtShort(cl.bonus)}`:`Verfehlt: -${fmtShort(cl.penalty)}`}</strong></div>
+      </div>`;
+    })()}
+    ${(state.year - (state.lastBackupSeason || state.year) >= 2) ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--blue);"><div class="flex-between" style="gap:6px; flex-wrap:wrap;"><span class="mono" style="font-size:10px;">🛡️ <strong>Backup-Tipp:</strong> Letzte Sicherung vor ${state.year - (state.lastBackupSeason || state.year)} Saisons!</span><button type="button" class="btn btn-xs btn-blue" onclick="downloadSaveJson()">⬇️ .json sichern</button></div></div>` : ''}
   `;
   document.getElementById('modal-season-end').classList.add('open');
   if (seasonTrophies.length) {
