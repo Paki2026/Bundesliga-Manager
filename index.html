@@ -6600,19 +6600,42 @@ function isPlayerUefaBList(p) {
   return !!(p && (p.age || 25) <= 21);
 }
 
+function getUpcomingMatchMode() {
+  if (!state || !state.clubs || !state.userClubId) return 'league';
+  try {
+    const info = getNextMatchScheduleInfo();
+    if (!info) return 'league';
+    const t = info.nextType;
+    if (t === 'euro' || t === 'uecl_po' || t === 'uefa_supercup') return 'euro';
+    if (t === 'pokal' || t === 'fa_cup' || t === 'copa_rey' || t === 'coppa_it' || t === 'supercup' || t === 'community_shield' || t === 'supercopa_es' || t === 'supercoppa_it' || t === 'club_wc' || t === 'relegation') return 'pokal';
+    return 'league';
+  } catch (e) {
+    return 'league';
+  }
+}
+
 function ensureUefaRoster(forceAuto = false) {
   if (!state) return null;
   const uc = getUC();
   if (!uc) return null;
   const y = state.year || 2026;
   const validIds = new Set((uc.squad || []).map(p => p.id));
+  const ck = getUserUefaComp();
+  const comp = (ck && state.europa) ? state.europa[ck] : null;
+  const stage = comp ? (comp.stage || 0) : 0;
+
   if (!state.uefaRoster || state.uefaRoster.year !== y || !Array.isArray(state.uefaRoster.aList) || forceAuto) {
     const seniors = (uc.squad || [])
       .filter(p => !isPlayerUefaBList(p))
       .sort((a, b) => (b.str - a.str) || (a.age - b.age));
+    const initList = seniors.slice(0, 25).map(p => p.id);
     state.uefaRoster = {
       year: y,
-      aList: seniors.slice(0, 25).map(p => p.id)
+      aList: initList,
+      leagueSnapshot: stage >= 1 ? [...initList] : null,
+      summerConfirmed: stage >= 1,
+      winterConfirmed: stage >= 11,
+      winterLocked: stage >= 11
     };
   } else {
     state.uefaRoster.aList = state.uefaRoster.aList.filter(id => validIds.has(id));
@@ -6620,8 +6643,125 @@ function ensureUefaRoster(forceAuto = false) {
       const seniors = uc.squad.filter(p => !isPlayerUefaBList(p)).sort((a, b) => b.str - a.str);
       state.uefaRoster.aList = seniors.slice(0, 25).map(p => p.id);
     }
+    // Automatische Original-UEFA-Phasen-Synchronisation (auch für bestehende Spielstände)
+    if (stage >= 1) {
+      if (!Array.isArray(state.uefaRoster.leagueSnapshot)) {
+        state.uefaRoster.leagueSnapshot = [...state.uefaRoster.aList];
+      }
+      state.uefaRoster.summerConfirmed = true;
+    }
+    if (stage >= 11 && !state.uefaRoster.winterLocked) {
+      state.uefaRoster.winterLocked = true;
+      state.uefaRoster.winterConfirmed = true;
+    }
   }
   return state.uefaRoster;
+}
+
+function getUefaRegistrationWindow() {
+  if (!state) return { open: false, phase: 'none', confirmed: true, maxNew: 0, newCount: 0, remainingNew: 0, label: 'Kein UEFA-Wettbewerb', hint: '' };
+  const ck = getUserUefaComp();
+  if (!ck || !state.europa || !state.europa[ck]) {
+    return { open: false, phase: 'none', confirmed: true, maxNew: 0, newCount: 0, remainingNew: 0, label: 'Kein UEFA-Wettbewerb', hint: '' };
+  }
+  const comp = state.europa[ck];
+  const stage = comp.stage || 0;
+  const ur = ensureUefaRoster();
+  const uid = state.userClubId;
+
+  // 1. Sommer-Meldefenster (vor dem 1. Spieltag der Ligaphase)
+  if (stage === 0) {
+    return {
+      open: true, phase: 'summer', confirmed: !!ur.summerConfirmed,
+      maxNew: 25, newCount: 0, remainingNew: Math.max(0, 25 - ur.aList.length),
+      label: '🟢 Sommer-Meldefenster (Ligaphase)',
+      hint: 'Offen bis zum 1. UEFA-Spieltag. Danach ist die A-Liste bis nach SpT 8 (Februar) gesperrt.'
+    };
+  }
+
+  // 2. Ligaphase läuft (SpT 2–8): Gesperrt nach Original-UEFA-Regeln!
+  if (stage >= 1 && stage <= 7) {
+    return {
+      open: false, phase: 'locked_league', confirmed: true,
+      maxNew: 0, newCount: 0, remainingNew: 0,
+      label: '🔒 Gesperrt (Ligaphase)',
+      hint: 'Sommer-Meldefrist abgelaufen. Nächste Änderung: Winter-Nachmeldung (max. 3 Neue) vor der K.-o.-Phase im Februar.'
+    };
+  }
+
+  // 3. Ab stage 8: Prüfen, ob Verein überhaupt noch in der K.-o.-Phase dabei ist
+  const st = getUefaStandings(ck);
+  const rank = st.findIndex(r => r.id === uid) + 1;
+  const isTop8 = rank >= 1 && rank <= 8;
+  const isPlayoff = rank >= 9 && rank <= 24;
+  if (!isTop8 && !isPlayoff) {
+    return {
+      open: false, phase: 'eliminated', confirmed: true,
+      maxNew: 0, newCount: 0, remainingNew: 0,
+      label: 'Ausgeschieden (Ligaphase)',
+      hint: 'Keine weiteren UEFA-Spiele in dieser Saison.'
+    };
+  }
+
+  // Prüfen, ob der eigene Klub noch im laufenden K.-o.-Baum vertreten ist
+  const stillInKo = isClubActiveInUefaStage(ck, uid) || (isTop8 && (stage === 8 || stage === 9));
+  if (!stillInKo && stage > 10) {
+    return {
+      open: false, phase: 'eliminated', confirmed: true,
+      maxNew: 0, newCount: 0, remainingNew: 0,
+      label: 'Ausgeschieden (K.-o.-Phase)',
+      hint: 'Keine weiteren UEFA-Spiele in dieser Saison.'
+    };
+  }
+
+  // 4. Winter-Nachmeldefenster vor dem 1. eigenen K.-o.-Spiel (PO: stage 8 | Direkt-AF Top 8: stage 8..10)
+  const firstKoStage = isTop8 ? 10 : 8;
+  const snapSet = new Set(Array.isArray(ur.leagueSnapshot) ? ur.leagueSnapshot : []);
+  const newCount = ur.aList.filter(id => !snapSet.has(id)).length;
+  const remainingNew = Math.max(0, 3 - newCount);
+
+  if (!ur.winterLocked && stage <= firstKoStage) {
+    return {
+      open: true, phase: 'winter', confirmed: !!ur.winterConfirmed,
+      maxNew: 3, newCount, remainingNew,
+      label: `❄️ Winter-Nachmeldung (${newCount}/3 Neue)`,
+      hint: `Original-UEFA-Regel: Vor der K.-o.-Phase dürfen max. 3 neue Spieler auf die A-Liste (max. 25 gesamt). Danach bis zum Finale gesperrt.`
+    };
+  }
+
+  // 5. K.-o.-Phase läuft: Gesperrt bis Saisonende!
+  return {
+    open: false, phase: 'locked_ko', confirmed: true,
+    maxNew: 0, newCount, remainingNew: 0,
+    label: '🔒 Gesperrt (K.-o.-Phase)',
+    hint: 'Die K.-o.-Meldeliste ist bis zum Finale fest eingefroren. U21-Spieler (≤ 21 J.) sind auf der B-Liste immer spielberechtigt.'
+  };
+}
+
+function lockUefaRosterOnMatchStart(ck) {
+  if (!state || !ck || !state.europa || !state.europa[ck]) return;
+  const ur = ensureUefaRoster();
+  if (!ur) return;
+  const stage = state.europa[ck].stage || 0;
+  if (stage === 0) {
+    ur.leagueSnapshot = [...ur.aList];
+    ur.summerConfirmed = true;
+  } else if (stage >= 8) {
+    ur.winterLocked = true;
+    ur.winterConfirmed = true;
+  }
+}
+
+function confirmUefaRoster() {
+  if (!state) return;
+  const ur = ensureUefaRoster();
+  const win = getUefaRegistrationWindow();
+  if (ur && win.phase === 'summer') ur.summerConfirmed = true;
+  if (ur && win.phase === 'winter') ur.winterConfirmed = true;
+  saveGame();
+  closeModal('modal-uefa-roster');
+  renderCurrentTab();
+  if (win.open) showToast(`✅ UEFA-Meldeliste bestätigt (${ur.aList.length}/25 A-Liste)!`);
 }
 
 function isPlayerRegisteredForUefa(p) {
@@ -6632,17 +6772,29 @@ function isPlayerRegisteredForUefa(p) {
   return !ur || ur.aList.includes(p.id);
 }
 
-function isPlayerUnavailableForMode(p, mode = 'league') {
+function isPlayerUnavailableForMode(p, mode = 'league', checkUefaReg = true) {
   if (!p) return false;
   if (isInjuriesEnabled() && (p.inj || 0) > 0) return true;
-  if (mode === 'euro') {
+  if (mode === 'euro' || mode === 'uecl_po') {
     if (isInjuriesEnabled() && (p.euBan || 0) > 0) return true;
+    if (checkUefaReg && getUserUefaComp() && !isPlayerRegisteredForUefa(p)) return true;
     return false;
   }
   if (mode === 'league') {
     if (isInjuriesEnabled() && (p.ban || 0) > 0) return true;
   }
   return false;
+}
+
+function getPlayerUnavailableReason(p, mode = 'league') {
+  if (!p) return '';
+  if (isInjuriesEnabled() && (p.inj || 0) > 0) return `🏥 ${p.inj} SpT`;
+  if (mode === 'euro' || mode === 'uecl_po') {
+    if (isInjuriesEnabled() && (p.euBan || 0) > 0) return '🌍🟥 UEFA-gesperrt';
+    if (getUserUefaComp() && !isPlayerRegisteredForUefa(p)) return '📋 Kein UEFA-Kader';
+  }
+  if (mode === 'league' && isInjuriesEnabled() && (p.ban || 0) > 0) return `🟥 ${p.ban} SpT`;
+  return '';
 }
 
 function toggleUefaRosterPlayer(pid) {
@@ -6654,6 +6806,11 @@ function toggleUefaRosterPlayer(pid) {
     showToast(`🌱 ${p.name} (${p.age}J) ist automatisch auf der U21 B-Liste spielberechtigt!`);
     return;
   }
+  const win = getUefaRegistrationWindow();
+  if (!win.open) {
+    showToast(`🔒 ${win.label}: Meldeliste aktuell nicht änderbar!`);
+    return;
+  }
   const ur = ensureUefaRoster();
   const idx = ur.aList.indexOf(pid);
   if (idx >= 0) {
@@ -6662,6 +6819,13 @@ function toggleUefaRosterPlayer(pid) {
     if (ur.aList.length >= 25) {
       showToast('⚠️ A-Liste voll (max. 25 Spieler > 21 J.) — bitte erst jemanden abmelden!');
       return;
+    }
+    if (win.phase === 'winter') {
+      const snapSet = new Set(Array.isArray(ur.leagueSnapshot) ? ur.leagueSnapshot : []);
+      if (!snapSet.has(pid) && win.remainingNew <= 0) {
+        showToast('⚠️ UEFA-Regel: Im Winter dürfen maximal 3 neue Spieler nachgemeldet werden!');
+        return;
+      }
     }
     ur.aList.push(pid);
   }
@@ -6672,10 +6836,38 @@ function toggleUefaRosterPlayer(pid) {
 
 function autoFillUefaRoster() {
   if (!state) return;
+  const win = getUefaRegistrationWindow();
+  if (!win.open) {
+    showToast(`🔒 ${win.label}: Meldeliste aktuell gesperrt!`);
+    return;
+  }
   const uc = getUC();
   const ur = ensureUefaRoster();
   const startersSen = uc.squad.slice(0, 11).filter(p => !isPlayerUefaBList(p));
   const benchSen = uc.squad.slice(11).filter(p => !isPlayerUefaBList(p)).sort((a, b) => b.str - a.str);
+
+  if (win.phase === 'winter') {
+    const snapSet = new Set(Array.isArray(ur.leagueSnapshot) ? ur.leagueSnapshot : []);
+    const allOrdered = [...startersSen, ...benchSen];
+    const nextList = [];
+    let addedNew = 0;
+    for (const pl of allOrdered) {
+      if (nextList.length >= 25) break;
+      if (snapSet.has(pl.id)) {
+        nextList.push(pl.id);
+      } else if (addedNew < 3) {
+        nextList.push(pl.id);
+        addedNew++;
+      }
+    }
+    ur.aList = [...new Set(nextList)];
+    saveGame();
+    renderUefaRosterModal();
+    renderCurrentTab();
+    showToast(`❄️ Winter-A-Liste optimiert (${ur.aList.length}/25 • ${addedNew}/3 Neue)!`);
+    return;
+  }
+
   const picked = [...startersSen, ...benchSen].slice(0, 25).map(p => p.id);
   ur.aList = [...new Set(picked)];
   saveGame();
@@ -6697,7 +6889,9 @@ function renderUefaRosterModal() {
   const uc = getUC(), ck = getUserUefaComp();
   const uefa = ck ? UEFA_CFG[ck] : null;
   const ur = ensureUefaRoster();
+  const win = getUefaRegistrationWindow();
   const aSet = new Set(ur.aList);
+  const snapSet = new Set(Array.isArray(ur.leagueSnapshot) ? ur.leagueSnapshot : []);
   const bList = uc.squad.filter(p => isPlayerUefaBList(p));
   const seniors = uc.squad.filter(p => !isPlayerUefaBList(p));
   const unregStarters = uc.squad.slice(0, 11).filter(p => !isPlayerUefaBList(p) && !aSet.has(p.id));
@@ -6705,32 +6899,33 @@ function renderUefaRosterModal() {
   body.innerHTML = `
     <div class="ev-banner ev-blue">
       <div>
-        <div class="ev-kicker">${uefa ? uefa.name : 'UEFA Wettbewerb'} • Kader-Registrierung</div>
+        <div class="ev-kicker">${uefa ? uefa.name : 'UEFA Wettbewerb'} • ${win.label}</div>
         <h2 class="ev-title">📋 UEFA A-Liste (${ur.aList.length}/25) &amp; U21 B-Liste (${bList.length})</h2>
       </div>
       <button class="btn btn-xs" onclick="closeModal('modal-uefa-roster')">✕</button>
     </div>
 
-    <div class="stat-box mono" style="margin-bottom:8px; font-size:10.5px; line-height:1.5;">
-      • <strong>A-Liste (max. 25 Spieler &gt; 21 J.):</strong> Pflicht für alle UEFA-Einsätze.<br>
-      • <strong>B-Liste (U21, ≤ 21 J.):</strong> Unbegrenzt &amp; automatisch spielberechtigt.<br>
-      • <strong>UEFA-Gelbsperren:</strong> Separate Zählung (3./5./7. Gelbe = 1 Spiel UEFA-Sperre; Löschung nach Viertelfinale!).
+    <div class="stat-box mono" style="margin-bottom:8px; font-size:10.5px; line-height:1.5; border-color:${win.open ? 'var(--green)' : 'var(--orange)'};">
+      <strong class="${win.open ? 'text-green' : 'text-orange'}">${win.label}:</strong> ${win.hint}<br>
+      • <strong>Original-UEFA-Regeln:</strong> Meldefenster nur vor SpT 1 (Ligaphase, max. 25) &amp; im Februar vor der K.-o.-Phase (max. 3 Neue).<br>
+      • <strong>B-Liste (U21, ≤ 21 J.):</strong> Unbegrenzt &amp; jederzeit spielberechtigt • <strong>UEFA-Sperren:</strong> 3./5./7. Gelbe (Löschung nach VF).
     </div>
 
     ${unregStarters.length ? `
       <div class="stat-box" style="margin-bottom:8px; border-color:var(--orange); background:rgba(245,158,11,0.12); font-size:11px;">
-        ⚠️ <strong>${unregStarters.length} Startelf-Spieler nicht gemeldet:</strong> ${unregStarters.map(p => escHtml(p.name)).join(', ')}
+        ⚠️ <strong>${unregStarters.length} Startelf-Spieler nicht gemeldet:</strong> ${unregStarters.map(p => escHtml(p.name)).join(', ')}${!win.open ? ' <span class="text-muted">(Meldefrist abgelaufen — vor UEFA-Spiel im Kader tauschen!)</span>' : ''}
       </div>` : ''}
 
     <div class="flex-between" style="margin-bottom:7px; gap:6px;">
-      <span class="mono text-muted" style="font-size:10px;">Gesamtkader: ${uc.squad.length} Spieler (${seniors.length} Senioren • ${bList.length} U21)</span>
-      <button class="btn btn-xs btn-green" onclick="autoFillUefaRoster()">⚡ Startelf + Beste 25 melden</button>
+      <span class="mono text-muted" style="font-size:10px;">Gesamtkader: ${uc.squad.length} (${seniors.length} Senioren • ${bList.length} U21)${win.phase==='winter' ? ` • Noch <strong>${win.remainingNew}/3</strong> Winter-Plätze` : ''}</span>
+      ${win.open ? `<button class="btn btn-xs btn-green" onclick="autoFillUefaRoster()">⚡ Optimal besetzen</button>` : `<span class="pill lp-5">🔒 Nur Ansicht</span>`}
     </div>
 
-    <div style="max-height:48vh; overflow-y:auto; margin-bottom:9px;">
+    <div style="max-height:46vh; overflow-y:auto; margin-bottom:9px;">
       ${uc.squad.map((p, idx) => {
         const isB = isPlayerUefaBList(p);
         const isReg = isB || aSet.has(p.id);
+        const isWinterNew = !isB && win.phase === 'winter' && isReg && !snapSet.has(p.id);
         const isStarter = idx < 11;
         const euYc = p.euYc || 0, euBan = p.euBan || 0;
         const cardInfo = euBan > 0
@@ -6743,6 +6938,7 @@ function renderUefaRosterModal() {
               <div style="font-weight:700; font-size:11.5px; display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
                 <span>${escHtml(p.name)}</span>
                 ${isStarter ? '<span class="pill lp-3">XI</span>' : ''}
+                ${isWinterNew ? '<span class="pill lp-2">❄️ Neu</span>' : ''}
                 ${cardInfo}
               </div>
               <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • ⚡${p.str} • Fit ${Math.round(p.fit)}%</div>
@@ -6750,12 +6946,14 @@ function renderUefaRosterModal() {
           </div>
           ${isB
             ? `<span class="pill lp-3">U21 B-Liste ✓</span>`
-            : `<button class="btn btn-xs ${isReg ? 'btn-blue' : ''}" onclick="toggleUefaRosterPlayer('${p.id}')">${isReg ? '✓ Gemeldet' : '+ Melden'}</button>`}
+            : win.open
+              ? `<button class="btn btn-xs ${isReg ? 'btn-blue' : ''}" onclick="toggleUefaRosterPlayer('${p.id}')">${isReg ? '✓ Gemeldet' : '+ Melden'}</button>`
+              : `<span class="pill ${isReg ? 'lp-2' : 'lp-5'}">${isReg ? '✓ Gemeldet' : 'Nicht gemeldet'}</span>`}
         </div>`;
       }).join('')}
     </div>
 
-    <button class="btn btn-gold btn-block btn-sm" onclick="closeModal('modal-uefa-roster')">Fertig</button>
+    <button class="btn btn-gold btn-block btn-sm" onclick="confirmUefaRoster()">${win.open ? '✅ Meldeliste bestätigen' : 'Schließen'}</button>
   `;
 }
 
@@ -7122,7 +7320,7 @@ function resolveAiUeclPlayoffIfDue(curDateIso) {
 function startUeclPlayoffMatch() {
   const pm = findUserUeclPlayoffMatch();
   if (!pm) { renderCurrentTab(); return; }
-  runModularAutoAssistants('pre');
+  runModularAutoAssistants('pre', 'euro');
   if (!checkLineupAvailable('euro')) return;
   launchLiveMatch({
     mode: 'uecl_po', ck: 'uecl',
@@ -12660,7 +12858,7 @@ function renderAutoModal() {
   `;
 }
 
-function runModularAutoAssistants(phase) {
+function runModularAutoAssistants(phase, matchMode = null) {
   if (!state) return;
   const uc = getUC(), cfg = ensureAutoCfg();
   const uLid = getClubLid(uc), lg = state.leagues[uLid];
@@ -12668,9 +12866,11 @@ function runModularAutoAssistants(phase) {
 
   if (phase === 'pre') {
     if (cfg.lineup) {
+      const mMode = matchMode || getUpcomingMatchMode();
+      const isUnav = (p) => isPlayerUnavailableForMode(p, mMode, true);
       const req = FORMATIONS[uc.formation] || FORMATIONS['4-4-2'];
-      const avail = uc.squad.filter(p => !isPlayerUnavailable(p)).sort((a,b) => (b.str*b.fit) - (a.str*a.fit));
-      const unavail = uc.squad.filter(p => isPlayerUnavailable(p));
+      const avail = uc.squad.filter(p => !isUnav(p)).sort((a,b) => (b.str*b.fit) - (a.str*a.fit));
+      const unavail = uc.squad.filter(p => isUnav(p));
       const pool = [...avail], picked = [];
       for (const pos of ['TW','ABW','MF','ST']) {
         let n = req[pos];
@@ -12755,16 +12955,18 @@ function toggleOfficeFold(key) {
 function quickFixUnavailableStarters() {
   const uc = getUC();
   if (!uc || !Array.isArray(uc.squad) || uc.squad.length < 11) return;
+  const nextMode = getUpcomingMatchMode();
+  const isUnav = (p) => isPlayerUnavailableForMode(p, nextMode, true);
   const coords = FORMATION_COORDS[uc.formation] || FORMATION_COORDS['4-4-2'];
   const swaps = [];
   for (let i = 0; i < 11; i++) {
     const p = uc.squad[i];
-    if (!isPlayerUnavailable(p)) continue;
+    if (!isUnav(p)) continue;
     const needPos = (coords[i] && coords[i].pos) ? coords[i].pos : p.pos;
     let bestIdx = -1, bestScore = -1;
     for (let j = 11; j < uc.squad.length; j++) {
       const cand = uc.squad[j];
-      if (isPlayerUnavailable(cand)) continue;
+      if (isUnav(cand)) continue;
       const posBonus = cand.pos === needPos ? 200 : (needPos !== 'TW' && cand.pos !== 'TW' ? 40 : 0);
       const sc = posBonus + cand.str + (cand.fit || 80) * 0.2;
       if (sc > bestScore) { bestScore = sc; bestIdx = j; }
@@ -12799,7 +13001,8 @@ function computeOfficeWarningLamps() {
   else if (tax.taxDue > 0 && md >= maxMd - 6) { kLvl = 'red'; kDetail = 'Steuer!'; }
   else if (uc.budget < wages * 2) { kLvl = 'yellow'; kDetail = 'Knapp'; }
 
-  const unavailStarters = uc.squad.slice(0, 11).filter(isPlayerUnavailable).length;
+  const nextModeW = getUpcomingMatchMode();
+  const unavailStarters = uc.squad.slice(0, 11).filter(p => isPlayerUnavailableForMode(p, nextModeW, true)).length;
   const anyInj = uc.squad.filter(p => (p.inj || 0) > 0).length;
   let qLvl = 'green', qDetail = 'Fit';
   if (unavailStarters > 0) { qLvl = 'red'; qDetail = `${unavailStarters} fehlt!`; }
@@ -18956,14 +19159,15 @@ function renderOfficeOverview() {
     </div>`;
 
   const onlineTopHtml = isOnlineMode ? renderOnlineStatusBar() : '';
-  const unavailStarters = isInjuriesEnabled() ? uc.squad.slice(0, 11).filter(isPlayerUnavailable) : [];
+  const nextModeOff = getUpcomingMatchMode();
+  const unavailStarters = uc.squad.slice(0, 11).filter(p => isPlayerUnavailableForMode(p, nextModeOff, true));
   const lineupAlertHtml = unavailStarters.length ? `
     <div class="panel" style="border-color:var(--red); background:linear-gradient(135deg, rgba(239,68,68,0.18), rgba(15,23,42,0.9)); padding:8px 10px;">
       <div class="flex-between" style="gap:6px; flex-wrap:wrap;">
         <div style="min-width:0; flex:1;">
-          <div class="retro-title text-red" style="font-size:11px;">⚠️ STARTELF-WARNUNG (${unavailStarters.length} AUSFALL${unavailStarters.length>1?'E':''})</div>
+          <div class="retro-title text-red" style="font-size:11px;">⚠️ STARTELF-WARNUNG (${unavailStarters.length} AUSFALL${unavailStarters.length>1?'E':''}${nextModeOff==='euro'?' • UEFA':''})</div>
           <div class="mono" style="font-size:10px; color:#fecaca; margin-top:2px;">
-            ${unavailStarters.map(p => `${p.name} (${(p.inj||0)>0 ? `🏥 ${p.inj} SpT` : `🟥 ${p.ban} SpT`})`).join(' • ')}
+            ${unavailStarters.map(p => `${p.name} (${getPlayerUnavailableReason(p, nextModeOff)})`).join(' • ')}
           </div>
         </div>
         <div class="flex-center" style="gap:4px; flex-shrink:0;">
@@ -20283,12 +20487,15 @@ function renderSquadTab() {
   const expCount = uc.squad.filter(p => (p.contract || 1) <= 1).length;
   const uefaCkSq = getUserUefaComp();
   const urSq = uefaCkSq ? ensureUefaRoster() : null;
+  const uefaWinSq = uefaCkSq ? getUefaRegistrationWindow() : null;
+  const upcomingModeSq = getUpcomingMatchMode();
   const unregXiSq = uefaCkSq ? uc.squad.slice(0, 11).filter(p => !isPlayerRegisteredForUefa(p)).length : 0;
+  const showUefaBanner = !!(uefaCkSq && uefaWinSq && ((uefaWinSq.open && !uefaWinSq.confirmed) || (upcomingModeSq === 'euro' && unregXiSq > 0)));
   return `
     ${renderClubStatusStrip()}
-    ${uefaCkSq ? `<div class="tw-strip tw-always" style="margin-bottom:7px;">
-      <span><strong class="text-blue">🌍 ${UEFA_CFG[uefaCkSq].short}-Kader:</strong> <span class="mono">${urSq.aList.length}/25 A-Liste • ${uc.squad.filter(p=>isPlayerUefaBList(p)).length} U21 B-Liste</span>${unregXiSq ? ` • <strong class="text-orange">⚠️ ${unregXiSq} Startelf nicht gemeldet!</strong>` : ''}</span>
-      <button class="btn btn-xs ${unregXiSq ? 'btn-gold' : 'btn-blue'}" onclick="openUefaRosterModal()">📋 Meldeliste</button>
+    ${showUefaBanner ? `<div class="tw-strip ${uefaWinSq.open ? 'tw-always' : 'tw-closed'}" style="margin-bottom:7px;">
+      <span><strong class="text-blue">🌍 ${UEFA_CFG[uefaCkSq].short}-Meldeliste:</strong> <span class="mono">${uefaWinSq.label} • ${urSq.aList.length}/25 A-Liste</span>${unregXiSq ? ` • <strong class="text-orange">⚠️ ${unregXiSq} Startelf nicht gemeldet!</strong>` : ''}</span>
+      <button class="btn btn-xs ${unregXiSq || uefaWinSq.open ? 'btn-gold' : 'btn-blue'}" onclick="openUefaRosterModal()">📋 ${uefaWinSq.open ? 'Melden' : 'Ansicht'}</button>
     </div>` : ''}
     <div class="sub-tabs">
       <button class="sub-tab ${squadSub==='lineup'?'active':''}" onclick="squadSub='lineup'; renderCurrentTab();">Aufstellung</button>
@@ -20709,11 +20916,13 @@ function renderLineupView() {
 
   const avgFit = Math.round(starters.reduce((s, p) => s + (p.fit || 0), 0) / Math.max(1, starters.length));
   const avgAge = (starters.reduce((s, p) => s + (p.age || 24), 0) / Math.max(1, starters.length)).toFixed(1).replace('.', ',');
+  const nextMode = getUpcomingMatchMode();
+  const isUnavNext = (p) => isPlayerUnavailableForMode(p, nextMode, true);
   let mismatchCnt = 0, unavailCnt = 0;
   starters.forEach((p, i) => {
     const slot = coords[i] || { pos: p.pos };
     if (p.pos !== slot.pos) mismatchCnt++;
-    if (isPlayerUnavailable(p)) unavailCnt++;
+    if (isUnavNext(p)) unavailCnt++;
   });
   const capOnPitch = starters.some(p => p.id === roles.captainId);
 
@@ -20727,8 +20936,12 @@ function renderLineupView() {
     const effVal = Math.round(getSlotEffectiveStr(p, slot.pos, true));
     const lastName = p.name.split(' ').pop();
     const fitCol = p.fit > 70 ? '#22c55e' : p.fit > 45 ? '#facc15' : '#ef4444';
-    const unavail = isPlayerUnavailable(p);
-    const statusIcon = (isInjuriesEnabled() && (p.inj||0) > 0) ? '🏥' : (isInjuriesEnabled() && (p.ban||0) > 0) ? '🟥' : (mismatch ? '⚠️' : '');
+    const unavail = isUnavNext(p);
+    const statusIcon = (isInjuriesEnabled() && (p.inj||0) > 0) ? '🏥'
+      : (nextMode === 'euro' && isInjuriesEnabled() && (p.euBan||0) > 0) ? '🌍🟥'
+      : (nextMode === 'euro' && getUserUefaComp() && !isPlayerRegisteredForUefa(p)) ? '📋'
+      : (nextMode === 'league' && isInjuriesEnabled() && (p.ban||0) > 0) ? '🟥'
+      : (mismatch ? '⚠️' : '');
     const roleMark = p.id === roles.captainId ? '©' : (p.id === roles.penId ? '🎯' : (p.id === roles.fkId ? '⚡' : ''));
     const homeKit = ensureClubKit(uc).home;
     const jBg = unavail ? '#7f1d1d' : (slot.pos === 'TW' ? '#eab308' : getKitCssBackground(homeKit));
@@ -20748,7 +20961,7 @@ function renderLineupView() {
   const row = (p, idx, isSt) => {
     const slotPos = isSt && coords[idx] ? coords[idx].pos : null;
     const mismatch = slotPos && p.pos !== slotPos;
-    const isGoodSub = !isSt && selSwapIdx !== null && selSwapIdx < 11 && targetPosHint && p.pos === targetPosHint && !isPlayerUnavailable(p);
+    const isGoodSub = !isSt && selSwapIdx !== null && selSwapIdx < 11 && targetPosHint && p.pos === targetPosHint && !isUnavNext(p);
     const badges = [
       p.id === roles.captainId ? '<span class="pill lp-5" title="Kapitän">©</span>' : '',
       p.id === roles.penId ? '<span class="pill lp-2" title="Elfmeterschütze">🎯</span>' : '',
@@ -20790,8 +21003,8 @@ function renderLineupView() {
     listItems = [...listItems].sort((a, b) => {
       // Wenn ein Startelf-Spieler zum Tausch gewählt ist, passende Position auf der Bank ganz nach oben!
       if (selSwapIdx !== null && selSwapIdx < 11 && targetPosHint) {
-        const aFit = (!a.isSt && a.p.pos === targetPosHint && !isPlayerUnavailable(a.p)) ? 1 : 0;
-        const bFit = (!b.isSt && b.p.pos === targetPosHint && !isPlayerUnavailable(b.p)) ? 1 : 0;
+        const aFit = (!a.isSt && a.p.pos === targetPosHint && !isUnavNext(a.p)) ? 1 : 0;
+        const bFit = (!b.isSt && b.p.pos === targetPosHint && !isUnavNext(b.p)) ? 1 : 0;
         if (bFit !== aFit) return bFit - aFit;
       }
       if (lineupSort === 'fit') return (b.p.fit - a.p.fit) || (b.p.str - a.p.str);
@@ -20996,19 +21209,22 @@ function tapSquad(idx) {
   else if (selSwapIdx === idx) { selSwapIdx = null; renderCurrentTab(); }
   else { [uc.squad[selSwapIdx], uc.squad[idx]] = [uc.squad[idx], uc.squad[selSwapIdx]]; selSwapIdx = null; saveGame(); showToast('Spieler getauscht!'); renderCurrentTab(); }
 }
-function alignSquadToFormation(team, preserveStarters = true) {
+function alignSquadToFormation(team, preserveStarters = true, matchMode = null) {
   if (!team || !Array.isArray(team.squad) || team.squad.length < 11) return false;
+  const isUserTeam = state && team.id === state.userClubId;
+  const mMode = matchMode || (isUserTeam ? getUpcomingMatchMode() : 'league');
+  const isUnav = (p) => isPlayerUnavailableForMode(p, mMode, isUserTeam);
   const req = FORMATIONS[team.formation] || FORMATIONS['4-4-2'];
   const starterIds = new Set(team.squad.slice(0, 11).map(p => p.id));
   const score = (p) => (p.str * 0.85) + (p.str * ((p.fit || 85) / 100) * 0.35);
-  const avail = team.squad.filter(p => !isPlayerUnavailable(p)).sort((a, b) => {
+  const avail = team.squad.filter(p => !isUnav(p)).sort((a, b) => {
     if (preserveStarters) {
       const sa = starterIds.has(a.id) ? 1 : 0, sb = starterIds.has(b.id) ? 1 : 0;
       if (sb !== sa) return sb - sa;
     }
     return score(b) - score(a);
   });
-  const unavail = team.squad.filter(p => isPlayerUnavailable(p));
+  const unavail = team.squad.filter(p => isUnav(p));
   const pool = [...avail], picked = [];
   for (const pos of ['TW', 'ABW', 'MF', 'ST']) {
     let n = req[pos] || 0;
@@ -21047,13 +21263,15 @@ function hasScrambledLineup(team) {
 
 function autoPickLineup(mode = 'best') {
   const uc = getUC(), req = FORMATIONS[uc.formation];
+  const nextMode = getUpcomingMatchMode();
+  const isUnav = (p) => isPlayerUnavailableForMode(p, nextMode, true);
   const scoreFn = (p) => {
     if (mode === 'fresh') return (p.fit * 1.45) + (p.str * 0.65);
     if (mode === 'youth') return p.str + (p.age <= 21 ? 9 : p.age <= 23 ? 5 : 0) + (p.fit * 0.12);
     return (p.str * 0.85) + (p.str * (p.fit / 100) * 0.35);
   };
-  const avail = uc.squad.filter(p => !isPlayerUnavailable(p)).sort((a, b) => scoreFn(b) - scoreFn(a));
-  const unavail = uc.squad.filter(p => isPlayerUnavailable(p));
+  const avail = uc.squad.filter(p => !isUnav(p)).sort((a, b) => scoreFn(b) - scoreFn(a));
+  const unavail = uc.squad.filter(p => isUnav(p));
   const pool = [...avail], picked = [];
   for (const pos of ['TW','ABW','MF','ST']) {
     let n = req[pos];
@@ -21066,7 +21284,8 @@ function autoPickLineup(mode = 'best') {
   uc.squad = [...picked, ...pool, ...unavail];
   selSwapIdx = null;
   saveGame();
-  const msg = mode === 'fresh' ? '💚 Frischeste 11 aufgestellt!' : mode === 'youth' ? '🌱 Jugend-Mix aufgestellt!' : '⚡ Beste 11 aufgestellt!';
+  const uefaTag = nextMode === 'euro' && getUserUefaComp() ? ` (${UEFA_CFG[getUserUefaComp()].short})` : '';
+  const msg = mode === 'fresh' ? `💚 Frischeste 11${uefaTag} aufgestellt!` : mode === 'youth' ? `🌱 Jugend-Mix${uefaTag} aufgestellt!` : `⚡ Beste 11${uefaTag} aufgestellt!`;
   showToast(msg);
   renderCurrentTab();
 }
@@ -25970,26 +26189,41 @@ function startPokalNight() {
    ========================================================================== */
 function checkLineupAvailable(mode = 'league') {
   const uc = getUC(), starters = uc.squad.slice(0, 11);
-  if (mode === 'euro' && getUserUefaComp()) {
+  if ((mode === 'euro' || mode === 'uecl_po') && getUserUefaComp()) {
     const unreg = starters.filter(p => !isPlayerRegisteredForUefa(p));
     if (unreg.length) {
       const ur = ensureUefaRoster();
-      const stillBlocked = [];
-      unreg.forEach(p => {
-        if (ur.aList.length < 25) ur.aList.push(p.id);
-        else stillBlocked.push(p);
-      });
-      if (stillBlocked.length) {
-        showToast(`📋 UEFA A-Liste voll (25/25): ${stillBlocked.map(x=>x.name).join(', ')} nicht gemeldet!`);
-        openUefaRosterModal();
+      const win = getUefaRegistrationWindow();
+      if (win.open) {
+        const snapSet = new Set(Array.isArray(ur.leagueSnapshot) ? ur.leagueSnapshot : []);
+        let remNew = win.phase === 'winter' ? win.remainingNew : 99;
+        const stillBlocked = [];
+        unreg.forEach(p => {
+          const isNewW = win.phase === 'winter' && !snapSet.has(p.id);
+          if (ur.aList.length < 25 && (!isNewW || remNew > 0)) {
+            ur.aList.push(p.id);
+            if (isNewW) remNew--;
+          } else {
+            stillBlocked.push(p);
+          }
+        });
+        if (stillBlocked.length) {
+          const reason = win.phase === 'winter' ? 'Winter-Limit (max. 3 Neue / 25 gesamt)' : 'UEFA A-Liste voll (25/25)';
+          showToast(`📋 ${reason}: ${stillBlocked.map(x=>x.name).join(', ')} nicht gemeldet!`);
+          openUefaRosterModal();
+          return false;
+        }
+      } else {
+        showToast(`🔒 Nicht für UEFA gemeldet (${win.label}): ${unreg.map(x=>x.name).join(', ')} — bitte im Kader tauschen oder "Beste 11" nutzen!`);
+        switchTab('squad');
         return false;
       }
     }
   }
   if (!isInjuriesEnabled()) return true;
-  const bad = starters.filter(p => isPlayerUnavailableForMode(p, mode));
+  const bad = starters.filter(p => isPlayerUnavailableForMode(p, mode, false));
   if (bad.length) {
-    const names = bad.map(p => `${p.name} (${(p.inj||0)>0?'🏥 verletzt':mode==='euro'?'🌍🟥 UEFA-gesperrt':'🟥 gesperrt'})`).join(', ');
+    const names = bad.map(p => `${p.name} (${(p.inj||0)>0?'🏥 verletzt':(mode==='euro'||mode==='uecl_po')?'🌍🟥 UEFA-gesperrt':'🟥 gesperrt'})`).join(', ');
     showToast(`⚠️ Nicht einsatzbereit: ${names} — bitte im Kader tauschen oder "Beste 11" nutzen!`);
     switchTab('squad');
     return false;
@@ -26006,7 +26240,7 @@ function startLeagueMatchday() {
 function startEuroNight() {
   const ck = getUserUefaComp(), um = ck ? findUserUefaMatch(ck) : null;
   if (!um) { simEuroNightQuick(); return; }
-  runModularAutoAssistants('pre');
+  runModularAutoAssistants('pre', 'euro');
   if (!checkLineupAvailable('euro')) return;
   launchLiveMatch({ mode:'euro', ck, um, others:[], label:`${UEFA_CFG[ck].short} • ${getUefaStageLabel(ck)}`, isKoDecider:!!(um.isFinal || um.leg===2) });
 }
@@ -26052,6 +26286,7 @@ function launchLiveMatch(cfg) {
   const cap = cfg.mode==='nat' ? 68000 : ((cfg.mode==='pokal' && cfg.um.isFinal) ? 74475 : ((hc.st||15000)+(hc.si||35000)+(hc.vp||3000)));
   const att = cfg.mode==='nat' ? Math.round(cap * (0.86 + Math.random()*0.13)) : ((cfg.mode==='friendly' && cfg.um.attOverride) ? cfg.um.attOverride : ((cfg.mode==='pokal' && cfg.um.isFinal) ? Math.round(cap * 0.98) : calcExpectedHomeAttendance(hc.id, cfg.mode)));
 
+  if (cfg.mode === 'euro' && cfg.ck) lockUefaRosterOnMatchStart(cfg.ck);
   const playedDateIso = (cfg.um && cfg.um.dateIso) ? cfg.um.dateIso : getCurrentGameDateIso();
   matchCtx = {
     ...cfg, playedDateIso, hc, ac, min:0, stopMin:0, stopAnnounced:{},
@@ -26248,8 +26483,9 @@ function toggleLiveSubBox() {
     ].join('');
     return `<option value="${i}">${p.pos} ${p.name} • Note ${g} • ${p.fit}% ${flags}</option>`;
   }).join('');
+  const subMode = matchCtx ? matchCtx.mode : 'league';
   const inOpts = uc.squad.slice(11).map((p, i) => {
-    if (isPlayerUnavailable(p)) return '';
+    if (isPlayerUnavailableForMode(p, subMode, true)) return '';
     if (matchCtx && matchCtx.subbedOutIds && matchCtx.subbedOutIds.has(p.id)) return '';
     return `<option value="${i+11}">${p.pos} ${p.name} (⚡${p.str} • ${p.fit}% • ${p.age}J)</option>`;
   }).join('');
@@ -26266,7 +26502,7 @@ function executeSub(outIdx, inIdx, isAuto = false, reasonText = '') {
   if (!isHt && !sameW && matchCtx.windowsUsed >= mw) return false;
   const uc = getLiveUserTeam(), pOut = uc.squad[outIdx], pIn = uc.squad[inIdx];
   if (!pOut || !pIn || outIdx < 0 || outIdx >= 11 || inIdx < 11) return false;
-  if (isPlayerUnavailable(pIn)) return false;
+  if (isPlayerUnavailableForMode(pIn, matchCtx ? matchCtx.mode : 'league', true)) return false;
   if (matchCtx.userRedIds && matchCtx.userRedIds.has(pOut.id)) return false;
   if (matchCtx.subbedOutIds && matchCtx.subbedOutIds.has(pIn.id)) return false;
 
@@ -26292,8 +26528,9 @@ function executeSub(outIdx, inIdx, isAuto = false, reasonText = '') {
 function pickBestBenchReplacement(uc, outPos, mode = 'normal', excludeIds = null) {
   const bn = uc.squad.slice(11);
   const cands = [];
+  const repMode = matchCtx ? matchCtx.mode : 'league';
   bn.forEach((p, idx) => {
-    if (!p || isPlayerUnavailable(p)) return;
+    if (!p || isPlayerUnavailableForMode(p, repMode, true)) return;
     if (matchCtx.subbedOutIds && matchCtx.subbedOutIds.has(p.id)) return;
     if (excludeIds && excludeIds.has(p.id)) return;
     if ((p.fit || 80) < 58) return;
