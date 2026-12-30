@@ -12663,7 +12663,13 @@ function getNextMatchScheduleInfo(allowSideEffects = true) {
     const nextFcDate = fc && fc.round < 5 ? fcDates[fc.round] : null;
     const nextCrDate = cr && cr.round < 5 ? crDates[cr.round] : null;
     const nextCiDate = ci && ci.round < 5 ? ciDates[ci.round] : null;
-    const nextEuDate = state.euroStep < 17 ? euDates[state.euroStep] : null;
+    const ckStageSync = (ck && state.europa && state.europa[ck] && typeof state.europa[ck].stage === 'number') ? state.europa[ck].stage : state.euroStep;
+    const effEuroStep = Math.max(state.euroStep || 0, ckStageSync || 0);
+    if (allowSideEffects && effEuroStep !== state.euroStep) {
+      state.euroStep = effEuroStep;
+      didAutoSkip = true;
+    }
+    const nextEuDate = effEuroStep < 17 ? euDates[effEuroStep] : null;
     const usc = ensureUefaSupercup();
     const sc = ensureSupercup();
     const cs = ensureCommunityShield();
@@ -23935,13 +23941,16 @@ function renderEuropaTab(embedded = false) {
         </table></div>
       </div>`;
   } else if (euroSub === 'results') {
-    const rIdx = Math.max(0, Math.min(7, euroResRound));
+    const maxEuroResRound = Math.max(7, Math.min(16, state.europa[euroComp].stage));
+    const rIdx = Math.max(0, Math.min(16, euroResRound));
+    const euRoundNames = ['SpT 1/8','SpT 2/8','SpT 3/8','SpT 4/8','SpT 5/8','SpT 6/8','SpT 7/8','SpT 8/8','Playoffs (Hin)','Playoffs (Rück)','AF (Hin)','AF (Rück)','VF (Hin)','VF (Rück)','HF (Hin)','HF (Rück)','🏆 Finale'];
+    const rLabel = rIdx < 8 ? `Ligaphase Spieltag ${rIdx+1} / 8 (Klick = Statistik)` : `K.-o.-Phase • ${euRoundNames[rIdx] || 'Runde'}`;
     body = `
       <div class="panel" style="padding:8px;">
         <div class="flex-between" style="margin-bottom:6px; gap:5px;">
           <button class="btn btn-xs" ${rIdx<=0?'disabled':''} onclick="euroResRound=Math.max(0,euroResRound-1); renderCurrentTab();">◀</button>
-          <span class="retro-title text-blue" style="font-size:11px;">Ligaphase Spieltag ${rIdx+1} / 8 (Klick = Statistik)</span>
-          <button class="btn btn-xs" ${rIdx>=7?'disabled':''} onclick="euroResRound=Math.min(7,euroResRound+1); renderCurrentTab();">▶</button>
+          <span class="retro-title text-blue" style="font-size:11px;">${rLabel}</span>
+          <button class="btn btn-xs" ${rIdx>=maxEuroResRound?'disabled':''} onclick="euroResRound=Math.min(${maxEuroResRound},euroResRound+1); renderCurrentTab();">▶</button>
         </div>
         ${isUefaStageDrawPending(euroComp) && c.stage === 0 ? (
           (isSkipInactiveCupsEnabled() && !isClubActiveInUefaStage(euroComp, state.userClubId))
@@ -24008,7 +24017,7 @@ function renderEuropaTab(embedded = false) {
     </div>
     <div class="sub-tabs">
       <button class="sub-tab ${euroSub==='table'?'active':''}" onclick="euroSub='table'; renderCurrentTab();">36er-Liga</button>
-      <button class="sub-tab ${euroSub==='results'?'active':''}" onclick="euroSub='results'; euroResRound=Math.max(0,Math.min(7,state.europa[euroComp].stage-1)); renderCurrentTab();">Ergebnisse</button>
+      <button class="sub-tab ${euroSub==='results'?'active':''}" onclick="euroSub='results'; euroResRound=Math.max(0,Math.min(16,state.europa[euroComp].stage-1)); renderCurrentTab();">Ergebnisse</button>
       <button class="sub-tab ${euroSub==='ko'?'active':''}" onclick="euroSub='ko'; renderCurrentTab();">Turnierbaum</button>
       <button class="sub-tab ${euroSub==='scorers'?'active':''}" onclick="euroSub='scorers'; renderCurrentTab();">Torjäger</button>
       <button class="sub-tab ${euroSub==='leagues'?'active':''}" onclick="euroSub='leagues'; renderCurrentTab();">Ligen</button>
@@ -25457,7 +25466,37 @@ function renderRoundResultsListHtml(type, lidOrComp, roundIdx) {
     matches = (cup.rounds && cup.rounds[roundIdx]) ? cup.rounds[roundIdx] : [];
   } else if (type === 'euro') {
     const comp = state.europa[lidOrComp];
-    matches = (comp && comp.leagueRounds && comp.leagueRounds[roundIdx]) ? comp.leagueRounds[roundIdx] : [];
+    if (comp && roundIdx < 8) {
+      matches = (comp.leagueRounds && comp.leagueRounds[roundIdx]) ? comp.leagueRounds[roundIdx] : [];
+    } else if (comp && comp.ko && roundIdx >= 8 && roundIdx <= 16) {
+      if (roundIdx === 16) {
+        const f = comp.ko.final;
+        if (f && f.h && f.a) {
+          matches = [{ h: f.h, a: f.a, hg: f.hg, ag: f.ag, pen: !!f.pen, winner: comp.ko.winner || (f.hg !== null && f.ag !== null ? (f.hg > f.ag ? f.h : f.a) : null), _isEuKo: true, _euLeg: 0 }];
+        }
+      } else {
+        const arr = (roundIdx === 8 || roundIdx === 9) ? comp.ko.po
+          : (roundIdx === 10 || roundIdx === 11) ? comp.ko.r16
+          : (roundIdx === 12 || roundIdx === 13) ? comp.ko.qf
+          : comp.ko.sf;
+        const isLeg2 = (roundIdx % 2 === 1);
+        matches = (Array.isArray(arr) ? arr : []).filter(t => t && t.a && t.b).map(t => {
+          const sc = isLeg2 ? t.l2 : t.l1;
+          const aggTxt = (isLeg2 && t.l1 && t.l2) ? `Ges. ${t.l1[1]+t.l2[0]}:${t.l1[0]+t.l2[1]}` : '';
+          return {
+            h: isLeg2 ? t.b : t.a,
+            a: isLeg2 ? t.a : t.b,
+            hg: sc ? sc[0] : null,
+            ag: sc ? sc[1] : null,
+            pen: isLeg2 ? !!t.pen : false,
+            winner: isLeg2 ? t.winner : null,
+            _isEuKo: true,
+            _euLeg: isLeg2 ? 2 : 1,
+            _aggTxt: aggTxt
+          };
+        });
+      }
+    }
   }
   if (!matches.length) return '<div class="text-muted mono" style="padding:10px; text-align:center;">Keine Begegnungen vorhanden.</div>';
 
@@ -25475,20 +25514,21 @@ function renderRoundResultsListHtml(type, lidOrComp, roundIdx) {
     const resTxt = played
       ? (m.pen && m.penScore ? `${m.hg}:${m.ag} (${m.penScore[0]}:${m.penScore[1]} n.E.)` : m.pen ? `${m.hg}:${m.ag} n.E.` : m.et ? `${m.hg}:${m.ag} n.V.` : `${m.hg} : ${m.ag}`)
       : 'vs';
-    const clickAttr = played ? `onclick="openMatchStatsModal('${type}','${lidOrComp}',${roundIdx},${idx})"` : '';
+    const clickAttr = (played && !m._isEuKo) ? `onclick="openMatchStatsModal('${type}','${lidOrComp}',${roundIdx},${idx})"` : '';
     const hWin = played && ((m.winner && m.winner === m.h) || (!m.winner && m.hg > m.ag));
     const aWin = played && ((m.winner && m.winner === m.a) || (!m.winner && m.ag > m.hg));
     const slotTag = (type === 'league' && baseIsoLg)
       ? `<span class="mono text-muted" style="font-size:9px; min-width:50px; flex-shrink:0;">${getLeagueMatchSlot(lidOrComp, roundIdx, idx, baseIsoLg, matches.length, maxMdLg).short}</span>`
       : '';
+    const aggBadge = m._aggTxt ? `<span class="mono text-muted" style="font-size:8.5px; display:block; line-height:1.1; margin-top:1px;">${m._aggTxt}</span>` : '';
     return `
-      <div class="match-res-row mono ${played?'clickable':''} ${isU?'user-match':''}" ${clickAttr} title="${played?'Klicken für Spielstatistik':''}">
+      <div class="match-res-row mono ${played && !m._isEuKo ? 'clickable' : ''} ${isU?'user-match':''}" ${clickAttr} title="${played && !m._isEuKo ? 'Klicken für Spielstatistik' : ''}">
         ${slotTag}
         <span style="flex:1; display:flex; align-items:center; gap:4px; min-width:0; ${hWin?'font-weight:900; color:var(--green);':''}">
           ${renderClubLogo(m.h, 16)}
           <span style="font-family:sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${h.country?h.country+' ':''}${h.name}</span>
         </span>
-        <span class="match-score-pill">${resTxt}${played?' <span style="font-size:9px; color:var(--blue);">📊</span>':''}</span>
+        <span class="match-score-pill" style="text-align:center;">${resTxt}${played && !m._isEuKo ? ' <span style="font-size:9px; color:var(--blue);">📊</span>' : ''}${aggBadge}</span>
         <span style="flex:1; display:flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0; ${aWin?'font-weight:900; color:var(--green);':''}">
           <span style="font-family:sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:right;">${a.country?a.country+' ':''}${a.name}</span>
           ${renderClubLogo(m.a, 16)}
@@ -28203,6 +28243,9 @@ function concludeMatch() {
     addLedgerEntry(`🌍 ${uefa.short} Einnahmen`, inc);
     ['ucl','uel','uecl'].forEach(k => advanceUefaStage(k, k === ck));
     state.euroStep++;
+    if (comp && typeof comp.stage === 'number' && state.euroStep < comp.stage) {
+      state.euroStep = comp.stage;
+    }
   } else {
     const uLid = getClubLid(uc), ulg = state.leagues[uLid];
     matchCtx.um.hg = matchCtx.hg; matchCtx.um.ag = matchCtx.ag;
@@ -28510,6 +28553,7 @@ function concludeMatch() {
     try { settleOtherManagersAfterCupNight(matchCtx.mode, matchCtx.ck || null); } catch (e) { console.error('Cup settle error:', e); }
   }
   saveGame();
+  if (typeof updateTopBar === 'function') updateTopBar();
   if (typeof onlineHostBroadcastState === 'function' && onlineCtx.active && onlineCtx.role === 'host' && matchCtx.mode !== 'friendly') {
     onlineCtx.guestReady = false;
     onlineHostBroadcastState(true, `⚽ ${matchCtx.label}: ${matchCtx.hc.short} ${matchCtx.hg}:${matchCtx.ag} ${matchCtx.ac.short}`);
@@ -29116,7 +29160,14 @@ function buildReportTableHtml(r) {
   if (r.mode === 'euro' && r.ck && state.europa[r.ck]) {
     const euStage = state.europa[r.ck].stage || 0;
     const isKoPhase = (typeof r.roundIdx === 'number' ? r.roundIdx >= 8 : euStage > 8);
-    if (isKoPhase) return '';
+    if (isKoPhase) {
+      const uefa = UEFA_CFG[r.ck];
+      return `
+        <div class="flex-between" style="margin-bottom:6px;">
+          <span class="retro-title" style="color:${uefa.color}; font-size:11.5px;">🌍 ${uefa.short} K.-o.-Turnierbaum</span>
+        </div>
+        <div class="report-table-scroll">${renderEuropaBracketHtml(state.europa[r.ck], uid)}</div>`;
+    }
     const rows = getUefaStandings(r.ck);
     const uefa = UEFA_CFG[r.ck];
     return `
@@ -29198,12 +29249,14 @@ function buildReportOtherResultsHtml(r) {
         </div>
       </div>`;
   }
-  if (r.mode === 'euro' && r.ck && typeof r.roundIdx === 'number' && r.roundIdx < 8) {
+  if (r.mode === 'euro' && r.ck && typeof r.roundIdx === 'number' && r.roundIdx >= 0 && r.roundIdx <= 16) {
+    const euRoundTitles = ['SpT 1/8','SpT 2/8','SpT 3/8','SpT 4/8','SpT 5/8','SpT 6/8','SpT 7/8','SpT 8/8','Playoffs (Hin)','Playoffs (Rück)','Achtelfinale (Hin)','Achtelfinale (Rück)','Viertelfinale (Hin)','Viertelfinale (Rück)','Halbfinale (Hin)','Halbfinale (Rück)','🏆 Finale'];
+    const isKo = r.roundIdx >= 8;
     return `
       <div class="panel-navy" style="padding:9px; margin-bottom:9px;">
         <div class="flex-between" style="margin-bottom:5px;">
-          <span class="retro-title text-blue" style="font-size:11px;">🌍 ${UEFA_CFG[r.ck].short} Ergebnisse (SpT ${r.roundIdx + 1}/8)</span>
-          <span class="mono text-muted" style="font-size:9.5px;">Klick = Statistik 📊</span>
+          <span class="retro-title text-blue" style="font-size:11px;">🌍 ${UEFA_CFG[r.ck].short} Ergebnisse (${euRoundTitles[r.roundIdx] || 'Runde'})</span>
+          ${isKo ? '' : '<span class="mono text-muted" style="font-size:9.5px;">Klick = Statistik 📊</span>'}
         </div>
         <div style="max-height:240px; overflow-y:auto;">
           ${renderRoundResultsListHtml('euro', r.ck, r.roundIdx)}
@@ -29284,13 +29337,15 @@ function buildReportScorersHtml(r) {
 function buildReportRightTabbedHtml(r) {
   const tableInner = buildReportTableHtml(r);
   const scorersInner = buildReportScorersHtml(r);
+  const isEuKo = !!(r && r.mode === 'euro' && typeof r.roundIdx === 'number' && r.roundIdx >= 8);
+  const tblLabel = isEuKo ? '🌳 Turnierbaum' : '🏆 Tabelle Gesamt';
   if (!tableInner && !scorersInner) return '';
   if (tableInner && scorersInner) {
     const activeTab = (reportRightTab === 'scorers') ? 'scorers' : 'table';
     return `
       <div class="panel-navy" style="padding:9px; margin-bottom:0; flex:1; display:flex; flex-direction:column;">
         <div class="sub-tabs" style="margin-bottom:7px;">
-          <button type="button" class="sub-tab ${activeTab==='table'?'active':''}" onclick="setReportRightTab('table')">🏆 Tabelle Gesamt</button>
+          <button type="button" class="sub-tab ${activeTab==='table'?'active':''}" onclick="setReportRightTab('table')">${tblLabel}</button>
           <button type="button" class="sub-tab ${activeTab==='scorers'?'active':''}" onclick="setReportRightTab('scorers')">⚽ Torjäger &amp; Vorl.</button>
         </div>
         ${activeTab === 'table' ? tableInner : scorersInner}
@@ -29322,7 +29377,7 @@ function renderPostMatchModalContent() {
     tabsEl.innerHTML = `
       <button type="button" class="sub-tab ${postMatchTab==='report'?'active':''}" onclick="setPostMatchTab('report')">Bericht</button>
       ${hasPaper ? `<button type="button" class="sub-tab ${postMatchTab==='paper'?'active':''}" onclick="setPostMatchTab('paper')">Zeitung</button>` : ''}
-      ${hasTable ? `<button type="button" class="sub-tab ${postMatchTab==='table'?'active':''}" onclick="setPostMatchTab('table')">Tabelle</button>` : ''}
+      ${hasTable ? `<button type="button" class="sub-tab ${postMatchTab==='table'?'active':''}" onclick="setPostMatchTab('table')">${r.mode==='euro' && typeof r.roundIdx==='number' && r.roundIdx>=8 ? 'Turnierbaum' : 'Tabelle'}</button>` : ''}
     `;
   }
 
