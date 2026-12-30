@@ -8250,7 +8250,9 @@ function buildFaCupSeason(clubsMap, engPoolMap, seed) {
   const allC = Object.values(clubsMap || {});
   const plIds = allC.filter(c => getClubLid(c) === 'pl1').map(c => c.id);
   const chClubs = allC.filter(c => getClubLid(c) === 'eng_ch').map(c => c.id);
-  const chPoolIds = chClubs.length ? chClubs : Object.keys(engPoolMap || {});
+  const chPoolIds = chClubs.length
+    ? chClubs
+    : Object.keys(engPoolMap || {}).filter(id => isEngClub((engPoolMap && engPoolMap[id]) || id));
   const uid = (state && state.userClubId) || null;
   const chPick = [];
   if (uid && chPoolIds.includes(uid)) chPick.push(uid);
@@ -8545,7 +8547,8 @@ function ensureItPool() {
 function buildIntlCupSeason(cupKey, clubsMap, poolMap) {
   const m = INTL_CUP_META[cupKey];
   const topIds = Object.values(clubsMap || {}).filter(c => getClubLid(c) === m.lid).map(c => c.id);
-  const secIds = Object.keys(poolMap || {}).slice(0, 12);
+  const isPoolCountryOk = cupKey === 'copa_rey' ? isEspClub : isItaClub;
+  const secIds = Object.keys(poolMap || {}).filter(id => isPoolCountryOk((poolMap && poolMap[id]) || id)).slice(0, 12);
   const all32 = shuffleArr([...topIds, ...secIds]).slice(0, 32);
   const r0 = [];
   for (let i = 0; i < all32.length; i += 2) {
@@ -8770,7 +8773,7 @@ function renderIntlCupView(cupKey) {
 }
 
 function buildPokalSeason(clubsMap, userClubId, seed) {
-  const all = Object.values(clubsMap).filter(c => !isForeignPlayableClub(c));
+  const all = Object.values(clubsMap).filter(c => c && !isForeignPlayableClub(c) && !isForeignPlayableClub(c.id));
   const bl1 = all.filter(c => c.lg === 1).map(c => c.id);
   const bl2 = shuffleArr(all.filter(c => c.lg === 2).map(c => c.id));
   const pros = [...bl1, ...bl2]; // 36 Profis
@@ -8781,8 +8784,8 @@ function buildPokalSeason(clubsMap, userClubId, seed) {
   const amateursPool = shuffleArr(all.filter(c => !used.has(c.id) && !c.u23));
 
   const amateurs = [];
-  // User-Club (falls Amateur & nicht U23) direkt als Landespokalsieger qualifizieren!
-  if (userClubId && clubsMap[userClubId] && !used.has(userClubId) && !clubsMap[userClubId].u23) {
+  // User-Club (nur deutsch, Amateur & nicht U23) direkt als Landespokalsieger qualifizieren!
+  if (userClubId && clubsMap[userClubId] && !isForeignPlayableClub(clubsMap[userClubId]) && !isForeignPlayableClub(userClubId) && !used.has(userClubId) && !clubsMap[userClubId].u23) {
     amateurs.push(userClubId);
     used.add(userClubId);
   }
@@ -32482,10 +32485,59 @@ function closeLogoManager() { closeModal('modal-logos'); if (state) renderCurren
 
 window.addEventListener('resize', () => { if (matchCtx && !matchCtx.finished) resizeMatchCanvas(); });
 
+function repairPokalForeignClubsIfNeeded() {
+  if (!state || !state.pokal || !state.clubs || !Array.isArray(state.pokal.rounds)) return false;
+  const pk = state.pokal;
+  const isForeignId = (id) => !!id && (isForeignPlayableClub(id) || isForeignPlayableClub(state.clubs[id]));
+  const hasForeignInPots = (Array.isArray(pk.pot1) && pk.pot1.some(isForeignId)) || (Array.isArray(pk.pot2) && pk.pot2.some(isForeignId));
+  const hasForeignInRounds = pk.rounds.some(r => Array.isArray(r) && r.some(m => m && (isForeignId(m.h) || isForeignId(m.a))));
+  if (!hasForeignInPots && !hasForeignInRounds) return false;
+
+  const anyPlayed = pk.rounds.some(r => Array.isArray(r) && r.some(m => m && m.hg !== null));
+  if (!anyPlayed) {
+    state.pokal = buildPokalSeason(state.clubs, state.userClubId, state.year || 2026);
+    return true;
+  }
+
+  // Bereits gestarteter Pokal: ungespielte Partien & Töpfe von ausländischen Klubs bereinigen
+  const used = new Set();
+  const replMap = {};
+  (pk.pot1 || []).forEach(id => { if (id && !isForeignId(id)) used.add(id); });
+  (pk.pot2 || []).forEach(id => { if (id && !isForeignId(id)) used.add(id); });
+  pk.rounds.forEach(r => {
+    if (!Array.isArray(r)) return;
+    r.forEach(m => {
+      if (!m) return;
+      if (m.h && !isForeignId(m.h)) used.add(m.h);
+      if (m.a && !isForeignId(m.a)) used.add(m.a);
+    });
+  });
+  const pool = shuffleArr(Object.values(state.clubs).filter(c => c && !isForeignPlayableClub(c) && !isForeignPlayableClub(c.id) && !c.u23 && !used.has(c.id)).map(c => c.id));
+  const pickRepl = (fid) => {
+    if (replMap[fid]) return replMap[fid];
+    const next = pool.pop();
+    if (next) { replMap[fid] = next; used.add(next); return next; }
+    return fid;
+  };
+  let changed = false;
+  pk.rounds.forEach(r => {
+    if (!Array.isArray(r)) return;
+    r.forEach(m => {
+      if (!m || m.hg !== null || m.winner) return;
+      if (isForeignId(m.h)) { const rId = pickRepl(m.h); if (rId !== m.h) { m.h = rId; changed = true; } }
+      if (isForeignId(m.a)) { const rId = pickRepl(m.a); if (rId !== m.a) { m.a = rId; changed = true; } }
+    });
+  });
+  if (Array.isArray(pk.pot1)) pk.pot1 = pk.pot1.map(id => isForeignId(id) ? (replMap[id] || pickRepl(id)) : id);
+  if (Array.isArray(pk.pot2)) pk.pot2 = pk.pot2.map(id => isForeignId(id) ? (replMap[id] || pickRepl(id)) : id);
+  return changed || hasForeignInPots;
+}
+
 function migrateStateIfNeeded() {
   if (!state || !state.clubs) return;
   let dirty = false;
   if (!state.pokal) { state.pokal = buildPokalSeason(state.clubs, state.userClubId, state.year || 2026); dirty = true; }
+  if (repairPokalForeignClubsIfNeeded()) dirty = true;
   if (state.pokal && !state.pokal.drawnRounds) {
     state.pokal.drawnRounds = {};
     for (let i = 0; i < state.pokal.round; i++) state.pokal.drawnRounds[i] = true;
