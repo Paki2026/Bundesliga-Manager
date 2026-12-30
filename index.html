@@ -4060,8 +4060,18 @@
 
 <!-- MODAL: VORBERICHT, GEGNER-ANALYSE & SCHNELL-AUFSTELLUNG VOR ANPFIFF -->
 <div id="modal-briefing" class="modal-overlay" style="z-index:178;">
-  <div class="modal-box" style="max-width:720px; border-color:var(--gold); background:linear-gradient(180deg,#0f172a 0%,#07140d 100%); padding:12px;">
-    <div id="briefing-modal-body"></div>
+  <div class="modal-box" style="max-width:720px; border-color:var(--gold); background:linear-gradient(180deg,#0f172a 0%,#07140d 100%); padding:0; display:flex; flex-direction:column; max-height:90vh; max-height:90dvh; overflow:hidden;">
+    <div id="briefing-modal-body" style="flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:12px 12px 8px 12px;"></div>
+    <div style="flex:0 0 auto; padding:8px 12px calc(10px + env(safe-area-inset-bottom, 0px)) 12px; border-top:1px solid rgba(250,204,21,0.35); background:#07140d;">
+      <div class="grid-2" style="gap:8px; margin-bottom:6px;">
+        <button type="button" class="btn btn-sm" onclick="cancelMatchBriefing()">← Abbrechen</button>
+        <button type="button" class="btn btn-gold btn-sm retro-title" onclick="confirmMatchBriefing()">⚽ ANPFIFF ▶</button>
+      </div>
+      <label class="mono text-muted" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:10px; cursor:pointer;">
+        <input id="briefing-enabled-chk" type="checkbox" checked onchange="toggleBriefingEnabled(this.checked)">
+        Vor jedem Spielstart automatisch anzeigen
+      </label>
+    </div>
   </div>
 </div>
 
@@ -26858,18 +26868,9 @@ function renderMatchBriefingModal() {
     </div>
 
     ${renderSquadSection()}
-
-    <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
-      <div class="grid-2" style="gap:8px;">
-        <button type="button" class="btn btn-sm" onclick="cancelMatchBriefing()">← Abbrechen</button>
-        <button type="button" class="btn btn-gold btn-sm retro-title" onclick="confirmMatchBriefing()">⚽ ANPFIFF ▶</button>
-      </div>
-      <label class="mono text-muted" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:10px; cursor:pointer;">
-        <input type="checkbox" ${isBriefingEnabled() ? 'checked' : ''} onchange="toggleBriefingEnabled(this.checked)">
-        Vor jedem Spielstart automatisch anzeigen
-      </label>
-    </div>
   `;
+  const brChk = document.getElementById('briefing-enabled-chk');
+  if (brChk) brChk.checked = isBriefingEnabled();
 }
 
 function launchLiveMatch(cfg) {
