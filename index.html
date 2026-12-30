@@ -9098,12 +9098,16 @@ function serializeGameState(stObj = state) {
   const objToSave = (Array.isArray(stObj.managers) && stObj.managers.length <= 1)
     ? (() => { const copy = { ...stObj }; delete copy.managers; copy.activeMgrIdx = 0; return copy; })()
     : stObj;
-  const seen = new WeakSet();
-  return JSON.stringify(objToSave, (k, v) => {
+  // Echte Zyklus-Erkennung per Ahnen-Stack (gemeinsam genutzte Referenzen wie wonTrophy <-> state.trophies dürfen NICHT zu null werden!)
+  const ancestors = [];
+  return JSON.stringify(objToSave, function(k, v) {
     if (v instanceof Set) return Array.from(v);
     if (v && typeof v === 'object') {
-      if (seen.has(v)) return undefined;
-      seen.add(v);
+      while (ancestors.length > 0 && ancestors[ancestors.length - 1] !== this) {
+        ancestors.pop();
+      }
+      if (ancestors.includes(v)) return undefined;
+      ancestors.push(v);
     }
     return v;
   });
@@ -12597,7 +12601,7 @@ function archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies, seasonAwards = 
       budgetEnd: Math.round(uc.budget),
       promoted, relegated,
       topScorer: myTop,
-      titles: (seasonTrophies || []).map(tr => tr.title)
+      titles: (seasonTrophies || []).filter(tr => tr && tr.title).map(tr => tr.title)
     }
   });
 }
@@ -16005,14 +16009,18 @@ function processWeeklyMarketingTick(isHome, won, draw) {
 function ensureTrophies() {
   if (!state) return [];
   if (!Array.isArray(state.trophies)) state.trophies = [];
+  // Selbstheilung für ältere Spielstände mit null-Einträgen durch das frühere WeakSet-JSON-Problem
+  if (state.trophies.some(t => !t || typeof t !== 'object')) {
+    state.trophies = state.trophies.filter(t => t && typeof t === 'object' && t.id);
+  }
   return state.trophies;
 }
 
 function awardUserTrophy(type, title, subtitle) {
   const uc = getUC(), list = ensureTrophies();
   const season = `${state.year}/${(state.year + 1) % 100}`;
-  const existing = list.find(t => t.type === type && t.season === season && t.clubId === uc.id);
-  if (existing) return existing;
+  const existing = list.find(t => t && t.type === type && t.season === season && t.clubId === uc.id);
+  if (existing) return { ...existing };
   const trophy = {
     id: `tr_${state.year}_${type}_${Date.now()}`,
     type, title, subtitle, season,
@@ -16020,10 +16028,11 @@ function awardUserTrophy(type, title, subtitle) {
   };
   list.unshift(trophy);
   saveGame();
-  return trophy;
+  return { ...trophy };
 }
 
 function renderTrophyPosterSvg(t) {
+  if (!t || typeof t !== 'object') return '';
   const c1 = t.c1 || '#dc052d', c2 = t.c2 || '#facc15';
   const theme = {
     meisterschale: { bg1:'#1a1204', bg2:'#3b2806', accent:'#facc15', glow:'rgba(250,204,21,0.55)', badge:'DEUTSCHER MEISTER' },
@@ -31007,6 +31016,10 @@ function migrateStateIfNeeded() {
   }
   ensureSquadContracts();
   if (!Array.isArray(state.trophies)) { state.trophies = []; dirty = true; }
+  else if (state.trophies.some(t => !t || typeof t !== 'object')) {
+    state.trophies = state.trophies.filter(t => t && typeof t === 'object' && t.id);
+    dirty = true;
+  }
   if (!state.marketVer || state.marketVer < 2 || !Array.isArray(state.intlMarket) || state.intlMarket.length < 150) {
     state.intlMarket = buildExtendedTransferMarket(state.year || 2026, state.clubs);
     Object.values(state.clubs).forEach(c => {
