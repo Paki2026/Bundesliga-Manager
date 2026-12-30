@@ -30197,6 +30197,15 @@ function closeNewspaperModal() {
    SAISONABSCHLUSS: 5 LIGEN AUF-/ABSTIEG + KOMPLETTE UEFA-NEUAUSLOSUNG!
    ========================================================================== */
 function openSeasonEnd() {
+  try {
+    return _openSeasonEndImpl();
+  } catch (err) {
+    console.error('openSeasonEnd error:', err);
+    alert(`❌ Saisonabschluss-Fehler:\n${err && err.message ? err.message : err}\n\nBitte Screenshot an den Entwickler senden.`);
+  }
+}
+
+function _openSeasonEndImpl() {
   LEAGUE_DEFS.forEach(ld => {
     const lo = state.leagues[ld.id];
     while (lo && lo.md < lo.max) {
@@ -30493,6 +30502,16 @@ function openSeasonEnd() {
 }
 
 function startNextSeason() {
+  try {
+    return _startNextSeasonImpl();
+  } catch (err) {
+    console.error('startNextSeason error:', err);
+    alert(`❌ Saisonstart-Fehler:\n${err && err.message ? err.message : err}\n\nBitte Screenshot an den Entwickler senden.`);
+  }
+}
+
+function _startNextSeasonImpl() {
+  ensureTrophies();
   if (!state._next || !Array.isArray(state._next.moves)) {
     openSeasonEnd();
     if (!state._next || !Array.isArray(state._next.moves)) {
