@@ -25735,6 +25735,9 @@ function applyLgRes(hc, ac, hg, ag) {
 }
 
 function applyUefaTableRes(comp, h, a, hg, ag) {
+  if (!comp || !comp.table) return;
+  if (!comp.table[h]) comp.table[h] = { id: h, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, awg: 0, pts: 0 };
+  if (!comp.table[a]) comp.table[a] = { id: a, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, awg: 0, pts: 0 };
   const ht = comp.table[h], at = comp.table[a];
   ht.p++; at.p++; ht.gf += hg; ht.ga += ag; at.gf += ag; at.ga += hg; at.awg += ag;
   if (hg > ag) { ht.w++; ht.pts += 3; at.l++; } else if (hg < ag) { at.w++; at.pts += 3; ht.l++; } else { ht.d++; ht.pts++; at.d++; at.pts++; }
@@ -25771,7 +25774,12 @@ function advanceUefaStage(ck, skipUser = false) {
   } else if ([9,11,13,15].includes(s)) {
     const arr = s===9?c.ko.po:s===11?c.ko.r16:s===13?c.ko.qf:c.ko.sf;
     arr.forEach(t => {
+      if (!t || !t.a || !t.b) return;
       if (!(skipUser && (t.a===uid || t.b===uid))) {
+        if (!Array.isArray(t.l1)) {
+          const r1 = simQuickMatch(t.a, t.b, true, true); t.l1 = [r1.hg, r1.ag];
+          recordUefaCoeffMatch(ck, t.a, t.b, r1.hg, r1.ag);
+        }
         const r = simQuickMatch(t.b, t.a, true, true); t.l2 = [r.hg, r.ag];
         recordUefaCoeffMatch(ck, t.b, t.a, r.hg, r.ag);
         const aggA = t.l1[0] + t.l2[1], aggB = t.l1[1] + t.l2[0];
@@ -30183,7 +30191,10 @@ function openSeasonEnd() {
   LEAGUE_DEFS.forEach(ld => {
     const lo = state.leagues[ld.id];
     while (lo && lo.md < lo.max) {
-      lo.sched[lo.md].forEach(m => { const r = simQuickMatch(m.h, m.a, true, false); m.hg = r.hg; m.ag = r.ag; applyLgRes(state.clubs[m.h], state.clubs[m.a], m.hg, m.ag); });
+      (lo.sched[lo.md] || []).forEach(m => {
+        if (!m || m.hg !== null || !state.clubs[m.h] || !state.clubs[m.a]) return;
+        const r = simQuickMatch(m.h, m.a, true, false); m.hg = r.hg; m.ag = r.ag; applyLgRes(state.clubs[m.h], state.clubs[m.a], m.hg, m.ag);
+      });
       lo.md++;
     }
   });
@@ -30223,8 +30234,10 @@ function openSeasonEnd() {
   [t1[16].id, t1[17].id, ...(w12.id===t2[2].id?[t1[15].id]:[])].forEach(id => moves.push([id, 2, 'bl2']));
   [t2[0].id, t2[1].id, ...(w12.id===t2[2].id?[t2[2].id]:[])].forEach(id => moves.push([id, 1, 'bl1']));
   // 2. BL <-> 3. Liga
-  [t2[16].id, t2[17].id, ...(w23.id===t3e[2].id?[t2[15].id]:[])].forEach(id => moves.push([id, 3, 'bl3']));
-  [t3e[0].id, t3e[1].id, ...(w23.id===t3e[2].id?[t3e[2].id]:[])].forEach(id => moves.push([id, 2, 'bl2']));
+  if (t2.length >= 18 && t3e.length >= 3) {
+    [t2[16].id, t2[17].id, ...(w23 && w23.id===t3e[2].id?[t2[15].id]:[])].forEach(id => moves.push([id, 3, 'bl3']));
+    [t3e[0].id, t3e[1].id, ...(w23 && w23.id===t3e[2].id?[t3e[2].id]:[])].forEach(id => moves.push([id, 2, 'bl2']));
+  }
 
   // 3. Liga (4 Absteiger) <-> 4 Regionalligen (4 Meister steigen direkt auf!)
   const rlChamps = RL_IDS.map(rlid => getStandings(rlid)[0]);
@@ -30409,7 +30422,7 @@ function openSeasonEnd() {
         🇮🇹 <strong>Serie A:</strong> <span class="text-gold">${getClubInfo(state._next.itChamp).name}</span> • <strong>Coppa:</strong> ${state._next.ciWinner ? getClubInfo(state._next.ciWinner).short : '—'} <span class="mono text-muted" style="font-size:9.5px;">(⬇️ ${(state._next.itDownIds||[]).map(id=>getClubInfo(id).short).join(',')} / ⬆️ ${(state._next.itUpIds||[]).map(id=>getClubInfo(id).short).join(',')})</span>
       </div>
     </div>
-    <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">UEFA-Sieger</div><div style="font-size:11.5px;">⭐ CL: <strong>${getClubInfo(state.europa.ucl.ko.winner).name}</strong><br>🟠 EL: <strong>${getClubInfo(state.europa.uel.ko.winner).name}</strong><br>🟢 ECL: <strong>${getClubInfo(state.europa.uecl.ko.winner).name}</strong></div></div>
+    <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">UEFA-Sieger</div><div style="font-size:11.5px;">⭐ CL: <strong>${state.europa.ucl.ko.winner ? getClubInfo(state.europa.ucl.ko.winner).name : '—'}</strong><br>🟠 EL: <strong>${state.europa.uel.ko.winner ? getClubInfo(state.europa.uel.ko.winner).name : '—'}</strong><br>🟢 ECL: <strong>${state.europa.uecl.ko.winner ? getClubInfo(state.europa.uecl.ko.winner).name : '—'}</strong></div></div>
     ${(() => {
       const fmtCupRes = (obj) => {
         if (!obj || !obj.winner) return '—';
@@ -30471,6 +30484,13 @@ function openSeasonEnd() {
 }
 
 function startNextSeason() {
+  if (!state._next || !Array.isArray(state._next.moves)) {
+    openSeasonEnd();
+    if (!state._next || !Array.isArray(state._next.moves)) {
+      showToast('⚠️ Saisonabschluss konnte nicht vorbereitet werden — bitte Seite neu laden oder Spielstand exportieren.');
+      return;
+    }
+  }
   const n = state._next;
   n.moves.forEach(([id, newLg, newLid]) => {
     const c = state.clubs[id];
