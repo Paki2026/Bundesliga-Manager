@@ -3085,10 +3085,10 @@
 
     <nav class="bottom-nav" data-season="BL 26/27">
       <button class="nav-item active" data-tab="office" onclick="switchTab('office')"><span class="nav-icon">🏠</span><span>Büro</span><span id="nav-office-badge" class="nav-badge hidden">0</span></button>
-      <button class="nav-item" data-tab="squad" onclick="switchTab('squad')"><span class="nav-icon">⚽</span><span>Team</span></button>
+      <button class="nav-item" data-tab="squad" onclick="switchTab('squad')"><span class="nav-icon">⚽</span><span>Team</span><span id="nav-team-badge" class="nav-badge hidden">0</span></button>
       <button class="nav-item" data-tab="transfers" onclick="switchTab('transfers')"><span class="nav-icon">🤝</span><span>Markt</span><span id="nav-offer-badge" class="nav-badge hidden">0</span></button>
-      <button class="nav-item" data-tab="stats" onclick="switchTab('stats')"><span class="nav-icon">🏆</span><span>Wettbew.</span></button>
-      <button class="nav-item" data-tab="stadium" onclick="switchTab('stadium')"><span class="nav-icon">🏟️</span><span>Verein</span></button>
+      <button class="nav-item" data-tab="stats" onclick="switchTab('stats')"><span class="nav-icon">🏆</span><span>Wettbew.</span><span id="nav-stats-badge" class="nav-badge hidden">0</span></button>
+      <button class="nav-item" data-tab="stadium" onclick="switchTab('stadium')"><span class="nav-icon">🏟️</span><span>Verein</span><span id="nav-club-badge" class="nav-badge hidden">0</span></button>
     </nav>
   </div>
 </div>
@@ -3915,7 +3915,10 @@
   <div class="modal-box" id="report-modal-box" style="border-color:var(--gold);">
     <div id="report-modal-tabs" class="sub-tabs"></div>
     <div id="report-content"></div>
-    <button id="btn-report-continue" class="btn btn-green btn-block retro-title" style="margin-top:10px; padding:11px;" onclick="closeMatchReport()">Weiter ins Büro ▶</button>
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <button id="btn-report-continue" class="btn btn-green retro-title" style="flex:1; padding:11px;" onclick="closeMatchReport()">Büro ▶</button>
+      <button id="btn-report-next-match" class="btn btn-gold retro-title" style="flex:1.25; padding:11px;" onclick="closeMatchReport(); if (typeof triggerGlobalNextMatch === 'function') triggerGlobalNextMatch();">Nächstes Spiel ▶</button>
+    </div>
   </div>
 </div>
 
@@ -4158,9 +4161,10 @@
   <div class="modal-box" style="max-width:720px; border-color:var(--gold); background:linear-gradient(180deg,#0f172a 0%,#07140d 100%); padding:0; display:flex; flex-direction:column; max-height:90vh; max-height:90dvh; overflow:hidden;">
     <div id="briefing-modal-body" style="flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:12px 12px 8px 12px;"></div>
     <div style="flex:0 0 auto; padding:8px 12px calc(10px + env(safe-area-inset-bottom, 0px)) 12px; border-top:1px solid rgba(250,204,21,0.35); background:#07140d;">
-      <div class="grid-2" style="gap:8px; margin-bottom:6px;">
-        <button type="button" class="btn btn-sm" onclick="cancelMatchBriefing()">← Abbrechen</button>
-        <button type="button" class="btn btn-gold btn-sm retro-title" onclick="confirmMatchBriefing()">⚽ ANPFIFF ▶</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:6px; margin-bottom:6px;">
+        <button type="button" class="btn btn-sm" onclick="cancelMatchBriefing()">← Abbruch</button>
+        <button type="button" class="btn btn-blue btn-sm" onclick="confirmMatchBriefing(true)">⚡ Sim</button>
+        <button type="button" class="btn btn-gold btn-sm retro-title" onclick="confirmMatchBriefing(false)">⚽ ANPFIFF ▶</button>
       </div>
       <label class="mono text-muted" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:10px; cursor:pointer;">
         <input id="briefing-enabled-chk" type="checkbox" checked onchange="toggleBriefingEnabled(this.checked)">
@@ -5357,7 +5361,28 @@ function fmtShort(v) {
 }
 function moraleEmoji(m) { return m >= 80 ? '🔥' : m >= 60 ? '😊' : m >= 40 ? '😐' : '😟'; }
 function moraleColor(m) { return m >= 80 ? 'var(--green)' : m >= 60 ? 'var(--gold)' : m >= 40 ? 'var(--orange)' : 'var(--red)'; }
-function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2500); }
+let _toastUndoCb = null;
+function runToastUndo() {
+  const cb = _toastUndoCb;
+  _toastUndoCb = null;
+  const t = document.getElementById('toast');
+  if (t) { clearTimeout(t._t); t.style.display = 'none'; }
+  if (typeof cb === 'function') cb();
+}
+function showToast(msg, opts = null) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  _toastUndoCb = (opts && typeof opts.undo === 'function') ? opts.undo : null;
+  const dur = (opts && opts.duration) ? opts.duration : (_toastUndoCb ? 4500 : 2600);
+  if (_toastUndoCb) {
+    t.innerHTML = `<span style="margin-right:8px;">${escHtml(msg)}</span><button type="button" onclick="runToastUndo()" style="background:#facc15; color:#0f172a; border:none; border-radius:4px; padding:2px 8px; font-weight:900; font-size:11px; cursor:pointer;">↩ Rückgängig</button>`;
+  } else {
+    t.textContent = msg;
+  }
+  t.style.display = 'block';
+  clearTimeout(t._t);
+  t._t = setTimeout(() => { _toastUndoCb = null; t.style.display = 'none'; }, dur);
+}
 function copyTextToClipboard(text, successMsg = '📋 Kopiert!') {
   const val = String(text || '');
   const fallback = () => {
@@ -14305,6 +14330,25 @@ function updateTopBar() {
     const redCnt = computeOfficeWarningLamps().filter(l => l.lvl === 'red').length;
     if (redCnt > 0) { ob.textContent = redCnt; ob.classList.remove('hidden'); } else ob.classList.add('hidden');
   }
+  const tb = document.getElementById('nav-team-badge');
+  if (tb && uc && Array.isArray(uc.squad)) {
+    const nextModeB = typeof getUpcomingMatchMode === 'function' ? getUpcomingMatchMode() : 'league';
+    const unavB = uc.squad.slice(0, 11).filter(p => p && isPlayerUnavailableForMode(p, nextModeB, false)).length;
+    const expB = lg.md >= 20 ? uc.squad.filter(p => p && !p.retiring && !p.loanIn && (p.contract || 1) <= 1).length : 0;
+    const tCnt = unavB + expB;
+    if (tCnt > 0) { tb.textContent = tCnt; tb.classList.remove('hidden'); } else tb.classList.add('hidden');
+  }
+  const sb = document.getElementById('nav-stats-badge');
+  if (sb) {
+    const uCkB = typeof getUserUefaComp === 'function' ? getUserUefaComp() : null;
+    const drawDueB = (typeof isPokalDrawDueNow === 'function' && isPokalDrawDueNow()) || (uCkB && typeof isUefaDrawDueNow === 'function' && isUefaDrawDueNow(uCkB));
+    if (drawDueB) { sb.textContent = '!'; sb.classList.remove('hidden'); } else sb.classList.add('hidden');
+  }
+  const cb = document.getElementById('nav-club-badge');
+  if (cb) {
+    const dkOpen = state.mkt && state.mkt.seasonTickets && !state.mkt.seasonTickets.sold ? 1 : 0;
+    if (dkOpen) { cb.textContent = '1'; cb.classList.remove('hidden'); } else cb.classList.add('hidden');
+  }
   updateGlobalPlayButton();
 }
 
@@ -21302,6 +21346,24 @@ function renderTrainingCampsView() {
     </div>`;
 }
 
+function renewAllExpiringContracts() {
+  const uc = getUC();
+  if (!uc || !Array.isArray(uc.squad)) return;
+  const exp = uc.squad.filter(p => p && !p.retiring && !p.loanIn && (p.contract || 1) <= 1);
+  if (!exp.length) { showToast('Keine auslaufenden Verträge.'); return; }
+  let cnt = 0;
+  exp.forEach(p => {
+    const des = getPlayerDesiredSalary(p, uc.lg);
+    p.contract = Math.min(5, (p.contract || 1) + 2);
+    p.sal = Math.max(p.sal || 0, des);
+    p.morale = Math.min(100, (p.morale || 75) + 4);
+    cnt++;
+  });
+  saveGame();
+  showToast(`✍️ ${cnt} Verträge um +2 Jahre verlängert!`);
+  renderCurrentTab();
+}
+
 function renderContractsView() {
   const uc = getUC(), curMd = state.leagues[getClubLid(uc)].md;
   const sorted = [...uc.squad].sort((a, b) => ((a.contract || 1) - (b.contract || 1)) || (b.str - a.str));
@@ -21310,13 +21372,14 @@ function renderContractsView() {
   const weeklySal = uc.squad.reduce((s, p) => s + p.sal, 0);
 
   return `
+    ${state._returnToSeasonEnd ? `<button type="button" class="btn btn-gold btn-sm btn-block" style="margin-bottom:8px;" onclick="state._returnToSeasonEnd=false; openSeasonEnd();">← Zurück zum Saisonabschluss</button>` : ''}
     <div class="panel" style="border-color:${expList.length?'var(--red)':'var(--green)'};">
       <div class="flex-between" style="margin-bottom:5px; flex-wrap:wrap; gap:4px;">
         <span class="retro-title text-gold" style="font-size:12px;">📝 Kader-Verträge &amp; Laufzeiten</span>
         <span class="mono text-muted" style="font-size:10.5px;">Wochengehälter: <strong class="text-red">-${fmtShort(weeklySal)}</strong></span>
       </div>
       ${expList.length
-        ? `<div class="stat-box" style="border-color:var(--red); font-size:11px; margin-bottom:${retList.length?6:0}px;">⚠️ <strong>${expList.length} Vertrag/Verträge laufen nach dieser Saison aus!</strong> Verlängere rechtzeitig, sonst verlassen dich diese Spieler am Saisonende ablösefrei.</div>`
+        ? `<div class="stat-box" style="border-color:var(--red); font-size:11px; margin-bottom:${retList.length?6:0}px;">⚠️ <strong>${expList.length} Vertrag/Verträge laufen nach dieser Saison aus!</strong> Verlängere rechtzeitig, sonst verlassen dich diese Spieler am Saisonende ablösefrei.<br><button type="button" class="btn btn-xs btn-gold" style="margin-top:5px;" onclick="renewAllExpiringContracts()">✍️ Alle ${expList.length} um +2J verlängern (Wunschgehalt)</button></div>`
         : `<div class="mono text-green" style="font-size:11px; margin-bottom:${retList.length?6:0}px;">✅ Alle aktiven Spieler haben noch mindestens 2 Jahre Vertrag.</div>`}
       ${retList.length
         ? `<div class="stat-box" style="border-color:var(--purple); font-size:11px;">🏁 <strong>Karriereende im Sommer (${retList.length}):</strong> ${retList.map(p=>`${p.name} (${p.age}J)`).join(', ')} — keine Verlängerung mehr möglich.</div>`
@@ -22191,10 +22254,12 @@ function getRecommendedStrRange(uc) {
 function applyMarketPreset(preset) {
   const uc = getUC();
   buyPage = 1;
-  buySearch = '';
-  buyPos = 'ALL';
   buyAge = 'ALL';
   buyAffordable = false;
+  if (preset === 'reset') {
+    buySearch = '';
+    buyPos = 'ALL';
+  }
   if (preset === 'fit') {
     const [lo, hi] = getRecommendedStrRange(uc);
     buySource = 'ALL';
@@ -22587,7 +22652,8 @@ function renderBuyView() {
     <div class="panel" style="padding:9px 10px;">
       <div class="mkt-toolbar">
         <div class="mkt-toolbar-row">
-          <input type="text" placeholder="Spieler, Verein oder Liga suchen..." value="${buySearch.replace(/"/g,'&quot;')}" oninput="buySearch=this.value; buyPage=1; updateTransferResults();" style="flex:1;">
+          <input id="buy-search-input" type="text" placeholder="Spieler, Verein oder Liga suchen..." value="${buySearch.replace(/"/g,'&quot;')}" oninput="buySearch=this.value; buyPage=1; updateTransferResults();" style="flex:1;">
+          ${buySearch ? `<button type="button" class="btn btn-xs" title="Suche leeren" onclick="buySearch=''; buyPage=1; const _i=document.getElementById('buy-search-input'); if(_i) _i.value=''; updateTransferResults();">✕</button>` : ''}
           <button type="button" class="btn btn-sm mkt-filter-btn ${buyFilterOpen || activeCnt > 0 ? 'btn-gold' : ''}" onclick="buyFilterOpen=!buyFilterOpen; renderCurrentTab();">Filter${activeCnt ? ` (${activeCnt})` : ''} ${buyFilterOpen ? '▴' : '▾'}</button>
           <button type="button" class="help-q-btn" title="Hilfe zu Transferfenstern &amp; Verhandlungen" onclick="openHelpModal('transfer')">?</button>
         </div>
@@ -23586,10 +23652,18 @@ function signBosmanPreContract(fromId, pid) {
   renderCurrentTab();
 }
 
+let bosmanSearch = '';
+let bosmanPos = 'ALL';
 function renderBosmanView() {
   const uc = getUC();
   const pending = Array.isArray(uc.preContractsIn) ? uc.preContractsIn : [];
-  const targets = getExpiringBosmanTargets(35);
+  const q = bosmanSearch.trim().toLowerCase();
+  const allTargets = getExpiringBosmanTargets(120);
+  const targets = allTargets.filter(t => {
+    if (bosmanPos !== 'ALL' && t.p.pos !== bosmanPos) return false;
+    if (q && !t.p.name.toLowerCase().includes(q) && !t.fromName.toLowerCase().includes(q) && !t.fromShort.toLowerCase().includes(q)) return false;
+    return true;
+  }).slice(0, 40);
   return `
     ${pending.length ? `<div class="panel" style="border-color:var(--green); margin-bottom:8px;">
       <div class="panel-hdr"><span class="panel-title text-green">✅ Deine Vorverträge (Wechsel zum Saisonwechsel)</span></div>
@@ -23598,6 +23672,12 @@ function renderBosmanView() {
     <div class="panel">
       <div class="panel-hdr"><span class="panel-title">📋 Bosman-Jagd: Auslaufende Verträge (0 € Ablöse)</span><span class="mono text-muted" style="font-size:10px;">${targets.length} Treffer</span></div>
       <div class="mono text-muted" style="font-size:10px; margin-bottom:7px;">Spieler im letzten Vertragsjahr — per kleinem Handgeld (4 Wochengehälter) schon jetzt für den Sommer sichern!</div>
+      <div style="display:flex; gap:5px; margin-bottom:6px; flex-wrap:wrap; align-items:center;">
+        <input type="text" placeholder="Name oder Verein..." value="${escHtml(bosmanSearch)}" oninput="bosmanSearch=this.value; renderCurrentTab();" style="flex:1; min-width:140px;">
+        <div style="display:flex; gap:3px; flex-wrap:wrap;">
+          ${['ALL','TW','ABW','MF','ST'].map(pos => `<button type="button" class="lineup-chip ${bosmanPos===pos?'active':''}" onclick="bosmanPos='${pos}'; renderCurrentTab();">${pos==='ALL'?'Alle':pos}</button>`).join('')}
+        </div>
+      </div>
       ${targets.length ? targets.map(t => {
         const fee = Math.max(5000, Math.round(calcSalary(t.p.str, uc.lg) * 4));
         return `<div class="stat-box flex-between" style="margin-bottom:5px; gap:6px;">
@@ -23611,6 +23691,17 @@ function renderBosmanView() {
     </div>`;
 }
 
+function rejectOffer(i) {
+  const o = state.offers[i];
+  if (!o) return;
+  const removed = state.offers.splice(i, 1)[0];
+  saveGame();
+  renderCurrentTab();
+  showToast(`Angebot für ${removed.pName} abgelehnt`, {
+    undo: () => { state.offers.splice(Math.min(i, state.offers.length), 0, removed); saveGame(); renderCurrentTab(); }
+  });
+}
+
 function renderOffersView() {
   if (!state.offers.length) return `<div class="panel text-muted" style="text-align:center; padding:18px;">Keine offenen Angebote.</div>`;
   return `<div class="panel">${state.offers.map((o, i) => `<div class="stat-box" style="margin-bottom:7px; border-color:var(--gold);">
@@ -23620,7 +23711,7 @@ function renderOffersView() {
       <button class="btn btn-xs btn-green" onclick="acceptOffer(${i}, 0)">Annehmen</button>
       <button class="btn btn-xs btn-gold" onclick="acceptOffer(${i}, 15)">+15% Sell-on</button>
       <button class="btn btn-xs btn-blue" ${o.neg?'disabled':''} onclick="negOffer(${i})">Verhandeln</button>
-      <button class="btn btn-xs btn-red" onclick="state.offers.splice(${i},1); saveGame(); renderCurrentTab();">Ablehnen</button>
+      <button class="btn btn-xs btn-red" onclick="rejectOffer(${i})">Ablehnen</button>
     </div></div>`).join('')}</div>`;
 }
 function negOffer(i) {
@@ -23877,7 +23968,13 @@ function renderChronicleAndHofView() {
         </div>
       </div>` : '';
 
-    const cards = hist.length ? hist.map(h => {
+    const msBox = (Array.isArray(state.milestones) && state.milestones.length)
+      ? `<div class="panel" style="border-color:var(--gold); margin-bottom:8px;">
+          <div class="panel-hdr"><span class="panel-title">🏅 Manager-Meilensteine</span><span class="mono text-muted" style="font-size:10px;">${state.milestones.length}</span></div>
+          ${state.milestones.slice(0, 10).map(ms => `<div class="mono" style="font-size:10.5px; padding:3px 0; border-bottom:1px dashed rgba(255,255,255,0.08);"><strong class="text-gold">${escHtml(ms.season || String(ms.year || ''))}</strong> • ${escHtml(ms.label || '')}</div>`).join('')}
+        </div>`
+      : '';
+    const cards = msBox + (hist.length ? hist.map(h => {
       const u = h.user || {};
       const statusBadge = u.promoted ? '<span class="pill lp-3">⬆️ AUFSTIEG</span>' : u.relegated ? '<span class="pill lp-1">⬇️ ABSTIEG</span>' : '';
       const titleBadges = (u.titles || []).map(t => `<span class="pill lp-5">🏆 ${t}</span>`).join(' ');
@@ -23922,7 +24019,7 @@ function renderChronicleAndHofView() {
         <div style="font-size:22px; margin-bottom:5px;">📜</div>
         <div class="retro-title text-gold" style="font-size:12px; margin-bottom:4px;">Laufende Premierensaison ${state.year}/${(state.year+1)%100}</div>
         <div class="mono text-muted" style="font-size:10.5px;">Am Ende jeder Saison werden Meister, Pokal-, Supercup- &amp; Europapokalsieger, Torschützenkönig sowie deine Saisonbilanz automatisch hier archiviert!</div>
-      </div>`;
+      </div>`);
 
     return subNav + scCard + cards;
   }
@@ -27125,14 +27222,24 @@ function briefingTapPlayer(idx) {
     renderMatchBriefingModal();
     return;
   }
+  const prevA = briefingSwapIdx, prevB = idx;
   [uc.squad[briefingSwapIdx], uc.squad[idx]] = [uc.squad[idx], uc.squad[briefingSwapIdx]];
   briefingSwapIdx = null;
   saveGame();
-  showToast('🔄 Spieler gewechselt!');
+  showToast('🔄 Spieler gewechselt!', {
+    undo: () => {
+      if (uc.squad[prevA] && uc.squad[prevB]) {
+        [uc.squad[prevA], uc.squad[prevB]] = [uc.squad[prevB], uc.squad[prevA]];
+        saveGame();
+        if (pendingBriefingLaunchCfg) renderMatchBriefingModal();
+        else renderCurrentTab();
+      }
+    }
+  });
   renderMatchBriefingModal();
 }
 
-function confirmMatchBriefing() {
+function confirmMatchBriefing(instantSim = false) {
   const cfg = pendingBriefingLaunchCfg;
   if (!cfg) { closeModal('modal-briefing'); return; }
   const isNat = cfg.mode === 'nat';
@@ -27155,6 +27262,9 @@ function confirmMatchBriefing() {
   briefingShowBench = false;
   closeModal('modal-briefing');
   launchLiveMatch({ ...cfg, _skipPkCheck: true, _skipBriefing: true });
+  if (instantSim && typeof finishMatchInstant === 'function' && matchCtx && !matchCtx.finished) {
+    finishMatchInstant();
+  }
 }
 
 function renderMatchBriefingModal() {
@@ -31602,7 +31712,7 @@ function _openSeasonEndImpl() {
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--orange);"><div class="stat-label text-orange">🔥 Relegation (Hin- &amp; Rückspiel)</div><div class="mono" style="font-size:10.5px; line-height:1.5; margin-top:2px;">1./2. BL: ${fmtRelLine(r12)}<br>2. BL/3. L: ${fmtRelLine(r23)}</div></div>
     <div class="stat-box" style="margin-bottom:7px;"><div class="stat-label">Aufsteiger in 1., 2. &amp; 3. Liga</div><div style="font-size:11px;">2.BL Meister: <strong>${t2[0].name}</strong> • 3.L Meister: <strong>${t3[0].name}</strong><br>4× RL-Meister → 3. Liga: ${rlChamps.map(c=>c.short).join(', ')}</div></div>
     ${(() => { const retP = getUC().squad.filter(p => p.retiring || isHardRetireAge(p.age + 1, p.pos)); return retP.length ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--purple);"><div class="stat-label text-purple">🏁 Karriereenden nach dieser Saison (${retP.length})</div><div class="mono" style="font-size:10.5px; margin-top:3px;">${retP.map(p=>`${p.name} (${p.pos}, ${p.age}J, ⚡${p.str})`).join(', ')}</div></div>` : ''; })()}
-    ${(() => { const expP = getUC().squad.filter(p => !p.retiring && !isHardRetireAge(p.age + 1, p.pos) && (p.contract||1) <= 1); return expP.length ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--red);"><div class="stat-label text-red">📝 Auslaufende Verträge (${expP.length} Spieler gehen ablösefrei!)</div><div class="mono" style="font-size:10.5px; margin-top:3px;">${expP.map(p=>`${p.name} (${p.pos}, ⚡${p.str})`).join(', ')}<br><button class="btn btn-xs btn-gold" style="margin-top:5px;" onclick="closeModal('modal-season-end'); switchTab('squad'); squadSub='contracts'; renderCurrentTab();">📝 Jetzt noch verlängern</button></div></div>` : ''; })()}
+    ${(() => { const expP = getUC().squad.filter(p => !p.retiring && !isHardRetireAge(p.age + 1, p.pos) && (p.contract||1) <= 1); return expP.length ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--red);"><div class="stat-label text-red">📝 Auslaufende Verträge (${expP.length} Spieler gehen ablösefrei!)</div><div class="mono" style="font-size:10.5px; margin-top:3px;">${expP.map(p=>`${p.name} (${p.pos}, ⚡${p.str})`).join(', ')}<br><button class="btn btn-xs btn-gold" style="margin-top:5px;" onclick="state._returnToSeasonEnd=true; closeModal('modal-season-end'); switchTab('squad'); squadSub='contracts'; renderCurrentTab();">📝 Jetzt noch verlängern</button></div></div>` : ''; })()}
     <div class="stat-box" style="margin-bottom:7px; border-color:${taxInfo.taxDue>0?'var(--orange)':'var(--green)'};">
       <div class="stat-label">🏛️ Finanzamt-Steuerbescheid &amp; Prämien</div>
       <div class="mono" style="font-size:11px; margin-top:3px;">
