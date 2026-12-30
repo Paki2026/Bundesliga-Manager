@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BL Ultimate">
 <meta name="theme-color" content="#091a12">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Bundesliga%20Manager%20Europa%2026%2F27%22%2C%22short_name%22%3A%22BL%20Ultimate%22%2C%22display%22%3A%22standalone%22%2C%22start_url%22%3A%22.%2F%22%2C%22theme_color%22%3A%22%23091a12%22%2C%22background_color%22%3A%22%2307140d%22%7D">
 <title>BUNDESLIGA MANAGER EUROPA 26/27 ULTIMATE</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%23091a12'/%3E%3Crect x='6' y='6' width='116' height='116' rx='22' fill='none' stroke='%23facc15' stroke-width='5'/%3E%3Ccircle cx='64' cy='48' r='26' fill='%23ffffff' stroke='%230f172a' stroke-width='4'/%3E%3Cpolygon points='64,31 75,40 71,54 57,54 53,40' fill='%230f172a'/%3E%3Ctext x='64' y='105' font-family='monospace' font-weight='900' font-size='17' fill='%23facc15' text-anchor='middle'%3EBL 26/27%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%23091a12'/%3E%3Crect x='6' y='6' width='116' height='116' rx='22' fill='none' stroke='%23facc15' stroke-width='5'/%3E%3Ccircle cx='64' cy='48' r='26' fill='%23ffffff' stroke='%230f172a' stroke-width='4'/%3E%3Cpolygon points='64,31 75,40 71,54 57,54 53,40' fill='%230f172a'/%3E%3Ctext x='64' y='105' font-family='monospace' font-weight='900' font-size='17' fill='%23facc15' text-anchor='middle'%3EBL 26/27%3C/text%3E%3C/svg%3E">
@@ -2884,6 +2885,87 @@
   .co-r-orange { background: #c2410c; }
   .co-r-blue, .pill-loan { background: #0369a1; }
 
+  /* UX Paket C: Modal-Sheets (90dvh), Groß-Schrift, Kontrast/Tageslicht-Theme, Landscape & Spinner */
+  #app { min-height: 100dvh; }
+  body.modal-open { overscroll-behavior: contain; }
+  .modal-overlay { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .modal-box {
+    max-height: 90dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  body.font-lg { font-size: 15px; }
+  body.font-lg .mono, body.font-lg .player-row, body.font-lg .stat-box { font-size: 12.5px; }
+  body.font-lg .stat-label { font-size: 10.5px; }
+  body.font-lg .btn-xs { font-size: 11.5px; }
+
+  body.theme-contrast {
+    --bg: #050a07;
+    --bg-card: #11241b;
+    --border: #4d7c63;
+    --muted: #cbd5e1;
+  }
+  body.theme-contrast .stat-box, body.theme-contrast .panel, body.theme-contrast .panel-navy {
+    border-color: rgba(148, 197, 168, 0.55) !important;
+  }
+  body.theme-light {
+    --bg: #f4efe1;
+    --bg-deep: #e8e1ce;
+    --bg-card: #ffffff;
+    --bg-elevated: #ece6d5;
+    --border: #b8af98;
+    --text: #0f172a;
+    --muted: #475569;
+    --gold: #a16207;
+    --gold-hi: #854d0e;
+    --green: #15803d;
+    --blue: #1d4ed8;
+    --red: #b91c1c;
+    background: #f4efe1 !important;
+    color: #0f172a !important;
+  }
+  body.theme-light .panel, body.theme-light .panel-navy, body.theme-light .stat-box, body.theme-light .modal-box {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+  body.theme-light .top-bar, body.theme-light .bottom-nav, body.theme-light #global-cta-dock {
+    background: #efe9d8 !important;
+    color: #0f172a !important;
+    border-color: #b8af98 !important;
+  }
+  body.theme-light .btn:not(.btn-gold):not(.btn-green):not(.btn-blue):not(.btn-red) {
+    background: #e2e8f0 !important;
+    color: #0f172a !important;
+    border-color: #94a3b8 !important;
+  }
+  body.theme-light input, body.theme-light select, body.theme-light textarea {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #94a3b8 !important;
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    #modal-match .modal-box {
+      max-width: 96vw !important;
+      max-height: 94dvh !important;
+    }
+    #modal-match #matchCanvas { max-height: 46vh !important; }
+  }
+  @keyframes blmSpin { to { transform: rotate(360deg); } }
+  .blm-spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(250, 204, 21, 0.3);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: blmSpin 0.7s linear infinite;
+    vertical-align: middle;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .blm-spinner { animation: none !important; }
+  }
+
 </style>
 </head>
 <body>
@@ -3068,6 +3150,7 @@
           <div id="top-budget" class="mono text-gold" style="font-weight:800; font-size:12.5px;">0 €</div>
           <div id="top-rank" class="mono text-muted" style="font-size:10px;">Platz 1</div>
         </div>
+        <button class="menu-btn" title="Schnellsuche (⌘K / Ctrl+K)" onclick="openCmdPalette()" style="margin-right:2px;">🔍</button>
         <button class="menu-btn" title="Menü, Speichern &amp; Einstellungen" onclick="openSettingsModal()">☰</button>
       </div>
     </header>
@@ -3193,6 +3276,20 @@
               <div class="text-muted" style="font-size:10px;">AN = Header, Tab &amp; Scoreboard in Klubfarben • AUS = Klassik-Grün</div>
             </div>
             <button id="set-club-theme-btn" class="switch-btn switch-on" onclick="toggleClubThemeSetting()">AN</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">🔤 Schriftgröße</span>
+              <div class="text-muted" style="font-size:10px;">Bessere Lesbarkeit auf dem iPhone</div>
+            </div>
+            <button id="set-font-btn" class="switch-btn switch-off" onclick="toggleFontScaleSetting()">Normal</button>
+          </div>
+          <div class="stat-box flex-between">
+            <div>
+              <span style="font-size:11.5px; font-weight:700;">🌤️ Darstellung / Outdoor</span>
+              <div class="text-muted" style="font-size:10px;">Stadion-Nacht • Kontrast • Tageslicht</div>
+            </div>
+            <button id="set-theme-btn" class="switch-btn switch-off" onclick="cycleUiThemeSetting()">Nacht</button>
           </div>
           <div class="stat-box">
             <div class="flex-between" style="margin-bottom:4px;">
@@ -4194,6 +4291,18 @@
     <div id="help-modal-tabs" class="seg-pills"></div>
     <div id="help-modal-body" class="ev-hero"></div>
     <button type="button" class="btn btn-gold btn-block btn-sm" onclick="closeModal('modal-help')">Verstanden</button>
+  </div>
+</div>
+
+<!-- MODAL: GLOBALE SCHNELLSUCHE / COMMAND PALETTE (⌘K / Ctrl+K) -->
+<div id="modal-cmd" class="modal-overlay" style="z-index:205;">
+  <div class="modal-box" style="max-width:520px; border-color:var(--gold); padding:12px;">
+    <div class="flex-between" style="margin-bottom:8px; gap:8px;">
+      <span class="retro-title text-gold" style="font-size:13px;">🔍 Schnellsuche &amp; Sprung</span>
+      <button type="button" class="btn btn-xs" onclick="closeModal('modal-cmd')">✕</button>
+    </div>
+    <input id="cmd-search-input" type="search" placeholder="Bereich, Spieler oder Klub suchen..." oninput="renderCmdPaletteList(this.value)" style="width:100%; margin-bottom:8px;">
+    <div id="cmd-results-list" style="max-height:52vh; overflow-y:auto;"></div>
   </div>
 </div>
 
@@ -14271,6 +14380,7 @@ function enterGame() {
   buyPresetInit = false;
   applyCrtFilter();
   if (typeof applyClubTheme === 'function') applyClubTheme(getUC());
+  if (typeof applyUiPrefs === 'function') applyUiPrefs();
   if (state && state.clubs && state.userClubId && hasScrambledLineup(getUC())) {
     alignSquadToFormation(getUC(), true);
     saveGame();
@@ -14716,6 +14826,18 @@ function refreshSettingsModal() {
     ctBtn.className = 'switch-btn ' + (ctOn ? 'switch-on' : 'switch-off');
     ctBtn.textContent = ctOn ? 'AN' : 'AUS';
   }
+  const fBtn = document.getElementById('set-font-btn');
+  if (fBtn) {
+    const lgOn = isFontLargeEnabled();
+    fBtn.className = 'switch-btn ' + (lgOn ? 'switch-on' : 'switch-off');
+    fBtn.textContent = lgOn ? 'Groß' : 'Normal';
+  }
+  const thBtn = document.getElementById('set-theme-btn');
+  if (thBtn) {
+    const th = getUiTheme();
+    thBtn.className = 'switch-btn ' + (th === 'night' ? 'switch-off' : 'switch-on');
+    thBtn.textContent = th === 'light' ? 'Tag' : th === 'contrast' ? 'Kontr.' : 'Nacht';
+  }
   const stStrip = document.getElementById('set-status-strip');
   if (stStrip) {
     const svTxt = lastManualSaveTs ? `Gesichert ${lastManualSaveTs} (${_lastSaveBackend}${_lastSaveSizeKb ? `, ${_lastSaveSizeKb} KB` : ''})` : `Speicher: ${_lastSaveBackend}`;
@@ -14841,6 +14963,93 @@ function toggleClubThemeSetting() {
   applyClubTheme(state ? getUC() : null);
   saveGame(); refreshSettingsModal();
   showToast('Vereinsfarben: ' + (next ? 'AN 🎨' : 'AUS (Klassik-Grün)'));
+}
+
+/* ---------- UX PAKET C: SCHRIFTGRÖSSE, THEME & COMMAND PALETTE (⌘K) ---------- */
+function isFontLargeEnabled() {
+  if (state && typeof state.fontLarge === 'boolean') return state.fontLarge;
+  try { return localStorage.getItem('blm_font_lg') === '1'; } catch (e) { return false; }
+}
+function getUiTheme() {
+  const t = state && state.uiTheme ? state.uiTheme : (() => { try { return localStorage.getItem('blm_ui_theme') || 'night'; } catch (e) { return 'night'; } })();
+  return ['night','contrast','light'].includes(t) ? t : 'night';
+}
+function applyUiPrefs() {
+  if (typeof document === 'undefined' || !document.body) return;
+  document.body.classList.toggle('font-lg', isFontLargeEnabled());
+  const th = getUiTheme();
+  document.body.classList.toggle('theme-contrast', th === 'contrast');
+  document.body.classList.toggle('theme-light', th === 'light');
+}
+function toggleFontScaleSetting() {
+  const next = !isFontLargeEnabled();
+  if (state) state.fontLarge = next;
+  try { localStorage.setItem('blm_font_lg', next ? '1' : '0'); } catch (e) {}
+  applyUiPrefs(); saveGame(); refreshSettingsModal();
+  showToast('Schriftgröße: ' + (next ? 'Groß 🔤' : 'Normal'));
+}
+function cycleUiThemeSetting() {
+  const order = ['night','contrast','light'];
+  const labels = { night:'Stadion-Nacht', contrast:'Kontrast', light:'Tageslicht (Outdoor)' };
+  const cur = getUiTheme();
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  if (state) state.uiTheme = next;
+  try { localStorage.setItem('blm_ui_theme', next); } catch (e) {}
+  applyUiPrefs(); saveGame(); refreshSettingsModal();
+  showToast(`Darstellung: ${labels[next]}`);
+}
+
+const CMD_ROUTES = [
+  { label:'🏠 Büro — Zentrale',       run:()=>{ officeSub='overview'; switchTab('office'); } },
+  { label:'⚽ Team — Aufstellung',    run:()=>{ squadSub='lineup'; switchTab('squad'); } },
+  { label:'📝 Team — Verträge',       run:()=>{ squadSub='contracts'; switchTab('squad'); } },
+  { label:'🏃 Team — Training & Fokus',run:()=>{ squadSub='training'; switchTab('squad'); } },
+  { label:'🌱 Team — Jugend / U19',   run:()=>{ squadSub='youth'; switchTab('squad'); } },
+  { label:'🤝 Markt — Transfers',     run:()=>{ transSub='buy'; switchTab('transfers'); } },
+  { label:'💰 Markt — Verkauf',       run:()=>{ transSub='sell'; switchTab('transfers'); } },
+  { label:'🔄 Markt — Leihen',        run:()=>{ transSub='loans'; switchTab('transfers'); } },
+  { label:'📋 Markt — Bosman (0 €)',  run:()=>{ transSub='bosman'; switchTab('transfers'); } },
+  { label:'📩 Markt — Gebote',        run:()=>{ transSub='offers'; switchTab('transfers'); } },
+  { label:'🏆 Wettbewerbe & Tabelle', run:()=>{ switchTab('stats'); } },
+  { label:'🏦 Finanzen & Bank',       run:()=>{ officeSub='finances'; switchTab('office'); } },
+  { label:'🎟️ Marketing & Dauerkarten',run:()=>{ clubSub='marketing'; switchTab('stadium'); } },
+  { label:'📜 Chronik & Meilensteine',run:()=>{ clubSub='chronicle'; switchTab('stadium'); } },
+  { label:'💾 Spielstand / Backup',   run:()=>{ if (typeof openSaveManager === 'function') openSaveManager(); } },
+  { label:'⚙️ Einstellungen',         run:()=>{ if (typeof openSettingsModal === 'function') openSettingsModal(); } }
+];
+let _cmdItems = [];
+function openCmdPalette() {
+  const ov = document.getElementById('modal-cmd');
+  if (!ov) return;
+  const inp = document.getElementById('cmd-search-input');
+  if (inp) inp.value = '';
+  renderCmdPaletteList('');
+  ov.classList.add('open');
+  setTimeout(() => { try { inp && inp.focus(); } catch (e) {} }, 40);
+}
+function runCmdPaletteIdx(idx) {
+  const it = _cmdItems[idx];
+  closeModal('modal-cmd');
+  if (it && typeof it.run === 'function') it.run();
+}
+function renderCmdPaletteList(query = '') {
+  const box = document.getElementById('cmd-results-list');
+  if (!box) return;
+  const q = String(query || '').trim().toLowerCase();
+  const list = [];
+  CMD_ROUTES.forEach(r => { if (!q || r.label.toLowerCase().includes(q)) list.push(r); });
+  if (q && state && state.clubs && state.userClubId) {
+    const uc = getUC();
+    (uc && Array.isArray(uc.squad) ? uc.squad : []).forEach(p => {
+      if (p && p.name && p.name.toLowerCase().includes(q)) {
+        list.push({ label:`👤 ${p.name} (${p.pos}, ⚡${p.str})`, run:()=>{ if (typeof openPlayerModal === 'function') openPlayerModal(p.id); } });
+      }
+    });
+  }
+  _cmdItems = list.slice(0, 18);
+  box.innerHTML = _cmdItems.length
+    ? _cmdItems.map((it, i) => `<button type="button" class="btn btn-sm btn-block" style="text-align:left; justify-content:flex-start; margin-bottom:4px;" onclick="runCmdPaletteIdx(${i})">${escHtml(it.label)}</button>`).join('')
+    : `<div class="mono text-muted" style="text-align:center; padding:12px;">Kein Treffer für „${escHtml(q)}“.</div>`;
 }
 
 /* ---------- iPHONE-SPIELTAGS-WÄCHTER (Wake Lock, Edge-Pulse & Backup) ---------- */
@@ -34334,6 +34543,11 @@ function initGlobalUxHandlers() {
 
   // 3. Globale Tastenkürzel (Esc, Space im Live-Spiel, 1–5 Haupttabs, ? für Hilfe)
   document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && String(e.key || '').toLowerCase() === 'k') {
+      e.preventDefault();
+      if (state && typeof openCmdPalette === 'function') openCmdPalette();
+      return;
+    }
     const tag = (e.target && e.target.tagName || '').toLowerCase();
     const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
 
