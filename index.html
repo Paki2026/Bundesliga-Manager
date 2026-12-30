@@ -213,7 +213,7 @@
 
   .main-content { flex: 1; padding: 9px 9px calc(82px + env(safe-area-inset-bottom, 0px)) 9px; overflow-y: auto; }
 
-  /* 6-Tab Bottom-Nav */
+  /* 5-Tab Bottom-Nav */
   .bottom-nav {
     position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
     width: 100%; max-width: 480px; background: var(--navy);
@@ -1091,7 +1091,7 @@
       transparent 1px,
       transparent 3px
     );
-    opacity: 0.35;
+    opacity: 0.16;
   }
 
   .panel {
@@ -1419,11 +1419,6 @@
     --slate-l: #263449;
     --bl: #2f5440;
     --bd: #030906;
-  }
-
-  /* Dezenteres CRT-Overlay für ermüdungsfreies Lesen */
-  body::after {
-    opacity: 0.16;
   }
 
   /* Schlanke Retro-Scrollbars im gesamten Spiel */
@@ -3979,7 +3974,7 @@
 <div id="modal-editor" class="modal-overlay" style="z-index:155;">
   <div class="modal-box" style="border-color:var(--gold); max-width:680px;">
     <div class="flex-between" style="margin-bottom:8px;">
-      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">🛠️ BMH In-Game-Editor (384 Klubs &amp; Kader)</h2>
+      <h2 class="retro-title text-gold" style="margin:0; font-size:15px;">🛠️ BMH In-Game-Editor (Klubs &amp; Kader)</h2>
       <button class="btn btn-sm" onclick="closeModal('modal-editor'); renderCurrentTab();">✕</button>
     </div>
     <div id="editor-modal-body"></div>
@@ -5251,7 +5246,28 @@ function fmtShort(v) {
 function moraleEmoji(m) { return m >= 80 ? '🔥' : m >= 60 ? '😊' : m >= 40 ? '😐' : '😟'; }
 function moraleColor(m) { return m >= 80 ? 'var(--green)' : m >= 60 ? 'var(--gold)' : m >= 40 ? 'var(--orange)' : 'var(--red)'; }
 function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2500); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); if (id === 'modal-match' && typeof stopStadiumAmbience === 'function') stopStadiumAmbience(); }
+function copyTextToClipboard(text, successMsg = '📋 Kopiert!') {
+  const val = String(text || '');
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (successMsg) showToast(successMsg);
+    } catch (e) {}
+  };
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(val).then(() => { if (successMsg) showToast(successMsg); }).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); if (id === 'modal-match') { if (typeof stopStadiumAmbience === 'function') stopStadiumAmbience(); if (typeof clearAllMatchTimers === 'function') clearAllMatchTimers(); } }
 function openConfirm(title, text, cb) {
   document.getElementById('confirm-title').textContent = title;
   document.getElementById('confirm-text').textContent = text;
@@ -12584,7 +12600,16 @@ function autoAdvanceEuroNightSilent() {
   return true;
 }
 
-function getNextMatchScheduleInfo() {
+function resolveDueAiOneOffCups(dateIso) {
+  resolveAiCommunityShieldIfDue(dateIso);
+  resolveAiSupercopaEsIfDue(dateIso);
+  resolveAiSupercoppaItIfDue(dateIso);
+  resolveAiUefaSupercupIfDue(dateIso);
+  resolveAiSupercupIfDue(dateIso);
+  resolveAiUeclPlayoffIfDue(dateIso);
+}
+
+function getNextMatchScheduleInfo(allowSideEffects = true) {
   const uc = getUC(), uLid = getClubLid(uc), lo = state.leagues[uLid];
   const pk = ensurePokal(), y = state.year || 2026;
   const lgDates = getLeagueDatesForClub(uc.lg, lo.max, y, uLid);
@@ -12663,6 +12688,7 @@ function getNextMatchScheduleInfo() {
     cands.sort((a, b) => a.date.localeCompare(b.date) || (a.prio - b.prio));
     best = cands[0] || { type:'season_end', date:lgDates[lgDates.length - 1] };
 
+    if (!allowSideEffects) break;
     if ((skipInactive || userCC !== 'de') && best.type === 'pokal' && !hasHumanInPokalRound()) {
       autoAdvancePokalRoundSilent(); didAutoSkip = true; continue;
     }
@@ -12680,13 +12706,10 @@ function getNextMatchScheduleInfo() {
     }
     break;
   }
-  resolveAiCommunityShieldIfDue(best.date);
-  resolveAiSupercopaEsIfDue(best.date);
-  resolveAiSupercoppaItIfDue(best.date);
-  resolveAiUefaSupercupIfDue(best.date);
-  resolveAiSupercupIfDue(best.date);
-  resolveAiUeclPlayoffIfDue(best.date);
-  if (didAutoSkip && typeof saveGame === 'function') saveGame();
+  if (allowSideEffects) {
+    resolveDueAiOneOffCups(best.date);
+    if (didAutoSkip && typeof saveGame === 'function') saveGame();
+  }
   return { nextType:best.type, currentDate:best.date, lgDates, pkDates, euDates, relDates };
 }
 
@@ -14676,9 +14699,9 @@ function renderSaveSlotsList(canSave, autoMeta = null) {
           <div class="flex-center" style="justify-content:flex-start; gap:7px; min-width:0;">
             ${renderClubLogo(autoMeta.clubId, 26)}
             <div style="min-width:0;">
-              <div style="font-weight:800; font-size:11.5px; color:var(--green);">⚡ Auto-Speicher: ${autoMeta.clubName} <span class="pill lp-${autoMeta.lg||1}">${autoMeta.leagueShort||''}</span></div>
-              <div class="mono text-muted" style="font-size:9.5px;">${autoMeta.managerName} • ${autoMeta.season} • SpT ${autoMeta.md}/${autoMeta.maxMd} • ${fmtShort(autoMeta.budget)}</div>
-              <div class="mono text-muted" style="font-size:9px;">🕒 ${autoMeta.savedAt}</div>
+              <div style="font-weight:800; font-size:11.5px; color:var(--green);">⚡ Auto-Speicher: ${escHtml(autoMeta.clubName)} <span class="pill lp-${autoMeta.lg||1}">${escHtml(autoMeta.leagueShort||'')}</span></div>
+              <div class="mono text-muted" style="font-size:9.5px;">${escHtml(autoMeta.managerName)} • ${escHtml(autoMeta.season)} • SpT ${autoMeta.md}/${autoMeta.maxMd} • ${fmtShort(autoMeta.budget)}</div>
+              <div class="mono text-muted" style="font-size:9px;">🕒 ${escHtml(autoMeta.savedAt)}</div>
             </div>
           </div>
           <button class="btn btn-xs btn-green" onclick="loadFromAutoSave()">📂 Fortsetzen</button>
@@ -14695,9 +14718,9 @@ function renderSaveSlotsList(canSave, autoMeta = null) {
             <div class="flex-center" style="justify-content:flex-start; gap:7px; min-width:0;">
               ${renderClubLogo(m.clubId, 26)}
               <div style="min-width:0;">
-                <div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Slot ${i}: ${m.clubName} <span class="pill lp-${m.lg||1}">${m.leagueShort||''}</span></div>
-                <div class="mono text-muted" style="font-size:9.5px;">${m.managerName} • ${m.season} • SpT ${m.md}/${m.maxMd} • ${fmtShort(m.budget)}</div>
-                <div class="mono text-muted" style="font-size:9px;">🕒 ${m.savedAt}</div>
+                <div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Slot ${i}: ${escHtml(m.clubName)} <span class="pill lp-${m.lg||1}">${escHtml(m.leagueShort||'')}</span></div>
+                <div class="mono text-muted" style="font-size:9.5px;">${escHtml(m.managerName)} • ${escHtml(m.season)} • SpT ${m.md}/${m.maxMd} • ${fmtShort(m.budget)}</div>
+                <div class="mono text-muted" style="font-size:9px;">🕒 ${escHtml(m.savedAt)}</div>
               </div>
             </div>
           </div>
@@ -14845,11 +14868,7 @@ function copySaveJson() {
   if (!state) return;
   const payload = serializeGameState(state);
   saveGame();
-  const ta = document.createElement('textarea');
-  ta.value = payload;
-  document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); showToast('📋 Spielstand-JSON kopiert!'); } catch (e) {}
-  document.body.removeChild(ta);
+  copyTextToClipboard(payload, '📋 Spielstand-JSON kopiert!');
 }
 
 function downloadSaveJson() {
@@ -14858,10 +14877,12 @@ function downloadSaveJson() {
   saveGame();
   const d = new Date();
   const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  const url = URL.createObjectURL(new Blob([payload], { type:'application/json' }));
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([payload], { type:'application/json' }));
+  a.href = url;
   a.download = `blm_spielstand_${getUC().short}_${state.year}_${stamp}.json`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
   lastManualSaveTs = fmtNowTimestamp();
   const tsEl = document.getElementById('save-last-time');
   if (tsEl) tsEl.textContent = `Exportiert: ${lastManualSaveTs}`;
@@ -15196,7 +15217,7 @@ function processWeeklyBankTick() {
   const uc = getUC(), fin = ensureFinances(), rating = getBankRating();
   const lo = state.leagues[getClubLid(uc)];
   const mdNow = lo ? lo.md : 0;
-  let tgInterest = 0, cashBankInc = 0, bankExp = 0, rentPaid = 0, divPaid = 0;
+  let tgInterest = 0, cashBankInc = 0, bankExp = 0, bankInterestExp = 0, rentPaid = 0, divPaid = 0;
 
   // 1. Tagesgeld-Zinsen (+0,12% pro Spieltag direkt aufs Tagesgeld)
   if (fin.tagesgeld > 0) {
@@ -15263,7 +15284,7 @@ function processWeeklyBankTick() {
     fin.season.rentInc += rentPaid;
   }
 
-  // 5. Bankkredite: Zinsen + planmäßige Tilgung
+  // 5. Bankkredite: Zinsen (Aufwand) + planmäßige Tilgung (nur Cashflow, kein Aufwand!)
   const remLoans = [];
   for (const l of fin.loans) {
     const zins = Math.round(l.amount * l.rate);
@@ -15271,6 +15292,7 @@ function processWeeklyBankTick() {
     l.amount -= tilg;
     l.weeksLeft = Math.max(0, l.weeksLeft - 1);
     bankExp += zins + tilg;
+    bankInterestExp += zins;
     fin.season.interestExp += zins;
     if (l.amount > 0) remLoans.push(l);
     else addLedgerEntry(`✅ Kredit getilgt: ${l.name}`, 0);
@@ -15282,6 +15304,7 @@ function processWeeklyBankTick() {
     const overLimit = Math.abs(uc.budget) > rating.dispoLimit;
     const dz = Math.round(Math.abs(uc.budget) * (overLimit ? 0.0085 : 0.0045));
     bankExp += dz;
+    bankInterestExp += dz;
     fin.season.interestExp += dz;
     if (overLimit) showToast(`⚠️ Dispo-Limit (${fmtShort(rating.dispoLimit)}) überzogen! Strafzins aktiv!`);
   }
@@ -15290,19 +15313,27 @@ function processWeeklyBankTick() {
   if (fin.fanBond) {
     const bz = Math.round(fin.fanBond.amount * fin.fanBond.rate);
     bankExp += bz;
+    bankInterestExp += bz;
     fin.season.interestExp += bz;
     fin.fanBond.weeksLeft--;
+    if (fin.fanBond.weeksLeft === 3) {
+      showToast(`📣 Erinnerung: Fan-Anleihe (${fmtShort(fin.fanBond.amount)}) in 3 SpT fällig!`);
+    }
     if (fin.fanBond.weeksLeft <= 0) {
       const repay = fin.fanBond.amount;
       uc.budget -= repay;
       addLedgerEntry('📣 Fan-Anleihe zurückgezahlt', -repay);
       fin.fanBond = null;
-      showToast(`📣 Fan-Anleihe über ${fmtShort(repay)} zurückgezahlt!`);
+      if (uc.budget < -rating.dispoLimit) {
+        showToast(`⚠️ Fan-Anleihe (${fmtShort(repay)}) zurückgezahlt — Dispo-Limit überschritten!`);
+      } else {
+        showToast(`📣 Fan-Anleihe über ${fmtShort(repay)} zurückgezahlt!`);
+      }
     }
   }
 
   syncClubLoanTotal();
-  return { tgInterest, cashBankInc, rentPaid, divPaid, bankExp };
+  return { tgInterest, cashBankInc, rentPaid, divPaid, bankExp, bankInterestExp };
 }
 
 function getLoanOffers() {
@@ -15429,8 +15460,6 @@ function sellStock(sid, qty) {
   hold.qty -= actualQty;
   if (hold.qty <= 0) delete fin.portfolio[sid];
   fin.season.realizedGain += profit;
-  if (profit >= 0) fin.season.interestInc += profit;
-  else fin.season.interestExp += Math.abs(profit);
   addLedgerEntry(`📉 Verkauf ${actualQty}× ${st.name}`, rev);
   saveGame(); showToast(`📉 ${actualQty}× ${st.name} verkauft (${profit>=0?'+':''}${fmtShort(profit)})!`); renderCurrentTab();
 }
@@ -15718,7 +15747,7 @@ function calcExpectedHomeAttendance(clubId, mode = 'league') {
   const popMod = (m.popularity - 65) * 0.004;
   const adMod = (m.adLvl || 0) * 0.030;
   const fanMod = (m.fanLvl || 0) * 0.015;
-  const parkMod = ((uc.infra.parkhaus || 1) - 1) * 0.022 + (uc.infra.verkehr || 0) * 0.028 + (uc.infra.park || 0) * 0.014;
+  const parkMod = ((uc.infra.parkhaus || 1) - 1) * 0.022 + (uc.infra.metro || 0) * 0.028 + (uc.infra.museum || 0) * 0.014;
   const roofRatio = getStadiumRoofCount(uc) / 4;
   const roofMod = (roofRatio - 0.5) * 0.08;
   const techMod = ((sd.floodlight - 1) * 0.012) + ((sd.scoreboard - 1) * 0.010) + ((sd.security - 1) * 0.008);
@@ -17408,6 +17437,51 @@ function renderSeasonAwardsBox(aw, compact = false) {
     </div>`;
 }
 
+function renderSeasonBalancePanel(s, titleLabel = null) {
+  const seasonTotal = s.inc - s.exp - (s.stadBuild || 0) + s.transfersNet + (s.totoNet || 0) + (s.realizedGain || 0);
+  const title = titleLabel || `Saison-Bilanz ${state.year}/${(state.year+1)%100}`;
+  return `
+    <div class="panel">
+      <div class="panel-hdr">
+        <span class="panel-title">${title}</span>
+        <span class="panel-kpi ${seasonTotal>=0?'text-green':'text-red'}">${seasonTotal>=0?'+':''}${fmtShort(seasonTotal)}</span>
+      </div>
+      <div class="mono">
+        <div class="fin-line"><span>Ticketing &amp; Umfeld</span><span class="text-green">+${fmtShort(s.tickets)}</span></div>
+        <div class="fin-line"><span>TV-Gelder</span><span class="text-green">+${fmtShort(s.tv)}</span></div>
+        <div class="fin-line"><span>Sponsoren</span><span class="text-green">+${fmtShort(s.spon)}</span></div>
+        <div class="fin-line"><span>Dauerkarten &amp; Fanartikel</span><span class="text-green">+${fmtShort((s.seasonTickInc||0)+(s.merchInc||0))}</span></div>
+        <div class="fin-line"><span>Pokal- &amp; UEFA-Prämien</span><span class="text-blue">+${fmtShort(s.prizes)}</span></div>
+        <div class="fin-line"><span>Mieten &amp; Zinsen</span><span class="text-green">+${fmtShort((s.rentInc||0)+(s.interestInc||0))}</span></div>
+        <div class="fin-line"><span>Spielergehälter &amp; Stab</span><span class="text-red">-${fmtShort((s.wages||0)+(s.staff||0))}</span></div>
+        <div class="fin-line"><span>Stadion (Unterhalt &amp; Bau)</span><span class="text-red">-${fmtShort((s.maint||0)+(s.stadBuild||0))}</span></div>
+        <div class="fin-line"><span>Prämien, PR &amp; Lager</span><span class="text-red">-${fmtShort((s.bonusExp||0)+(s.mktExp||0)+(s.merchExp||0)+(s.otherExp||0))}</span></div>
+        <div class="fin-line"><span>Kreditzinsen / Dispo</span><span class="text-red">-${fmtShort(s.interestExp||0)}</span></div>
+        ${(s.realizedGain||0) !== 0 ? `<div class="fin-line"><span>Aktien-/Immo-Gewinn (real.)</span><span class="${s.realizedGain>=0?'text-green':'text-red'}">${s.realizedGain>=0?'+':''}${fmtShort(s.realizedGain)}</span></div>` : ''}
+        <div class="fin-line"><span>Transfer- &amp; Toto-Saldo</span><span class="${(s.transfersNet+(s.totoNet||0))>=0?'text-green':'text-red'}">${(s.transfersNet+(s.totoNet||0))>=0?'+':''}${fmtShort(s.transfersNet+(s.totoNet||0))}</span></div>
+        <div class="fin-line fin-total"><span>Saison-Gesamtsaldo</span><span class="${seasonTotal>=0?'text-green':'text-red'}">${seasonTotal>=0?'+':''}${fmtShort(seasonTotal)}</span></div>
+      </div>
+    </div>`;
+}
+
+function renderLedgerPanel(fin, maxItems = 20, maxHeightPx = 300) {
+  return `
+    <div class="panel">
+      <div class="panel-hdr">
+        <span class="panel-title">Kassenbuch</span>
+        <span class="panel-kpi">Letzte ${Math.min(maxItems, fin.ledger.length)} Buchungen</span>
+      </div>
+      <div style="max-height:${maxHeightPx}px; overflow-y:auto;">
+        ${fin.ledger.length ? fin.ledger.slice(0, maxItems).map(e => `
+          <div class="fin-line mono">
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65%;">${escHtml(e.label)}</span>
+            <span class="${e.amount>=0?'text-green':'text-red'}" style="font-weight:800;">${e.amount>=0?'+':''}${fmtShort(e.amount)}</span>
+          </div>
+        `).join('') : '<div class="text-muted mono" style="font-size:10.5px;">Noch keine Buchungen erfasst.</div>'}
+      </div>
+    </div>`;
+}
+
 function renderFinOverviewSub() {
   const uc = getUC(), fin = ensureFinances(), spMap = ensureSponsors();
   const s = fin.season;
@@ -17420,7 +17494,6 @@ function renderFinOverviewSub() {
   const avgTick = s.tickets > 0 && (uc.stats.p || 0) > 0 ? Math.round(s.tickets / uc.stats.p) : Math.round((uc.st * uc.pSt + uc.si * uc.pSi + uc.vp * uc.pVp) * 0.35);
   const estIncMd = sponMd + avgTick + (s.rentInc > 0 && uc.stats.p > 0 ? Math.round(s.rentInc / uc.stats.p) : 0);
   const estNetMd = estIncMd - estExpMd;
-  const seasonTotal = s.inc - s.exp - (s.stadBuild || 0) + s.transfersNet + (s.totoNet || 0);
 
   return `
     <div class="panel">
@@ -17439,41 +17512,8 @@ function renderFinOverviewSub() {
     </div>
 
     <div class="desktop-2col">
-      <div class="panel">
-        <div class="panel-hdr">
-          <span class="panel-title">Saison-Bilanz ${state.year}/${(state.year+1)%100}</span>
-          <span class="panel-kpi ${seasonTotal>=0?'text-green':'text-red'}">${seasonTotal>=0?'+':''}${fmtShort(seasonTotal)}</span>
-        </div>
-        <div class="mono">
-          <div class="fin-line"><span>Ticketing &amp; Umfeld</span><span class="text-green">+${fmtShort(s.tickets)}</span></div>
-          <div class="fin-line"><span>TV-Gelder</span><span class="text-green">+${fmtShort(s.tv)}</span></div>
-          <div class="fin-line"><span>Sponsoren</span><span class="text-green">+${fmtShort(s.spon)}</span></div>
-          <div class="fin-line"><span>Dauerkarten &amp; Fanartikel</span><span class="text-green">+${fmtShort((s.seasonTickInc||0)+(s.merchInc||0))}</span></div>
-          <div class="fin-line"><span>Pokal- &amp; UEFA-Prämien</span><span class="text-blue">+${fmtShort(s.prizes)}</span></div>
-          <div class="fin-line"><span>Mieten &amp; Zinsen</span><span class="text-green">+${fmtShort((s.rentInc||0)+(s.interestInc||0))}</span></div>
-          <div class="fin-line"><span>Spielergehälter &amp; Stab</span><span class="text-red">-${fmtShort((s.wages||0)+(s.staff||0))}</span></div>
-          <div class="fin-line"><span>Stadion (Unterhalt &amp; Bau)</span><span class="text-red">-${fmtShort((s.maint||0)+(s.stadBuild||0))}</span></div>
-          <div class="fin-line"><span>Prämien, PR &amp; Lager</span><span class="text-red">-${fmtShort((s.bonusExp||0)+(s.mktExp||0)+(s.merchExp||0)+(s.otherExp||0))}</span></div>
-          <div class="fin-line"><span>Kreditzinsen / Dispo</span><span class="text-red">-${fmtShort(s.interestExp||0)}</span></div>
-          <div class="fin-line"><span>Transfer- &amp; Toto-Saldo</span><span class="${(s.transfersNet+(s.totoNet||0))>=0?'text-green':'text-red'}">${(s.transfersNet+(s.totoNet||0))>=0?'+':''}${fmtShort(s.transfersNet+(s.totoNet||0))}</span></div>
-          <div class="fin-line fin-total"><span>Saison-Gesamtsaldo</span><span class="${seasonTotal>=0?'text-green':'text-red'}">${seasonTotal>=0?'+':''}${fmtShort(seasonTotal)}</span></div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-hdr">
-          <span class="panel-title">Kassenbuch</span>
-          <span class="panel-kpi">Letzte ${Math.min(20, fin.ledger.length)} Buchungen</span>
-        </div>
-        <div style="max-height:300px; overflow-y:auto;">
-          ${fin.ledger.length ? fin.ledger.slice(0, 20).map(e => `
-            <div class="fin-line mono">
-              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65%;">${e.label}</span>
-              <span class="${e.amount>=0?'text-green':'text-red'}" style="font-weight:800;">${e.amount>=0?'+':''}${fmtShort(e.amount)}</span>
-            </div>
-          `).join('') : '<div class="text-muted mono" style="font-size:10.5px;">Noch keine Buchungen erfasst.</div>'}
-        </div>
-      </div>
+      ${renderSeasonBalancePanel(s)}
+      ${renderLedgerPanel(fin, 20, 300)}
     </div>`;
 }
 
@@ -17701,42 +17741,8 @@ function renderFinBankSub() {
       </div>
 
       <div>
-        <div class="panel">
-          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">📊 Saison-Bilanz ${state.year}/${(state.year+1)%100} (GuV)</div>
-          <div class="mono">
-            <div class="fin-line"><span>🎟️ Ticketing &amp; Umfeld</span><span class="text-green">+${fmtShort(s.tickets)}</span></div>
-            <div class="fin-line"><span>📺 TV-Gelder</span><span class="text-green">+${fmtShort(s.tv)}</span></div>
-            <div class="fin-line"><span>💼 Sponsoren</span><span class="text-green">+${fmtShort(s.spon)}</span></div>
-            <div class="fin-line"><span>🎟️ Dauerkarten (Einmalig)</span><span class="text-green">+${fmtShort(s.seasonTickInc||0)}</span></div>
-            <div class="fin-line"><span>🧣 Fanartikel-Verkauf</span><span class="text-green">+${fmtShort(s.merchInc||0)}</span></div>
-            <div class="fin-line"><span>🏢 Immobilien-Mieten</span><span class="text-green">+${fmtShort(s.rentInc||0)}</span></div>
-            <div class="fin-line"><span>🏆 Pokal- &amp; UEFA-Prämien</span><span class="text-blue">+${fmtShort(s.prizes)}</span></div>
-            <div class="fin-line"><span>📈 Zinsen &amp; Kapitalerträge</span><span class="text-green">+${fmtShort(s.interestInc)}</span></div>
-            <div class="fin-line"><span>👕 Spielergehälter</span><span class="text-red">-${fmtShort(s.wages)}</span></div>
-            <div class="fin-line"><span>🎓 Trainerstab</span><span class="text-red">-${fmtShort(s.staff)}</span></div>
-            <div class="fin-line"><span>🏟️ Stadionunterhalt &amp; Sanierung</span><span class="text-red">-${fmtShort(s.maint||0)}</span></div>
-            <div class="fin-line"><span>🏗️ Stadion-Ausbau &amp; Umfeld</span><span class="text-red">-${fmtShort(s.stadBuild||0)}</span></div>
-            <div class="fin-line"><span>🏅 Prämien &amp; Handgelder</span><span class="text-red">-${fmtShort(s.bonusExp||0)}</span></div>
-            <div class="fin-line"><span>📣 PR, Werbung &amp; Wareneinkauf</span><span class="text-red">-${fmtShort((s.mktExp||0)+(s.merchExp||0))}</span></div>
-            <div class="fin-line"><span>🏕️ Trainingslager &amp; Sonstiges</span><span class="text-red">-${fmtShort(s.otherExp||0)}</span></div>
-            <div class="fin-line"><span>💳 Kreditzinsen / Dispo</span><span class="text-red">-${fmtShort(s.interestExp)}</span></div>
-            <div class="fin-line"><span>🤝 Transfer-Saldo</span><span class="${s.transfersNet>=0?'text-green':'text-red'}">${s.transfersNet>=0?'+':''}${fmtShort(s.transfersNet)}</span></div>
-            <div class="fin-line"><span>🎰 Fußball-Toto Saldo</span><span class="${(s.totoNet||0)>=0?'text-green':'text-red'}">${(s.totoNet||0)>=0?'+':''}${fmtShort(s.totoNet||0)}</span></div>
-            <div class="fin-line fin-total"><span>Saison-Gesamtsaldo</span><span class="${(s.inc-s.exp-(s.stadBuild||0)+s.transfersNet+(s.totoNet||0))>=0?'text-green':'text-red'}">${(s.inc-s.exp-(s.stadBuild||0)+s.transfersNet+(s.totoNet||0))>=0?'+':''}${fmtShort(s.inc - s.exp - (s.stadBuild||0) + s.transfersNet + (s.totoNet||0))}</span></div>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🧾 Kassenbuch (letzte Buchungen)</div>
-          <div style="max-height:240px; overflow-y:auto;">
-            ${fin.ledger.length ? fin.ledger.slice(0, 18).map(e => `
-              <div class="fin-line mono">
-                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65%;">${e.label}</span>
-                <span class="${e.amount>=0?'text-green':'text-red'}" style="font-weight:800;">${e.amount>=0?'+':''}${fmtShort(e.amount)}</span>
-              </div>
-            `).join('') : '<div class="text-muted mono" style="font-size:10.5px;">Noch keine Buchungen erfasst.</div>'}
-          </div>
-        </div>
+        ${renderSeasonBalancePanel(s, `Saison-Bilanz ${state.year}/${(state.year+1)%100} (GuV)`)}
+        ${renderLedgerPanel(fin, 18, 240)}
       </div>
     </div>`;
 }
@@ -24355,10 +24361,10 @@ function processWeeklyStadiumTick(isHome, playedMd) {
     sd.condition = Math.max(20, sd.condition - condWear);
     sd.pitch = Math.max(20, sd.pitch - pitchWear);
 
-    // Hotel-Frische & Clubhaus/Park-Beliebtheit
+    // Hotel-Frische & Museum/Parkhaus-Beliebtheit
     const hotelLvl = uc.infra.hotel || 0;
     if (hotelLvl > 0) uc.squad.forEach(p => { p.fit = Math.min(100, p.fit + hotelLvl); });
-    const clubPop = ((uc.infra.clubhaus || 0) > 0 ? 1 : 0) + ((uc.infra.park || 0) >= 2 ? 1 : 0);
+    const clubPop = ((uc.infra.museum || 0) > 0 ? 1 : 0) + ((uc.infra.parkhaus || 0) >= 2 ? 1 : 0);
     if (clubPop > 0) m.popularity = Math.min(100, m.popularity + clubPop);
   } else {
     sd.pitch = Math.min(100, sd.pitch + 2); // Rasen erholt sich bei Auswärtsspiel
@@ -26268,6 +26274,7 @@ function getPreMatchRankLabel(cid, mode, ck) {
 
 function launchLiveMatch(cfg) {
   if (!cfg.isOnlineMirror && !guardHotseatBeforeMatchStart()) return;
+  clearAllMatchTimers();
   if (!cfg._skipPkCheck && !cfg.isOnlineMirror && isPkEnabled()) {
     const pkInfo = detectTopMatchForPk(cfg.mode, cfg.um.h, cfg.um.a, cfg.ck || null);
     if (pkInfo && !(state.pkState && state.pkState.done && state.pkState.matchKey === pkInfo.key)) {
@@ -26706,19 +26713,20 @@ function runCoTrainerSubCheck(isHalftime = false) {
     const box = document.getElementById('assist-hint-box');
     if (!box) return;
     box.classList.remove('hidden');
-    const safeReason = s.reason.replace(/'/g, '');
+    const safeReasonAttr = escHtml(String(s.reason || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+    const safePidAttr = escHtml(String(s.p.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
     box.innerHTML = `
       <div class="flex-between" style="margin-bottom:4px; gap:4px; flex-wrap:wrap;">
         <span>📋 <strong>Co-Trainer Empfehlung</strong></span>
-        <span class="co-reason-badge ${s.badgeCls}">${s.badge}</span>
+        <span class="co-reason-badge ${s.badgeCls}">${escHtml(s.badge)}</span>
       </div>
       <div class="mono" style="font-size:10.5px; margin-bottom:5px; line-height:1.4;">
-        ⬇️ <strong>${s.p.name}</strong> (${s.p.pos} • Note ${gStr} • ${s.p.fit}%)<br>
-        ⬆️ <strong class="text-green">${s.pIn.name}</strong> (${s.pIn.pos} • ⚡${s.pIn.str} • ${s.pIn.fit}%)
+        ⬇️ <strong>${escHtml(s.p.name)}</strong> (${escHtml(s.p.pos)} • Note ${gStr} • ${s.p.fit}%)<br>
+        ⬆️ <strong class="text-green">${escHtml(s.pIn.name)}</strong> (${escHtml(s.pIn.pos)} • ⚡${s.pIn.str} • ${s.pIn.fit}%)
       </div>
       <div class="grid-2" style="gap:5px;">
-        <button type="button" class="btn btn-xs btn-green" onclick="executeSub(${s.outIdx},${s.inIdx},false,'${safeReason}')">✓ Jetzt wechseln</button>
-        <button type="button" class="btn btn-xs" onclick="dismissCoSubTip('${s.p.id}')">✕ Später</button>
+        <button type="button" class="btn btn-xs btn-green" onclick="executeSub(${s.outIdx},${s.inIdx},false,'${safeReasonAttr}')">✓ Jetzt wechseln</button>
+        <button type="button" class="btn btn-xs" onclick="dismissCoSubTip('${safePidAttr}')">✕ Später</button>
       </div>`;
   }
 }
@@ -26881,55 +26889,58 @@ function triggerShotAnim(side, isSaved) {
 }
 
 let _setPieceTimer = null;
+let _goalAnimTimer = null;
+let _penShotSoundTimer = null;
+let _onlineGoalBannerTimer = null;
+
+function clearAllMatchTimers() {
+  if (matchTimer) { clearInterval(matchTimer); matchTimer = null; }
+  if (typeof penTimer !== 'undefined' && penTimer) { clearTimeout(penTimer); clearInterval(penTimer); penTimer = null; }
+  if (_setPieceTimer) { clearTimeout(_setPieceTimer); _setPieceTimer = null; }
+  if (_goalAnimTimer) { clearTimeout(_goalAnimTimer); _goalAnimTimer = null; }
+  if (_penShotSoundTimer) { clearTimeout(_penShotSoundTimer); _penShotSoundTimer = null; }
+  if (_onlineGoalBannerTimer) { clearTimeout(_onlineGoalBannerTimer); _onlineGoalBannerTimer = null; }
+  if (typeof animFrameId !== 'undefined' && animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+}
 
 function updateLiveBlitztabelle() {
   const box = document.getElementById('live-blitz-box');
   if (!box || !matchCtx) return;
   const mode = matchCtx.mode;
   const uid = getLiveUserTeam().id;
-  let title = '', rows = [], preRankMap = {};
+  const computeLiveRows = (items) => {
+    const liveMap = {}, preRankMap = {};
+    items.forEach((it, idx) => {
+      preRankMap[it.id] = idx + 1;
+      liveMap[it.id] = { ...it };
+    });
+    const applyLive = (hId, aId, hg, ag) => {
+      const rh = liveMap[hId], ra = liveMap[aId];
+      if (!rh || !ra) return;
+      rh.gf += hg; rh.ga += ag; ra.gf += ag; ra.ga += hg;
+      if (hg > ag) rh.pts += 3; else if (hg < ag) ra.pts += 3; else { rh.pts += 1; ra.pts += 1; }
+    };
+    applyLive(matchCtx.hc.id, matchCtx.ac.id, matchCtx.hg, matchCtx.ag);
+    (matchCtx.others || []).forEach((om, i) => {
+      const sc = matchCtx.otherScores && matchCtx.otherScores[i];
+      if (sc) applyLive(om.h, om.a, sc.hg, sc.ag);
+    });
+    const rows = Object.values(liveMap).sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+    return { rows, preRankMap };
+  };
 
+  let title = '', rows = [], preRankMap = {};
   if (mode === 'league') {
     const uLid = getClubLid(matchCtx.hc);
-    const base = getStandings(uLid);
-    base.forEach((c, idx) => { preRankMap[c.id] = idx + 1; });
-    const liveMap = {};
-    base.forEach(c => {
-      liveMap[c.id] = { id: c.id, short: c.short, name: c.name, pts: c.stats.pts, gf: c.stats.gf, ga: c.stats.ga };
-    });
-    const applyLive = (hId, aId, hg, ag) => {
-      const rh = liveMap[hId], ra = liveMap[aId];
-      if (!rh || !ra) return;
-      rh.gf += hg; rh.ga += ag; ra.gf += ag; ra.ga += hg;
-      if (hg > ag) rh.pts += 3; else if (hg < ag) ra.pts += 3; else { rh.pts += 1; ra.pts += 1; }
-    };
-    applyLive(matchCtx.hc.id, matchCtx.ac.id, matchCtx.hg, matchCtx.ag);
-    (matchCtx.others || []).forEach((om, i) => {
-      const sc = matchCtx.otherScores && matchCtx.otherScores[i];
-      if (sc) applyLive(om.h, om.a, sc.hg, sc.ag);
-    });
-    rows = Object.values(liveMap).sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+    const base = getStandings(uLid).map(c => ({ id: c.id, short: c.short, name: c.name, pts: c.stats.pts, gf: c.stats.gf, ga: c.stats.ga }));
+    ({ rows, preRankMap } = computeLiveRows(base));
     title = `⚡ BLITZTABELLE • ${getLeagueShort(uLid)}`;
   } else if (mode === 'euro' && matchCtx.ck && state.europa && state.europa[matchCtx.ck] && state.europa[matchCtx.ck].stage < 8) {
-    const base = getUefaStandings(matchCtx.ck);
-    base.forEach((r, idx) => { preRankMap[r.id] = idx + 1; });
-    const liveMap = {};
-    base.forEach(r => {
+    const base = getUefaStandings(matchCtx.ck).map(r => {
       const info = getClubInfo(r.id);
-      liveMap[r.id] = { id: r.id, short: info.short, name: info.name, pts: r.pts, gf: r.gf, ga: r.ga };
+      return { id: r.id, short: info.short, name: info.name, pts: r.pts, gf: r.gf, ga: r.ga };
     });
-    const applyLive = (hId, aId, hg, ag) => {
-      const rh = liveMap[hId], ra = liveMap[aId];
-      if (!rh || !ra) return;
-      rh.gf += hg; rh.ga += ag; ra.gf += ag; ra.ga += hg;
-      if (hg > ag) rh.pts += 3; else if (hg < ag) ra.pts += 3; else { rh.pts += 1; ra.pts += 1; }
-    };
-    applyLive(matchCtx.hc.id, matchCtx.ac.id, matchCtx.hg, matchCtx.ag);
-    (matchCtx.others || []).forEach((om, i) => {
-      const sc = matchCtx.otherScores && matchCtx.otherScores[i];
-      if (sc) applyLive(om.h, om.a, sc.hg, sc.ag);
-    });
-    rows = Object.values(liveMap).sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+    ({ rows, preRankMap } = computeLiveRows(base));
     title = `⚡ BLITZTABELLE • ${UEFA_CFG[matchCtx.ck].short}`;
   } else {
     matchCtx.hasBlitz = false;
@@ -27078,8 +27089,10 @@ function triggerGoalCelebration(side, teamShort, scorerName, instant = false) {
   document.getElementById('goal-banner-sub').textContent = `${getMatchMinStr()} ${scorerName} (${teamShort})`;
   document.getElementById('goal-banner').classList.remove('hidden');
 
-  setTimeout(() => {
-    if (!matchCtx) return;
+  if (_goalAnimTimer) { clearTimeout(_goalAnimTimer); _goalAnimTimer = null; }
+  _goalAnimTimer = setTimeout(() => {
+    _goalAnimTimer = null;
+    if (!matchCtx || matchCtx.finished) return;
     matchCtx.goalAnim = null;
     matchCtx.confetti = [];
     matchCtx.bx = 0.5; matchCtx.by = 0.5; matchCtx.tx = 0.5; matchCtx.ty = 0.5;
@@ -27550,7 +27563,9 @@ function startNextAnimatedPenaltyKick() {
     settled: false
   };
   document.getElementById('pen-status-txt').textContent = `🎯 ${kick.taker.name} (${kick.teamShort}) legt sich den Ball zurecht & läuft an...`;
-  setTimeout(() => {
+  if (_penShotSoundTimer) { clearTimeout(_penShotSoundTimer); _penShotSoundTimer = null; }
+  _penShotSoundTimer = setTimeout(() => {
+    _penShotSoundTimer = null;
     if (matchCtx && matchCtx.penState && matchCtx.penState.anim && !matchCtx.penState.anim.settled && !matchCtx.finished) {
       playRetroSfx('kick_shot');
     }
@@ -27745,14 +27760,15 @@ function finishMatchInstant() {
   document.getElementById('goal-banner').classList.add('hidden');
   document.getElementById('halftime-box').classList.add('hidden');
   clearInterval(matchTimer); matchTimer = null;
-  if (typeof _setPieceTimer !== 'undefined' && _setPieceTimer) { clearTimeout(_setPieceTimer); _setPieceTimer = null; }
+  if (_setPieceTimer) { clearTimeout(_setPieceTimer); _setPieceTimer = null; }
+  if (_goalAnimTimer) { clearTimeout(_goalAnimTimer); _goalAnimTimer = null; }
   matchCtx.setPiecePending = false;
   let _finGuard = 0;
   while (!matchCtx.finished && _finGuard++ < 180) tickMinute(true);
 }
 
 function concludeMatch() {
-  matchCtx.finished = true; clearInterval(matchTimer); clearTimeout(penTimer); clearInterval(penTimer); penTimer = null; cancelAnimationFrame(animFrameId);
+  matchCtx.finished = true; clearAllMatchTimers();
   updateMatchTimeline();
   stopStadiumAmbience();
   playRetroSfx('fulltime');
@@ -28268,6 +28284,7 @@ function concludeMatch() {
 
     inc = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + bankRes.tgInterest + mktRes.merchRev + stadRes.hotelInc;
     sal = wagesCost + staffCost + bankRes.bankExp + stadMaint + mktRes.mktBudgetCost + mktRes.restockCost;
+    const opExp = wagesCost + staffCost + (bankRes.bankInterestExp !== undefined ? bankRes.bankInterestExp : bankRes.bankExp) + stadMaint + mktRes.mktBudgetCost + mktRes.restockCost;
     const giroNet = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + mktRes.merchRev + stadRes.hotelInc - sal;
     uc.budget += giroNet; // Tagesgeld-Zins bereits auf Tagesgeld addiert, Mieten, Hotel, Dividenden & Merch aufs Girokonto!
 
@@ -28279,7 +28296,7 @@ function concludeMatch() {
     fin.season.staff += staffCost;
     fin.season.maint += stadMaint + stadRes.autoCost;
     fin.season.inc += inc;
-    fin.season.exp += sal + stadRes.autoCost;
+    fin.season.exp += opExp + stadRes.autoCost;
     addLedgerEntry(`⚽ SpT ${ulg.md} (${isHome?'Heim':'Ausw.'})`, giroNet);
     stadRes.events.forEach(txt => matchCtx.events.push({ min:90, type:'sub', text:txt }));
     if (mktRes.soldOutNames.length) {
@@ -29367,7 +29384,7 @@ function renderPostMatchModalContent() {
 
   contentEl.innerHTML = `
     ${r.wonTrophy ? renderTrophyPosterSvg(r.wonTrophy) : ''}
-    <div class="report-hero ${getClubStadiumPhoto(r.hId)?'stad-hero-bg':''}" style="${getClubStadiumPhoto(r.hId)?`background-image:url('${getClubStadiumPhoto(r.hId)}')`:''}">
+    <div class="report-hero ${getClubStadiumPhoto(r.hId)?'stad-hero-bg':''}" style="${getClubStadiumPhoto(r.hId)?`background-image:url('${String(getClubStadiumPhoto(r.hId)).replace(/['()\\]/g, ch => '%' + ch.charCodeAt(0).toString(16))}')`:''}">
       <div class="mono text-blue" style="font-size:10.5px; margin-bottom:6px;">${r.label} • ${getClubStadiumName(r.hId)}</div>
       <div class="flex-between">
         <div style="flex:1; text-align:center;">${renderClubLogo(r.hId, 38)}<div style="font-weight:800; font-size:12.5px; margin-top:3px;">${r.hName}</div></div>
@@ -31095,7 +31112,7 @@ function sendOnlineChat(inputId) {
 
 function updateOnlineChatViews() {
   const logHtml = onlineCtx.chat.length
-    ? onlineCtx.chat.slice(-20).map(c => `<div class="online-chat-msg">${c.isSys ? `<span class="text-muted mono">[${c.ts}] ${c.text}</span>` : `<span class="text-muted mono">[${c.ts}]</span> <strong class="text-gold">${String(c.sender).replace(/</g,'&lt;')}:</strong> ${String(c.text).replace(/</g,'&lt;')}`}</div>`).join('')
+    ? onlineCtx.chat.slice(-20).map(c => `<div class="online-chat-msg">${c.isSys ? `<span class="text-muted mono">[${escHtml(c.ts)}] ${escHtml(c.text)}</span>` : `<span class="text-muted mono">[${escHtml(c.ts)}]</span> <strong class="text-gold">${escHtml(c.sender)}:</strong> ${escHtml(c.text)}`}</div>`).join('')
     : '<div class="text-muted mono" style="font-size:10px;">Noch keine Nachrichten. Sag Hallo!</div>';
   ['online-modal-chat-log', 'ow-chat-log', 'office-online-chat-log'].forEach(id => {
     const el = document.getElementById(id);
@@ -31105,22 +31122,14 @@ function updateOnlineChatViews() {
 
 function onlineCopyRoomCode() {
   if (!onlineCtx.roomCode) return;
-  const ta = document.createElement('textarea');
-  ta.value = onlineCtx.roomCode;
-  document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); showToast(`📋 Raum-Code ${onlineCtx.roomCode} kopiert!`); } catch (e) {}
-  document.body.removeChild(ta);
+  copyTextToClipboard(onlineCtx.roomCode, `📋 Raum-Code ${onlineCtx.roomCode} kopiert!`);
 }
 
 function onlineCopyInviteLink() {
   if (!onlineCtx.roomCode) return;
   const base = location.href.split('?')[0].split('#')[0];
   const link = `${base}?room=${encodeURIComponent(onlineCtx.roomCode)}`;
-  const ta = document.createElement('textarea');
-  ta.value = link;
-  document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); showToast('🔗 Einladungs-Link kopiert — einfach per WhatsApp senden!'); } catch (e) {}
-  document.body.removeChild(ta);
+  copyTextToClipboard(link, '🔗 Einladungs-Link kopiert — einfach per WhatsApp senden!');
 }
 
 function onlineDisconnect(silent = false) {
@@ -31172,10 +31181,10 @@ function renderOnlineLobbyModal() {
     box.innerHTML = `
       <div class="stat-box" style="margin-bottom:8px; border-color:${onlineCtx.connected?'var(--green)':'var(--gold)'};">
         <div class="flex-between" style="margin-bottom:6px;">
-          <span class="mono" style="font-size:11px;"><span class="online-dot ${onlineCtx.connected?'on':'wait'}"></span> <strong>${onlineCtx.statusText}</strong> (${isHost?'Host / Spielleiter':'Gast'})</span>
+          <span class="mono" style="font-size:11px;"><span class="online-dot ${onlineCtx.connected?'on':'wait'}"></span> <strong>${escHtml(onlineCtx.statusText)}</strong> (${isHost?'Host / Spielleiter':'Gast'})</span>
           <span class="pill ${onlineCtx.connected?'lp-3':'lp-5'}">${onlineCtx.connected?'VERBUNDEN':'WARTE...'}</span>
         </div>
-        <div class="online-code-box" style="margin-bottom:6px;">${onlineCtx.roomCode || '---'}</div>
+        <div class="online-code-box" style="margin-bottom:6px;">${escHtml(onlineCtx.roomCode || '---')}</div>
         <div class="grid-2">
           <button class="btn btn-xs btn-gold" onclick="onlineCopyRoomCode()">📋 Code kopieren</button>
           <button class="btn btn-xs btn-blue" onclick="onlineCopyInviteLink()">🔗 WhatsApp-Link</button>
@@ -31188,8 +31197,8 @@ function renderOnlineLobbyModal() {
           <div class="flex-center" style="justify-content:flex-start; gap:6px; margin-top:4px;">
             ${renderClubLogo(hClubId, 24)}
             <div style="min-width:0;">
-              <div style="font-weight:800; font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${hName}</div>
-              <div class="mono text-muted" style="font-size:9.5px;">${getClubInfo(hClubId).name}</div>
+              <div style="font-weight:800; font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(hName)}</div>
+              <div class="mono text-muted" style="font-size:9.5px;">${escHtml(getClubInfo(hClubId).name)}</div>
             </div>
           </div>
         </div>
@@ -31199,11 +31208,11 @@ function renderOnlineLobbyModal() {
             <div class="flex-center" style="justify-content:flex-start; gap:6px; margin-top:4px;">
               ${renderClubLogo(gClubId, 24)}
               <div style="min-width:0;">
-                <div style="font-weight:800; font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${gName}</div>
-                <div class="mono text-muted" style="font-size:9.5px;">${getClubInfo(gClubId).name} ${onlineCtx.guestReady?'• <span class="text-green">✅ Bereit</span>':''}</div>
+                <div style="font-weight:800; font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(gName)}</div>
+                <div class="mono text-muted" style="font-size:9.5px;">${escHtml(getClubInfo(gClubId).name)} ${onlineCtx.guestReady?'• <span class="text-green">✅ Bereit</span>':''}</div>
               </div>
             </div>
-          ` : `<div class="mono text-muted" style="font-size:10.5px; margin-top:6px;">⏳ Warte auf Mitspieler mit Code <strong>${onlineCtx.roomCode}</strong>...</div>`}
+          ` : `<div class="mono text-muted" style="font-size:10.5px; margin-top:6px;">⏳ Warte auf Mitspieler mit Code <strong>${escHtml(onlineCtx.roomCode)}</strong>...</div>`}
         </div>
       </div>
 
@@ -31262,7 +31271,7 @@ function renderOnlineLobbyModal() {
         <div class="flex-center" style="justify-content:flex-start; gap:8px; background:rgba(0,0,0,0.35); padding:7px; border-radius:4px;">
           ${renderClubLogo(hostClub.id, 30)}
           <div>
-            <div style="font-weight:800; font-size:12px;">${hostNm} • ${hostClub.name}</div>
+            <div style="font-weight:800; font-size:12px;">${escHtml(hostNm)} • ${escHtml(hostClub.name)}</div>
             <div class="mono text-muted" style="font-size:10px;">${hasRunning ? `Laufende Karriere (${state.year}/${(state.year+1)%100}) wird freigegeben` : 'Neue Online-Karriere mit deinem gewählten Verein'}</div>
           </div>
         </div>
@@ -31274,15 +31283,15 @@ function renderOnlineLobbyModal() {
         <div class="grid-2" style="margin-bottom:7px;">
           <div>
             <label class="stat-label">Raum-Code (vom Host)</label>
-            <input type="text" id="online-join-code" placeholder="z.B. BL-4829" value="${onlineCtx.joinCode}" oninput="onlineCtx.joinCode=this.value" style="margin-top:3px; text-transform:uppercase; font-family:monospace; letter-spacing:1.5px;">
+            <input type="text" id="online-join-code" placeholder="z.B. BL-4829" value="${escHtml(onlineCtx.joinCode)}" oninput="onlineCtx.joinCode=this.value" style="margin-top:3px; text-transform:uppercase; font-family:monospace; letter-spacing:1.5px;">
           </div>
           <div>
             <label class="stat-label">Dein Managername</label>
-            <input type="text" id="online-join-name" value="${onlineCtx.joinName.replace(/"/g,'&quot;')}" maxlength="22" oninput="onlineCtx.joinName=this.value" style="margin-top:3px;">
+            <input type="text" id="online-join-name" value="${escHtml(onlineCtx.joinName)}" maxlength="22" oninput="onlineCtx.joinName=this.value" style="margin-top:3px;">
           </div>
         </div>
         <div class="grid-2" style="margin-bottom:6px;">
-          <input type="text" placeholder="🔍 Verein suchen (384)..." value="${onlineCtx.joinSearch.replace(/"/g,'&quot;')}" oninput="onlineCtx.joinSearch=this.value; renderOnlineLobbyModal();" style="font-size:11px;">
+          <input type="text" placeholder="🔍 Verein suchen (384)..." value="${escHtml(onlineCtx.joinSearch)}" oninput="onlineCtx.joinSearch=this.value; renderOnlineLobbyModal();" style="font-size:11px;">
           <select id="online-join-club" onchange="onlineCtx.joinClubId=this.value" style="font-size:11px;">
             ${joinClubOpts.map(r => `<option value="${r[0]}" ${r[0]===onlineCtx.joinClubId?'selected':''}>[${getLeagueShort(r[12])}] ${r[2]}</option>`).join('')}
           </select>
@@ -31502,17 +31511,34 @@ function onlineApplyPendingGuestSync() {
       const fc = state.clubs[op.cid];
       const idx = fc.squad.findIndex(x => x.id === op.pid);
       if (idx >= 0) {
-        fc.squad.splice(idx, 1);
-        fc.budget += (op.total || 0);
+        const bought = fc.squad.splice(idx, 1)[0];
+        fc.budget += Math.max(0, Number(op.total) || 0);
+        const minAi = fc.lg <= 3 ? 15 : (fc.lg === 4 ? 14 : 13);
+        const needGk = !fc.squad.some(x => x.pos === 'TW');
+        if (fc.squad.length < minAi || needGk) {
+          const rPos = needGk ? 'TW' : bought.pos;
+          const fn = FNAMES[Math.floor(Math.random() * FNAMES.length)], ln = LNAMES[Math.floor(Math.random() * LNAMES.length)];
+          const rawClub = DE_CLUBS_RAW.find(r => r[0] === fc.id);
+          const baseStr = rawClub ? rawClub[10] : 55;
+          const rStr = Math.max(44, Math.min(86, baseStr - 2 + Math.floor(Math.random() * 3)));
+          const rAge = 18 + Math.floor(Math.random() * 4);
+          fc.squad.push({
+            id:`${fc.id}_r_${Date.now()}_${Math.floor(Math.random()*999)}`, name:`${fn} ${ln}`, pos:rPos, str:rStr, age:rAge,
+            fit:96, morale:75, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+            val:calcValue(rStr, rAge), sal:calcSalary(rStr, fc.lg)
+          });
+        }
       }
     }
   });
 
   // 2. Gast-Vereinsdaten & Manager-Snapshot übernehmen (Spieltags-Statistiken bleiben beim Host!)
-  if (pkg.guestClub && state.clubs[gCid]) {
+  if (pkg.guestClub && typeof pkg.guestClub === 'object' && Array.isArray(pkg.guestClub.squad) && pkg.guestClub.squad.length >= 11 && state.clubs[gCid]) {
     const curStats = state.clubs[gCid].stats;
     const curForm = state.clubs[gCid].form;
-    state.clubs[gCid] = { ...pkg.guestClub, stats: curStats, form: curForm };
+    const curBudget = state.clubs[gCid].budget;
+    const safeBudget = Number.isFinite(Number(pkg.guestClub.budget)) ? Number(pkg.guestClub.budget) : curBudget;
+    state.clubs[gCid] = { ...state.clubs[gCid], ...pkg.guestClub, id: gCid, budget: safeBudget, stats: curStats, form: curForm };
   }
   if (pkg.guestSnap) {
     mgrs[1] = { ...pkg.guestSnap, userClubId: gCid };
@@ -31563,6 +31589,10 @@ function onlineHostOnMatchStart() {
   const h2h = onlineIsHeadToHeadMatch(matchCtx.hc.id, matchCtx.ac.id);
   onlineCtx.isH2HMatch = h2h;
   onlineCtx.lastSentEventCount = 0;
+  onlineCtx.guestSubsUsed = 0;
+  onlineCtx.guestWindowsUsed = 0;
+  onlineCtx.guestLastSubMin = -1;
+  onlineCtx.guestSubbedOutIds = new Set();
 
   const gCid = onlineGetPartnerClubId();
   let guestMatch = null;
@@ -31635,10 +31665,8 @@ function onlineGuestOpenH2HMirror(msg) {
   updateMatchTimeline(true);
   document.getElementById('match-home-logo').innerHTML = renderClubLogo(hc.id, 26);
   document.getElementById('match-away-logo').innerHTML = renderClubLogo(ac.id, 26);
-  const _mMode = (typeof cfg !== 'undefined' && cfg) ? cfg.mode : (matchCtx ? matchCtx.mode : 'league');
-  const _mCk = (typeof cfg !== 'undefined' && cfg) ? cfg.ck : (matchCtx ? matchCtx.ck : null);
-  const _rH = getPreMatchRankLabel(hc.id, _mMode, _mCk);
-  const _rA = getPreMatchRankLabel(ac.id, _mMode, _mCk);
+  const _rH = getPreMatchRankLabel(hc.id, matchCtx.mode, matchCtx.ck);
+  const _rA = getPreMatchRankLabel(ac.id, matchCtx.mode, matchCtx.ck);
   document.getElementById('match-home-name').innerHTML = `${_rH ? `<span class="mono" style="color:#ffffff; font-size:13px; font-weight:900; margin-right:5px; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rH}</span>` : ''}${escHtml(hc.name)}`;
   document.getElementById('match-away-name').innerHTML = `${escHtml(ac.name)}${_rA ? `<span class="mono" style="color:#ffffff; font-size:13px; font-weight:900; margin-left:5px; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rA}</span>` : ''}`;
   document.getElementById('match-home-meta').textContent = `⚡${getTeamStr(hc.id)} ${moraleEmoji(hc.morale||75)}${hc.morale||75}%`;
@@ -31646,7 +31674,7 @@ function onlineGuestOpenH2HMirror(msg) {
   document.getElementById('match-score').textContent = '0 : 0';
   document.getElementById('match-attendance').textContent = `🔥 LIVE-DUELL • Zuschauer: ${(msg.att||45000).toLocaleString('de-DE')}`;
   document.getElementById('live-tactic-sel').value = getUC().tactic || 'bal';
-  document.getElementById('match-ticker').innerHTML = `<div class="ticker-line ticker-goal">🌐 LIVE-DUELL GEGEN ${onlineGetPartnerName().toUpperCase()} GESTARTET! Du kannst Taktik &amp; Wechsel live steuern!</div>`;
+  document.getElementById('match-ticker').innerHTML = `<div class="ticker-line ticker-goal">🌐 LIVE-DUELL GEGEN ${escHtml(onlineGetPartnerName().toUpperCase())} GESTARTET! Du kannst Taktik &amp; Wechsel live steuern!</div>`;
   document.getElementById('halftime-box').classList.add('hidden');
   document.getElementById('live-sub-box').classList.add('hidden');
   document.getElementById('assist-hint-box').classList.add('hidden');
@@ -31695,10 +31723,25 @@ function onlineApplyGuestLiveCmd(msg) {
     matchCtx.events.push({ min: matchCtx.min, type: 'sub', text: txt });
     addTicker(`${matchCtx.min}' ${txt}`, false);
   } else if (msg.cmd === 'sub') {
-    const o = msg.outIdx, i = msg.inIdx;
-    if (gc.squad[o] && gc.squad[i] && o < 11 && i >= 11) {
+    const o = Number(msg.outIdx), i = Number(msg.inIdx);
+    const maxSubs = (ensureSubCfg().maxSubs || 5) + (matchCtx.inExtraTime ? 1 : 0);
+    const maxWins = 3 + (matchCtx.inExtraTime ? 1 : 0);
+    const isHt = matchCtx.min === 45 && matchCtx.paused;
+    const sameW = onlineCtx.guestLastSubMin === matchCtx.min;
+    if ((onlineCtx.guestSubsUsed || 0) >= maxSubs) return;
+    if (!isHt && !sameW && (onlineCtx.guestWindowsUsed || 0) >= maxWins) return;
+    if (Number.isInteger(o) && Number.isInteger(i) && o >= 0 && o < 11 && i >= 11 && gc.squad[o] && gc.squad[i]) {
       const pOut = gc.squad[o], pIn = gc.squad[i];
+      if (onlineCtx.guestSubbedOutIds && onlineCtx.guestSubbedOutIds.has(pIn.id)) return;
+      if (isPlayerUnavailableForMode(pIn, matchCtx.mode || 'league', true)) return;
       [gc.squad[o], gc.squad[i]] = [gc.squad[i], gc.squad[o]];
+      if (!onlineCtx.guestSubbedOutIds) onlineCtx.guestSubbedOutIds = new Set();
+      onlineCtx.guestSubbedOutIds.add(pOut.id);
+      onlineCtx.guestSubsUsed = (onlineCtx.guestSubsUsed || 0) + 1;
+      if (!isHt && !sameW) {
+        onlineCtx.guestWindowsUsed = (onlineCtx.guestWindowsUsed || 0) + 1;
+        onlineCtx.guestLastSubMin = matchCtx.min;
+      }
       const txt = `🔄 ${gc.short}: ${pIn.name} für ${pOut.name}`;
       matchCtx.events.push({ min: matchCtx.min, type: 'sub', text: txt });
       addTicker(`${matchCtx.min}' ${txt}`, false);
@@ -31872,7 +31915,8 @@ function onlineHandleMessage(msg) {
           const b = document.getElementById('goal-banner');
           document.getElementById('goal-banner-sub').textContent = `${ev.min}' ${ev.text}`;
           b.classList.remove('hidden');
-          setTimeout(() => b.classList.add('hidden'), 1400);
+          if (_onlineGoalBannerTimer) clearTimeout(_onlineGoalBannerTimer);
+          _onlineGoalBannerTimer = setTimeout(() => { _onlineGoalBannerTimer = null; b.classList.add('hidden'); }, 1400);
         }
       });
     } else if (document.getElementById('modal-online-wait').classList.contains('open')) {
@@ -31950,16 +31994,16 @@ function renderOnlineStatusBar() {
       </div>
       <div class="grid-2" style="margin-bottom:5px;">
         <div class="stat-box flex-between" style="padding:4px 6px;">
-          <span class="mono" style="font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">👑 ${h.managerName} (${getClubInfo(h.userClubId).short})</span>
+          <span class="mono" style="font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">👑 ${escHtml(h.managerName)} (${escHtml(getClubInfo(h.userClubId).short)})</span>
           <span class="pill lp-3">HOST</span>
         </div>
         <div class="stat-box flex-between" style="padding:4px 6px; border-color:${onlineCtx.guestReady?'var(--green)':'rgba(255,255,255,0.1)'};">
-          <span class="mono" style="font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🎮 ${g.managerName} (${getClubInfo(g.userClubId).short})</span>
+          <span class="mono" style="font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🎮 ${escHtml(g.managerName)} (${escHtml(getClubInfo(g.userClubId).short)})</span>
           <span class="pill ${onlineCtx.guestReady?'lp-3':'lp-5'}">${onlineCtx.guestReady?'✅ BEREIT':'⏳ PLANT'}</span>
         </div>
       </div>
       <div class="flex-between" style="gap:5px;">
-        <input type="text" id="office-online-chat-inp" placeholder="${lastMsgs.length ? lastMsgs[lastMsgs.length-1].sender + ': ' + lastMsgs[lastMsgs.length-1].text : 'Schnell-Chat an Mitspieler...'}" onkeydown="if(event.key==='Enter') sendOnlineChat('office-online-chat-inp');" style="flex:1; font-size:10.5px; padding:4px 7px;">
+        <input type="text" id="office-online-chat-inp" placeholder="${escHtml(lastMsgs.length ? lastMsgs[lastMsgs.length-1].sender + ': ' + lastMsgs[lastMsgs.length-1].text : 'Schnell-Chat an Mitspieler...')}" onkeydown="if(event.key==='Enter') sendOnlineChat('office-online-chat-inp');" style="flex:1; font-size:10.5px; padding:4px 7px;">
         <button class="btn btn-xs btn-green" onclick="sendOnlineChat('office-online-chat-inp')">💬</button>
       </div>
     </div>`;
@@ -32062,18 +32106,29 @@ function renderOnlineOfficeActionCard(origHtml, flags) {
 /* ==========================================================================
    FANGESANG- & TORHYMNEN-MANAGER (INDEXEDDB + OFFLINE ZIP-IMPORT + VORSCHAU)
    ========================================================================== */
+let _chantsDbCache = null;
+let _chantsDbOpenPromise = null;
 function openChantsDb() {
-  return new Promise(res => {
-    if (typeof indexedDB === 'undefined') { res(null); return; }
+  if (_chantsDbCache) return Promise.resolve(_chantsDbCache);
+  if (_chantsDbOpenPromise) return _chantsDbOpenPromise;
+  _chantsDbOpenPromise = new Promise(res => {
+    if (typeof indexedDB === 'undefined') { _chantsDbOpenPromise = null; res(null); return; }
     try {
       const req = indexedDB.open(CHANTS_DB_NAME, 1);
       req.onupgradeneeded = () => {
         if (!req.result.objectStoreNames.contains('audios')) req.result.createObjectStore('audios');
       };
-      req.onsuccess = () => res(req.result);
-      req.onerror = () => res(null);
-    } catch (e) { res(null); }
+      req.onsuccess = () => {
+        const db = req.result;
+        _chantsDbCache = db;
+        db.onclose = () => { _chantsDbCache = null; _chantsDbOpenPromise = null; };
+        db.onversionchange = () => { try { db.close(); } catch (e) {} _chantsDbCache = null; _chantsDbOpenPromise = null; };
+        res(db);
+      };
+      req.onerror = () => { _chantsDbOpenPromise = null; res(null); };
+    } catch (e) { _chantsDbOpenPromise = null; res(null); }
   });
+  return _chantsDbOpenPromise;
 }
 
 function countCustomAudios() {
@@ -32218,61 +32273,13 @@ async function previewClubAudio(cid, kind) {
   }
 }
 
-// Offline-ZIP-Entpacker für Audio-Dateien (fangesaenge_pack.zip)
+// Offline-ZIP-Entpacker für Audio-Dateien (nutzt zentralen ZIP-Reader)
 async function extractAudioFromZip(zipFile) {
-  const buf = await zipFile.arrayBuffer();
-  const bytes = new Uint8Array(buf);
-  const dv = new DataView(buf);
-  const len = bytes.length;
-  let eocd = -1;
-  const minPos = Math.max(0, len - 65557);
-  for (let i = len - 22; i >= minPos; i--) {
-    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-  }
-  if (eocd < 0) throw new Error('Ungültige ZIP-Datei');
-  const cdCount = dv.getUint16(eocd + 10, true);
-  let off = dv.getUint32(eocd + 16, true);
-  const dec = new TextDecoder('utf-8');
   const mimeMap = { mp3:'audio/mpeg', ogg:'audio/ogg', wav:'audio/wav', m4a:'audio/mp4', aac:'audio/aac', webm:'audio/webm' };
-  const outFiles = [];
-
-  for (let i = 0; i < cdCount && off + 46 <= len; i++) {
-    if (dv.getUint32(off, true) !== 0x02014b50) break;
-    const method = dv.getUint16(off + 10, true);
-    const compSize = dv.getUint32(off + 20, true);
-    const nameLen = dv.getUint16(off + 28, true);
-    const extraLen = dv.getUint16(off + 30, true);
-    const commentLen = dv.getUint16(off + 32, true);
-    const localOff = dv.getUint32(off + 42, true);
-    const rawName = dec.decode(bytes.subarray(off + 46, off + 46 + nameLen));
-    off += 46 + nameLen + extraLen + commentLen;
-
-    const baseName = rawName.split('/').pop();
-    if (!baseName || rawName.endsWith('/') || rawName.includes('__MACOSX/') || baseName.startsWith('._')) continue;
-    const ext = baseName.toLowerCase().split('.').pop();
-    if (!mimeMap[ext]) continue;
-
-    if (localOff + 30 > len || dv.getUint32(localOff, true) !== 0x04034b50) continue;
-    const lNameLen = dv.getUint16(localOff + 26, true);
-    const lExtraLen = dv.getUint16(localOff + 28, true);
-    const dataStart = localOff + 30 + lNameLen + lExtraLen;
-    if (dataStart + compSize > len) continue;
-    const compBytes = bytes.subarray(dataStart, dataStart + compSize);
-
-    let plainBytes = null;
-    if (method === 0) {
-      plainBytes = compBytes;
-    } else if (method === 8) {
-      if (typeof DecompressionStream === 'undefined') throw new Error('Browser unterstützt kein ZIP-Deflate');
-      const ds = new DecompressionStream('deflate-raw');
-      const ab = await new Response(new Blob([compBytes]).stream().pipeThrough(ds)).arrayBuffer();
-      plainBytes = new Uint8Array(ab);
-    } else {
-      continue;
-    }
-    outFiles.push(new File([plainBytes], baseName, { type: mimeMap[ext] }));
-  }
-  return outFiles;
+  const entries = await extractAllEntriesFromZip(zipFile);
+  return entries
+    .filter(ent => mimeMap[ent.ext])
+    .map(ent => new File([ent.bytes], ent.baseName, { type: mimeMap[ent.ext] }));
 }
 
 function matchAudioFileToClub(fileName) {
