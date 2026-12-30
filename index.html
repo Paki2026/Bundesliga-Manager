@@ -1196,8 +1196,11 @@
     display: block;
   }
   .report-table-scroll {
+    width: 100%;
     max-height: 360px;
     overflow-y: auto;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   /* ==========================================================================
@@ -2874,10 +2877,7 @@
       inset: -9px;
     }
     table.league-table {
-      display: block;
-      max-width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
+      width: 100%;
     }
   }
   .btn-red { background: #b91c1c; color: #fff; }
@@ -30723,13 +30723,13 @@ function buildReportTableHtml(r) {
       const rowsG = getClubWcGroupStandings(cwc, gKey);
       return `<div style="margin-bottom:8px;">
         <div class="retro-title text-gold" style="font-size:10.5px; margin-bottom:4px;">🌐 Gruppe ${gKey}</div>
-        <table class="league-table mono">
-          <thead><tr><th>#</th><th>Klub</th><th>Sp</th><th>Tore</th><th>Pkt</th></tr></thead>
+        <div class="report-table-scroll"><table class="league-table mono">
+          <thead><tr><th>#</th><th>Klub</th><th style="text-align:center;">Sp</th><th style="text-align:center;">Tore</th><th style="text-align:right;">Pkt</th></tr></thead>
           <tbody>${rowsG.map((row, i) => {
             const info = getClubInfo(row.id);
-            return `<tr class="${row.id===uidCwc?'user-row':''}"><td>${i+1}</td><td style="font-family:sans-serif;">${renderClubLogo(row.id,13)} ${info.country||''} ${info.short||info.name}</td><td>${row.p}</td><td>${row.gf}:${row.ga}</td><td class="text-gold" style="font-weight:900;">${row.pts}</td></tr>`;
+            return `<tr class="${row.id===uidCwc?'user-row':''}"><td style="width:1%; white-space:nowrap;">${i+1}</td><td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px; min-width:0;">${renderClubLogo(row.id,13)} <span style="flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${info.country||''} ${info.short||info.name}</span></div></td><td style="text-align:center; width:1%; white-space:nowrap;">${row.p}</td><td style="text-align:center; width:1%; white-space:nowrap;">${row.gf}:${row.ga}</td><td class="text-gold" style="font-weight:900; text-align:right; width:1%; white-space:nowrap;">${row.pts}</td></tr>`;
           }).join('')}</tbody>
-        </table></div>`;
+        </table></div></div>`;
     };
     const koHtml = (() => {
       const mkKo = (m, lbl) => {
@@ -30751,13 +30751,13 @@ function buildReportTableHtml(r) {
     const rowsN = getNatGroupStandings(state.nat.season);
     return `
       <div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">🌐 Nations League Gruppe</div>
-      <table class="league-table mono">
-        <thead><tr><th>#</th><th>Nation</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
+      <div class="report-table-scroll"><table class="league-table mono">
+        <thead><tr><th>#</th><th>Nation</th><th style="text-align:center;">Sp</th><th style="text-align:center;">Tore</th><th style="text-align:center;">Diff</th><th style="text-align:right;">Pkt</th></tr></thead>
         <tbody>${rowsN.map((row, i) => {
           const info = getClubInfo(row.id), d = row.gf - row.ga;
-          return `<tr class="${row.id===state.nat.natId?'user-row':''}"><td>${i+1}</td><td style="font-family:sans-serif;">${info.flag||''} ${info.name}</td><td>${row.p}</td><td style="white-space:nowrap;">${row.gf}:${row.ga}</td><td>${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900;">${row.pts}</td></tr>`;
+          return `<tr class="${row.id===state.nat.natId?'user-row':''}"><td style="width:1%; white-space:nowrap;">${i+1}</td><td style="font-family:sans-serif;"><span style="white-space:nowrap;">${info.flag||''} ${info.name}</span></td><td style="text-align:center; width:1%; white-space:nowrap;">${row.p}</td><td style="text-align:center; width:1%; white-space:nowrap;">${row.gf}:${row.ga}</td><td style="text-align:center; width:1%; white-space:nowrap;">${d>0?'+'+d:d}</td><td class="text-gold" style="font-weight:900; text-align:right; width:1%; white-space:nowrap;">${row.pts}</td></tr>`;
         }).join('')}</tbody>
-      </table>`;
+      </table></div>`;
   }
   const uc = getUC(), uid = uc.id;
   const oppId = r.hId === uid ? r.aId : r.hId;
@@ -30780,15 +30780,15 @@ function buildReportTableHtml(r) {
         <span class="mono text-muted" style="font-size:9.5px;">🟢1-8 • 🔵9-24 • 🔴25-36</span>
       </div>
       <div class="report-table-scroll">
-        <table class="league-table mono">
-          <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
+        <table class="league-table mono" style="width:100%; table-layout:fixed;">
+          <thead><tr><th style="width:24px;">#</th><th>Verein</th><th style="width:26px; text-align:center;">Sp</th><th style="width:44px; text-align:center;">Tore</th><th style="width:32px; text-align:center;">Diff</th><th style="width:32px; text-align:right; padding-right:4px;">Pkt</th></tr></thead>
           <tbody>${rows.map((row, i) => {
             const info = getClubInfo(row.id), z = i<8?'zone-cl':i<24?'zone-po':'zone-down', d = row.gf - row.ga;
             const isOpp = row.id === oppId;
             return `<tr class="${row.id===uid?'user-row':''}" style="${isOpp?'background:rgba(56,189,248,0.14);':''}">
-              <td class="${z}" style="padding-left:4px;">${i+1}</td>
-              <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(row.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:125px;">${info.country||'🇩🇪'} ${info.name}</span></div></td>
-              <td>${row.p}</td><td style="white-space:nowrap;">${row.gf}:${row.ga}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${row.pts}</td>
+              <td class="${z}" style="padding-left:4px; white-space:nowrap;">${i+1}</td>
+              <td style="font-family:sans-serif; overflow:hidden;"><div class="flex-center" style="justify-content:flex-start; gap:4px; min-width:0;">${renderClubLogo(row.id,14)} <span style="flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${info.country||'🇩🇪'} ${info.name}</span></div></td>
+              <td style="text-align:center; white-space:nowrap;">${row.p}</td><td style="text-align:center; white-space:nowrap;">${row.gf}:${row.ga}</td><td style="text-align:center; white-space:nowrap;">${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold); text-align:right; white-space:nowrap; padding-right:4px;">${row.pts}</td>
             </tr>`;
           }).join('')}</tbody>
         </table>
@@ -30803,14 +30803,14 @@ function buildReportTableHtml(r) {
         <span class="mono text-muted" style="font-size:10px;">Platz ${uPos}</span>
       </div>
       <div class="report-table-scroll">
-        <table class="league-table mono">
-          <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
+        <table class="league-table mono" style="width:100%; table-layout:fixed;">
+          <thead><tr><th style="width:24px;">#</th><th>Verein</th><th style="width:26px; text-align:center;">Sp</th><th style="width:44px; text-align:center;">Tore</th><th style="width:32px; text-align:center;">Diff</th><th style="width:32px; text-align:right; padding-right:4px;">Pkt</th></tr></thead>
           <tbody>${rows.map((row, i) => {
             const c = row.club, rank = i + 1, z = getZoneClass(uLid, rank), d = row.gf - row.ga, isOpp = c.id === oppId;
             return `<tr class="${c.id===uid?'user-row':''}" style="${isOpp?'background:rgba(56,189,248,0.14);':''}">
-              <td class="${z}" style="padding-left:4px;">${rank}</td>
-              <td style="font-family:sans-serif;"><div class="flex-center" style="justify-content:flex-start; gap:4px;">${renderClubLogo(c.id,14)} <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px;">${c.name}${c.u23?' *':''}</span></div></td>
-              <td>${row.p}</td><td style="white-space:nowrap;">${row.gf}:${row.ga}</td><td>${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold);">${row.pts}</td>
+              <td class="${z}" style="padding-left:4px; white-space:nowrap;">${rank}</td>
+              <td style="font-family:sans-serif; overflow:hidden;"><div class="flex-center" style="justify-content:flex-start; gap:4px; min-width:0;">${renderClubLogo(c.id,14)} <span style="flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}${c.u23?' *':''}</span></div></td>
+              <td style="text-align:center; white-space:nowrap;">${row.p}</td><td style="text-align:center; white-space:nowrap;">${row.gf}:${row.ga}</td><td style="text-align:center; white-space:nowrap;">${d>0?'+'+d:d}</td><td style="font-weight:900; color:var(--gold); text-align:right; white-space:nowrap; padding-right:4px;">${row.pts}</td>
             </tr>`;
           }).join('')}</tbody>
         </table>
@@ -30996,17 +30996,17 @@ function buildReportScorersHtml(r) {
     <div class="retro-title text-gold" style="font-size:11px; margin-bottom:5px;">${title}</div>
     ${rows.length ? `
       <div class="report-table-scroll">
-        <table class="league-table mono">
-          <thead><tr><th>#</th><th>Spieler</th><th>Klub</th><th style="text-align:right;">⚽ Tore</th><th style="text-align:right;">🅰️ Vorl.</th><th style="text-align:right;">Σ</th></tr></thead>
+        <table class="league-table mono" style="width:100%; table-layout:fixed;">
+          <thead><tr><th style="width:22px;">#</th><th>Spieler</th><th style="width:36px;">Klub</th><th style="width:36px; text-align:right;">Tore</th><th style="width:36px; text-align:right;">Vorl.</th><th style="width:26px; text-align:right; padding-right:4px;">Σ</th></tr></thead>
           <tbody>
             ${rows.map((p, i) => `
               <tr class="${p.isUser ? 'user-row' : ''}">
-                <td style="width:20px;">${i + 1}</td>
-                <td style="font-family:sans-serif; font-weight:${p.isUser?800:600}; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</td>
-                <td class="text-muted" style="white-space:nowrap;">${p.clubShort}</td>
-                <td class="text-gold" style="font-weight:900; text-align:right;">${p.goals}</td>
-                <td class="text-blue" style="font-weight:800; text-align:right;">${p.assists}</td>
-                <td class="text-green" style="font-weight:800; text-align:right;">${p.goals + p.assists}</td>
+                <td style="white-space:nowrap;">${i + 1}</td>
+                <td style="font-family:sans-serif; font-weight:${p.isUser?800:600}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</td>
+                <td class="text-muted" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.clubShort}</td>
+                <td class="text-gold" style="font-weight:900; text-align:right; white-space:nowrap;">${p.goals}</td>
+                <td class="text-blue" style="font-weight:800; text-align:right; white-space:nowrap;">${p.assists}</td>
+                <td class="text-green" style="font-weight:800; text-align:right; white-space:nowrap; padding-right:4px;">${p.goals + p.assists}</td>
               </tr>
             `).join('')}
           </tbody>
