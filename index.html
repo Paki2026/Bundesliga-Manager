@@ -3854,7 +3854,7 @@
   <div class="modal-box">
     <h2 class="retro-title text-gold" style="text-align:center; margin:0 0 8px 0;">🏆 SAISONABSCHLUSS &amp; NEUAUSLOSUNG</h2>
     <div id="season-end-content"></div>
-    <button class="btn btn-gold btn-block" style="margin-top:12px;" onclick="startNextSeason()">NÄCHSTE SAISON STARTEN ▶</button>
+    <button id="btn-start-next-season" class="btn btn-gold btn-block" style="margin-top:12px;" onclick="startNextSeason()">NÄCHSTE SAISON STARTEN ▶</button>
   </div>
 </div>
 
@@ -30501,12 +30501,27 @@ function _openSeasonEndImpl() {
   }
 }
 
+let _seasonTransitionBusy = false;
+
 function startNextSeason() {
+  if (_seasonTransitionBusy) return;
+  _seasonTransitionBusy = true;
+  const btn = document.getElementById('btn-start-next-season');
+  const prevBtnTxt = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Neue Saison wird erstellt…'; }
+  let backupJson = null;
   try {
+    try { backupJson = serializeGameState(state); } catch (e) {}
     return _startNextSeasonImpl();
   } catch (err) {
+    if (backupJson) {
+      try { state = JSON.parse(backupJson); } catch (re) {}
+    }
     console.error('startNextSeason error:', err);
-    alert(`❌ Saisonstart-Fehler:\n${err && err.message ? err.message : err}\n\nBitte Screenshot an den Entwickler senden.`);
+    alert(`❌ Saisonstart-Fehler (zurückgesetzt, kein Jahr übersprungen):\n${err && err.message ? err.message : err}\n\nBitte Screenshot senden.`);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = prevBtnTxt || 'NÄCHSTE SAISON STARTEN ▶'; }
+    _seasonTransitionBusy = false;
   }
 }
 
