@@ -28806,15 +28806,7 @@ function triggerSetPieceEvent(kind, isHomeTeam, instant = false) {
       }
       const tag = kind === 'penalty' ? '🎯 ELFMETER-TOR!' : '⚡ TRAUM-FREISTOSS!';
       matchCtx.events.push({ min: matchCtx.min, type: 'goal', team: isHomeTeam ? 'h' : 'a', text: `⚽ ${finalName} (${team.short}, ${kind==='penalty'?'Elfm.':'Freist.'}) — ${matchCtx.hg}:${matchCtx.ag}` });
-      if (matchCtx.min % 2 === 0 || r < pH + pA) {
-    const drift = (matchCtx.momentum || 0) * 0.90;
-    matchCtx.momentum = Math.max(-100, Math.min(100, drift + (Math.random() - 0.5) * 14));
-    if (!Array.isArray(matchCtx.momentumHist)) matchCtx.momentumHist = [0];
-    matchCtx.momentumHist.push(Math.round(matchCtx.momentum));
-    if (matchCtx.momentumHist.length > 95) matchCtx.momentumHist.shift();
-    if (!instant) updateLiveMomentumSvg();
-  }
-  document.getElementById('match-score').textContent = `${matchCtx.hg} : ${matchCtx.ag}`;
+      document.getElementById('match-score').textContent = `${matchCtx.hg} : ${matchCtx.ag}`;
       updateMatchTimeline(true);
       updateLiveMiniStats();
       updateLiveBlitztabelle();
@@ -28830,7 +28822,18 @@ function triggerSetPieceEvent(kind, isHomeTeam, instant = false) {
       addTicker(missTxt, false);
       playRetroSfx('save');
       updateLiveMiniStats();
-      if (!matchCtx.paused && !matchCtx.finished) setMatchSpeed(matchCtx.speed);
+      if (!matchCtx.paused && !matchCtx.finished) {
+        if (matchCtx.autoPauseAfterSetPiece) {
+          matchCtx.autoPauseAfterSetPiece = false;
+          matchCtx.paused = true;
+          const pBtn = document.getElementById('spd-0');
+          if (pBtn) { pBtn.classList.add('btn-gold'); pBtn.textContent = '▶ Weiter'; }
+          setStadiumAmbienceMode('paused');
+          updateMatchTimeline();
+        } else {
+          setMatchSpeed(matchCtx.speed);
+        }
+      }
     }
   }, delayMs);
   return true;
