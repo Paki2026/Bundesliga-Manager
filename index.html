@@ -3932,14 +3932,14 @@
         <div class="flex-center" style="flex:1; justify-content:flex-start; min-width:0; gap:7px;">
           <div id="match-home-logo" class="club-logo-wrap" style="width:28px; height:28px;"></div>
           <div style="min-width:0;">
-            <div style="font-weight:800; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="match-home-name">Heim</div>
+            <div style="display:flex; align-items:center; justify-content:flex-start; gap:5px; font-weight:800; font-size:12px; min-width:0;" id="match-home-name">Heim</div>
             <div class="mono text-muted" style="font-size:9.5px;" id="match-home-meta">⚡85 🔥78%</div>
           </div>
         </div>
         <div class="mono led-score" style="font-size:22px; font-weight:900; flex-shrink:0;" id="match-score">0 : 0</div>
         <div class="flex-center" style="flex:1; justify-content:flex-end; min-width:0; gap:7px;">
           <div style="min-width:0; text-align:right;">
-            <div style="font-weight:800; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="match-away-name">Gast</div>
+            <div style="display:flex; align-items:center; justify-content:flex-end; gap:5px; font-weight:800; font-size:12px; min-width:0;" id="match-away-name">Gast</div>
             <div class="mono text-muted" style="font-size:9.5px;" id="match-away-meta">⚡82 🔥75%</div>
           </div>
           <div id="match-away-logo" class="club-logo-wrap" style="width:28px; height:28px;"></div>
@@ -28089,8 +28089,8 @@ function launchLiveMatch(cfg) {
   const _mCk = (typeof cfg !== 'undefined' && cfg) ? cfg.ck : (matchCtx ? matchCtx.ck : null);
   const _rH = getPreMatchRankLabel(hc.id, _mMode, _mCk);
   const _rA = getPreMatchRankLabel(ac.id, _mMode, _mCk);
-  document.getElementById('match-home-name').innerHTML = `${_rH ? `<span class="mono" style="color:#ffffff; font-size:13px; font-weight:900; margin-right:5px; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rH}</span>` : ''}${escHtml(hc.name)}`;
-  document.getElementById('match-away-name').innerHTML = `${escHtml(ac.name)}${_rA ? `<span class="mono" style="color:#ffffff; font-size:13px; font-weight:900; margin-left:5px; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rA}</span>` : ''}`;
+  document.getElementById('match-home-name').innerHTML = `${_rH ? `<span class="mono" style="flex-shrink:0; color:#ffffff; font-size:12.5px; font-weight:900; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rH}</span>` : ''}<span style="flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(hc.name)}</span>`;
+  document.getElementById('match-away-name').innerHTML = `<span style="flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(ac.name)}</span>${_rA ? `<span class="mono" style="flex-shrink:0; color:#ffffff; font-size:12.5px; font-weight:900; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rA}</span>` : ''}`;
   document.getElementById('match-home-meta').textContent = `⚡${getTeamStr(hc.id)} ${moraleEmoji(hc.morale||75)}${hc.morale||75}%`;
   document.getElementById('match-away-meta').textContent = `⚡${getTeamStr(ac.id)} ${moraleEmoji(ac.morale||75)}${ac.morale||75}%`;
   document.getElementById('match-score').textContent = '0 : 0';
@@ -33903,8 +33903,8 @@ function onlineGuestOpenH2HMirror(msg) {
   document.getElementById('match-away-logo').innerHTML = renderClubLogo(ac.id, 26);
   const _rH = getPreMatchRankLabel(hc.id, matchCtx.mode, matchCtx.ck);
   const _rA = getPreMatchRankLabel(ac.id, matchCtx.mode, matchCtx.ck);
-  document.getElementById('match-home-name').innerHTML = `${_rH ? `<span class="mono" style="color:#ffffff; font-size:13px; font-weight:900; margin-right:5px; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rH}</span>` : ''}${escHtml(hc.name)}`;
-  document.getElementById('match-away-name').innerHTML = `${escHtml(ac.name)}${_rA ? `<span class="mono" style="color:#ffffff; font-size:13px; font-weight:900; margin-left:5px; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rA}</span>` : ''}`;
+  document.getElementById('match-home-name').innerHTML = `${_rH ? `<span class="mono" style="flex-shrink:0; color:#ffffff; font-size:12.5px; font-weight:900; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rH}</span>` : ''}<span style="flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(hc.name)}</span>`;
+  document.getElementById('match-away-name').innerHTML = `<span style="flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(ac.name)}</span>${_rA ? `<span class="mono" style="flex-shrink:0; color:#ffffff; font-size:12.5px; font-weight:900; text-shadow:0 1px 2px rgba(0,0,0,0.85);">${_rA}</span>` : ''}`;
   document.getElementById('match-home-meta').textContent = `⚡${getTeamStr(hc.id)} ${moraleEmoji(hc.morale||75)}${hc.morale||75}%`;
   document.getElementById('match-away-meta').textContent = `⚡${getTeamStr(ac.id)} ${moraleEmoji(ac.morale||75)}${ac.morale||75}%`;
   document.getElementById('match-score').textContent = '0 : 0';
