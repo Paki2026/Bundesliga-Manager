@@ -6098,13 +6098,14 @@ function getClubInfo(id) {
   if (r) return { id:r[0], lg:r[1], name:r[2], short:r[3], c1:r[4], c2:r[5], bud:r[6], str:r[10] };
   return { id, name:id, short:'CLB', c1:'#334155', c2:'#fff', country:'' };
 }
+const LEGACY_LOGO_IDS = { pl_mci:'eu_ucl_1', pl_liv:'eu_ucl_2', pl_ars:'eu_ucl_3', pl_che:'eu_ucl_10', pl_avl:'eu_ucl_13', pl_mun:'eu_uel_0', pl_tot:'eu_uel_1', pl_bha:'eu_uecl_2', pl_whu:'eu_uecl_3' };
+function getCustomLogoSrc(id) { return customLogos[id] || customLogos[LEGACY_LOGO_IDS[id]] || null; }
 function renderClubLogo(id, size = 28) {
   if (typeof NAT_MAP !== 'undefined' && NAT_MAP[id]) {
     const n = NAT_MAP[id];
     return `<span class="club-logo-wrap" style="width:${size}px; height:${size}px; font-size:${Math.round(size*0.78)}px; line-height:1;">${n.flag}</span>`;
   }
-  const _plLegacyRev = { pl_mci:'eu_ucl_1', pl_liv:'eu_ucl_2', pl_ars:'eu_ucl_3', pl_che:'eu_ucl_10', pl_avl:'eu_ucl_13', pl_mun:'eu_uel_0', pl_tot:'eu_uel_1', pl_bha:'eu_uecl_2', pl_whu:'eu_uecl_3' };
-  const _logoSrc = customLogos[id] || (_plLegacyRev[id] ? customLogos[_plLegacyRev[id]] : null);
+  const _logoSrc = getCustomLogoSrc(id);
   if (_logoSrc) return `<span class="club-logo-wrap" style="width:${size}px; height:${size}px;"><img src="${_logoSrc}" alt="${id}"></span>`;
   const c = getClubInfo(id), sh = hashStr(id) % 3;
   const tc = (c.c1==='#fff'||c.c1==='#ffffff'||c.c1==='#fde100'||c.c1==='#facc15'||c.c1==='#ffe667') ? '#111' : '#fff';
@@ -14904,8 +14905,14 @@ function renderCoachRoom() {
   o += hot(`Taktiktafel: ${uc.formation}, zur Aufstellung`, "switchTab('squad'); squadSub='lineup'; renderCurrentTab();", [150, 16, 82, 82], `<rect class="hl" x="152" y="20" width="78" height="72" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/><path d="M156 56h70M176 24v7h30v-7M176 88v-7h30v7" fill="none" stroke="#94a3b8" stroke-width="1"/><circle cx="191" cy="56" r="8" fill="none" stroke="#94a3b8" stroke-width="1"/>${dots}`);
 
   // Wappen, Trikot und Kunst an der Wand
-  o += `<path d="M250 18h26v24l-13 10-13-10z" fill="${uc.c1}" stroke="${uc.c2}" stroke-width="2.500"/><text x="263" y="35" font-size="9" font-weight="800" text-anchor="middle" fill="${['#fff', '#ffffff', '#fde100', '#facc15', '#ffe667'].includes(uc.c1) ? '#111' : '#fff'}">${escHtml(uc.short || '')}</text>`;
-  const story = ensureStory();
+  const story = ensureStory(), logo = getCustomLogoSrc(uc.id);
+  // Eigenes Logo groß hinter dem Schreibtisch, auf breiten Bildschirmen noch einmal rechts an der Wand
+  const wallLogo = (cx, cy, d) => `<circle class="room-logo-bg" cx="${cx}" cy="${cy}" r="${d * 0.62}" fill="url(#room-logo-glow)"/><image class="room-logo" href="${escHtml(logo)}" x="${cx - d / 2}" y="${cy - d / 2}" width="${d}" height="${d}"/>`;
+  if (logo) {
+    const d = story.frames.length ? 42 : 58;
+    o += '<radialGradient id="room-logo-glow"><stop offset="0" stop-color="#fff" stop-opacity="0.5"/><stop offset="0.7" stop-color="#fff" stop-opacity="0.2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+      + wallLogo(263, 12 + d / 2, d) + wallLogo(590, 58, 88);
+  } else o += `<path d="M250 18h26v24l-13 10-13-10z" fill="${uc.c1}" stroke="${uc.c2}" stroke-width="2.500"/><text x="263" y="35" font-size="9" font-weight="800" text-anchor="middle" fill="${['#fff', '#ffffff', '#fde100', '#facc15', '#ffe667'].includes(uc.c1) ? '#111' : '#fff'}">${escHtml(uc.short || '')}</text>`;
   if (story.frames.length || story.gone) o += hot('Erinnerungen von Manni und Jule', 'openStoryAlbum()', [0, 0, 0, 0],
     (story.frames.length ? '<rect x="250" y="55" width="26" height="19" fill="#f2e3ad" stroke="#7c4a1e" stroke-width="2"/><path d="M254 60h17M254 64h14M254 68h9" stroke="#1e3a8a" stroke-width="1.200"/>' : '')
     + (story.gone ? '<path d="M313 92v5" stroke="#d1d5db" stroke-width="2.500"/><path d="M301 108q0-12 12-12t12 12l7 2q0 3-5 3h-26z" fill="#475569" stroke="#1e293b" stroke-width="1"/>' : ''));
