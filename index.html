@@ -2547,6 +2547,61 @@
   }
   .todo-chip.lvl-red .todo-chip-fix { background: rgba(239, 68, 68, 0.22); color: #fecaca; }
 
+  /* Büro: eine Hauptaktion, ruhige Aufgabenzeilen, Aufgaben-Fenster */
+  .main-card { background: var(--bg-card); border: 1px solid var(--border); border-top: 3px solid var(--gold); border-radius: var(--r); padding: 12px; margin-bottom: 12px; }
+  .main-card.is-alert { border-top-color: var(--red); }
+  .main-kicker { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
+  .main-title { font-size: 17px; font-weight: 800; text-align: center; margin: 8px 0 4px; line-height: 1.25; }
+  .main-text { font-size: 13px; line-height: 1.45; color: var(--muted); text-align: center; margin: 4px 0 10px; }
+  .main-duel { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: start; gap: 8px; margin: 10px 0 12px; text-align: center; }
+  .main-duel .club-logo-wrap { margin: 0 auto 5px; }
+  .main-duel strong { display: block; font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
+  .main-duel small { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .main-duel .main-vs { align-self: center; font-size: 13px; font-weight: 800; color: var(--muted); }
+  .main-go { width: 100%; min-height: 50px; font-size: 16px !important; font-weight: 800; }
+  .main-second { width: 100%; min-height: 44px; margin-top: 7px; font-size: 13px !important; }
+  .task-list { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 12px; overflow: hidden; }
+  .task-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 4px 12px; font-size: 13px; font-weight: 800; }
+  .task-head button, .task-more { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; min-height: 40px; padding: 0 10px; cursor: pointer; }
+  .task-more { width: 100%; border-top: 1px solid var(--border); }
+  .task-row { display: grid; grid-template-columns: 26px minmax(0,1fr) auto; align-items: center; gap: 9px; width: 100%; min-height: 54px; padding: 8px 12px; background: none; border: 0; border-top: 1px solid var(--border); color: var(--text); font-family: var(--font-sans); text-align: left; cursor: pointer; }
+  .task-row:hover, .task-row:focus-visible { background: rgba(148,163,184,0.10); }
+  .task-row .task-ico { font-size: 18px; text-align: center; }
+  .task-row strong { display: block; font-size: 13.5px; line-height: 1.25; }
+  .task-row small { display: block; font-size: 12px; line-height: 1.3; color: var(--muted); margin-top: 1px; }
+  .task-row.lvl-red small { color: #fca5a5; }
+  .task-row .task-go { font-size: 12.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .task-none { padding: 4px 12px 12px; font-size: 13px; color: var(--muted); }
+  body.theme-light .main-card, body.theme-light .task-list { background: #ffffff; border-color: #cbd5e1; border-top-color: #b45309; }
+  body.theme-light .task-list { border-top-color: #cbd5e1; }
+  body.theme-light .cta-dock-match { color: #0f172a; }
+  body.theme-light .task-row.lvl-red small { color: #b91c1c; }
+  .news-quiet .news-actions .btn { min-height: 34px; }
+
+  #modal-task .modal-box { max-width: 520px; border-color: var(--border); }
+  .task-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .task-sheet-head h2 { margin: 0; font-size: 17px; }
+  .task-sheet-head .btn { min-width: 44px; min-height: 44px; }
+  #task-sheet-body { font-size: 13px; line-height: 1.45; }
+  #task-sheet-body p { margin: 0 0 10px; color: var(--muted); }
+  #task-sheet-body .btn { min-height: 44px; font-size: 13px; }
+  #task-sheet-body .main-go { min-height: 50px; }
+  .ts-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
+  .ts-row strong { display: block; font-size: 13.5px; }
+  .ts-row small { display: block; font-size: 12px; color: var(--muted); }
+  .ts-sec { font-size: 13px; font-weight: 800; margin: 14px 0 4px; }
+  .ts-pick { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 7px; margin-bottom: 10px; }
+  .ts-pick button { min-height: 74px; padding: 7px 4px; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--r); color: var(--text); font: inherit; cursor: pointer; }
+  .ts-pick button.on { border: 2px solid var(--gold); }
+  .ts-pick strong { display: block; font-size: 15px; }
+  .ts-pick small { display: block; font-size: 12px; color: var(--muted); }
+  .ts-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; font-size: 12.5px; }
+  @media (max-width: 767px) {
+    #modal-task { align-items: flex-end; padding: 0; }
+    #modal-task .modal-box { max-width: 100%; margin: auto 0 0; max-height: 86dvh; border-radius: 12px 12px 0 0; border-width: 2px 0 0; padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px)); }
+    body.main-cta-visible #global-cta-dock { display: none; }
+  }
+
   /* Punkt 15: Kombiniertes Spieltag-Abschluss-Modal */
   #report-modal-tabs {
     margin-bottom: 9px;
@@ -3375,6 +3430,13 @@
 </div>
 
 <!-- MODAL: EINSTELLUNGEN -->
+<div id="modal-task" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="task-sheet-title">
+  <div class="modal-box">
+    <div class="task-sheet-head"><h2 id="task-sheet-title"></h2><button type="button" class="btn" aria-label="Schließen" onclick="closeModal('modal-task')">✕</button></div>
+    <div id="task-sheet-body"></div>
+  </div>
+</div>
+
 <div id="modal-settings" class="modal-overlay">
   <div class="modal-box" style="max-width:560px;">
     <div class="flex-between" style="margin-bottom:8px;">
@@ -13893,7 +13955,7 @@ function renderWarningLampsBar() {
       <div class="todo-chip-wrap">
         <div class="panel-hdr" style="margin-bottom:6px; padding-bottom:4px;">
           <span class="panel-title">Kontrolltafel (6/6)</span>
-          <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:10px;" onclick="showAllWarnLamps=false; renderCurrentTab();">Kompakt</button>
+          <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:10px;" onclick="showAllWarnLamps=false; renderCurrentTab();">Zurück</button>
         </div>
         <div class="warn-lamp-bar" style="margin-bottom:0; border:none; padding:0; background:transparent;">
           ${lamps.map(l => `
@@ -13935,6 +13997,276 @@ function renderWarningLampsBar() {
         `).join('')}
       </div>
     </div>`;
+}
+
+/* ---------- BÜRO: EINE HAUPTAKTION, AUFGABENZEILEN & AUFGABEN-FENSTER ---------- */
+let taskSheetId = null, showAllTasks = false;
+
+function getNextUserMatchRef(t) {
+  const uc = getUC(), lg = state.leagues[getClubLid(uc)];
+  if (t === 'nat') return findNextUserNatMatch(lg.md >= lg.max);
+  if (t === 'uecl_po') return findUserUeclPlayoffMatch();
+  if (t === 'relegation') return findUserRelegationMatch();
+  if (t === 'club_wc') return findUserClubWcMatch();
+  if (t === 'supercup') return ensureSupercup();
+  if (t === 'fa_cup') return isFaCupDrawDueNow() ? null : findUserFaCupMatch();
+  if (t === 'copa_rey' || t === 'coppa_it') return isIntlCupDrawDueNow(t) ? null : findUserIntlCupMatch(t);
+  if (t === 'pokal') return isPokalDrawDueNow() ? null : findUserPokalMatch();
+  if (t === 'euro') { const ck = getUserUefaComp(); return (!ck || isUefaDrawDueNow(ck)) ? null : findUserUefaMatch(ck); }
+  if (t === 'league') return lg && lg.sched[lg.md] ? lg.sched[lg.md].find(m => m.h === uc.id || m.a === uc.id) : null;
+  return null;
+}
+
+function renderOfficeMainCard() {
+  const info = getNextActionInfo(), t = info.type;
+  if (info.kicker && info.matchTxt === info.meta.title && info.matchTxt.includes(info.kicker)) info.kicker = info.matchTxt.replace(` (${info.kicker})`, `, ${info.kicker}`);
+  const isOnline = !!(typeof onlineCtx !== 'undefined' && onlineCtx.active);
+  const goCls = state.intro ? 'btn' : 'btn btn-gold';
+  const go = lbl => `<button type="button" id="main-cta-btn" class="${goCls} main-go" onclick="triggerGlobalNextMatch()">${lbl} ▶</button>`;
+  const simple = (title, lbl, text = '') => `<div class="main-card"><div class="main-kicker">${info.kicker}</div><div class="main-title">${title}</div>${text ? `<div class="main-text">${text}</div>` : ''}${go(lbl)}</div>`;
+
+  if (isOnline && onlineCtx.role === 'guest') return simple(info.matchTxt, onlineCtx.localReady ? 'Bereit, warte auf Host' : 'Bereit melden');
+  if (isHotseatWaitingForNextPlayer()) return simple(info.matchTxt, 'Gerät übergeben', `${escHtml(state.managerName)} hat gespielt.`);
+
+  // Ausfälle in der Startelf gehen vor: erst Ersatz, dann Anpfiff
+  const mode = getUpcomingMatchMode(), uc = getUC();
+  const out = (t === 'season_end' || /Los|sim\./.test(info.meta.label)) ? [] : uc.squad.slice(0, 11).filter(p => isPlayerUnavailableForMode(p, mode, true));
+  if (out.length) {
+    return `<div class="main-card is-alert">
+      <div class="main-kicker">Vor dem nächsten Spiel: ${info.matchTxt}</div>
+      <div class="main-title">${out.length === 1 ? 'Ein Stammspieler fällt aus' : `${out.length} Stammspieler fallen aus`}</div>
+      <div class="main-text">${out.map(p => `${p.name} (${getPlayerUnavailableReason(p, mode)})`).join(', ')}</div>
+      <button type="button" class="${goCls} main-go" onclick="quickFixUnavailableStarters()">Ersatz einsetzen ▶</button>
+      <button type="button" class="btn main-second" onclick="switchTab('squad'); squadSub='lineup'; renderCurrentTab();">Selbst aufstellen</button>
+    </div>`;
+  }
+
+  if (t === 'season_end') return simple('Die Saison ist gespielt', 'Saison abschließen', 'Abrechnung, Auf- und Abstieg und die neue Auslosung warten.');
+  const m = getNextUserMatchRef(t);
+  if (!m || !m.h || !m.a) {
+    const lbl = info.meta.label;
+    if (/sim\./.test(lbl)) return simple(info.matchTxt.replace(/ \(spielfrei\)/, ''), 'Runde simulieren', 'Du bist in dieser Runde nicht dabei.');
+    if (/Los/.test(lbl)) return simple(info.matchTxt.replace(/ fällig/, ''), 'Auslosung starten', 'Die Lostrommel steht bereit.');
+    return simple(info.matchTxt, 'Zum Spiel');
+  }
+  const uLid = getClubLid(uc), lg = state.leagues[uLid];
+  const side = id => {
+    const c = getClubInfo(id);
+    let sub = '';
+    if (t === 'league' && lg && lg.md > 0) {
+      const rk = getStandings(uLid).findIndex(x => x.id === id) + 1;
+      if (rk > 0) sub = `Platz ${rk}`;
+    }
+    if (!sub && c.country && (t === 'euro' || t === 'uecl_po' || t === 'club_wc')) sub = c.country;
+    return `<div>${renderClubLogo(id, 46)}<strong>${c.name}</strong>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  };
+  const pk = getNextUpcomingTopMatchPkInfo();
+  const pkHeld = pk && state.pkState && state.pkState.done && state.pkState.matchKey === pk.key;
+  return `<div class="main-card">
+    <div class="main-kicker">${info.kicker}</div>
+    <div class="main-duel">${side(m.h)}<span class="main-vs">gegen</span>${side(m.a)}</div>
+    ${pkHeld ? `<div class="main-text">🎙️ Pressekonferenz gehalten: Team +${state.pkState.userStrMod.toFixed(1).replace('.', ',')} Stärke${state.pkState.oppStrMod >= 0.5 ? `, Gegner +${state.pkState.oppStrMod.toFixed(1).replace('.', ',')}` : ''}</div>` : ''}
+    ${go('Zum Spiel')}
+    ${pk && !pkHeld ? `<button type="button" class="btn main-second" onclick="openPressConferenceModal(getNextUpcomingTopMatchPkInfo(), null)">🎙️ Vorher zur Pressekonferenz (2 Fragen)</button>` : ''}
+  </div>`;
+}
+
+function getOfficeTasks() {
+  const uc = getUC(), m = ensureMarketing(), sd = ensureStadiumData(uc), sp = ensureSponsors();
+  const lg = state.leagues[getClubLid(uc)], md = lg ? lg.md : 0, maxMd = lg ? lg.max : 34;
+  const sched = getNextMatchScheduleInfo(), tasks = [];
+  const inDays = iso => { const d = Math.max(0, diffDaysIso(sched.currentDate, iso)); return d === 0 ? 'heute' : d === 1 ? 'morgen' : `in ${d} Tagen`; };
+  const add = (id, lvl, icon, title, sub, btn, act) => tasks.push({ id, lvl, icon, title, sub, btn, act: act || `openTaskSheet('${id}')` });
+  ensureSquadContracts();
+
+  const dyn = ensureBmhDyn();
+  if (dyn && dyn.pendingEvent) add('event', 'red', '❗', dyn.pendingEvent.title, 'Wartet auf deine Entscheidung', 'Entscheiden', 'openDilemmaModal()');
+  if (dyn && dyn.pendingOffer) add('poach', 'red', '✉️', `${dyn.pendingOffer.name} will dich als Trainer`, `${dyn.pendingOffer.leagueShort}, Budget ${fmtShort(dyn.pendingOffer.budget + dyn.pendingOffer.signBonus)}`, 'Prüfen', 'openPoachModal()');
+
+  if (uc.budget < 0) add('cash', 'red', '🏦', 'Konto im Minus', `${fmtShort(uc.budget)}, Dispo-Zinsen laufen`, 'Zur Bank', "officeSub='finances'; finSub='bank'; renderCurrentTab();");
+  else {
+    const tax = calcTaxPreview();
+    if (tax.taxDue > 0 && md >= maxMd - 6) add('tax', 'red', '🏛️', `Steuer: ${fmtShort(tax.taxDue)}`, 'Wird am Saisonende fällig', 'Ansehen', "officeSub='finances'; finSub='tax'; renderCurrentTab();");
+    else if (uc.budget < uc.squad.reduce((s, p) => s + p.sal, 0) * 2) add('cash', 'yellow', '🏦', 'Das Geld wird knapp', 'Reicht für weniger als zwei Wochen Gehälter', 'Finanzen', "officeSub='finances'; renderCurrentTab();");
+  }
+
+  const tw = getTransferWindowStatus(), offers = (state.offers || []).length;
+  if (tw.isDeadlineDay) add('deadline', 'red', '⏰', `Transferfenster schließt ${tw.daysLeft === 0 ? 'heute' : tw.daysLeft === 1 ? 'morgen' : `in ${tw.daysLeft} Tagen`}`, `${(state.intlMarket || []).filter(p => p.cat === 'deadline').length} Last-Minute-Angebote auf dem Markt`, 'Zum Markt', "switchTab('transfers'); transSub='buy'; applyMarketPreset('deadline');");
+  if (offers && tw.open) add('offers', tw.isDeadlineDay ? 'red' : 'yellow', '📩', offers === 1 ? `Angebot für ${state.offers[0].pName}` : `${offers} Angebote für deine Spieler`, offers === 1 ? `${state.offers[0].buyer} bietet ${fmtShort(state.offers[0].price)}` : 'Annehmen, verhandeln oder ablehnen', 'Prüfen');
+
+  if (!m.seasonTickets.sold && md <= 5) add('season', md >= 4 ? 'red' : 'yellow', '🎟️', 'Dauerkarten verkaufen', 'Nur bis zum 5. Spieltag möglich', 'Verkaufen');
+  const empty = BMH_MERCH_DEF.filter(d => (m.items[d.id]?.stock || 0) === 0).length;
+  if (empty) add('merch', 'red', '🧣', empty === BMH_MERCH_DEF.length ? 'Fanshop ist leer' : `Fanshop: ${empty} von ${BMH_MERCH_DEF.length} Artikeln leer`, 'Ohne Ware keine Einnahmen', 'Auffüllen');
+  const freeSp = SPONSOR_SLOTS.filter(sl => !sp[sl.key]).length;
+  if (freeSp) add('sponsors', !sp.main ? 'red' : 'yellow', '💼', freeSp === 1 ? 'Ein Sponsorenplatz ist frei' : `${freeSp} Sponsorenplätze sind frei`, !sp.main ? 'Auch auf dem Trikot fehlt ein Sponsor' : 'Angebote liegen vor', 'Auswählen');
+  const exp = uc.squad.filter(p => !p.retiring && !p.loanIn && (p.contract || 1) <= 1).length;
+  if (exp) add('contracts', md >= 22 ? 'red' : 'yellow', '✍️', exp === 1 ? 'Ein Vertrag läuft aus' : `${exp} Verträge laufen aus`, `Bis Saisonende, noch ${Math.max(0, maxMd - md)} Spieltage`, 'Verlängern');
+  const frost = md >= 13 && md <= 21 && !sd.heating;
+  if (sd.condition < 75 || sd.pitch < 72 || frost) {
+    const parts = [sd.pitch < 72 ? `Rasen ${sd.pitch}%` : '', sd.condition < 75 ? `Gebäude ${sd.condition}%` : '', frost ? 'keine Rasenheizung' : ''].filter(Boolean);
+    add('stadium', (sd.condition < 65 || sd.pitch < 60 || frost) ? 'red' : 'yellow', '🏟️', 'Stadion braucht Pflege', parts.join(', '), 'Pflegen');
+  }
+  if (uc.morale < 52) add('morale', 'yellow', '😟', 'Die Stimmung im Team ist schlecht', `Moral ${uc.morale}%`, 'Zum Team', "switchTab('squad'); squadSub='training'; renderCurrentTab();");
+
+  if (sched.nextType !== 'pokal' && isPokalDrawDueNow()) {
+    const pr = ensurePokal().round, iso = getPokalDates(state.year || 2026)[pr];
+    add('pokaldraw', 'info', '🎱', `Pokal-Auslosung: ${POKAL_ROUND_NAMES[pr]}`, `Gespielt wird ${inDays(iso)}, am ${fmtDateShortDe(iso)}`, 'Auslosen', 'openPokalDraw()');
+  }
+  const ck = getUserUefaComp();
+  if (sched.nextType !== 'euro' && ck && isUefaDrawDueNow(ck)) {
+    const st = state.europa[ck].stage, iso = getUefaDates(state.year || 2026, ck)[st];
+    add('uefadraw', 'info', '🎱', `${UEFA_CFG[ck].short}-Auslosung: ${getUefaDrawStageTitle(getUefaDrawStageKey(st))}`, `Gespielt wird ${inDays(iso)}, am ${fmtDateShortDe(iso)}`, 'Auslosen', `openUefaDraw('${ck}')`);
+  }
+  const ord = { red: 0, info: 1, yellow: 2 };
+  return tasks.sort((a, b) => ord[a.lvl] - ord[b.lvl]);
+}
+
+function renderOfficeTaskList() {
+  if (showAllWarnLamps) return renderWarningLampsBar();
+  const tasks = getOfficeTasks(), max = 4;
+  const vis = (showAllTasks || tasks.length <= max + 1) ? tasks : tasks.slice(0, max);
+  return `<div class="task-list">
+    <div class="task-head"><span>Was sonst ansteht</span><button type="button" onclick="showAllWarnLamps=true; renderCurrentTab();">Kontrolltafel</button></div>
+    ${tasks.length ? vis.map(k => `
+      <button type="button" class="task-row lvl-${k.lvl}" data-task="${k.id}" onclick="${k.act}">
+        <span class="task-ico">${k.icon}</span>
+        <span><strong>${k.title}</strong><small>${k.sub}</small></span>
+        <span class="task-go">${k.btn} ›</span>
+      </button>`).join('') : `<div class="task-none">Alles erledigt. Du kannst dich auf das nächste Spiel konzentrieren.</div>`}
+    ${vis.length < tasks.length ? `<button type="button" class="task-more" onclick="showAllTasks=true; renderCurrentTab();">${tasks.length - vis.length} weitere anzeigen</button>` : ''}
+  </div>`;
+}
+
+function openTaskSheet(id) {
+  taskSheetId = id;
+  document.getElementById('modal-task').classList.add('open');
+  refreshTaskSheet();
+  const box = document.querySelector('#modal-task .modal-box');
+  if (box) box.scrollTop = 0;
+}
+
+// Läuft nach jedem Neuzeichnen mit: Ist die Aufgabe erledigt, schließt sich das Fenster von selbst
+function refreshTaskSheet() {
+  const ov = document.getElementById('modal-task');
+  if (!ov || !ov.classList.contains('open')) return;
+  if (activeTab !== 'office' || !getOfficeTasks().some(k => k.id === taskSheetId)) { closeModal('modal-task'); return; }
+  const def = TASK_SHEETS[taskSheetId];
+  if (!def) { closeModal('modal-task'); return; }
+  document.getElementById('task-sheet-title').textContent = def.title;
+  const auto = def.auto ? AUTO_MODULES_DEF.find(a => a.k === def.auto) : null, on = auto && ensureAutoCfg()[def.auto];
+  document.getElementById('task-sheet-body').innerHTML = def.body() + `
+    ${auto ? `<div class="ts-foot"><span><strong>Künftig automatisch</strong><br><span class="text-muted">${auto.desc}</span></span><button type="button" class="switch-btn ${on ? 'switch-on' : 'switch-off'}" style="min-height:44px; min-width:56px; flex-shrink:0;" onclick="toggleAutoModule('${def.auto}')">${on ? 'AN' : 'AUS'}</button></div>` : ''}
+    ${def.area ? `<button type="button" class="btn main-second" onclick="closeModal('modal-task'); ${def.go}">${def.area}</button>` : ''}`;
+}
+
+// Einkaufsplan: füllt alle Artikel im Verhältnis zur Nachfrage auf (höchstens vier Wochen Vorrat, Lager und Konto begrenzen)
+function getMerchRestockPlan() {
+  const uc = getUC(), m = ensureMarketing();
+  const free = Math.max(0, getMerchWarehouseCap() - getMerchTotalStock());
+  const dem = estimateWeeklyMerchSales(true).byId;
+  const want = {};
+  let sum = 0;
+  BMH_MERCH_DEF.forEach(d => { want[d.id] = Math.max(0, dem[d.id].demand * 4 - (m.items[d.id].stock || 0)); sum += want[d.id]; });
+  const build = f => {
+    const rows = BMH_MERCH_DEF.map(d => {
+      const qty = Math.floor(want[d.id] * f);
+      return { d, qty, cost: Math.round(qty * d.cost * (qty >= 500 ? 0.9 : 1)) };
+    }).filter(x => x.qty > 0);
+    return { rows, qty: rows.reduce((s, x) => s + x.qty, 0), cost: rows.reduce((s, x) => s + x.cost, 0) };
+  };
+  if (!sum || !free) return { rows: [], qty: 0, cost: 0, free, lim: 'Lager' };
+  let f = Math.min(1, free / sum), lim = f < 1 ? 'Lager' : '';
+  let plan = build(f);
+  const money = Math.max(0, uc.budget);
+  for (let i = 0; i < 40 && plan.cost > money; i++) { f *= Math.min(0.97, money / plan.cost); plan = build(f); lim = 'Konto'; }
+  if (plan.cost > money) plan = { rows: [], qty: 0, cost: 0 };
+  return { ...plan, free, lim };
+}
+
+function restockAllMerch() {
+  const plan = getMerchRestockPlan();
+  if (!plan.rows.length) { showToast(plan.lim === 'Konto' ? 'Zu wenig Guthaben auf dem Girokonto!' : 'Das Lager ist voll.'); return; }
+  const uc = getUC(), m = ensureMarketing(), fin = ensureFinances();
+  uc.budget -= plan.cost;
+  plan.rows.forEach(x => { m.items[x.d.id].stock += x.qty; });
+  fin.season.merchExp += plan.cost;
+  fin.season.exp += plan.cost;
+  addLedgerEntry(`🧣 Einkauf Fanshop (${plan.qty.toLocaleString('de-DE')} Stk)`, -plan.cost);
+  saveGame();
+  showToast(`🧣 Fanshop aufgefüllt: ${plan.qty.toLocaleString('de-DE')} Artikel (-${fmtShort(plan.cost)})`);
+  renderCurrentTab();
+}
+
+const TASK_SHEETS = {
+  merch: {
+    title: '🧣 Fanshop auffüllen', auto: 'merch', area: 'Preise und Lager im Fanshop ansehen', go: "clubSub='marketing'; mktSub='merch'; switchTab('stadium');",
+    body() {
+      const uc = getUC(), m = ensureMarketing(), plan = getMerchRestockPlan(), dem = estimateWeeklyMerchSales(true).byId;
+      const lot = ({ 1:250, 2:150, 3:100, 4:50, 5:25 }[uc.lg] || 100) * 4;
+      return `<p>Gekauft wird passend zur Nachfrage. ${plan.lim === 'Lager' ? `Platz ist noch für ${plan.free.toLocaleString('de-DE')} Stück.` : plan.lim === 'Konto' ? 'Dein Konto begrenzt den Einkauf.' : 'Das reicht für etwa vier Heimspiele.'}</p>
+        <button type="button" class="btn btn-gold main-go" ${plan.rows.length ? '' : 'disabled'} onclick="restockAllMerch()">${plan.rows.length ? `Alle auffüllen, ${fmtShort(plan.cost)}` : plan.lim === 'Konto' ? 'Dafür fehlt das Geld' : 'Lager ist voll'}</button>
+        <div class="ts-sec">Oder selbst wählen</div>
+        ${BMH_MERCH_DEF.map(d => {
+          const c = Math.round(lot * d.cost * (lot >= 500 ? 0.9 : 1)), st = m.items[d.id].stock || 0;
+          return `<div class="ts-row"><span><strong>${d.icon} ${d.name}</strong><small>${st ? `${st.toLocaleString('de-DE')} auf Lager` : '<span class="text-red">Ausverkauft</span>'}, Nachfrage ${dem[d.id].demand.toLocaleString('de-DE')} pro Heimspiel</small></span><button type="button" class="btn" ${plan.free > 0 && uc.budget >= c ? '' : 'disabled'} onclick="orderMerchItem('${d.id}', ${lot})">+${Math.min(lot, plan.free || lot).toLocaleString('de-DE')}</button></div>`;
+        }).join('')}`;
+    }
+  },
+  season: {
+    title: '🎟️ Dauerkarten verkaufen', area: 'Mehr Einzelheiten im Verein', go: "clubSub='marketing'; mktSub='season'; switchTab('stadium');",
+    body() {
+      const t = ensureMarketing().seasonTickets, cur = t.discPct || 18, fm = getDiffCfg().finMult;
+      const opts = [10, 18, 25]; if (!opts.includes(cur)) opts[cur < 14 ? 0 : cur < 22 ? 1 : 2] = cur;
+      const p = getSeasonTicketOfferPreview(cur);
+      return `<p>Mehr Rabatt bringt mehr Stammgäste und sofort Geld, dafür weniger Einnahmen an der Tageskasse. Das geht nur einmal pro Saison.</p>
+        <div class="ts-pick">${opts.map(o => { const x = getSeasonTicketOfferPreview(o); return `<button type="button" class="${o === cur ? 'on' : ''}" aria-pressed="${o === cur}" onclick="ensureMarketing().seasonTickets.discPct=${o}; saveGame(); refreshTaskSheet();"><strong>${o}% Rabatt</strong><small>${x.totalSold.toLocaleString('de-DE')} Karten</small><small>${fmtShort(Math.round(x.revenue * fm))}</small></button>`; }).join('')}</div>
+        <button type="button" class="btn btn-gold main-go" onclick="executeSeasonTicketSale()">Verkaufen, +${fmtShort(Math.round(p.revenue * fm))}</button>`;
+    }
+  },
+  sponsors: {
+    title: '💼 Sponsoren auswählen', auto: 'sponsors', area: 'Alle Sponsoren ansehen', go: "officeSub='sponsors'; renderCurrentTab();",
+    body() {
+      const uc = getUC(), sp = ensureSponsors(), free = SPONSOR_SLOTS.filter(sl => !sp[sl.key]), sl = free[0];
+      return `<p>${free.length > 1 ? `Noch ${free.length} freie Plätze. Danach kommt: ${free[1].title}.` : 'Das ist der letzte freie Platz.'}</p>
+        <div class="ts-sec">${sl.icon} ${sl.title}</div>
+        ${getSponsorOffersForSlot(sl.key, uc.lg).map((o, i) => `<div class="ts-row"><span><strong>${o.name}</strong><small>${fmtShort(o.base)} ${sl.fixLabel}, ${sl.bonusLabel} ${fmtShort(o.bonus)}</small><small>${o.years === 1 ? '1 Saison' : `${o.years} Saisonen`}${o.clause ? `. Ziel ${o.clause.label}: +${fmtShort(o.clause.bonus)}, sonst -${fmtShort(o.clause.penalty)}` : ''}</small></span><button type="button" class="btn" onclick="signSponsor('${sl.key}', ${i})">Unterschreiben</button></div>`).join('')}`;
+    }
+  },
+  contracts: {
+    title: '✍️ Verträge verlängern', auto: 'contracts', area: 'Alle Verträge ansehen', go: "switchTab('squad'); squadSub='contracts'; renderCurrentTab();",
+    body() {
+      const uc = getUC(), md = state.leagues[getClubLid(uc)].md;
+      const exp = uc.squad.filter(p => !p.retiring && !p.loanIn && (p.contract || 1) <= 1).sort((a, b) => b.str - a.str);
+      const more = exp.reduce((s, p) => s + Math.max(0, getPlayerDesiredSalary(p, uc.lg) - (p.sal || 0)), 0);
+      return `<p>Ohne neuen Vertrag gehen diese Spieler im Sommer ablösefrei.</p>
+        <button type="button" class="btn btn-gold main-go" onclick="renewAllExpiringContracts()">${exp.length === 1 ? 'Um 2 Jahre verlängern' : `Alle ${exp.length} um 2 Jahre verlängern`}</button>
+        <p style="margin-top:7px;">${more > 0 ? `Kostet zusammen ${fmtShort(more)} mehr Gehalt pro Woche.` : 'Die Gehälter bleiben gleich.'}</p>
+        <div class="ts-sec">Oder einzeln verhandeln</div>
+        ${exp.map(p => { const lock = (p.negLockMd || -10) - md; return `<div class="ts-row"><span><strong>${p.name}</strong><small>${p.pos}, Stärke ${p.str}, ${p.age} Jahre</small><small>${fmtShort(p.sal)} pro Woche, will ${fmtShort(getPlayerDesiredSalary(p, uc.lg))}</small></span><button type="button" class="btn" ${lock > 0 ? 'disabled' : ''} onclick="openContractModal('${p.id}')">${lock > 0 ? `In ${lock} Spieltagen` : 'Verhandeln'}</button></div>`; }).join('')}`;
+    }
+  },
+  stadium: {
+    title: '🏟️ Stadion pflegen', auto: 'stadium', area: 'Stadiontechnik ansehen', go: "clubSub='stadium'; stadSub='tech'; switchTab('stadium');",
+    body() {
+      const uc = getUC(), sd = ensureStadiumData(uc);
+      const row = (type, title, sub, lbl) => { const c = getMaintainCost(uc, type); return `<div class="ts-row"><span><strong>${title}</strong><small>${sub}</small></span><button type="button" class="btn btn-gold" ${uc.budget >= c ? '' : 'disabled'} onclick="repairStadium('${type}')">${lbl}, ${fmtShort(c)}</button></div>`; };
+      return (sd.pitch < 98 ? row('pitch', `🌱 Rasen ${sd.pitch}%`, 'Unter 60% verletzen sich Spieler leichter', 'Neu verlegen') : '')
+        + (sd.condition < 98 ? row('condition', `🧱 Gebäude ${sd.condition}%`, 'Unter 70% bleiben Zuschauer weg', 'Sanieren') : '')
+        + (!sd.heating ? row('heating', '🔥 Rasenheizung fehlt', 'Im Winter leiden Rasen und Zuschauerzahl', 'Einbauen') : '');
+    }
+  },
+  offers: { title: '📩 Angebote für deine Spieler', area: 'Zum Transfermarkt', go: "switchTab('transfers'); transSub='offers'; renderCurrentTab();", body() { return renderOffersView(); } }
+};
+
+// Auf dem Handy blendet sich die untere Leiste aus, solange der große Knopf der Zentrale sichtbar ist
+let mainCtaObserver = null;
+function watchMainCta() {
+  if (mainCtaObserver) { mainCtaObserver.disconnect(); mainCtaObserver = null; }
+  const btn = document.getElementById('main-cta-btn');
+  const set = v => { if (document.body && document.body.classList) document.body.classList.toggle('main-cta-visible', v); };
+  if (!btn || typeof IntersectionObserver === 'undefined') { set(false); return; }
+  mainCtaObserver = new IntersectionObserver(es => set(es[es.length - 1].isIntersecting), { rootMargin: '0px 0px -60px 0px' });
+  mainCtaObserver.observe(btn);
 }
 
 /* ---------- 3. NACHRICHTEN-ZENTRALE / BMH NEWS-TICKER ---------- */
@@ -14977,12 +15309,7 @@ function getGlobalNextMatchMeta() {
   };
 }
 
-function updateGlobalPlayButton() {
-  const dock = document.getElementById('global-cta-dock');
-  const btn = document.getElementById('cta-dock-btn');
-  const kickerEl = document.getElementById('cta-dock-kicker');
-  const matchEl = document.getElementById('cta-dock-match');
-  if (!dock || !btn || !state || !state.clubs || !state.userClubId) return;
+function getNextActionInfo() {
   const meta = getGlobalNextMatchMeta();
   const info = getNextMatchScheduleInfo();
   const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
@@ -15057,6 +15384,16 @@ function updateGlobalPlayButton() {
     matchTxt = opp ? `${m.h===uc.id?'Heim':'Ausw.'} vs. ${opp.name}` : `Spieltag ${lg.md+1}`;
   }
 
+  return { tone, kicker, matchTxt, meta, type: t };
+}
+
+function updateGlobalPlayButton() {
+  const dock = document.getElementById('global-cta-dock');
+  const btn = document.getElementById('cta-dock-btn');
+  const kickerEl = document.getElementById('cta-dock-kicker');
+  const matchEl = document.getElementById('cta-dock-match');
+  if (!dock || !btn || !state || !state.clubs || !state.userClubId) return;
+  const { tone, kicker, matchTxt, meta } = getNextActionInfo();
   dock.className = tone;
   if (kickerEl) kickerEl.textContent = kicker;
   if (matchEl) matchEl.textContent = matchTxt;
@@ -15543,7 +15880,7 @@ function renderIntroHtml() {
           </div>
           <button type="button" class="btn btn-gold btn-block btn-sm" onclick="introGoStep('${nx.key}')">${nx.btn} ▶</button>
         ` : `
-          <div style="font-size:12px; line-height:1.45; margin-bottom:8px;"><strong class="text-green">Alles bereit!</strong> Mit dem goldenen Knopf ganz unten geht es immer zum nächsten Termin: Spiel, Auslosung oder Saisonende. Unter „Offene Aufgaben“ siehst du, was sonst noch wartet.</div>
+          <div style="font-size:12px; line-height:1.45; margin-bottom:8px;"><strong class="text-green">Alles bereit!</strong> Der große Knopf gleich hier drunter führt immer zum nächsten Termin: Spiel, Auslosung oder Saisonende. Unter „Was sonst ansteht“ erledigst du den Rest direkt hier im Büro.</div>
           <button type="button" class="btn btn-gold btn-block btn-sm" onclick="endIntro(true)">Einführung beenden ✓</button>
         `}
       </div>`;
@@ -15577,6 +15914,8 @@ function renderCurrentTab() {
   else if (activeTab === 'transfers') mc.innerHTML = renderTransfersTab();
   else if (activeTab === 'stats') mc.innerHTML = renderStatsTab();
   else if (activeTab === 'stadium') mc.innerHTML = renderStadiumTab();
+  watchMainCta();
+  refreshTaskSheet();
 }
 
 function refreshSettingsModal() {
@@ -20702,9 +21041,6 @@ function renderOfficeOverview() {
   const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
   const schedInfo = getNextMatchScheduleInfo();
   const curDateLbl = fmtDateShortDe(schedInfo.currentDate);
-  const pokalNext = schedInfo.nextType === 'pokal';
-  const euroNext = schedInfo.nextType === 'euro';
-  let nextHtml = '';
   const wk = calcWeeklyFinanceBreakdown();
   const strBd = getTeamStrBreakdown(uc.id);
   const totalInv = getTotalInvestments();
@@ -20715,135 +21051,27 @@ function renderOfficeOverview() {
   const fmtSign = v => (v >= 0 ? '+' : '') + v.toFixed(1).replace('.', ',');
   const strExplain = `Ø Startelf ${strBd.rawAvg.toFixed(1).replace('.',',')} ${strBd.fitPosMod<-0.1?`• Fit/Pos ${fmtSign(strBd.fitPosMod)}`:''} • Moral ${fmtSign(strBd.moraleMod)} • Stab ${fmtSign(strBd.staffMod)}${strBd.bonusMod>0?` • Prämie ${fmtSign(strBd.bonusMod)}`:''} = ⚡${strBd.total}`;
 
-  // Pressekonferenz-Banner vor Topspielen (falls aktiviert)
-  const pkInfoOv = getNextUpcomingTopMatchPkInfo();
-  if (pkInfoOv) {
-    const pkHeld = state.pkState && state.pkState.done && state.pkState.matchKey === pkInfoOv.key;
-    if (pkHeld) {
-      nextHtml = `
-        <div class="stat-box flex-between" style="margin-bottom:8px; border-color:var(--green); font-size:10.5px;">
-          <span>🎙️ <strong class="text-green">PK vor ${pkInfoOv.oppName} gehalten</strong> • +${state.pkState.userStrMod.toFixed(1)} ⚡ Team${state.pkState.oppStrMod>=0.5?` (Gegner +${state.pkState.oppStrMod.toFixed(1)} ⚡)`:''}</span>
-          <span class="pill lp-3">BEREIT ✓</span>
-        </div>` + nextHtml;
-    } else {
-      nextHtml = `
-        <div class="panel-navy" style="margin-bottom:8px; border-color:var(--blue); padding:8px 9px;">
-          <div class="flex-between" style="margin-bottom:4px; flex-wrap:wrap; gap:4px;">
-            <span class="retro-title text-blue" style="font-size:11px;">🎙️ ${pkInfoOv.tag} • PRESSEKONFERENZ</span>
-            <span class="pill lp-2">2 FRAGEN</span>
-          </div>
-          <div class="mono text-muted" style="font-size:10px; margin-bottom:6px;">${pkInfoOv.reason} gegen <strong>${pkInfoOv.oppName}</strong> — deine Antworten beeinflussen Teamstärke, Moral &amp; die Sportzeitung!</div>
-          <button class="btn btn-xs btn-blue btn-block" onclick="openPressConferenceModal(getNextUpcomingTopMatchPkInfo(), null)">🎙️ Pressekonferenz jetzt halten ▶</button>
-        </div>` + nextHtml;
-    }
-  }
-
-  // Vorzeitige Live-Auslosung 2–3 Wochen VOR dem DFB-Pokal- oder Europapokalspiel direkt im Büro anzeigen!
-  const pkOv = ensurePokal();
-  if (!pokalNext && isPokalDrawDueNow()) {
-    const pkMatchIso = getPokalDates(state.year || 2026)[pkOv.round];
-    const pkDays = Math.max(0, diffDaysIso(schedInfo.currentDate, pkMatchIso));
-    nextHtml = `
-      <div class="panel-pokal">
-        <div class="flex-between" style="margin-bottom:5px; flex-wrap:wrap; gap:4px;">
-          <span class="retro-title text-gold" style="font-size:11.5px;">🎱 DFB-POKAL AUSLOSUNG • ${POKAL_ROUND_NAMES[pkOv.round]}</span>
-          <span class="pill lp-4">IN ${pkDays} TAGEN</span>
-        </div>
-        <div class="mono text-muted" style="font-size:10.5px; margin-bottom:7px;">
-          Die Lostrommel steht bereit (2–3 Wochen vor dem Spieltermin am <strong class="text-gold">${fmtDateShortDe(pkMatchIso)}</strong>)!
-        </div>
-        <button class="btn btn-gold btn-sm btn-block retro-title" onclick="openPokalDraw()">🎱 LIVE-AUSLOSUNG JETZT STARTEN ▶</button>
-      </div>` + nextHtml;
-  }
-  const uCkOv = getUserUefaComp();
-  if (!euroNext && uCkOv && isUefaDrawDueNow(uCkOv)) {
-    const euSt = state.europa[uCkOv].stage;
-    const euMatchIso = getUefaDates(state.year || 2026, uCkOv)[euSt];
-    const euDays = Math.max(0, diffDaysIso(schedInfo.currentDate, euMatchIso));
-    const skLbl = getUefaDrawStageTitle(getUefaDrawStageKey(euSt));
-    nextHtml = `
-      <div class="panel-uefa">
-        <div class="flex-between" style="margin-bottom:5px; flex-wrap:wrap; gap:4px;">
-          <span class="retro-title text-gold" style="font-size:11.5px;">🎱 ${UEFA_CFG[uCkOv].short} AUSLOSUNG • ${skLbl}</span>
-          <span class="pill ${UEFA_CFG[uCkOv].badge}">IN ${euDays} TAGEN</span>
-        </div>
-        <div class="mono text-muted" style="font-size:10.5px; margin-bottom:7px;">
-          Europapokal-Auslosung 2–3 Wochen vor Anpfiff am <strong class="text-gold">${fmtDateShortDe(euMatchIso)}</strong>!
-        </div>
-        <button class="btn btn-blue btn-sm btn-block retro-title" onclick="openUefaDraw('${uCkOv}')">🎱 UEFA-AUSLOSUNG STARTEN ▶</button>
-      </div>` + nextHtml;
-  }
-
   const mgrsOv = ensureManagers();
-  const twOv = getTransferWindowStatus();
-  if (twOv.isDeadlineDay) {
-    const ddCntOv = (state.intlMarket || []).filter(p => p.cat === 'deadline').length;
-    nextHtml = `
-      <div class="panel-deadline">
-        <div class="flex-between" style="margin-bottom:4px; flex-wrap:wrap; gap:4px;">
-          <span class="retro-title text-gold" style="font-size:11.5px;">🔥 ${twOv.label} (bis ${fmtDateShortDe(twOv.endIso)})</span>
-          <span class="pill lp-1">${twOv.daysLeft===0?'HEUTE!':`${twOv.daysLeft}T`}</span>
-        </div>
-        <div class="mono" style="font-size:10px; color:#fecaca; margin-bottom:6px;">
-          ${ddCntOv} Last-Minute-Deals (-30%) &amp; ${state.offers.length} Kaufangebot(e) warten vor Fensterschluss!
-        </div>
-        <div class="grid-2">
-          <button class="btn btn-xs btn-gold" onclick="switchTab('transfers'); transSub='buy'; applyMarketPreset('deadline');">⏰ Zu den Deals</button>
-          <button class="btn btn-xs btn-red" onclick="switchTab('transfers'); transSub='offers'; renderCurrentTab();">📩 Angebote (${state.offers.length})</button>
-        </div>
-      </div>` + nextHtml;
-  }
   const isOnlineMode = !!(typeof onlineCtx !== 'undefined' && onlineCtx.active);
   const isHotseatMulti = !isOnlineMode && mgrsOv.length > 1;
-  const isHotseatWaiting = isHotseatWaitingForNextPlayer();
-  const nextHotseatIdx = isHotseatMulti ? getHotseatNextUnplayedIdx(state.activeMgrIdx) : -1;
-  const nextHotseatMgr = nextHotseatIdx >= 0 ? mgrsOv[nextHotseatIdx] : null;
-  const hotseatBarHtml = isHotseatMulti ? `
-    <div class="panel" style="border-color:var(--blue); background:linear-gradient(135deg,#0c1c2e 0%,#10261b 100%); padding:8px 10px;">
-      <div class="flex-between" style="margin-bottom:${isHotseatWaiting?'6px':'2px'}; flex-wrap:wrap; gap:4px;">
-        <span class="retro-title text-blue" style="font-size:11px;">👥 HOTSEAT • SPIELER ${state.activeMgrIdx+1}/${mgrsOv.length}: ${state.managerName}</span>
-        <span class="pill lp-2">${isHotseatWaiting ? 'Zug beendet' : 'Am Zug (Live-Spiel)'}</span>
-      </div>
-      ${isHotseatWaiting && nextHotseatMgr ? `
-        <button class="btn btn-blue btn-block retro-title btn-sm" style="padding:9px;" onclick="switchActiveManager(${nextHotseatIdx}, true)">🔄 WEITER AN ${nextHotseatMgr.managerName.toUpperCase()} ▶</button>
-      ` : `<div class="mono text-muted" style="font-size:10px;">Starte unten direkt dein Live-Spiel — danach ist automatisch ${nextHotseatMgr ? `<strong>${nextHotseatMgr.managerName}</strong>` : 'der nächste Spieltag'} dran!</div>`}
-    </div>` : '';
+  const hotseatBarHtml = isHotseatMulti && !isHotseatWaitingForNextPlayer() ? `<div class="mono text-muted" style="font-size:12px; margin-bottom:8px;">👥 Hotseat: <strong>${escHtml(state.managerName)}</strong> ist dran (Spieler ${state.activeMgrIdx+1} von ${mgrsOv.length})</div>` : '';
 
   const newsArr = ensureNews();
   const unreadNews = newsArr.filter(n => n.unread).length;
   const latestNewsHtml = `
-    <div class="news-ticker-box">
+    <div class="news-ticker-box news-quiet">
       <div class="flex-between news-head" style="margin-bottom:4px;">
         <span class="retro-title text-gold" style="font-size:10.5px;">NEWS-TICKER ${unreadNews?`<span class="pill lp-1" style="margin-left:4px;">${unreadNews} NEU</span>`:''}</span>
         <div class="flex-center news-actions" style="gap:4px;">
-          ${state.lastNewspaper ? `<button class="btn btn-xs btn-gold" onclick="openNewspaperModal(false)">🗞️ Zeitung</button>` : ''}
-          <button class="btn btn-xs btn-green" onclick="openAutoModal()">🤖 KI-Auto (${AUTO_MODULES_DEF.filter(m=>ensureAutoCfg()[m.k]).length}/8)</button>
-          <button class="btn btn-xs btn-blue" onclick="openNewsModal()">📰 Postfach</button>
-          ${newsArr.length ? `<button class="btn btn-xs btn-red" title="Postfach leeren" onclick="clearNewsInbox()">🗑️</button>` : ''}
+          ${state.lastNewspaper ? `<button class="btn btn-xs" onclick="openNewspaperModal(false)">🗞️ Zeitung</button>` : ''}
+          <button class="btn btn-xs" onclick="openAutoModal()">🤖 KI-Auto (${AUTO_MODULES_DEF.filter(m=>ensureAutoCfg()[m.k]).length}/8)</button>
+          <button class="btn btn-xs" onclick="openNewsModal()">📰 Postfach</button>
         </div>
       </div>
       ${newsArr.length ? newsArr.slice(0, 2).map(n => `<div class="mono" style="font-size:10.5px; padding:2px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer;" onclick="openNewsModal()">${n.icon} <strong>${n.title}</strong> <span class="text-muted">— ${n.text}</span></div>`).join('') : '<div class="mono text-muted" style="font-size:10.5px; padding:2px 0;">📭 Postfach leer — keine aktuellen Meldungen.</div>'}
     </div>`;
 
   const onlineTopHtml = isOnlineMode ? renderOnlineStatusBar() : '';
-  const nextModeOff = getUpcomingMatchMode();
-  const unavailStarters = uc.squad.slice(0, 11).filter(p => isPlayerUnavailableForMode(p, nextModeOff, true));
-  const lineupAlertHtml = unavailStarters.length ? `
-    <div class="panel" style="border-color:var(--red); background:linear-gradient(135deg, rgba(239,68,68,0.18), rgba(15,23,42,0.9)); padding:8px 10px;">
-      <div class="flex-between" style="gap:6px; flex-wrap:wrap;">
-        <div style="min-width:0; flex:1;">
-          <div class="retro-title text-red" style="font-size:11px;">⚠️ STARTELF-WARNUNG (${unavailStarters.length} AUSFALL${unavailStarters.length>1?'E':''}${nextModeOff==='euro'?' • UEFA':''})</div>
-          <div class="mono" style="font-size:10px; color:#fecaca; margin-top:2px;">
-            ${unavailStarters.map(p => `${p.name} (${getPlayerUnavailableReason(p, nextModeOff)})`).join(' • ')}
-          </div>
-        </div>
-        <div class="flex-center" style="gap:4px; flex-shrink:0;">
-          <button type="button" class="btn btn-xs btn-gold" onclick="quickFixUnavailableStarters()">⚡ Auto-Ersatz</button>
-          <button type="button" class="btn btn-xs" onclick="switchTab('squad'); squadSub='lineup'; renderCurrentTab();">👕 Kader</button>
-        </div>
-      </div>
-    </div>` : '';
-
   const foldSt = officeFoldState || { weekly: false, trophies: false, strFormula: false };
   const rtQuick = getBankRating(), txQuick = calcTaxPreview(), fnQuick = ensureFinances();
   const weeklyFoldHtml = `
@@ -20920,49 +21148,16 @@ function renderOfficeOverview() {
       ` : ''}
     </div>`;
 
-  const agendaEventsHtml = (() => {
-    const dynOv = ensureBmhDyn();
-    let alerts = '';
-    if (dynOv && dynOv.pendingEvent) {
-      alerts += `<div class="panel" style="border-left:3px solid var(--gold); cursor:pointer;" onclick="openDilemmaModal()">
-        <div class="flex-between" style="gap:6px;">
-          <div>
-            <div class="mono text-gold" style="font-size:9.5px; font-weight:800;">OFFENE ENTSCHEIDUNG • ${dynOv.pendingEvent.tag}</div>
-            <div style="font-weight:800; font-size:12px; margin-top:2px;">${dynOv.pendingEvent.title}</div>
-          </div>
-          <button type="button" class="btn btn-xs btn-gold">Entscheiden ▶</button>
-        </div>
-      </div>`;
-    }
-    if (dynOv && dynOv.pendingOffer) {
-      alerts += `<div class="panel" style="border-left:3px solid var(--blue); cursor:pointer;" onclick="openPoachModal()">
-        <div class="flex-between" style="gap:6px;">
-          <div class="flex-center" style="justify-content:flex-start; gap:7px;">
-            ${renderClubLogo(dynOv.pendingOffer.clubId, 26)}
-            <div>
-              <div class="mono text-blue" style="font-size:9.5px; font-weight:800;">ABWERBE-ANGEBOT • ${dynOv.pendingOffer.name}</div>
-              <div class="mono text-muted" style="font-size:10px;">${dynOv.pendingOffer.leagueShort} • Budget ${fmtShort(dynOv.pendingOffer.budget + dynOv.pendingOffer.signBonus)}</div>
-            </div>
-          </div>
-          <button type="button" class="btn btn-xs btn-blue">Prüfen ▶</button>
-        </div>
-      </div>`;
-    }
-    return alerts;
-  })();
-
   return onlineTopHtml + `
     <div class="desktop-2col">
       <div>
         <div class="office-col-hdr">
-          <span>1. Nächstes Spiel &amp; Tagesordnung</span>
+          <span>Heute</span>
           <span class="mono text-muted" style="font-size:9.5px;">${curDateLbl}</span>
         </div>
         ${hotseatBarHtml}
-        ${lineupAlertHtml}
-        ${nextHtml}
-        ${agendaEventsHtml}
-        ${renderWarningLampsBar()}
+        ${renderOfficeMainCard()}
+        ${renderOfficeTaskList()}
         ${latestNewsHtml}
         ${state.lastTrainReport ? `<div class="panel" style="border-left:3px solid var(--green); padding:8px 10px;"><div class="stat-label text-green">Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
         ${state.lastReport ? `<button class="btn btn-sm btn-block" style="margin-bottom:10px;" onclick="openMatchReport()">Letzten Spielbericht &amp; Zeitung öffnen</button>` : ''}
@@ -20970,18 +21165,16 @@ function renderOfficeOverview() {
 
       <div class="office-right-lamps">
         <div class="office-col-hdr">
-          <span>2. Klub-KPIs &amp; Status</span>
+          <span>Dein Verein</span>
           <span class="text-muted" style="font-size:9.5px;">${state.managerName}</span>
         </div>
         ${renderBoardTrustPanel()}
         <div class="panel">
           <div class="panel-hdr">
             <span class="panel-title">Vereins-Übersicht</span>
-            <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:10px;" onclick="toggleOfficeFold('strFormula')">${foldSt.strFormula ? '▾' : '▸'} Formel</button>
+            <button type="button" class="btn btn-xs" style="padding:2px 7px; font-size:10px;" onclick="toggleOfficeFold('strFormula')">${foldSt.strFormula ? '▾' : '▸'} Stärke-Formel</button>
           </div>
           <div class="grid-2">
-            <div class="stat-box"><div class="stat-label">Kontostand</div><div class="stat-val mono ${uc.budget<0?'text-red':'text-gold'}">${fmtEuro(uc.budget)}</div></div>
-            <div class="stat-box"><div class="stat-label">Stärke &amp; Moral</div><div class="stat-val mono">${strBd.total} • <span style="color:${moraleColor(uc.morale)}">${uc.morale}%</span></div></div>
             <div class="stat-box"><div class="stat-label">Geldanlagen</div><div class="stat-val mono text-green">${fmtShort(totalInv)}</div></div>
             <div class="stat-box"><div class="stat-label">UEFA / Pokal</div><div class="stat-val mono text-blue">${fmtShort(state.uefaEarnings + (ensurePokal().earnings||0))}</div></div>
           </div>
