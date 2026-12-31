@@ -2874,6 +2874,17 @@
   body.club-theme-on #modal-match .panel-navy {
     border-color: var(--club-primary) !important;
   }
+  .intro-card { border-color: var(--gold) !important; border-left: 4px solid var(--gold) !important; }
+  .intro-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px; margin-bottom: 8px; }
+  .intro-step {
+    display: flex; align-items: center; gap: 9px; text-align: left; width: 100%; min-height: 44px;
+    padding: 7px 9px; font: inherit; font-size: 11.5px; line-height: 1.35; color: inherit; cursor: pointer;
+    background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 6px;
+  }
+  .intro-step.is-next { border-color: var(--gold); background: rgba(250, 204, 21, 0.10); }
+  .intro-step.is-done { opacity: 0.65; }
+  .intro-mark { flex: 0 0 24px; text-align: center; font-size: 16px; font-weight: 900; color: var(--green); }
+  body.theme-light .intro-step { background: rgba(15, 23, 42, 0.04); border-color: rgba(15, 23, 42, 0.2); }
   .shout-bar {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -5866,7 +5877,40 @@ function buildSquad(id, lg, baseStr, isUserClub = false) {
     if (full.length >= maxTotal) break;
     full.push(p);
   }
-  return full.slice(0, Math.max(maxTotal, starters.length));
+  const squad = full.slice(0, Math.max(maxTotal, starters.length));
+  return isUserClub ? fillUserSquadDepth(squad, id, lg, baseStr, rnd) : squad;
+}
+
+// Kadertiefe für den eigenen Verein: auf mind. 21 Spieler (2 TW, 7 ABW, 7 MF, 5 ST) auffüllen, damit Rotation möglich ist.
+// Die Ergänzungsspieler liegen 5-7 Punkte unter dem Vereinsniveau (KI-Klubs ermüden nicht und bleiben bei 13-16 Spielern).
+const USER_SQUAD_MIN = 21;
+function fillUserSquadDepth(squad, id, lg, baseStr, rnd = Math.random) {
+  const depth = { TW:2, ABW:7, MF:7, ST:5 };
+  const fnPool = isEngClub(id) ? ENG_FNAMES : isEspClub(id) ? ESP_FNAMES : isItaClub(id) ? ITA_FNAMES : FNAMES;
+  const lnPool = isEngClub(id) ? ENG_LNAMES : isEspClub(id) ? ESP_LNAMES : isItaClub(id) ? ITA_LNAMES : LNAMES;
+  const cnt = (pos) => squad.filter(p => p.pos === pos).length;
+  const usedIds = new Set(squad.map(p => p.id)), usedNames = new Set(squad.map(p => p.name));
+  let n = 1;
+  while (squad.length < USER_SQUAD_MIN) {
+    // Immer die Position mit der größten Lücke zuerst besetzen
+    const pos = ['ABW','MF','ST','TW'].sort((a, b) => (depth[b] - cnt(b)) - (depth[a] - cnt(a)))[0];
+    let name = '';
+    for (let t = 0; t < 12; t++) {
+      name = `${fnPool[Math.floor(rnd() * fnPool.length)]} ${lnPool[Math.floor(rnd() * lnPool.length)]}`;
+      if (!usedNames.has(name)) break;
+    }
+    let pId = `${id}_d${n++}`;
+    while (usedIds.has(pId)) pId = `${id}_d${n++}`;
+    usedIds.add(pId); usedNames.add(name);
+    const str = Math.max(44, Math.min(92, Math.round(baseStr) - 7 + Math.floor(rnd() * 3)));
+    const age = 19 + Math.floor(rnd() * 12);
+    squad.push({
+      id:pId, name, pos, str, age, fit:96, morale:75, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+      contract: 2 + (hashStr(pId + '_ct') % 3), inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
+      val:calcValue(str, age), sal:calcSalary(str, lg)
+    });
+  }
+  return squad;
 }
 
 function shuffleArr(arr) {
@@ -11250,6 +11294,7 @@ function acceptNewClubAfterSacking(newClubId) {
     const raw = DE_CLUBS_RAW.find(r => r[0] === newClubId);
     newClub.squad = buildSquad(newClubId, newClub.lg, raw ? raw[10] : 60, true);
   }
+  fillUserSquadDepth(newClub.squad, newClubId, newClub.lg, getClubTargetStr(newClub));
   const spOffers = getSponsorOffersForSlot('main', newClub.lg);
   const spMain = { ...spOffers[0], yearsLeft: spOffers[0].years };
   state.sponsor = { name: spMain.name, base: spMain.base, win: spMain.bonus };
@@ -14001,6 +14046,7 @@ function buildFreshManagerProfile(name, clubId) {
     const raw = DE_CLUBS_RAW.find(r => r[0] === clubId);
     c.squad = buildSquad(clubId, c.lg, raw ? raw[10] : 60, true);
   }
+  fillUserSquadDepth(c.squad, clubId, c.lg, getClubTargetStr(c));
   const prevSnap = extractCurrentManagerSnapshot();
   const prevIdx = state.activeMgrIdx;
   state.userClubId = clubId;
@@ -14551,6 +14597,8 @@ function startNewGame() {
   statsFilter = getClubLid(getUC());
   euroComp = getUserUefaComp() || 'ucl';
   officeSub = 'overview';
+  // Einführung nur in Solo-Karrieren und nur, solange sie noch nie beendet oder ausgeblendet wurde
+  if (startHotseatCount === 1 && !isIntroOff()) state.intro = { ticked: {} };
   saveGame(); enterGame(); openClubGoalsModal('start');
 }
 function enterGame() {
@@ -14931,11 +14979,136 @@ function switchTab(tab) {
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
   renderCurrentTab();
 }
+/* ---------- EINFÜHRUNG FÜR NEUE MANAGER (ERSTE SCHRITTE) ---------- */
+const INTRO_OFF_KEY = 'blm_intro_off';
+const INTRO_STEPS = [
+  { key:'sponsor', icon:'💼', title:'Trikotsponsor unterschreiben', btn:'Zu den Sponsoren',
+    why:'Sponsoren bringen jede Woche Geld.',
+    hint:'Wähle ein Angebot für das Trikot. Ein hoher Festbetrag ist sicher, eine hohe Siegprämie lohnt sich für starke Teams. Die drei anderen Plätze kannst du danach auch gleich besetzen.',
+    go:() => { officeSub = 'sponsors'; switchTab('office'); },
+    here:() => activeTab === 'office' && officeSub === 'sponsors',
+    done:() => !!ensureSponsors().main },
+  { key:'staff', icon:'🎓', title:'Ersten Mitarbeiter einstellen', btn:'Zum Personal',
+    why:'Dein Trainerstab macht die Mannschaft besser und fitter.',
+    hint:'Gut für den Anfang: ein Cheftrainer für mehr Stärke oder ein Athletiktrainer für mehr Fitness. Achte auf Handgeld und Wochengehalt. Ist dir alles zu teuer, überspring den Schritt.',
+    go:() => { officeSub = 'staff'; switchTab('office'); },
+    here:() => activeTab === 'office' && officeSub === 'staff',
+    done:() => Object.values(state.staff || {}).some(Boolean) },
+  { key:'training', icon:'🏋️', title:'Wochentraining absolvieren', btn:'Zum Training',
+    why:'Training verbessert Spieler, kostet oder bringt aber auch Fitness.',
+    hint:'Der Wochenplan ist schon sinnvoll verteilt. Tippe weiter unten auf „Wochenplan“, um ihn durchzuführen. Das geht einmal vor jedem Spiel. Mit einem Cheftrainer kannst du das Auto-Training einschalten.',
+    go:() => { squadSub = 'training'; switchTab('squad'); },
+    here:() => activeTab === 'squad' && squadSub === 'training',
+    hintAuto:'Dein Cheftrainer hat das Auto-Training übernommen und führt den Wochenplan nach jedem Spiel selbst durch. Den Plan kannst du hier trotzdem jederzeit anpassen, zum Beispiel mehr Erholung in Englischen Wochen.',
+    done:() => !!state.trainedThisWeek },
+  { key:'lineup', icon:'📋', title:'Aufstellung prüfen', btn:'Zur Aufstellung',
+    why:'Nur fitte und spielberechtigte Spieler bringen volle Leistung.',
+    hint:'„Beste 11“ stellt automatisch auf, „Frische“ schont müde Spieler. Tippe einen Spieler auf dem Feld an, um ihn zu tauschen. Wenn alles passt, bestätige hier.',
+    go:() => { squadSub = 'lineup'; switchTab('squad'); },
+    here:() => activeTab === 'squad' && squadSub === 'lineup',
+    done:() => false, confirmLbl:'Aufstellung passt ✓' }
+];
+function isIntroOff() {
+  try { return localStorage.getItem(INTRO_OFF_KEY) === '1'; } catch (e) { return false; }
+}
+function _setIntroOff(off) {
+  try { if (off) localStorage.setItem(INTRO_OFF_KEY, '1'); else localStorage.removeItem(INTRO_OFF_KEY); } catch (e) {}
+}
+function startIntro() {
+  if (!state || !state.clubs) { showToast('Starte zuerst eine Karriere!'); return; }
+  _setIntroOff(false);
+  state.intro = { ticked: {} };
+  closeModal('modal-help');
+  saveGame();
+  officeSub = 'overview'; switchTab('office');
+}
+function endIntro(finished = false) {
+  if (!state) return;
+  state.intro = null;
+  _setIntroOff(true);
+  saveGame(); renderCurrentTab();
+  showToast(finished ? '🎓 Einführung geschafft — viel Erfolg!' : '🎓 Einführung ausgeblendet. Neu starten: ☰ → Hilfe → Erste Schritte');
+}
+function isIntroStepDone(st) {
+  // Einmal erledigte Schritte bleiben abgehakt (z.B. Training nach dem nächsten Spieltag)
+  const tk = state.intro.ticked || (state.intro.ticked = {});
+  if (!tk[st.key] && st.done()) tk[st.key] = 1;
+  return !!tk[st.key];
+}
+function introTick(key) {
+  if (!state || !state.intro) return;
+  isIntroStepDone(INTRO_STEPS[0]);
+  state.intro.ticked[key] = 1;
+  saveGame();
+  introGoNext();
+}
+function introGoNext() {
+  if (!state || !state.intro) return;
+  const nx = INTRO_STEPS.find(st => !isIntroStepDone(st));
+  if (nx) nx.go();
+  else { officeSub = 'overview'; switchTab('office'); }
+  window.scrollTo?.(0, 0);
+}
+function introGoStep(key) {
+  const st = INTRO_STEPS.find(x => x.key === key);
+  if (st) { st.go(); window.scrollTo?.(0, 0); }
+}
+function renderIntroHtml() {
+  if (!state || !state.intro) return '';
+  const total = INTRO_STEPS.length;
+  const doneCnt = INTRO_STEPS.filter(isIntroStepDone).length;
+  const onOverview = activeTab === 'office' && officeSub === 'overview';
+  if (onOverview) {
+    const nx = INTRO_STEPS.find(st => !isIntroStepDone(st));
+    return `
+      <div class="panel intro-card">
+        <div class="panel-hdr">
+          <span class="panel-title">🎓 Erste Schritte (${doneCnt}/${total})</span>
+          <button type="button" class="btn btn-xs" onclick="endIntro()">Ausblenden</button>
+        </div>
+        ${nx ? `
+          <div class="intro-steps">
+            ${INTRO_STEPS.map(st => {
+              const ok = isIntroStepDone(st);
+              return `<button type="button" class="intro-step ${ok ? 'is-done' : st === nx ? 'is-next' : ''}" onclick="introGoStep('${st.key}')">
+                <span class="intro-mark">${ok ? '✓' : st.icon}</span>
+                <span><strong>${st.title}</strong><br><span class="text-muted">${st.why}</span></span>
+              </button>`;
+            }).join('')}
+          </div>
+          <button type="button" class="btn btn-gold btn-block btn-sm" onclick="introGoStep('${nx.key}')">${nx.btn} ▶</button>
+        ` : `
+          <div style="font-size:12px; line-height:1.45; margin-bottom:8px;"><strong class="text-green">Alles bereit!</strong> Mit dem goldenen Knopf ganz unten geht es immer zum nächsten Termin: Spiel, Auslosung oder Saisonende. Unter „Offene Aufgaben“ siehst du, was sonst noch wartet.</div>
+          <button type="button" class="btn btn-gold btn-block btn-sm" onclick="endIntro(true)">Einführung beenden ✓</button>
+        `}
+      </div>`;
+  }
+  const cur = INTRO_STEPS.find(st => st.here());
+  if (!cur) return '';
+  const idx = INTRO_STEPS.indexOf(cur) + 1;
+  if (isIntroStepDone(cur)) {
+    const nx = INTRO_STEPS.find(st => !isIntroStepDone(st));
+    return `
+      <div class="panel intro-card flex-between" style="gap:8px;">
+        <span style="font-size:12px;"><strong class="text-green">✓ Schritt ${idx} erledigt.</strong></span>
+        <button type="button" class="btn btn-gold btn-sm" onclick="introGoNext()">${nx ? `Weiter: ${nx.btn}` : 'Weiter ins Büro'} ▶</button>
+      </div>`;
+  }
+  const isAuto = !!(cur.hintAuto && state.autoTraining);
+  const confirmLbl = isAuto ? 'Verstanden ✓' : cur.confirmLbl;
+  return `
+    <div class="panel intro-card">
+      <div class="panel-hdr"><span class="panel-title">${cur.icon} Schritt ${idx}/${total}: ${cur.title}</span></div>
+      <div style="font-size:12px; line-height:1.45; margin-bottom:8px;">${isAuto ? cur.hintAuto : cur.hint}</div>
+      <button type="button" class="btn btn-sm ${confirmLbl ? 'btn-gold' : ''}" onclick="introTick('${cur.key}')">${confirmLbl || 'Schritt überspringen ▶'}</button>
+    </div>`;
+}
+
 function renderCurrentTab() {
   updateTopBar();
   const mc = document.getElementById('main-content');
-  if (activeTab === 'office') mc.innerHTML = renderOffice();
-  else if (activeTab === 'squad') mc.innerHTML = renderSquadTab();
+  if (activeTab === 'office') mc.innerHTML = renderIntroHtml() + renderOffice();
+  else if (activeTab === 'squad') mc.innerHTML = renderIntroHtml() + renderSquadTab();
   else if (activeTab === 'transfers') mc.innerHTML = renderTransfersTab();
   else if (activeTab === 'stats') mc.innerHTML = renderStatsTab();
   else if (activeTab === 'stadium') mc.innerHTML = renderStadiumTab();
@@ -18221,6 +18394,7 @@ function acceptPoachOffer() {
     const raw = DE_CLUBS_RAW.find(r => r[0] === newClub.id);
     newClub.squad = buildSquad(newClub.id, newClub.lg, raw ? raw[10] : 60, true);
   }
+  fillUserSquadDepth(newClub.squad, newClub.id, newClub.lg, getClubTargetStr(newClub));
   const spOffers = getSponsorOffersForSlot('main', newClub.lg);
   const spMain = { ...spOffers[0], yearsLeft: spOffers[0].years };
   state.sponsor = { name: spMain.name, base: spMain.base, win: spMain.bonus };
@@ -34842,6 +35016,19 @@ document.addEventListener('visibilitychange', () => {
    UX REDESIGN SCHRITT 5: KONTEXT-HILFEN, MODAL-UX & DESKTOP-TASTENKÜRZEL
    ========================================================================== */
 const HELP_TOPICS = {
+  start: {
+    label: 'Erste Schritte',
+    title: 'Erste Schritte als Manager',
+    html: `
+      <ul class="help-list">
+        <li><strong>Sponsoren:</strong> Im Büro unter „Spons.“ bis zu vier Verträge abschließen.</li>
+        <li><strong>Personal:</strong> Im Büro unter „Personal“ Trainer und Betreuer einstellen.</li>
+        <li><strong>Training:</strong> Im Team unter „Training“ einmal pro Woche den Wochenplan durchführen.</li>
+        <li><strong>Aufstellung:</strong> Im Team vor jedem Spiel die Startelf prüfen.</li>
+        <li><strong>Weiter:</strong> Der goldene Knopf ganz unten führt immer zum nächsten Termin.</li>
+      </ul>
+      <button type="button" class="btn btn-gold btn-block btn-sm" style="margin-top:8px;" onclick="startIntro()">🎓 Einführung starten</button>`
+  },
   shortcuts: {
     label: 'Steuerung',
     title: 'Tastenkürzel & Schnellsteuerung',
