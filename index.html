@@ -2578,6 +2578,26 @@
   body.theme-light .task-row.lvl-red small { color: #b91c1c; }
   .news-quiet .news-actions .btn { min-height: 34px; }
 
+  /* Manni, der Zeugwart, und der Zettel im Schuh */
+  .manni-card { display: grid; grid-template-columns: 46px minmax(0,1fr); gap: 11px; align-items: center; width: 100%; min-height: 62px; padding: 9px 12px; margin-bottom: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r); color: var(--text); font-family: var(--font-sans); text-align: left; cursor: pointer; }
+  .manni-card svg { width: 46px; height: 46px; display: block; border-radius: 50%; background: #334155; }
+  .manni-card q { display: block; font-size: 13.5px; line-height: 1.4; quotes: '„' '“'; }
+  .manni-card small { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; }
+  body.theme-light .manni-card { background: #ffffff; border-color: #cbd5e1; }
+  #modal-story .modal-box { max-width: 480px; border-color: var(--border); padding: 16px; }
+  #story-body { font-size: 14px; line-height: 1.55; }
+  #story-body h2 { margin: 0 0 8px; font-size: 19px; line-height: 1.25; }
+  #story-body p { margin: 0 0 12px; }
+  #story-body .btn { width: 100%; min-height: 48px; margin-top: 8px; font-size: 14px; }
+  #story-body .story-scene { display: block; width: 100%; height: auto; border-radius: var(--r); margin-bottom: 12px; }
+  #story-body input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 8px 10px; font-size: 16px; color: #1e293b; background: #fdf6dc; border: 1px solid #d6c58d; border-radius: var(--r); }
+  #story-body .story-idea { text-align: left; background: none; border: 1px dashed var(--border); color: var(--text); font-weight: 500; }
+  .story-note { position: relative; margin: 6px auto 18px; padding: 20px 18px 14px; max-width: 320px; background: linear-gradient(175deg, #f7ecc4, #ead9a0); color: #1e3a8a; transform: rotate(-1.8deg); box-shadow: 0 5px 14px rgba(0,0,0,0.45); font-family: 'Bradley Hand', 'Segoe Print', 'Noteworthy', 'Comic Sans MS', cursive; font-size: 21px; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
+  .story-note::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid rgba(120,90,30,0.25); }
+  .story-note small { display: block; margin-top: 8px; font-size: 13px; color: #6b5a2a; }
+  .story-row { display: grid; grid-template-columns: 52px minmax(0,1fr); gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13.5px; }
+  .story-row span:first-child { color: var(--muted); }
+
   /* Gezeichnetes Trainerbüro über der Zentrale */
   .coach-room { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 12px; background: #1b2420; aspect-ratio: 480 / 200; }
   .coach-room svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -3458,6 +3478,8 @@
     <div id="task-sheet-body"></div>
   </div>
 </div>
+
+<div id="modal-story" class="modal-overlay" role="dialog" aria-modal="true"><div class="modal-box"><div id="story-body"></div></div></div>
 
 <div id="modal-settings" class="modal-overlay">
   <div class="modal-box" style="max-width:560px;">
@@ -13678,7 +13700,7 @@ const MANAGER_STATE_FIELDS = [
   'userClubId','managerName','sponsor','sponsors','staff','staffMeta',
   'autoTraining','trainedThisWeek','lastTrainReport','subCfg',
   'uefaEarnings','offers','lastReport','fin','mkt','training',
-  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState','bmhDyn','priv'
+  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState','bmhDyn','priv','story'
 ];
 
 const AUTO_MODULES_DEF = [
@@ -14139,7 +14161,9 @@ function getOfficeTasks() {
     const st = state.europa[ck].stage, iso = getUefaDates(state.year || 2026, ck)[st];
     add('uefadraw', 'info', '🎱', `${UEFA_CFG[ck].short}-Auslosung: ${getUefaDrawStageTitle(getUefaDrawStageKey(st))}`, `Gespielt wird ${inDays(iso)}, am ${fmtDateShortDe(iso)}`, 'Auslosen', `openUefaDraw('${ck}')`);
   }
-  const ord = { red: 0, info: 1, yellow: 2 };
+  const stInfo = storyPendingInfo();
+  if (stInfo) add('story', 'story', stInfo.icon, stInfo.title, 'Nimm dir einen Moment', 'Ansehen', 'openStoryModal()');
+  const ord = { story: -1, red: 0, info: 1, yellow: 2 };
   return tasks.sort((a, b) => ord[a.lvl] - ord[b.lvl]);
 }
 
@@ -14291,6 +14315,410 @@ function watchMainCta() {
   mainCtaObserver.observe(btn);
 }
 
+/* ---------- MANNI, DER ZEUGWART, UND DER ZETTEL IM SCHUH ---------- */
+const MANNI_START_AGE = 59, MANNI_LAST_AGE = 65;
+
+function ensureStory() {
+  if (!state) return null;
+  if (!state.story || typeof state.story !== 'object') state.story = { start: state.year || 2026 };
+  const S = state.story;
+  if (!Array.isArray(S.notes)) S.notes = [];
+  if (!Array.isArray(S.mem)) S.mem = [];     // besondere Spiele und Wendepunkte: { y, k, t }
+  if (!Array.isArray(S.frames)) S.frames = [];
+  if (!S.used) S.used = {};
+  if (!S.fact) S.fact = {};
+  return S;
+}
+function storyKeeper() { const S = ensureStory(); return S.gone ? { id: 'j', name: 'Jule', role: 'Zeugwartin' } : { id: 'm', name: 'Manni', role: 'Zeugwart' }; }
+function manniAge() { return MANNI_START_AGE + (state.year || 2026) - ensureStory().start; }
+function storyRemember(k, t) {
+  const S = ensureStory();
+  S.mem.unshift({ y: state.year, k, t });
+  if (S.mem.length > 40) S.mem.length = 40;
+}
+
+// Sucht einen Spieler überall: Vereine, Leihen und internationale Kader
+function findPlayerAnywhere(pid) {
+  for (const src of [state.clubs, state.euroClubs, state.engPool, state.esPool, state.itPool]) {
+    for (const c of Object.values(src || {})) {
+      if (!c) continue;
+      const p = (c.squad || []).find(x => x && x.id === pid);
+      if (p) return { p, club: c };
+      const l = (c.loanedOut || []).find(x => x && x.player && x.player.id === pid);
+      if (l) return { p: l.player, club: c, loaned: true };
+    }
+  }
+  return null;
+}
+const STORY_ABROAD = ['in Österreich', 'in Dänemark', 'in Belgien', 'in der Schweiz', 'in Griechenland', 'in den USA', 'in Australien', 'in Norwegen'];
+
+// Verfolgt die Laufbahn: Wer aus der Datenbank fällt, spielt im Ausland weiter, bis er aufhört
+function storyTrackNotes() {
+  const S = ensureStory(), y = state.year;
+  S.notes.forEach(n => {
+    if (n.done) return;
+    const f = findPlayerAnywhere(n.pid), own = f && f.club.id === state.userClubId;
+    if (f) {
+      n.last = { y, age: f.p.age, str: f.p.str, club: f.club.name, cid: f.club.id, ret: !!f.p.retiring };
+      n.best = Math.max(n.best || 0, f.p.str);
+      n.abroad = null;
+      if (own) n.ownY = y;
+      return;
+    }
+    const age = n.last.age + (y - n.last.y);
+    if (y > n.last.y && (n.last.ret || n.last.age >= 33 || age >= 35)) { n.retired = true; n.endAge = age; return; }
+    if (!n.abroad) n.abroad = STORY_ABROAD[hashStr(n.pid) % STORY_ABROAD.length];
+  });
+}
+
+function storyFact() {
+  const S = ensureStory(), uc = getUC(), F = S.fact, y = state.year;
+  if (F.club && F.club !== uc.id) {
+    storyRemember('umzug', `Umzug von ${F.clubName} zu ${uc.name}.`);
+    F.moved = { from: F.clubName, y }; F.star = null; F.lg = null;
+  } else if (F.y && F.y !== y && F.lg && F.lg !== uc.lg) {
+    const up = uc.lg < F.lg;
+    storyRemember(up ? 'auf' : 'ab', `${up ? 'Aufstieg' : 'Abstieg'} mit ${uc.name}.`);
+    F[up ? 'up' : 'down'] = y;
+  }
+  F.club = uc.id; F.clubName = uc.name; F.lg = uc.lg; F.y = y;
+  const top = uc.squad.reduce((a, p) => (!a || p.str > a.str ? p : a), null);
+  if (F.star && !uc.squad.some(p => p.id === F.star.id)) { F.gone = { name: F.star.name, y }; F.star = null; }
+  if (top && (!F.star || (top.id !== F.star.id && top.str > F.star.str + 1))) F.star = { id: top.id, name: top.name, str: top.str };
+  const tc = ensureTrophies().filter(t => !String(t.title || '').startsWith('HALLENTURNIER')).length;
+  if (tc > (F.tc || 0) && F.tc !== undefined) { const t = ensureTrophies()[0]; F.title = { t: t.title, y }; storyRemember('titel', `${t.title.replace(/!$/, '')}. Manager: ${state.managerName}.`); }
+  F.tc = tc;
+}
+
+// Läuft nach jedem Spiel und beim Öffnen der Zentrale; jedes Spiel zählt nur einmal
+function storyTick() {
+  if (!state || !state.clubs || !getUC() || (typeof onlineCtx !== 'undefined' && onlineCtx.active)) return;
+  const S = ensureStory(), uc = getUC(), lg = state.leagues[getClubLid(uc)], md = lg ? lg.md : 0;
+  const rep = state.lastReport;
+  const mine = rep && rep.mode !== 'nat' && rep.mode !== 'friendly' && (rep.hId === uc.id || rep.aId === uc.id);
+  const key = mine ? [state.year, rep.mode, rep.label, rep.hId, rep.aId, rep.hg, rep.ag].join('|') : `${state.year}|${uc.id}|start`;
+  if (S.tick === key) return;
+  const newYear = S.yearSeen !== undefined && S.yearSeen !== state.year;
+  S.tick = key;
+  S.yearSeen = state.year;
+  storyFact();
+  storyTrackNotes();
+  let res = null;
+  if (mine) {
+    const home = rep.hId === uc.id, gf = home ? rep.hg : rep.ag, ga = home ? rep.ag : rep.hg;
+    res = { gf, ga, oppId: home ? rep.aId : rep.hId, opp: home ? rep.aName : rep.hName, won: gf > ga, lost: gf < ga, home, comp: rep.mode, names: (rep.events || []).filter(e => e.type === 'goal').map(e => e.text || '').join(' ') };
+    const F = S.fact, d = gf - ga, sc = `${gf}:${ga}`;
+    if (!F.first) { F.first = { sc, opp: res.opp, y: state.year }; storyRemember('erstes', `Das erste Spiel: ${sc} gegen ${res.opp}.`); }
+    if (d >= 4 && (!F.big || d > F.big.d)) { F.big = { d, sc, opp: res.opp, oppId: res.oppId, y: state.year }; storyRemember('sieg', `Der höchste Sieg: ${sc} gegen ${res.opp}.`); }
+    if (d <= -4 && (!F.bad || d < F.bad.d)) { F.bad = { d, sc, opp: res.opp, oppId: res.oppId, y: state.year }; storyRemember('pleite', `Die höchste Niederlage: ${sc} gegen ${res.opp}.`); }
+    S.res = { gf, ga, opp: res.opp, won: res.won, lost: res.lost };
+  } else S.res = null;
+  storyFindMoment(S, uc, md, res, newYear);
+  storyPickLine(S, uc, lg, md);
+}
+
+function storyFindMoment(S, uc, md, res, newYear) {
+  if (S.pending && S.pending.type === 'schreiben' && (S.pending.y !== state.year || !uc.squad.some(p => p.id === S.pending.pid))) S.pending = null;
+  if (S.pending) return;
+  const set = (type, x = {}) => { S.pending = { type, y: state.year, fresh: true, ...x }; S.lastMd = `${state.year}|${md}`; };
+  if (!S.gone && manniAge() > MANNI_LAST_AGE) { set('manni'); return; }
+  const over = S.notes.find(n => n.retired && !n.done);
+  if (over) { set('brief', { pid: over.pid }); return; }
+  if (!res) return;
+  const [ly, lm] = String(S.lastMd || '0|0').split('|').map(Number);
+  if (ly === state.year && md - lm < 4) return; // Momente brauchen Abstand
+  // Der große Moment bleibt selten: höchstens alle zwei Jahre einer
+  if (!S.kamY || state.year - S.kamY >= 2) for (const n of S.notes) {
+    if (n.done || n.kamera || n.retired) continue;
+    const yd = state.year - n.y, own = !n.abroad && n.last.cid === uc.id;
+    if (yd >= 2 && !own && n.last.cid === res.oppId && !n.abroad) { set('kamera', { pid: n.pid, how: 'gegner', scored: res.names.includes(n.name), ...resShort(res) }); return; }
+    if (yd >= 3 && own && res.won && Math.random() < 0.06) { set('kamera', { pid: n.pid, how: 'eigen', scored: res.names.includes(n.name), ...resShort(res) }); return; }
+    if (yd >= 4 && !own && Math.random() < 0.06) { set('kamera', { pid: n.pid, how: 'tv' }); return; }
+  }
+  const shoe = S.notes.find(n => !n.done && !n.schuh && (n === S.notes[0] || hashStr(n.pid) % 2) && !n.kamera && !n.abroad && !n.retired && n.last.cid === uc.id && state.year > n.y);
+  if (shoe && Math.random() < 0.08) { set('schuh', { pid: shoe.pid }); return; }
+  if (S.noteY && state.year - S.noteY < 2) return;
+  if (S.nextY !== state.year) { S.nextY = state.year; S.nextMd = 3 + Math.floor(Math.random() * 7); }
+  if (res.comp !== 'league' || md < S.nextMd) return;
+  const cands = uc.squad.map((p, i) => ({ p, i })).filter(x => x.p.age <= 21 && !x.p.loanIn && !S.notes.some(n => n.pid === x.p.id)).sort((a, b) => b.p.str - a.p.str).slice(0, 4);
+  if (!cands.length) return;
+  const c = cands[Math.floor(Math.random() * cands.length)];
+  set('schreiben', { pid: c.p.id, mood: c.i >= 11 ? 'bank' : res.lost ? 'nieder' : res.won ? 'sieg' : 'remis', ...resShort(res) });
+}
+function resShort(r) { return { sc: `${r.gf}:${r.ga}`, opp: r.opp, won: r.won, lost: r.lost }; }
+
+/* Mannis Sprüche: w = wer (m Manni, j Jule, * beide), if = Bedingung, once = nur einmal, t = Text */
+const MANNI_LINES = [
+  // Einmalige Sätze aus dem gemeinsamen Gedächtnis
+  { id:'x1', w:'m', once:1, pri:9, if:c => c.years === 0, t:() => 'Manfred mein Name, aber alle sagen Manni. Bälle sind aufgepumpt, Kaffee ist durch. Ich hab hier schon viele Trainer kommen sehen.' },
+  { id:'x2', w:'*', once:1, pri:8, if:c => c.F.moved && c.F.moved.y === c.y, t:c => c.w === 'm' ? `Da staunst du, was? Ich hab meine Kiste gepackt und bin mitgekommen. ${c.F.moved.from} soll seine Socken selber waschen.` : `Opa sagt, man lässt seinen Trainer nicht allein umziehen. Also bin ich jetzt auch hier.` },
+  { id:'x3', w:'*', pri:7, cd:'up', if:c => c.F.up === c.y && c.md <= 3, t:c => c.w === 'm' ? 'Aufstieg! Ich hab die Bierflecken drei Wochen lang nicht rausgekriegt. Zwei Trikots lass ich so.' : 'Aufgestiegen! Opa hat angerufen und nur geheult. Vor Freude, sagt er.' },
+  { id:'x4', w:'*', pri:7, cd:'down', if:c => c.F.down === c.y && c.md <= 3, t:() => 'Eine Liga tiefer ist das Gras genauso grün. Nur das Flutlicht flackert ein bisschen mehr.' },
+  { id:'x5', w:'*', pri:7, cd:'title', if:c => c.F.title && c.F.title.y >= c.y - 1 && c.md <= 6, t:() => 'Den Pokal hab ich poliert, bis ich mein eigenes Gesicht drin gesehen hab. Danach hab ich aufgehört. Muss ja nicht sein.' },
+  { id:'x6', w:'*', pri:6, cd:'gone', if:c => c.F.gone && c.y - c.F.gone.y <= 1, t:c => `Der Haken von ${c.F.gone.name} ist noch frei. Ich häng da erst mal nichts hin.` },
+  { id:'x7', w:'*', pri:6, cd:'bad', if:c => c.F.bad && c.nextId === c.F.bad.oppId && c.y > c.F.bad.y, t:c => `${c.F.bad.opp} also. Das ${c.F.bad.sc} von ${c.F.bad.y} hab ich nicht vergessen. Die Socken von damals hab ich verbrannt.` },
+  { id:'x8', w:'*', pri:6, cd:'big', if:c => c.F.big && c.nextId === c.F.big.oppId && c.y > c.F.big.y, t:c => `${c.F.big.sc} haben wir die ${c.F.big.y} weggehauen. Die reden bestimmt heute noch drüber. Wir ja auch.` },
+  { id:'x9', w:'m', once:1, pri:5, if:c => c.years === 3 && c.md >= 4, t:c => `Weißt du noch, unser erstes Spiel? ${c.F.first ? `${c.F.first.sc} gegen ${c.F.first.opp}.` : ''} Du hattest zwei verschiedene Socken an. Ich hab nichts gesagt.` },
+  { id:'x10', w:'m', once:1, pri:5, if:c => c.years === 5 && c.md >= 2, t:() => 'Fünf Jahre machen wir das jetzt zusammen. Meine Frau sagt, ich red mehr von dir als von ihr.' },
+  { id:'x11', w:'m', once:1, pri:9, if:c => c.age === MANNI_LAST_AGE && c.md >= 1, t:() => 'Ich sag es dir, bevor du es woanders hörst: Das ist meine letzte Saison. Der Rücken, weißt du. Und jetzt schau nicht so.' },
+  { id:'x12', w:'m', once:1, pri:8, if:c => c.age === MANNI_LAST_AGE && c.max - c.md <= 3 && c.md > 5, t:() => 'Noch ein paar Spiele, dann häng ich den Schlüssel hin. Ich hab die Trikots heute zweimal gefaltet. Nur so.' },
+  { id:'x13', w:'j', once:1, pri:9, if:() => 1, t:() => 'Jule, die Enkelin. Opa hat mir drei Dinge gezeigt: Waschmaschine, Ballpumpe und wie man merkt, dass du schlechte Laune hast.' },
+  { id:'p1', w:'j', once:1, pri:4, if:c => c.sinceGone === 0 && c.md >= 9, t:() => 'Postkarte von Opa: „Hier ist es warm und keiner braucht frische Stutzen. Schrecklich. Grüß den Trainer.“' },
+  { id:'p2', w:'j', once:1, pri:4, if:c => c.sinceGone === 1 && c.md >= 7, t:() => 'Opa schreibt, er trainiert jetzt die Boulegruppe im Dorf. Sie haben alle Trikots. Gebügelt.' },
+  { id:'p3', w:'j', once:1, pri:4, if:c => c.sinceGone >= 3 && c.md >= 5, t:() => 'Opa war am Samstag im Stadion, ganz oben, letzte Reihe. Er wollte nicht, dass ich es dir sage. Also hast du es nicht von mir.' },
+  { id:'p4', w:'j', once:1, pri:4, if:c => c.sinceGone >= 5 && c.F.first, t:c => `Opa hat mir von eurem ersten Spiel erzählt, ${c.F.first.sc} gegen ${c.F.first.opp}. In seiner Fassung hat es geschneit. Im August.` },
+  // Nach dem letzten Spiel
+  { id:'l1', w:'*', if:c => c.R && c.R.lost, t:c => `${c.R.gf}:${c.R.ga}. Ich hab die Kabine heute extra langsam gewischt. Da redet dann keiner.` },
+  { id:'l2', w:'m', if:c => c.R && c.R.lost, t:() => 'Nach Niederlagen sind die Trikots schwerer. Frag mich nicht, warum. Ich wieg die seit dreißig Jahren in der Hand.' },
+  { id:'l3', w:'*', if:c => c.R && c.R.lost && c.R.gf === 0, t:() => 'Kein Tor geschossen. Dafür sind die Bälle noch wie neu.' },
+  { id:'l4', w:'m', if:c => c.R && c.R.lost, t:() => 'Trink was. Schlaf drüber. Und morgen schreist du nicht den Platzwart an, der kann nichts dafür.' },
+  { id:'l5', w:'j', if:c => c.R && c.R.lost, t:() => 'Ich hab die Musik in der Waschküche heute leise gemacht. Aus Respekt.' },
+  { id:'l6', w:'*', if:c => c.streakL >= 3, t:c => `${c.streakL} Niederlagen am Stück. Ich hab das Maskottchen heute umgedreht. Schaden kann es nicht.` },
+  { id:'l7', w:'m', if:c => c.streakL >= 3, t:() => 'Weißt du, was ich in solchen Wochen mach? Schuhe putzen. Alle. Auch die sauberen.' },
+  { id:'l8', w:'*', if:c => c.streakL >= 4, t:() => 'Der Vorstand war heute in der Waschküche. Der war noch nie in der Waschküche.' },
+  { id:'w1', w:'*', if:c => c.R && c.R.won, t:c => `${c.R.gf}:${c.R.ga} gegen ${c.R.opp}! Der Busfahrer hat gehupt, bis die Polizei gewunken hat.` },
+  { id:'w2', w:'m', if:c => c.R && c.R.won, t:() => 'Nach Siegen liegen alle Handtücher auf dem Boden. Ich heb sie gern auf. Aber sag das keinem.' },
+  { id:'w3', w:'*', if:c => c.R && c.R.won && c.R.gf >= 4, t:c => `${c.R.gf} Tore! Der Jubelhaufen hat mir zwei Trikots zerrissen. Von mir aus jede Woche.` },
+  { id:'w4', w:'m', if:c => c.R && c.R.won && c.R.gf - c.R.ga === 1, t:() => 'Ein Tor Unterschied. Mein Arzt sagt, ich soll mir das nicht mehr anschauen. Ich hab den Arzt gewechselt.' },
+  { id:'w5', w:'j', if:c => c.R && c.R.won, t:() => 'Gewonnen! Ich hab dem Torwart ein Smiley in den Handschuh gemalt. Hat er noch nicht gemerkt.' },
+  { id:'w6', w:'*', if:c => c.streakW >= 3, t:c => `${c.streakW} Siege nacheinander. Ich wasch die Stutzen jetzt nicht mehr. Aberglaube ist auch eine Taktik.` },
+  { id:'w7', w:'m', if:c => c.streakW >= 5, t:() => 'Wenn das so weitergeht, muss ich noch lernen, wie man eine Schale poliert.' },
+  { id:'d1', w:'*', if:c => c.R && !c.R.won && !c.R.lost, t:c => `${c.R.gf}:${c.R.ga}. Halb gewonnen, halb verloren. Die Trikots riechen nach beidem.` },
+  { id:'d2', w:'m', if:c => c.R && !c.R.won && !c.R.lost, t:() => 'Unentschieden. Da weiß man nie, ob man Kuchen kaufen soll.' },
+  { id:'d3', w:'*', if:c => c.R && c.R.gf === 0 && c.R.ga === 0, t:() => 'Null zu null. Ich hab in der Zeit die ganze Schnürsenkelkiste sortiert.' },
+  // Lage im Verein
+  { id:'v1', w:'*', if:c => c.rank === 1 && c.md >= 3, t:() => 'Tabellenführer. Ich hab die Tabelle ausgeschnitten und an die Waschmaschine geklebt. Mit Tesa, ganz ordentlich.' },
+  { id:'v2', w:'m', if:c => c.rank === 1 && c.md >= 15, t:() => 'Sag das Wort nicht. Du weißt schon, welches. Ich hab es heute im Bus gehört und sofort auf Holz geklopft.' },
+  { id:'v3', w:'*', if:c => c.md >= 8 && c.rank >= c.size - 2, t:() => 'Von da unten sieht man wenigstens alle anderen. Kopf hoch, ich hab schon Schlimmeres gewaschen.' },
+  { id:'v4', w:'*', if:c => c.inj >= 3, t:c => `${c.inj} Verletzte. Der Physio hat mich gefragt, ob ich noch eine Liege hab. Ich hab ihm die Bügelbank gegeben.` },
+  { id:'v5', w:'*', if:c => c.budget < 0, t:() => 'Die Bank hat angerufen. Ich hab gesagt, du bist beim Duschen. Seit Dienstag.' },
+  { id:'v6', w:'m', if:c => c.lg >= 4, t:() => 'Heute war ein Hund auf dem Platz. Ballannahme besser als bei zwei von unseren. Ich nenn keine Namen.' },
+  { id:'v7', w:'*', if:c => c.lg >= 4, t:() => 'Das warme Wasser reicht für sieben. Sag den Jungs, wer trifft, duscht zuerst.' },
+  { id:'v8', w:'m', if:c => c.lg === 1, t:() => 'Früher hatten wir einen Satz Trikots für die ganze Saison. Heute hab ich drei pro Halbzeit. Und keiner sagt danke. Außer dem Torwart.' },
+  { id:'v9', w:'*', if:c => c.teamAge && c.teamAge < 24.5, t:() => 'So eine junge Truppe. Einer hat mich heute gefragt, was ein Faxgerät ist.' },
+  { id:'v10', w:'*', if:c => c.teamAge >= 27, t:() => 'Die Jungs brauchen morgens länger beim Schuhebinden als ich. Und ich hab Rücken.' },
+  { id:'v11', w:'*', if:c => c.F.star, t:c => `${c.F.star.name} stellt seine Schuhe immer selber hin. Ganz gerade. Das machen nur die Guten.` },
+  { id:'v12', w:'*', if:c => c.oldest && c.oldest.age >= 34, t:c => `${c.oldest.name} ist ${c.oldest.age}. Der hat heute gefragt, ob es die alten Stollen noch gibt. Ich hab ihm welche aufgehoben.` },
+  { id:'v13', w:'*', if:c => c.trust < 35, t:() => 'Ich hab gehört, was die oben reden. Hör nicht hin. Ich hab trotzdem mal Kartons besorgt. Für die Bälle natürlich.' },
+  { id:'v14', w:'*', if:c => c.nextHome && c.md > 1, t:c => `Heimspiel gegen ${c.next}. Ich hab denen die Kabine mit dem kalten Boden gegeben.` },
+  { id:'v15', w:'*', if:c => c.next && !c.nextHome && c.md > 1, t:c => `Auswärts bei ${c.next}. Ich pack zwei Paar Handschuhe mehr ein. Man weiß ja nie.` },
+  { id:'v16', w:'*', if:c => c.toGo <= 3 && c.md > 10, t:c => `Noch ${c.toGo === 1 ? 'ein Spiel' : `${c.toGo} Spiele`}. Ab jetzt zähl ich die Stutzen doppelt.` },
+  // Jahreszeit
+  { id:'z1', w:'*', if:c => c.month === 12 || c.month === 1, t:() => 'Handschuhe, Mützen, Tee mit einem Schuss Zitrone. Nur Zitrone, Trainer.' },
+  { id:'z2', w:'m', if:c => c.month === 12, t:() => 'Meine Frau fragt, ob du Weihnachten was vorhast. Es gibt Kartoffelsalat. Jedes Jahr. Seit immer.' },
+  { id:'z3', w:'*', if:c => c.month === 2, t:() => 'Der Platz ist so hart, da springt sogar der Rückpass hoch.' },
+  { id:'z4', w:'*', if:c => c.month === 4 || c.month === 5, t:() => 'Die Sonne ist wieder da. Jetzt wollen alle die kurzen Ärmel. Im November hat keiner auf mich gehört.' },
+  { id:'z5', w:'*', if:c => c.month === 10 || c.month === 11, t:() => 'Laub auf dem Platz. Der Linksaußen ist heute an einem Ahornblatt gescheitert.' },
+  { id:'z6', w:'*', if:c => c.month === 8, t:() => 'Neue Saison, neue Trikots. Die kratzen noch. Nach drei Wäschen wird das was.' },
+  // Alltag
+  { id:'a1', w:'m', if:() => 1, t:() => 'Ich hab den Ball vom Dach geholt. Und vier andere. Einer war noch von neunzehnhundertvierundneunzig.' },
+  { id:'a2', w:'m', if:() => 1, t:() => 'Jemand hat wieder Linsensuppe in der Mikrowelle gemacht. Ich finde raus, wer es war.' },
+  { id:'a3', w:'m', if:() => 1, t:() => 'Taktik versteh ich nicht. Aber wer seine Schuhe wirft und wer sie hinstellt, das seh ich.' },
+  { id:'a4', w:'m', if:() => 1, t:() => 'Der neue Jugendspieler hat Sie zu mir gesagt. Ich hab mich umgedreht, wer da steht.' },
+  { id:'a5', w:'m', if:c => c.years >= 1, t:c => `${c.years + 1}. Saison mit dir. Zwei Trainer vor dir haben nicht mal ihren Kaffee ausgetrunken.` },
+  { id:'a6', w:'m', if:() => 1, t:() => 'Die Waschmaschine macht wieder dieses Geräusch. Klingt wie der Schiedsrichter vom letzten Mal.' },
+  { id:'a7', w:'m', if:() => 1, t:() => 'Ein Kind stand heute am Zaun, zwei Stunden. Ich hab ihm einen alten Ball gegeben. Trag es als Schwund ein.' },
+  { id:'a8', w:'m', if:() => 1, t:() => 'Mir fehlen elf linke Stutzen. Elf! Das ist kein Zufall mehr.' },
+  { id:'a9', w:'m', if:() => 1, t:() => 'Der Torwart redet mit den Pfosten. Ich hab ihn gefragt, was sie sagen. Er sagt, sie sind zufrieden.' },
+  { id:'a10', w:'m', if:c => c.years >= 2, t:() => 'Manchmal bleib ich abends noch sitzen, wenn alle weg sind. So ein leeres Stadion brummt ein bisschen. Musst du mal hören.' },
+  { id:'j1', w:'j', if:() => 1, t:() => 'Ich hab die Kabinenplaylist geändert. Zwei haben sich beschwert. Beide sind Verteidiger.' },
+  { id:'j2', w:'j', if:() => 1, t:() => 'Opa hatte für jeden Schlüssel einen Namen. Der für den Heizungskeller heißt Günther.' },
+  { id:'j3', w:'j', if:() => 1, t:() => 'In Opas altem Schrank lagen elf linke Stutzen. Ich glaub, ich sag ihm nichts.' },
+  { id:'j4', w:'j', if:() => 1, t:() => 'Ich hab ein System für die Trikots gebaut, mit Farben. Opa hat gelacht und dann heimlich ein Foto gemacht.' },
+  { id:'j5', w:'j', if:() => 1, t:() => 'Der Kaffee schmeckt jetzt besser, sagen alle. Bitte erzähl das nicht Opa.' },
+  { id:'j6', w:'j', if:() => 1, t:() => 'Ein Junge am Zaun hat gefragt, ob er mal den Rasen anfassen darf. Er durfte. Er hat ganz leise danke gesagt.' },
+  { id:'j7', w:'j', if:c => c.sinceGone >= 1, t:() => 'Die Bälle aufpumpen und dabei zuhören, was sie in der Kabine reden. Opa hatte recht: Das ist der beste Platz im Verein.' },
+  { id:'j8', w:'j', if:() => 1, t:() => 'Ich hab heute beim Hütchenaufstellen einen Freistoß versenkt. Hat keiner gesehen. War trotzdem im Winkel.' }
+];
+
+function storyLineCtx(S, uc, lg, md) {
+  const sched = getNextMatchScheduleInfo(), form = uc.form || [], F = S.fact;
+  const streak = ch => { let n = 0; for (let i = form.length - 1; i >= 0 && form[i] === ch; i--) n++; return n; };
+  const m = getNextUserMatchRef(sched.nextType), nextId = m && m.h ? (m.h === uc.id ? m.a : m.h) : null;
+  const first = uc.squad.slice(0, 14);
+  return {
+    w: S.gone ? 'j' : 'm', y: state.year, years: state.year - S.start, age: manniAge(), sinceGone: S.gone ? state.year - S.gone : -1, F, R: S.res, md, max: lg ? lg.max : 34, toGo: lg ? lg.max - md : 34,
+    rank: getUserRank(), size: lg ? getStandings(getClubLid(uc)).length : 18, lg: uc.lg, streakL: streak('N'), streakW: streak('S'),
+    month: Number(String(sched.currentDate).slice(5, 7)), inj: uc.squad.filter(p => (p.inj || 0) > 0).length, budget: uc.budget, trust: ensureBoard().trust,
+    teamAge: first.reduce((s, p) => s + p.age, 0) / Math.max(1, first.length), oldest: uc.squad.reduce((a, p) => (!a || p.age > a.age ? p : a), null),
+    nextId: sched.nextType === 'nat' ? null : nextId, next: nextId && sched.nextType !== 'nat' ? getClubInfo(nextId).name : '', nextHome: !!(m && m.h === uc.id && sched.nextType !== 'nat')
+  };
+}
+
+// Besondere Erinnerungen zuerst, sonst der Satz, der am längsten nicht fiel
+function storyPickLine(S, uc, lg, md) {
+  const c = storyLineCtx(S, uc, lg, md);
+  const ok = MANNI_LINES.filter(l => {
+    if (l.w !== '*' && l.w !== c.w) return false;
+    const u = S.used[l.id];
+    if (l.once && u) return false;
+    if (l.cd && u && c.y === u.y) return false; // Erinnerungen höchstens einmal pro Saison
+    try { return !!l.if(c); } catch (e) { return false; }
+  });
+  S.lineNo = (S.lineNo || 0) + 1;
+  const spec = ok.filter(l => l.pri).sort((a, b) => b.pri - a.pri)[0];
+  let pick = spec;
+  if (!pick) {
+    const since = l => S.used[l.id] ? S.lineNo - S.used[l.id].n : 999;
+    const pool = ok.filter(l => !l.pri), fresh = pool.filter(l => since(l) > 45);
+    // Zur Lage passende Sätze gehen dem Alltag meistens vor
+    const topical = fresh.filter(l => /^[lwdv]/.test(l.id)), src = topical.length && Math.random() < 0.65 ? topical : fresh.length ? fresh : pool.sort((a, b) => since(b) - since(a)).slice(0, 5);
+    pick = src[Math.floor(Math.random() * src.length)];
+  }
+  if (!pick) return;
+  S.used[pick.id] = { n: S.lineNo, y: c.y };
+  S.line = pick.t(c);
+}
+
+function manniFace(who) {
+  return who === 'j'
+    ? '<svg viewBox="0 0 46 46" aria-hidden="true"><path d="M6 46q2-13 17-13t17 13z" fill="#15803d"/><path d="M10 24q-2-18 13-18t13 18v11h-5V20H15v15h-5z" fill="#b45309"/><ellipse cx="23" cy="22" rx="9.500" ry="11" fill="#f0c19a"/><path d="M13 18q1-10 10-10t10 10q-6-5-10-5t-10 5z" fill="#b45309"/><circle cx="19.500" cy="22" r="1.300"/><circle cx="26.500" cy="22" r="1.300"/><path d="M19 27q4 4 8 0" fill="none" stroke="#7f1d1d" stroke-width="1.400"/><circle cx="17" cy="25" r="1.500" fill="#e79a7c"/><circle cx="29" cy="25" r="1.500" fill="#e79a7c"/></svg>'
+    : '<svg viewBox="0 0 46 46" aria-hidden="true"><path d="M5 46q2-13 18-13t18 13z" fill="#1d4ed8"/><path d="M23 33v13" stroke="#fff" stroke-width="1.500"/><ellipse cx="23" cy="23" rx="10.500" ry="11.500" fill="#e2a87e"/><path d="M12 19q0-12 11-12t11 12l5 1q0 2-4 2H12z" fill="#475569"/><circle cx="19" cy="23.500" r="1.300"/><circle cx="27" cy="23.500" r="1.300"/><circle cx="23" cy="26.500" r="2.300" fill="#d08863"/><path d="M15.500 30q3.500-3.500 7.500-1 4-2.500 7.500 1-3.500 2-7.500.500-4 1.500-7.500-.500z" fill="#e5e7eb"/></svg>';
+}
+function renderManniCard() {
+  const S = ensureStory(), k = storyKeeper();
+  if (!S || !S.line) return '';
+  return `<button type="button" class="manni-card" onclick="openStoryAlbum()">${manniFace(k.id)}<span><q>${escHtml(S.line)}</q><small>${k.name}, ${k.role}</small></span></button>`;
+}
+
+function storyNoteHtml(n) { return `<div class="story-note">${escHtml(n.text)}<small>${n.y}</small></div>`; }
+function storyScene(kind) {
+  const shoe = (x, y, f = 1) => `<g transform="translate(${x} ${y}) scale(${f} 1)"><path d="M0 0v-26q9-5 17 0l5 9 22 6q10 3 10 11z" fill="#111827"/><path d="M0 0h54v4H0z" fill="#e5e7eb"/><path d="M4 4h5v4H4zM18 4h5v4h-5zM34 4h5v4h-5zM45 4h5v4h-5z" fill="#94a3b8"/><path d="M18-22l7 5M21-15l8 3M25-9l9 2" stroke="#fff" stroke-width="2"/></g>`;
+  const paper = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 0h30v22H0z" fill="#f2e3ad"/><path d="M4 6h21M4 11h17M4 16h12" stroke="#1e3a8a" stroke-width="1.500"/><path d="M15 0v22" stroke="#cdb97a" stroke-width="0.800"/></g>`;
+  const wrap = x => `<svg class="story-scene" viewBox="0 0 360 120" aria-hidden="true">${x}</svg>`;
+  if (kind === 'schreiben') return wrap(`<rect width="360" height="120" fill="#24303a"/>${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${8 + i * 60} 0h48v74h-48z" fill="#334552"/><path d="M${20 + i * 60} 18h24" stroke="#1b252d" stroke-width="3"/>`).join('')}<circle cx="270" cy="0" r="90" fill="#fef3c7" opacity="0.10"/><rect y="78" width="360" height="9" fill="#a8763f"/><path d="M30 87v26M330 87v26" stroke="#5a3c1e" stroke-width="7"/><path d="M0 113h360v7H0z" fill="#161d23"/>${shoe(200, 70)}${paper(130, 60, -6)}<path d="M166 76l22-9" stroke="#facc15" stroke-width="3"/>`);
+  if (kind === 'schuh') return wrap(`<rect width="360" height="120" fill="#3a2f26"/><circle cx="90" cy="46" r="34" fill="#94a3b8"/><circle cx="90" cy="46" r="25" fill="#1e3a5f"/><path d="M70 50q10-8 20 0t20 0" stroke="#bae6fd" stroke-width="3" fill="none"/><path d="M0 96h360v24H0z" fill="#241c16"/><g transform="translate(190 88) scale(1.200)">${shoe(0, 0)}${paper(-6, -46, 14)}</g>`);
+  if (kind === 'tv') return wrap(`<rect width="360" height="120" fill="#1f2430"/><rect x="95" y="8" width="170" height="96" rx="7" fill="#0b0f16"/><rect x="103" y="15" width="154" height="80" fill="#2f8a45"/><path d="M103 40h154M180 15v80" stroke="#bbf7d0" stroke-width="1"/><circle cx="180" cy="48" r="13" fill="#e2a87e"/><path d="M158 95q2-32 22-32t22 32z" fill="#dc2626"/>${paper(196, 52, 9)}<path d="M150 112h60" stroke="#475569" stroke-width="6"/>`);
+  if (kind === 'brief') return wrap(`<rect width="360" height="120" fill="#4a3426"/><path d="M105 34h150v74H105z" fill="#f1ead8"/><path d="M105 34l75 44 75-44" fill="none" stroke="#b7a987" stroke-width="2"/>${paper(163, 10, -4)}<path d="M105 108l60-44M255 108l-60-44" stroke="#b7a987" stroke-width="2"/><rect x="230" y="40" width="17" height="20" fill="#b91c1c"/>`);
+  if (kind === 'manni') return wrap(`<rect width="360" height="120" fill="#33414c"/><path d="M60 8h78v104H60z" fill="#64748b"/><path d="M66 14h66v92H66z" fill="#1e293b"/><path d="M99 14v9" stroke="#cbd5e1" stroke-width="2"/><path d="M84 28q15-12 30 0l5 3H82z" fill="#475569"/><path d="M0 112h360v8H0z" fill="#1b252d"/><path d="M190 112V66h96v46z" fill="#b98046"/><path d="M190 66l-13-9M286 66l13-9" stroke="#94612f" stroke-width="5"/><circle cx="222" cy="58" r="13" fill="#fff" stroke="#111" stroke-width="1.500"/><path d="M222 50l6 5-2 7h-8l-2-7z" fill="#111"/><path d="M248 66V44h22v22z" fill="#1d4ed8"/>`);
+  return wrap(`<rect width="360" height="120" fill="#0b1530"/><circle cx="40" cy="8" r="40" fill="#fef9c3" opacity="0.16"/><circle cx="320" cy="8" r="40" fill="#fef9c3" opacity="0.16"/><path d="M0 62h360v14H0z" fill="#334155"/><path d="M4 66h352M4 72h352" stroke="#94a3b8" stroke-width="3" stroke-dasharray="3 3"/><path d="M0 76h360v44H0z" fill="#1f6b35"/><circle cx="180" cy="40" r="14" fill="#e2a87e"/><path d="M156 100q2-44 24-44t24 44z" fill="#dc2626"/><path d="M198 70l24-22" stroke="#e2a87e" stroke-width="8" stroke-linecap="round"/>${paper(214, 24, 8)}<g transform="translate(118 108) scale(0.800)">${shoe(0, 0)}</g><path d="M284 58h34v24h-34z" fill="#111827"/><circle cx="284" cy="70" r="8" fill="#475569"/><path d="M301 82l-10 34M301 82l10 34" stroke="#111827" stroke-width="4"/>`);
+}
+
+const STORY_IDEAS = {
+  bank: ['Deine Zeit kommt. Ich weiß es.', 'Ich sehe jeden Tag, was du kannst.', 'Geduld ist auch ein Talent.'],
+  nieder: ['Morgen stehst du wieder auf.', 'Der nächste Ball gehört dir.', 'Heute tut weh. Merk dir das.'],
+  sieg: ['Vergiss nie, wie sich das anfühlt.', 'Das war erst der Anfang.', 'Bleib der Letzte auf dem Trainingsplatz.'],
+  remis: ['Trau dich. Den Rest regeln wir.', 'Spiel so, wie du als Kind gespielt hast.', 'Du bist besser, als du glaubst.']
+};
+function storyPendingInfo() {
+  const S = ensureStory(), P = S.pending;
+  if (!P) return null;
+  const n = S.notes.find(x => x.pid === P.pid), p = getUC().squad.find(x => x.id === P.pid), nm = escHtml((n && n.name) || (p && p.name) || '');
+  const t = { schreiben: ['👟', `${nm} sitzt noch in der Kabine`], schuh: ['👟', `${storyKeeper().name} will dir etwas zeigen`], kamera: ['📺', P.how === 'tv' ? `${nm} ist im Fernsehen` : `${nm} steht vor der Kamera`], brief: ['✉️', 'Ein Brief ist für dich gekommen'], manni: ['🧢', 'Manni räumt seinen Spind'] }[P.type];
+  return t ? { icon: t[0], title: t[1] } : null;
+}
+
+function openStoryModal() {
+  const S = ensureStory(), P = S.pending, box = document.getElementById('story-body');
+  if (!P || !box) return;
+  P.fresh = false;
+  const n = S.notes.find(x => x.pid === P.pid), k = storyKeeper(), uc = getUC();
+  const btns = arr => arr.map((x, i) => `<button type="button" class="btn ${i ? '' : 'btn-gold'}" onclick="resolveStory(${i})">${x}</button>`).join('');
+  let h = '';
+  if (P.type === 'schreiben') {
+    const p = uc.squad.find(x => x.id === P.pid);
+    if (!p) { S.pending = null; return; }
+    const nm = escHtml(p.name), when = { bank: `Nach dem ${P.sc} gegen ${escHtml(P.opp)} sind alle schon weg. Er hat wieder nur zugeschaut.`, nieder: `Das ${P.sc} gegen ${escHtml(P.opp)} steckt ihm in den Knochen. Alle anderen sind schon weg.`, sieg: `${P.sc} gegen ${escHtml(P.opp)}, und er will einfach nicht nach Hause.`, remis: `Nach dem ${P.sc} gegen ${escHtml(P.opp)} starrt er auf seine Schuhe. Alle anderen sind schon weg.` }[P.mood];
+    h = `${storyScene('schreiben')}<h2>${nm}, ${p.age}, sitzt noch in der Kabine</h2><p>${when} Auf der Bank liegen ein Stift und ein Stück Papier.</p>
+      <label for="story-input" style="display:block; margin-bottom:5px; font-weight:700;">Schreib ihm einen Satz</label>
+      <input id="story-input" type="text" maxlength="70" autocomplete="off" placeholder="Dein Satz">
+      ${STORY_IDEAS[P.mood].map(t => `<button type="button" class="btn story-idea" onclick="document.getElementById('story-input').value=this.textContent;">${t}</button>`).join('')}
+      <button type="button" class="btn btn-gold" onclick="writeStoryNote()">Zettel geben</button>
+      <button type="button" class="btn" onclick="skipStoryNote()">Nichts schreiben, Licht aus</button>`;
+  } else if (P.type === 'manni') {
+    const F = S.fact, bits = [];
+    if (F.first) bits.push(`Das erste Spiel, ${F.first.sc} gegen ${escHtml(F.first.opp)}. Du warst grün im Gesicht.`);
+    if (F.title) bits.push(`${F.title.y}, der Titel. Ich hab in der Waschküche geheult, da hört es keiner.`);
+    else if (F.big) bits.push(`Das ${F.big.sc} gegen ${escHtml(F.big.opp)}. Ich hab das Trikot vom Torwart behalten, sag nichts.`);
+    if (F.bad) bits.push(`Und das ${F.bad.sc} gegen ${escHtml(F.bad.opp)}. Da hast du als Einziger beim Aufräumen geholfen.`);
+    h = `${storyScene('manni')}<h2>Manni räumt seinen Spind</h2><p>„So, Trainer. ${manniAge()} bin ich jetzt, und der Rücken hat gewonnen. ${state.year - S.start} Saisons waren das mit dir.“</p>${bits.length ? `<p>„${bits.join(' ')}“</p>` : ''}<p>„Die Waschküche übernimmt die Jule, meine Enkelin. Die kann das besser als ich, aber das muss sie nicht wissen. Die Mütze lass ich dir da.“</p>${btns(['Ihn umarmen', 'Ihm die Hand geben', 'Ihn zum nächsten Heimspiel einladen'])}`;
+  } else if (n) {
+    const nm = escHtml(n.name), age = n.last.age + (state.year - n.last.y), ago = state.year - n.y;
+    if (P.type === 'schuh') h = `${storyScene('schuh')}<h2>${k.name} steht in der Tür</h2><p>„Trainer, ich hab beim Putzen was gefunden. Im linken Schuh von ${nm}. Ganz weich vom Laufen.“</p>${storyNoteHtml(n)}<p>„Ich leg ihn wieder rein. Ich dachte nur, du solltest das wissen.“</p>${btns([`Danke, ${k.name}`])}`;
+    if (P.type === 'kamera') {
+      const sc = P.sc, goal = P.scored ? ' Er hat heute auch getroffen.' : '';
+      const intro = P.how === 'gegner' ? `Abpfiff, ${sc} gegen ${escHtml(P.opp)}. ${nm}, inzwischen ${age}, trägt jetzt deren Trikot.${goal} Der Reporter fragt, was ihn so weit gebracht hat.`
+        : P.how === 'eigen' ? `${sc} gegen ${escHtml(P.opp)}, die Kurve singt noch. ${nm}, inzwischen ${age}, steht vor der Kamera.${goal} Der Reporter fragt, wem er das alles verdankt.`
+        : `Sonntagabend, der Fernseher läuft nebenbei. ${nm}, inzwischen ${age}, spielt ${n.abroad || `bei ${escHtml(n.last.club)}`}. Der Reporter fragt, was ihn durch die schweren Jahre getragen hat.`;
+      h = `${storyScene(P.how === 'tv' ? 'tv' : 'kamera')}<h2>${nm} zieht den linken Schuh aus</h2><p>${intro}</p><p>Er antwortet nicht. Er faltet einen vergilbten Zettel auf und hält ihn in die Kamera.</p>${storyNoteHtml(n)}<p>${ago} Jahre ist das her.</p>${btns(P.how === 'tv' ? ['Ihn anrufen', 'Sitzen bleiben und lächeln'] : ['Hingehen und ihn umarmen', 'Von Weitem den Daumen heben', 'Leise im Kabinengang verschwinden'])}`;
+    }
+    if (P.type === 'brief') h = `${storyScene('brief')}<h2>Ein Umschlag ohne Absender</h2><p>${nm} hat mit ${n.endAge || age} Jahren aufgehört. In dem Umschlag liegt kein Brief, nur ein Zettel, so oft gefaltet, dass er fast auseinanderfällt.</p>${storyNoteHtml(n)}<p>Auf der Rückseite steht in seiner Schrift: „${n.kamera ? 'Jetzt kennt ihn ja jeder. Aber er gehört dir.' : 'Jedes Spiel. Linker Schuh. Danke.'}“</p>${btns(['Einrahmen und ins Büro hängen', 'Ihm den Zettel zurückschicken'])}`;
+  }
+  if (!h) { S.pending = null; return; }
+  box.innerHTML = h;
+  const ov = document.getElementById('modal-story');
+  ov.classList.add('open');
+  const mb = ov.querySelector('.modal-box');
+  if (mb) mb.scrollTop = 0;
+}
+
+function storyShow(html, btn = 'Weiter') {
+  document.getElementById('story-body').innerHTML = `${html}<button type="button" class="btn btn-gold" onclick="closeModal('modal-story'); renderCurrentTab();">${btn}</button>`;
+}
+function writeStoryNote() {
+  const S = ensureStory(), P = S.pending, inp = document.getElementById('story-input');
+  const text = String((inp && inp.value) || '').replace(/\s+/g, ' ').trim().slice(0, 70);
+  if (!text) { showToast('Der Zettel ist noch leer.'); if (inp) inp.focus(); return; }
+  const uc = getUC(), p = P && uc.squad.find(x => x.id === P.pid);
+  if (!p) { S.pending = null; closeModal('modal-story'); return; }
+  S.notes.push({ pid: p.id, name: p.name, y: state.year, age: p.age, str: p.str, club: uc.name, text, last: { y: state.year, age: p.age, str: p.str, club: uc.name, cid: uc.id, ret: false } });
+  if (S.notes.length > 40) { const i = S.notes.findIndex(n => n.done); S.notes.splice(i < 0 ? 0 : i, 1); }
+  S.noteY = state.year; S.pending = null;
+  p.morale = Math.min(100, (p.morale || 75) + 6);
+  saveGame();
+  storyShow(`<p>${escHtml(p.name)} liest. Er faltet den Zettel zweimal, steckt ihn in den linken Schuh und sagt nichts.</p><p>An der Tür dreht er sich noch einmal um.</p>`, 'Licht aus');
+}
+function skipStoryNote() {
+  const S = ensureStory();
+  S.noteY = state.year; S.pending = null;
+  saveGame(); closeModal('modal-story'); renderCurrentTab();
+}
+
+function resolveStory(i) {
+  const S = ensureStory(), P = S.pending;
+  if (!P) { closeModal('modal-story'); return; }
+  const n = S.notes.find(x => x.pid === P.pid), pr = ensurePriv();
+  let out = '';
+  if (P.type === 'manni') {
+    S.gone = state.year;
+    storyRemember('manni', `Manni geht in Rente. Seine Mütze hängt im Büro.`);
+    out = ['Er riecht nach Waschpulver und Kaffee. „Jetzt ist aber gut“, sagt er und lässt nicht los.', 'Er drückt fest zu. Zu lang. Dann schaut er schnell nach den Bällen.', '„Letzte Reihe, ganz oben“, sagt er. „Von da seh ich, ob die Stutzen sitzen.“'][i];
+    addNews('club', '🧢', 'Manni geht in Rente', 'Nach vielen Jahren gibt der Zeugwart den Schlüssel an seine Enkelin Jule weiter.');
+    S.tick = null; // Jule stellt sich gleich vor
+  } else if (n && P.type === 'schuh') {
+    n.schuh = state.year;
+    const f = findPlayerAnywhere(n.pid); if (f) f.p.morale = Math.min(100, (f.p.morale || 75) + 4);
+    out = `${storyKeeper().name} nickt und nimmt den Schuh wieder mit. Gesprochen wird darüber nicht.`;
+  } else if (n && P.type === 'kamera') {
+    n.kamera = S.kamY = state.year;
+    pr.fame += 3;
+    pr.gossip = `${escHtml(n.name)} zeigt einen Zettel von ${escHtml(state.managerName)} aus dem Jahr ${n.y}: „${escHtml(n.text)}“`;
+    storyRemember('zettel', `${n.name} zeigt den Zettel von ${n.y}: „${n.text}“`);
+    addNews('club', '👟', `Der Zettel von ${escHtml(n.name)}`, `„${escHtml(n.text)}“ Diesen Satz trug er seit ${n.y} im linken Schuh.`);
+    out = P.how === 'tv' ? ['Es klingelt lange. „Trainer?“, sagt er. Dann redet ihr bis nach Mitternacht.', 'Du machst den Ton leiser. Den Satz kennst du ja noch.'][i]
+      : ['Er hat dich nicht kommen sehen. Die Kamera läuft weiter, und keiner von euch merkt es.', 'Er sieht es, klopft zweimal auf den Schuh und lacht.', `Im Gang steht ${storyKeeper().name}. „Hast du was im Auge, Trainer?“`][i];
+  } else if (n && P.type === 'brief') {
+    n.done = true;
+    if (i === 0) S.frames.push({ name: n.name, y: n.y, text: n.text, end: state.year });
+    storyRemember('brief', `${n.name} hört auf und schickt den Zettel zurück: „${n.text}“`);
+    out = i === 0 ? 'Er hängt jetzt an der Wand, gleich unter dem Wappen.' : 'Drei Wochen später kommt ein Foto. Der Zettel klebt am Kühlschrank, daneben eine Kinderzeichnung mit einem Ball.';
+  }
+  S.pending = null;
+  saveGame();
+  storyShow(`<p style="font-size:15.5px;">${out}</p>`);
+}
+
+function openStoryAlbum() {
+  const S = ensureStory(), k = storyKeeper(), box = document.getElementById('story-body');
+  if (!box) return;
+  box.innerHTML = `<div class="task-sheet-head"><h2>${k.id === 'm' ? 'Woran Manni sich erinnert' : 'Mannis altes Heft, von Jule weitergeführt'}</h2></div>
+    ${S.frames.map(storyNoteHtml2).join('')}
+    ${S.mem.length ? S.mem.map(m => `<div class="story-row"><span>${m.y}</span><span>${escHtml(m.t)}</span></div>`).join('') : '<p>„Wir haben ja noch gar nichts erlebt, Trainer. Komm in ein paar Wochen wieder.“</p>'}
+    <button type="button" class="btn" onclick="closeModal('modal-story')">Schließen</button>`;
+  document.getElementById('modal-story').classList.add('open');
+}
+function storyNoteHtml2(f) { return `<div class="story-note">${escHtml(f.text)}<small>${escHtml(f.name)}, ${f.y} bis ${f.end}</small></div>`; }
+
 /* ---------- DAS GEZEICHNETE TRAINERBÜRO ----------
    Kernbild 480x200 (Handy). Links und rechts davon liegen Flügel, die nur auf breiten Bildschirmen sichtbar sind. */
 const ROOM_OFF_KEY = 'blm_room_off';
@@ -14435,6 +14863,10 @@ function renderCoachRoom() {
 
   // Wappen, Trikot und Kunst an der Wand
   o += `<path d="M250 18h26v24l-13 10-13-10z" fill="${uc.c1}" stroke="${uc.c2}" stroke-width="2.500"/><text x="263" y="35" font-size="9" font-weight="800" text-anchor="middle" fill="${['#fff', '#ffffff', '#fde100', '#facc15', '#ffe667'].includes(uc.c1) ? '#111' : '#fff'}">${escHtml(uc.short || '')}</text>`;
+  const story = ensureStory();
+  if (story.frames.length || story.gone) o += hot('Erinnerungen von Manni und Jule', 'openStoryAlbum()', [0, 0, 0, 0],
+    (story.frames.length ? '<rect x="250" y="55" width="26" height="19" fill="#f2e3ad" stroke="#7c4a1e" stroke-width="2"/><path d="M254 60h17M254 64h14M254 68h9" stroke="#1e3a8a" stroke-width="1.200"/>' : '')
+    + (story.gone ? '<path d="M313 92v5" stroke="#d1d5db" stroke-width="2.500"/><path d="M301 108q0-12 12-12t12 12l7 2q0 3-5 3h-26z" fill="#475569" stroke="#1e293b" stroke-width="1"/>' : ''));
   let priv = '';
   if (own.includes('trikot')) priv += `<rect x="296" y="16" width="34" height="38" fill="#f1e6cf" stroke="#7c4a1e" stroke-width="2.500"/><path d="M304 24l5-3h8l5 3 4 6-5 3v14h-16V33l-5-3z" fill="${uc.c1}" stroke="${uc.c2}" stroke-width="1"/>`;
   if (own.includes('kunst')) priv += `<rect x="296" y="60" width="34" height="26" fill="#fff" stroke="#d4a017" stroke-width="2.500"/><path d="M299 63h12v20h-12z" fill="#dc2626"/><circle cx="319" cy="70" r="6" fill="#2563eb"/><path d="M308 83l16-14" stroke="#111" stroke-width="2"/>`;
@@ -14775,7 +15207,7 @@ function buildFreshManagerProfile(name, clubId) {
   state.subCfg = { mode:'assist', startMin:60, fitThresh:65, subYellow:true, reactScore:true, maxSubs:5 };
   state.uefaEarnings = 0; state.offers = []; state.lastReport = null;
   state.lastNewspaper = null; state.careerStats = null; state.clubAllTime = null;
-  state.youth = null; state.board = null; state.pkState = null; state.bmhDyn = null; state.priv = null;
+  state.youth = null; state.board = null; state.pkState = null; state.bmhDyn = null; state.priv = null; state.story = null;
   state.fin = null; state.mkt = null; state.training = null; state.friendlies = null;
   state.trophies = []; state.autoCfg = null; state.news = null;
   ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureAutoCfg(); ensureNews();
@@ -21262,6 +21694,7 @@ function renderGlobalNextMatchBanner() {
 }
 
 function renderOfficeOverview() {
+  storyTick();
   syncTransferWindowEvents();
   const uc = getUC(), uLid = getClubLid(uc), lg = state.leagues[uLid];
   const schedInfo = getNextMatchScheduleInfo();
@@ -21382,6 +21815,7 @@ function renderOfficeOverview() {
         </div>
         ${hotseatBarHtml}
         ${renderOfficeMainCard()}
+        ${renderManniCard()}
         ${renderOfficeTaskList()}
         ${latestNewsHtml}
         ${state.lastTrainReport ? `<div class="panel" style="border-left:3px solid var(--green); padding:8px 10px;"><div class="stat-label text-green">Training (+${getStaffBoostPct()}% Stab-Boost)</div><div style="font-size:11.5px; margin-top:2px;">${state.lastTrainReport}</div></div>` : ''}
@@ -33378,6 +33812,7 @@ function finishPostMatchTransition() {
   closeModal('modal-match');
   closeModal('modal-report');
   closeModal('modal-newspaper');
+  if (!(state && state.board && state.board.sacked)) storyTick();
   if (typeof onlineCtx !== 'undefined' && onlineCtx.active) {
     renderCurrentTab();
     return;
@@ -33422,7 +33857,9 @@ function finishPostMatchTransition() {
     console.error('Hotseat transition error:', e);
   }
   renderCurrentTab();
-  if (state && state.lastReport && state.lastReport.mode === 'league') {
+  if (state && state.story && state.story.pending && state.story.pending.fresh) {
+    openStoryModal();
+  } else if (state && state.lastReport && state.lastReport.mode === 'league') {
     if (maybeTriggerPoachOffer()) {
       openPoachModal();
     } else if (maybeTriggerDilemmaEvent()) {
