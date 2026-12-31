@@ -2876,7 +2876,7 @@
   }
   @media (max-width: 767px) {
     .m-hide { display: none; }
-    #top-season-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.45px; }
+    #top-season-info { letter-spacing: -0.45px; }
     .office-tabs { display: grid !important; grid-template-columns: repeat(3, 1fr); overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; }
     .news-head { flex-wrap: wrap; }
     .news-head > .retro-title { flex: 1 0 100%; }
@@ -2884,7 +2884,6 @@
     .news-actions .btn { flex: 1 1 auto; white-space: nowrap; }
     .news-actions .btn-red { flex: 0 0 40px; }
   }
-  @media (max-width: 380px) { #top-season-info { white-space: normal; } }
   /* Privatbereich des Trainers */
   .priv-shelf { display: flex; flex-wrap: wrap; gap: 6px; }
   .priv-item { display: flex; align-items: center; gap: 9px; padding: 8px 9px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; }
@@ -15056,11 +15055,15 @@ function ensurePriv() {
   const p = state.priv;
   if (!Number.isFinite(p.cash)) p.cash = 0;
   if (!Number.isFinite(p.earned)) p.earned = 0;
+  if (!Number.isFinite(p.fame)) p.fame = 0; // Ansehen aus Ereignissen, zusätzlich zur Sammlung
+  if (!Array.isArray(p.log)) p.log = [];
+  if (!Array.isArray(p.lastEv)) p.lastEv = [];
   p.owned = Array.isArray(p.owned) ? p.owned.filter(id => PRIV_ITEMS.some(it => it.id === id)) : [];
   return p;
 }
 function getPrivPoints() {
-  return ensurePriv().owned.reduce((s, id) => s + PRIV_ITEMS.find(it => it.id === id).pts, 0);
+  const p = ensurePriv();
+  return Math.max(0, p.owned.reduce((s, id) => s + PRIV_ITEMS.find(it => it.id === id).pts, p.fame));
 }
 function getPrivLevelIdx(pts = getPrivPoints()) {
   let i = 0;
@@ -15109,6 +15112,143 @@ function sellPrivItem(id) {
     showToast(`${it.icon} Verkauft für ${fmtEuro(val)}.`);
   });
 }
+/* Private Ereignisse: nutzen das Entscheidungs-Fenster der Vereins-Ereignisse. Beträge richten sich nach dem Gehalt,
+   jedes Ereignis hat mindestens eine kostenlose Antwort, kein Ereignis verändert Moral oder Spielstärke. */
+function buildPrivateEvents() {
+  const p = ensurePriv(), sal = getManagerSalary(), nm = state.managerName;
+  const eu = (k) => { const v = sal * k, st = v < 1000 ? 10 : v < 20000 ? 100 : 1000; return Math.max(20, Math.round(v / st) * st); };
+  const own = (...ids) => ids.map(id => PRIV_ITEMS.find(it => it.id === id)).find(it => p.owned.includes(it.id)) || null;
+  const plus = (v) => `+${fmtEuro(v)}`, minus = (v) => `-${fmtEuro(v)}`;
+  const car = own('sportwagen', 'oldtimer', 'camper', 'kombi', 'roller');
+  const show = own('jet', 'sportwagen', 'boot', 'oldtimer');
+  const home = own('finca', 'seehaus', 'wohnung', 'garten');
+  const loud = own('gitarre', 'flipper', 'kicker');
+  const fish = own('boot', 'angel');
+  const evs = [
+    { id:'dreh', icon:'🎬', tag:'WERBEDREH', title:'Eine Bäckereikette will dich vor die Kamera holen!',
+      text:'Du sollst mit einem Brötchen in der Hand „Das ist die richtige Aufstellung!“ rufen. Drehtag wäre dein freier Montag.',
+      opts:[
+        { label:'🥐 Text lernen und drehen', desc:`${plus(eu(1.2))} • -1% Vorstand`, fx:{ priv:eu(1.2), fame:1, trust:-1 }, gossip:`${nm} wirbt jetzt für Brötchen. Die Kabine soll seitdem nur noch „Chefbäcker“ sagen.` },
+        { label:'❤️ Gage zur Hälfte spenden', desc:`${plus(eu(0.6))} • +2% Beliebtheit`, fx:{ priv:eu(0.6), pop:2, fame:1 } },
+        { label:'🙅 Absagen, Fußball geht vor', desc:'+1% Vorstand', fx:{ trust:1 } }
+      ] },
+    { id:'kumpel', icon:'🤝', tag:'GESCHÄFTSIDEE', title:'Ein alter Mitspieler hat eine „todsichere“ Idee!',
+      text:'Er will Stollenschuhe für Hunde verkaufen und sucht noch einen Geldgeber. Die Zeichnung ist auf einem Bierdeckel.',
+      opts:[
+        { label:'🐶 Einsteigen', desc:`Risiko: ${plus(eu(2))} oder ${minus(eu(1))}`, chance:0.35, win:{ priv:eu(2), fame:2 }, lose:{ priv:-eu(1) }, winTxt:'Die Hundeschuhe sind ausverkauft!', loseTxt:'Kein Hund wollte sie tragen.' },
+        { label:'☕ Nur einen Kaffee ausgeben', desc:'Keine Folgen', fx:{} }
+      ] },
+    { id:'tombola', icon:'🎟️', tag:'VEREINSFEST', title:'Die Jugendabteilung sammelt für neue Tore!',
+      text:'Beim Sommerfest schaut dich plötzlich die ganze E-Jugend erwartungsvoll an.',
+      opts:[
+        { label:'🥅 Die Tore bezahlen', desc:`${minus(eu(0.5))} • +3% Beliebtheit • Ansehen steigt`, fx:{ priv:-eu(0.5), pop:3, fame:3 }, gossip:`${nm} spendiert der E-Jugend neue Tore. Eines wurde bereits getroffen.` },
+        { label:'🖊️ Autogramme verlosen', desc:'+1% Beliebtheit', fx:{ pop:1 } }
+      ] },
+    { id:'treffen', icon:'🎓', tag:'KLASSENTREFFEN', title:'Deine alte Schule lädt zum Klassentreffen!',
+      text:'Dein früherer Sportlehrer behauptet bis heute, du hättest kein Ballgefühl. Er sitzt an deinem Tisch.',
+      opts:[
+        { label:'🎤 Eine Rede halten', desc:'Risiko: Ansehen steigt oder sinkt', chance:0.6, win:{ fame:3, pop:1 }, lose:{ fame:-1 }, winTxt:'Der Saal steht!', loseTxt:'Der Witz über den Lehrer kam nicht an.' },
+        { label:'🍻 Eine Runde ausgeben', desc:`${minus(eu(0.05))} • Ansehen steigt`, fx:{ priv:-eu(0.05), fame:1 } },
+        { label:'🏠 Zu Hause bleiben', desc:'Keine Folgen', fx:{} }
+      ] }
+  ];
+  if (car) {
+    const cost = Math.max(80, Math.round(car.price * 0.03 / 10) * 10);
+    evs.push({ id:'panne', icon:'🔧', tag:'AUTOPANNE', title:`${car.name}: Panne auf dem Weg zum Training!`,
+      text:'Es qualmt, es klappert, und hinter dir hupt der Mannschaftsbus.',
+      opts:[
+        { label:'🏭 Ab in die Werkstatt', desc:minus(cost), fx:{ priv:-cost } },
+        { label:'🔩 Selbst reparieren', desc:`Risiko: kostenlos oder ${minus(cost * 2)}`, chance:0.5, win:{ fame:2 }, lose:{ priv:-cost * 2 }, winTxt:'Läuft wieder wie neu!', loseTxt:'Jetzt fehlt auch noch der Auspuff.' },
+        { label:'🚌 Beim Mannschaftsbus einsteigen', desc:'+1% Beliebtheit • Ansehen sinkt', fx:{ pop:1, fame:-1 }, gossip:`${nm} fuhr nach einer Panne im Mannschaftsbus mit und musste vorne beim Fahrer sitzen.` }
+      ] });
+  }
+  if (show) evs.push({ id:'protz', icon:'📸', tag:'KLATSCHPRESSE', title:`„Trainer protzt!“ Reporter knipsen dich mit: ${show.name}`,
+    text:'Das Foto ist auf jeder Titelseite. Unter dem Bild steht: „Und wer bezahlt das Benzin?“',
+    opts:[
+      { label:'😎 Lässig in die Kamera grinsen', desc:'Ansehen steigt • -2% Beliebtheit', fx:{ fame:3, pop:-2 }, gossip:`${nm} zeigt sich stolz (${show.name}). Unser Leserbriefkasten ist voll.` },
+      { label:'💝 Spende ankündigen', desc:`${minus(eu(0.4))} • +3% Beliebtheit`, fx:{ priv:-eu(0.4), pop:3, fame:1 }, gossip:`Erst das Luxusfoto, dann die Spende: ${nm} überrascht die Stadt.` },
+      { label:'🧢 Mütze tief ins Gesicht ziehen', desc:'-1% Beliebtheit', fx:{ pop:-1 } }
+    ] });
+  if (home) evs.push({ id:'homestory', icon:'🛋️', tag:'HOMESTORY', title:`Ein Magazin will dich zu Hause besuchen (${home.name})!`,
+    text:'Acht Seiten, zwölf Fotos und die Frage, ob du deine Socken nach Rückennummern sortierst.',
+    opts:[
+      { label:'📖 Tür auf, Kamera an', desc:`${plus(eu(0.9))} • Ansehen steigt • -1% Vorstand`, fx:{ priv:eu(0.9), fame:2, trust:-1 }, gossip:`Zu Besuch bei ${nm}: Die Socken sind tatsächlich nach Rückennummern sortiert.` },
+      { label:'🚪 Privat bleibt privat', desc:'+1% Vorstand', fx:{ trust:1 } }
+    ] });
+  if (loud) evs.push({ id:'laerm', icon:'🔊', tag:'NACHBARSCHAFT', title:`Beschwerde über nächtlichen Lärm (${loud.name})!`,
+    text:'Der Nachbar steht um 23:40 Uhr im Bademantel vor der Tür. Er ist Dauerkarteninhaber.',
+    opts:[
+      { label:'🍕 Hereinbitten und Pizza bestellen', desc:`${minus(eu(0.02))} • Ansehen steigt`, fx:{ priv:-eu(0.02), fame:2 } },
+      { label:'🤫 Sofort Ruhe geben', desc:'Keine Folgen', fx:{} },
+      { label:'🎶 Jetzt erst recht', desc:'Ansehen steigt • -2% Beliebtheit', fx:{ fame:2, pop:-2 }, gossip:`Ruhestörung bei ${nm}! Der Nachbar droht, seine Dauerkarte zurückzugeben.` }
+    ] });
+  if (fish) evs.push({ id:'angeln', icon:'🎣', tag:'ANGELWETTBEWERB', title:'Der Angelverein sucht den Hecht-König!',
+    text:'Startgeld, Gummistiefel und absolute Stille. Dein Co-Trainer hat dich schon angemeldet.',
+    opts:[
+      { label:'🐟 Mitmachen', desc:`Risiko: ${plus(eu(0.5))} oder ${minus(eu(0.05))}`, chance:0.4, win:{ priv:eu(0.5), fame:3 }, lose:{ priv:-eu(0.05) }, winTxt:'Der größte Hecht des Tages!', loseTxt:'Ein alter Fußballschuh. Größe 43.' },
+      { label:'📋 Lieber Gegner-Videos schauen', desc:'+1% Vorstand', fx:{ trust:1 } }
+    ] });
+  if (own('konsole')) evs.push({ id:'zocken', icon:'🎮', tag:'KONSOLENTURNIER', title:'Die Mannschaft fordert dich an der Konsole heraus!',
+    text:'Die jungen Spieler lachen über die Röhre. Aber auf 16 Bit kennt dich keiner.',
+    opts:[
+      { label:'🕹️ Annehmen', desc:'Risiko: Ansehen steigt oder sinkt', chance:0.55, win:{ fame:3 }, lose:{ fame:-1 }, winTxt:'10:0 gegen den Ersatztorwart!', loseTxt:'Vom U19-Spieler vorgeführt.' },
+      { label:'🛏️ Alle ins Bett schicken', desc:'+1% Vorstand', fx:{ trust:1 } }
+    ] });
+  if (own('weinkeller')) evs.push({ id:'wein', icon:'🍷', tag:'WEINAUKTION', title:'Ein Händler interessiert sich für deinen Weinkeller!',
+    text:'Eine Flasche könnte sehr wertvoll sein. Oder Essig.',
+    opts:[
+      { label:'🔨 Flasche versteigern', desc:`Risiko: ${plus(eu(0.8))} oder ${minus(eu(0.1))} Gebühr`, chance:0.5, win:{ priv:eu(0.8) }, lose:{ priv:-eu(0.1) }, winTxt:'Verkauft an einen Sammler!', loseTxt:'Es war Essig.' },
+      { label:'🥂 Mit Freunden trinken', desc:'Ansehen steigt', fx:{ fame:1 } }
+    ] });
+  if (own('kunst')) evs.push({ id:'museum', icon:'🖼️', tag:'MUSEUM', title:'Das Stadtmuseum möchte deine Kunst ausstellen!',
+    text:'Der Kurator hält deine Taktiktafel im Flur ebenfalls für ein Kunstwerk.',
+    opts:[
+      { label:'🏛️ Kostenlos verleihen', desc:'+2% Beliebtheit • Ansehen steigt', fx:{ pop:2, fame:3 }, gossip:`Kunst von ${nm} im Stadtmuseum. Größter Andrang vor der Taktiktafel.` },
+      { label:'💶 Leihgebühr verlangen', desc:plus(eu(0.8)), fx:{ priv:eu(0.8) } }
+    ] });
+  if (own('statue')) evs.push({ id:'statue', icon:'🗿', tag:'STREICH', title:'Deine Statue trägt über Nacht den Schal des Rivalen!',
+    text:'Dazu eine Sonnenbrille und ein Schild: „Auswechseln!“ Die Fotos gehen um die Welt.',
+    opts:[
+      { label:'😂 Selfie machen und mitlachen', desc:'+2% Beliebtheit • Ansehen steigt', fx:{ pop:2, fame:2 }, gossip:`Statue von ${nm} im Rivalen-Schal. Der Trainer nimmt es mit Humor.` },
+      { label:'🚨 Wachdienst bestellen', desc:`${minus(eu(0.15))} • -1% Beliebtheit`, fx:{ priv:-eu(0.15), pop:-1 } },
+      { label:'🧣 Schal still abnehmen', desc:'Keine Folgen', fx:{} }
+    ] });
+  if (getPrivLevelIdx() >= 3) evs.push({ id:'experte', icon:'📺', tag:'FERNSEHEN', title:'Ein Sender will dich als TV-Experten!',
+    text:'Du müsstest am Sonntagabend zwei Stunden lang über die Abseitsregel streiten.',
+    opts:[
+      { label:'🎙️ Zusagen', desc:`${plus(eu(1.5))} • Ansehen steigt • -2% Vorstand`, fx:{ priv:eu(1.5), fame:3, trust:-2 }, gossip:`${nm} redet sich im TV-Studio in Rage und erklärt Abseits mit Salzstreuern.` },
+      { label:'📵 Absagen', desc:'+1% Vorstand', fx:{ trust:1 } }
+    ] });
+  return evs.map(ev => ({ ...ev, priv:true }));
+}
+function maybeTriggerPrivateEvent(lg, dyn) {
+  const p = ensurePriv();
+  if (p.evYear !== state.year) { p.evYear = state.year; p.nextEvMd = 4 + Math.floor(Math.random() * 3); }
+  if (lg.md < p.nextEvMd) return false;
+  const pool = buildPrivateEvents().filter(ev => !p.lastEv.includes(ev.id));
+  const ev = pool[Math.floor(Math.random() * pool.length)];
+  if (!ev) return false;
+  dyn.pendingEvent = ev;
+  p.lastEv = [ev.id, ...p.lastEv].slice(0, 3);
+  p.nextEvMd = lg.md + 5 + Math.floor(Math.random() * 3); // alle 5-7 Spieltage
+  saveGame();
+  return true;
+}
+function applyPrivateFx(ev, opt, fx, notes) {
+  const p = ensurePriv();
+  if (fx.priv) {
+    p.cash = Math.max(0, p.cash + fx.priv);
+    if (fx.priv > 0) p.earned += fx.priv;
+    notes.push(`${fx.priv > 0 ? '+' : ''}${fmtEuro(fx.priv)} privat`);
+  }
+  if (fx.fame) {
+    p.fame += fx.fame;
+    notes.push(`Ansehen ${fx.fame > 0 ? '+' : ''}${fx.fame}`);
+  }
+  if (opt.gossip) p.gossip = escHtml(opt.gossip);
+  p.log.unshift({ icon: ev.icon, title: ev.title, txt: notes.join(' • ') || 'Ohne Folgen' });
+  if (p.log.length > 10) p.log.length = 10;
+}
 function renderPrivateView() {
   const p = ensurePriv(), sal = getManagerSalary(), ads = getPrivAdIncome();
   const pts = getPrivPoints(), li = getPrivLevelIdx(pts), lv = PRIV_LEVELS[li], nx = PRIV_LEVELS[li + 1];
@@ -15134,6 +15274,10 @@ function renderPrivateView() {
         ${p.last ? `<br>Zuletzt: <span class="mono text-green">+${fmtEuro(p.last.sal + p.last.bonus + p.last.ads)}</span> (Gehalt ${fmtEuro(p.last.sal)}, Prämie ${fmtEuro(p.last.bonus)}, Werbung ${fmtEuro(p.last.ads)})` : ''}
       </div>
     </div>
+    ${p.log.length ? `<div class="panel">
+      <div class="panel-hdr"><span class="panel-title">Zuletzt passiert</span></div>
+      <div class="flex-col" style="gap:7px; font-size:11.5px; line-height:1.4;">${p.log.slice(0, 3).map(l => `<div>${l.icon} <strong>${escHtml(l.title)}</strong><br><span class="text-muted">${escHtml(l.txt)}</span></div>`).join('')}</div>
+    </div>` : ''}
     <div class="panel">
       <div class="panel-hdr"><span class="panel-title">Deine Sammlung (${p.owned.length}/${PRIV_ITEMS.length})</span></div>
       ${p.owned.length ? `<div class="priv-shelf">${p.owned.map(id => { const it = PRIV_ITEMS.find(x => x.id === id); return `<span class="priv-chip" role="img" aria-label="${it.name}" title="${it.name}">${it.icon}</span>`; }).join('')}</div>`
@@ -18321,7 +18465,7 @@ function maybeTriggerDilemmaEvent() {
   if (!lg || lg.md < 2 || lg.md >= lg.max - 1) return false;
   const dyn = ensureBmhDyn();
   if (dyn.pendingEvent) return true;
-  if (lg.md < (dyn.nextEventMd || 3)) return false;
+  if (lg.md < (dyn.nextEventMd || 3)) return maybeTriggerPrivateEvent(lg, dyn);
 
   const pool = buildBmhDilemmaPool(uc).filter(ev => ev.id !== dyn.lastEventId);
   const chosen = pool[Math.floor(Math.random() * pool.length)];
@@ -18341,7 +18485,7 @@ function openDilemmaModal() {
   document.getElementById('dilemma-modal-body').innerHTML = `
     <div class="ev-banner">
       <div>
-        <div class="ev-kicker">Eilmeldung • ${ev.tag}</div>
+        <div class="ev-kicker">${ev.priv ? 'Privat' : 'Eilmeldung'} • ${ev.tag}</div>
         <h2 class="ev-title">${ev.title}</h2>
       </div>
       <button type="button" class="btn btn-xs" onclick="postponeDilemmaEvent()">Später</button>
@@ -18352,7 +18496,9 @@ function openDilemmaModal() {
         <p style="margin:0; font-size:12px; color:#e2e8f0; line-height:1.45;">${ev.text}</p>
       </div>
       <div class="mono text-muted" style="font-size:10px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.08);">
-        Kasse: <strong class="text-gold">${fmtShort(uc.budget)}</strong> • Moral: <strong>${uc.morale}%</strong> • Beliebtheit: <strong>${ensureMarketing().popularity}%</strong>
+        ${ev.priv
+          ? `Privatkonto: <strong class="text-gold">${fmtEuro(ensurePriv().cash)}</strong> • Ansehen: <strong>${PRIV_LEVELS[getPrivLevelIdx()].name}</strong>`
+          : `Kasse: <strong class="text-gold">${fmtShort(uc.budget)}</strong> • Moral: <strong>${uc.morale}%</strong>`} • Beliebtheit: <strong>${ensureMarketing().popularity}%</strong>
       </div>
     </div>
     <div class="stat-label" style="margin-bottom:6px;">Deine Entscheidung</div>
@@ -18376,9 +18522,20 @@ function resolveDilemmaChoice(optIdx) {
   const dyn = ensureBmhDyn();
   const ev = dyn && dyn.pendingEvent;
   if (!ev || !ev.opts[optIdx]) return;
-  const opt = ev.opts[optIdx], fx = opt.fx || {};
+  const opt = ev.opts[optIdx];
+  let fx = opt.fx || {};
   const uc = getUC(), m = ensureMarketing(), b = ensureBoard();
   const notes = [];
+  if (ev.priv) {
+    const need = Math.max(0, -(fx.priv || 0), -((opt.lose && opt.lose.priv) || 0));
+    if (ensurePriv().cash < need) { showToast(`Dafür fehlen dir privat noch ${fmtEuro(need - ensurePriv().cash)}.`); return; }
+    if (opt.chance) {
+      const lucky = Math.random() < opt.chance;
+      fx = (lucky ? opt.win : opt.lose) || {};
+      notes.push(lucky ? opt.winTxt : opt.loseTxt);
+    }
+    applyPrivateFx(ev, opt, fx, notes);
+  }
 
   if (fx.cash) {
     uc.budget += fx.cash;
@@ -32193,6 +32350,12 @@ function buildNewspaperEdition(r) {
         ? `🎙️ ${state.managerName} (hatte vor dem Spiel Recht behalten!)`
         : `🎙️ ${state.managerName} (Zitat aus der Vorab-PK — jetzt in der Kritik)`;
     }
+  }
+
+  // Klatschspalte: private Ereignisse des Trainers stehen in der nächsten Ausgabe
+  if (state.priv && state.priv.gossip) {
+    statements.unshift(`<strong>Klatsch &amp; Tratsch:</strong> ${state.priv.gossip}`);
+    state.priv.gossip = null;
   }
 
   const totw = r.mode === 'league' ? buildTeamOfTheWeek(lid, roundIdx, r) : null;
