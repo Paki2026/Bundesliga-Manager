@@ -2578,6 +2578,28 @@
   body.theme-light .task-row.lvl-red small { color: #b91c1c; }
   .news-quiet .news-actions .btn { min-height: 34px; }
 
+  /* Gezeichnetes Trainerbüro über der Zentrale */
+  .coach-room { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 12px; background: #1b2420; aspect-ratio: 480 / 200; }
+  .coach-room svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .coach-room .hot { cursor: pointer; outline: none; }
+  .coach-room .hot:hover .hl, .coach-room .hot:focus-visible .hl { stroke: #facc15; stroke-width: 2; }
+  .coach-room .hot:focus-visible .hit { stroke: #facc15; stroke-width: 2; }
+  .room-toggle { position: absolute; right: 0; top: 0; width: 44px; height: 40px; background: none; border: 0; color: #f8fafc; font-size: 14px; cursor: pointer; text-shadow: 0 0 4px #000, 0 0 4px #000; }
+  .room-closed { display: block; width: 100%; min-height: 40px; margin-bottom: 10px; background: none; border: 1px dashed var(--border); border-radius: var(--r); color: var(--muted); font-family: var(--font-sans); font-size: 12.5px; cursor: pointer; }
+  .room-ring { animation: roomRing 1.6s infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  .room-rain { animation: roomRain 0.9s linear infinite; }
+  .room-snow { animation: roomRain 7s linear infinite; }
+  .room-neon { animation: roomNeon 9s infinite; }
+  .room-drip { animation: roomDrip 2.6s ease-in infinite; }
+  .room-steam { animation: roomSteam 3s ease-in-out infinite; }
+  @keyframes roomRing { 0%, 40%, 100% { transform: rotate(0); } 5%, 15%, 25%, 35% { transform: rotate(-7deg); } 10%, 20%, 30% { transform: rotate(7deg); } }
+  @keyframes roomRain { from { transform: translateY(-40px); } to { transform: translateY(0); } }
+  @keyframes roomNeon { 0%, 90%, 93%, 96%, 100% { opacity: 1; } 91.5%, 94.5% { opacity: 0.35; } }
+  @keyframes roomDrip { 0%, 30% { transform: translateY(0); opacity: 1; } 95% { transform: translateY(150px); opacity: 1; } 100% { transform: translateY(150px); opacity: 0; } }
+  @keyframes roomSteam { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.7; } }
+  @media (min-width: 768px) { .coach-room { aspect-ratio: auto; height: 220px; } }
+  @media (prefers-reduced-motion: reduce) { .coach-room * { animation: none !important; } }
+
   #modal-task .modal-box { max-width: 520px; border-color: var(--border); }
   .task-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
   .task-sheet-head h2 { margin: 0; font-size: 17px; }
@@ -14269,6 +14291,209 @@ function watchMainCta() {
   mainCtaObserver.observe(btn);
 }
 
+/* ---------- DAS GEZEICHNETE TRAINERBÜRO ----------
+   Kernbild 480x200 (Handy). Links und rechts davon liegen Flügel, die nur auf breiten Bildschirmen sichtbar sind. */
+const ROOM_OFF_KEY = 'blm_room_off';
+function isRoomOff() { try { return localStorage.getItem(ROOM_OFF_KEY) === '1'; } catch (e) { return false; } }
+function toggleCoachRoom() {
+  try { if (isRoomOff()) localStorage.removeItem(ROOM_OFF_KEY); else localStorage.setItem(ROOM_OFF_KEY, '1'); } catch (e) {}
+  renderCurrentTab();
+}
+function roomScrollTo(sel) {
+  const el = document.querySelector(sel);
+  if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function roomOpenTrophies() {
+  if (!officeFoldState) officeFoldState = { weekly: false, trophies: false, strFormula: false };
+  officeFoldState.trophies = true;
+  renderCurrentTab();
+  roomScrollTo('.fold-trophies');
+}
+function roomPhone() {
+  const dyn = ensureBmhDyn();
+  if (dyn && dyn.pendingOffer) { openPoachModal(); return; }
+  if ((state.offers || []).length && getTransferWindowStatus().open) { openTaskSheet('offers'); return; }
+  showToast('📞 Gerade ruft niemand an.');
+}
+function roomPaper() { if (state.lastNewspaper) openNewspaperModal(false); else openNewsModal(); }
+
+const ROOM_STYLES = {
+  5: { name: 'Container am Sportplatz', wall: '#5d6f78', wall2: '#4f6069', floor: '#6b6862', desk: '#b9bec2', deskF: '#8d9499' },
+  4: { name: 'Altes Vereinsheim',       wall: '#8a6238', wall2: '#74502c', floor: '#5b4a3a', desk: '#a8763f', deskF: '#7d552b' },
+  3: { name: 'Büro in der Geschäftsstelle', wall: '#8c9a86', wall2: '#7b8a76', floor: '#57606a', desk: '#c39a63', deskF: '#94703f' },
+  2: { name: 'Modernes Trainerbüro',    wall: '#3f4d5e', wall2: '#354252', floor: '#2b333d', desk: '#d8dde3', deskF: '#8995a3' },
+  1: { name: 'Büro mit Glasfront zum Stadion', wall: '#2a2f38', wall2: '#22262e', floor: '#4a3426', desk: '#6b4226', deskF: '#47290f' }
+};
+
+// Gegenstände aus dem Privatbereich, gezeichnet mit Fußpunkt bei 0/0
+const ROOM_ITEMS = {
+  statue: '<path d="M-15 0h30v-10h-30z" fill="#6b7280"/><path d="M-7-10l2-22h10l2 22z" fill="#a8b0ba"/><circle cy="-39" r="7" fill="#a8b0ba"/><path d="M5-31l12-14" stroke="#a8b0ba" stroke-width="5" stroke-linecap="round"/><circle cx="18" cy="-49" r="4.5" fill="#c3c9d1"/>',
+  flipper: '<path d="M-13 0v-22M13 0v-22" stroke="#9ca3af" stroke-width="3"/><path d="M-17-20h34l-4-16h-26z" fill="#b91c1c"/><path d="M-13-24h26l-3-10h-20z" fill="#0ea5e9"/><circle cx="-4" cy="-29" r="2" fill="#fde047"/><circle cx="5" cy="-28" r="2" fill="#f472b6"/><rect x="-14" y="-62" width="28" height="26" rx="2" fill="#7c2d12"/><rect x="-11" y="-59" width="22" height="15" fill="#fbbf24"/><path d="M0-58l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#b91c1c"/>',
+  gitarre: '<rect x="-20" y="-24" width="19" height="24" rx="2" fill="#1f2937"/><circle cx="-10.500" cy="-11" r="6.500" fill="#4b5563"/><g transform="rotate(12 8 0)"><path d="M8-26v-30" stroke="#5b3a1e" stroke-width="4"/><path d="M4-63h8v8h-8z" fill="#3b2412"/><ellipse cx="8" cy="-9" rx="10" ry="9" fill="#dc2626"/><ellipse cx="8" cy="-21" rx="7.500" ry="7" fill="#dc2626"/><circle cx="8" cy="-16" r="3" fill="#111827"/></g>',
+  kicker: '<path d="M-19 0l3-22M19 0l-3-22" stroke="#3b2412" stroke-width="4"/><path d="M-23-34h46v14h-46z" fill="#7c4a1e"/><path d="M-20-34h40v4h-40z" fill="#16a34a"/><path d="M-30-29h60M-30-25h60" stroke="#d1d5db" stroke-width="1.800"/><g fill="#ef4444"><path d="M-14-37h4v8h-4zM-2-37h4v8h-4z"/></g><g fill="#3b82f6"><path d="M-8-37h4v8h-4zM8-37h4v8h-4z"/></g>',
+  konsole: '<path d="M-18 0v-16h36v16z" fill="#5b3a1e"/><rect x="-17" y="-42" width="34" height="26" rx="3" fill="#374151"/><rect x="-13" y="-39" width="22" height="19" rx="3" fill="#166534"/><path d="M-2-39v19M-13-29.500h22" stroke="#bbf7d0" stroke-width="1"/><circle cx="13" cy="-35" r="1.800" fill="#d1d5db"/><path d="M-4-42l-7-10M2-42l8-9" stroke="#9ca3af" stroke-width="1.500"/><rect x="-9" y="-13" width="18" height="6" fill="#9ca3af"/>',
+  angel: '<path d="M-6 0L8-66" stroke="#92400e" stroke-width="2.500"/><path d="M8-66q14 16 8 34" stroke="#cbd5e1" stroke-width="0.800" fill="none"/><circle cx="-2" cy="-17" r="4" fill="#64748b"/><rect x="2" y="-11" width="18" height="11" rx="2" fill="#15803d"/>',
+  stuhl: '<path d="M-9 0L7-20M9 0L-7-20M-8-20v-20" stroke="#cbd5e1" stroke-width="2.500"/><path d="M-10-22h20v4h-20z" fill="#2563eb"/><path d="M-10-41h4v13h-4z" fill="#2563eb"/>'
+};
+const ROOM_PHOTOS = ['jet', 'finca', 'seehaus', 'wohnung', 'boot', 'garten'];
+const ROOM_CARS = { sportwagen: '#dc2626', oldtimer: '#0f766e', camper: '#e5e7eb', kombi: '#64748b', roller: '#f59e0b' };
+
+function roomCar(id, x, y) {
+  const c = ROOM_CARS[id];
+  const w = (a, b) => `<circle cx="${a}" cy="0" r="3.500" fill="#111827"/><circle cx="${b}" cy="0" r="3.500" fill="#111827"/>`;
+  const body = {
+    sportwagen: `<path d="M-19-1v-4l9-3 6-5h9l8 5 7 2v5z" fill="${c}"/><path d="M-3-8l3-3h4l4 3z" fill="#bae6fd"/>${w(-11, 12)}`,
+    oldtimer: `<path d="M-18-1q0-8 8-8l3-6h12l4 6q9 0 9 8z" fill="${c}"/><path d="M-5-9l2-4h4v4zM3-13h2l2 4H3z" fill="#bae6fd"/>${w(-10, 11)}`,
+    camper: `<path d="M-20-1v-18q0-3 3-3h26q3 0 5 5l5 9v7z" fill="${c}"/><path d="M-20-9h39" stroke="#f97316" stroke-width="2.500"/><path d="M-14-18h8v6h-8zM8-18h3l4 6H8z" fill="#7dd3fc"/>${w(-11, 11)}`,
+    kombi: `<path d="M-19-1v-8l3-6h21l6 6 8 2v6z" fill="${c}"/><path d="M-14-9l2-4h6v4zM-4-13h8l4 4H-4z" fill="#bae6fd"/>${w(-10, 11)}`,
+    roller: `<path d="M-9-2h12l3-12" stroke="${c}" stroke-width="4" fill="none"/><path d="M-11-8h8v4h-8z" fill="${c}"/><path d="M3-15h6" stroke="#e5e7eb" stroke-width="2"/>${w(-8, 7)}`
+  }[id];
+  return `<g transform="translate(${x} ${y})">${body}</g>`;
+}
+
+// Blick nach draußen: Platz und Tribünen wachsen mit der Liga, Wetter folgt Jahreszeit und letztem Ergebnis
+function roomOutside(lg, night, month, lost, uc, x0, x1, bottom) {
+  const snow = month === 12 || month <= 2, w = x1 - x0;
+  const sky = night ? '#0b1530' : snow ? '#aebccb' : lost ? '#7f8d9c' : '#7cc4ee';
+  const grass = snow ? '#dfe7ec' : night ? '#1f6b35' : (month >= 10 ? '#6f8f3a' : '#3f9b4b');
+  const hy = bottom - 34;
+  let o = `<rect x="${x0}" y="0" width="${w}" height="${bottom}" fill="${sky}"/>`;
+  if (night) o += Array.from({ length: Math.round(w / 26) }, (_, i) => `<circle cx="${x0 + 9 + i * 26}" cy="${8 + (i * 37) % 28}" r="0.900" fill="#e2e8f0"/>`).join('');
+  else if (!lost && !snow) o += `<circle cx="${x1 - 26}" cy="24" r="8" fill="#fde047"/>`;
+  else o += Array.from({ length: Math.ceil(w / 60) }, (_, i) => `<ellipse cx="${x0 + 20 + i * 60}" cy="${20 + (i % 2) * 8}" rx="24" ry="7" fill="${night ? '#1e293b' : '#cbd5e1'}" opacity="0.8"/>`).join('');
+  if (lg >= 4) { // Bäume und Zaun
+    for (let x = x0 + 8; x < x1; x += 25) o += `<path d="M${x} ${hy}v-9" stroke="#5b3a1e" stroke-width="3"/><circle cx="${x}" cy="${hy - 15}" r="9" fill="${snow ? '#e8eef2' : month >= 10 ? '#b45309' : '#2f7a3a'}"/>`;
+  }
+  if (lg <= 4) { // Tribüne in Vereinsfarben
+    const h = { 4: 12, 3: 20, 2: 30, 1: 42 }[lg], dark = night ? '#334155' : '#64748b';
+    const s0 = lg === 4 ? x0 + 30 : x0 + (lg === 1 ? 0 : 8), s1 = lg === 4 ? x1 - 30 : x1 - (lg === 1 ? 0 : 8);
+    o += `<path d="M${s0} ${hy}v-${h}h${s1 - s0}v${h}z" fill="${dark}"/>`;
+    for (let y = hy - h + 5, k = 0; y < hy; y += 6, k++) o += `<path d="M${s0 + 3} ${y}H${s1 - 3}" stroke="${k % 2 ? uc.c2 : uc.c1}" stroke-width="3.500" stroke-dasharray="3 2"/>`;
+    if (lg <= 3) o += `<path d="M${s0 - 4} ${hy - h - 4}H${s1 + 4}v4H${s0 - 4}z" fill="#e2e8f0"/>`;
+  }
+  if (lg <= 3 || night) {
+    const step = lg === 1 ? 150 : 90;
+    for (let x = x0 + 18; x < x1 - 6; x += step) o += `<path d="M${x} ${hy}V${hy - 58}" stroke="#94a3b8" stroke-width="2"/><rect x="${x - 7}" y="${hy - 64}" width="14" height="7" fill="${night ? '#fef9c3' : '#cbd5e1'}"/>${night ? `<circle cx="${x}" cy="${hy - 60}" r="15" fill="#fef9c3" opacity="0.18"/>` : ''}`;
+  }
+  o += `<rect x="${x0}" y="${hy}" width="${w}" height="${bottom - hy}" fill="${grass}"/><path d="M${x0} ${hy + 4}H${x1}" stroke="#fff" stroke-width="1.200" opacity="0.8"/>`;
+  const gx = x0 + w * 0.3;
+  o += `<path d="M${gx} ${hy + 4}v-11h26v11" fill="none" stroke="#fff" stroke-width="1.600"/>`;
+  const car = Object.keys(ROOM_CARS).find(id => ensurePriv().owned.includes(id));
+  o += `<rect x="${x0}" y="${bottom - 13}" width="${w}" height="13" fill="${snow ? '#b8c2ca' : '#565b61'}"/>`;
+  if (car) o += roomCar(car, x1 - (lg === 1 ? 52 : 34), bottom - 5);
+  if (snow || lost) {
+    let d = '';
+    for (let i = 0; i < w / 7; i++) { const x = x0 + (i * 7) % w, y = -45 + (i * 53) % (bottom + 40); d += snow ? `<circle cx="${x}" cy="${y}" r="1.300"/>` : `<path d="M${x} ${y}l-2 9"/>`; }
+    o += `<g class="${snow ? 'room-snow' : 'room-rain'}" ${snow ? 'fill="#fff"' : 'stroke="#dbeafe" stroke-width="1" opacity="0.7"'}>${d}</g>`;
+  }
+  return o;
+}
+
+function renderCoachRoom() {
+  if (isRoomOff()) return `<button type="button" class="room-closed" onclick="toggleCoachRoom()">Trainerbüro anzeigen</button>`;
+  const uc = getUC(), lg = Math.max(1, Math.min(5, uc.lg || 3)), st = ROOM_STYLES[lg], own = ensurePriv().owned;
+  const sched = getNextMatchScheduleInfo(), month = Number(String(sched.currentDate).slice(5, 7)) || 8;
+  const night = ['euro', 'pokal', 'nat', 'uecl_po', 'fa_cup', 'copa_rey', 'coppa_it'].includes(sched.nextType);
+  const form = Array.isArray(uc.form) ? uc.form : [], last = form[form.length - 1], lost = last === 'N';
+  const bad = form.length >= 3 && form.slice(-3).every(x => x === 'N'), happy = last === 'S';
+  const board = ensureBoard(), packing = !!board.ultimatum || board.trust < 25;
+  const tasks = getOfficeTasks().length, dyn = ensureBmhDyn();
+  const calls = ((state.offers || []).length && getTransferWindowStatus().open ? state.offers.length : 0) + (dyn && dyn.pendingOffer ? 1 : 0);
+  const trophies = ensureTrophies();
+  const hot = (label, act, hit, inner) => `<g class="hot" role="button" tabindex="0" aria-label="${escHtml(label)}" onclick="${act}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();this.onclick();}"><title>${escHtml(label)}</title><rect class="hit" x="${hit[0]}" y="${hit[1]}" width="${hit[2]}" height="${hit[3]}" fill="transparent"/>${inner}</g>`;
+  const badge = (x, y, n) => `<circle cx="${x}" cy="${y}" r="9.500" fill="#dc2626" stroke="#fff" stroke-width="1.200"/><text x="${x}" y="${y + 4.200}" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">${n > 9 ? '9+' : n}</text>`;
+  const L = -500, R = 980, FL = 152;
+  let o = '';
+
+  // Raum
+  o += `<rect x="${L}" y="0" width="${R - L}" height="${FL}" fill="${st.wall}"/>`;
+  if (lg === 5) for (let x = L; x < R; x += 12) o += `<path d="M${x} 0v${FL}" stroke="${st.wall2}" stroke-width="4"/>`;
+  if (lg === 4) { for (let x = L; x < R; x += 20) o += `<path d="M${x} 0v${FL}" stroke="${st.wall2}" stroke-width="1.500"/>`; o += `<path d="M${L} 104H${R}" stroke="#5a3c1e" stroke-width="4"/>`; }
+  if (lg === 3) o += `<path d="M${L} 110H${R}V${FL}H${L}z" fill="${st.wall2}"/>`;
+  if (lg <= 2) o += `<path d="M${L} 116H${R}" stroke="${uc.c1}" stroke-width="5"/><path d="M${L} 121H${R}" stroke="${uc.c2}" stroke-width="2"/>`;
+  o += `<rect x="${L}" y="${FL}" width="${R - L}" height="60" fill="${st.floor}"/><path d="M${L} ${FL}H${R}" stroke="rgba(0,0,0,0.4)" stroke-width="3"/>`;
+
+  // Fenster: vom Containerfenster bis zur Glasfront
+  const win = { 5: [22, 24, 84, 62], 4: [16, 20, 100, 74], 3: [12, 16, 116, 84], 2: [-190, 12, 324, 96], 1: [L, 0, 638, FL] }[lg];
+  o += `<clipPath id="room-win"><rect x="${win[0]}" y="${win[1]}" width="${win[2]}" height="${win[3]}"/></clipPath><g clip-path="url(#room-win)"><g transform="translate(0 ${win[1]})">${roomOutside(lg, night, month, lost, uc, win[0], win[0] + win[2], win[3])}</g></g>`;
+  const frame = lg === 1 ? '#111827' : lg === 4 ? '#5a3c1e' : '#e5e7eb';
+  o += `<rect x="${win[0]}" y="${win[1]}" width="${win[2]}" height="${win[3]}" fill="none" stroke="${frame}" stroke-width="${lg === 1 ? 3 : 4}"/>`;
+  if (lg >= 3) o += `<path d="M${win[0] + win[2] / 2} ${win[1]}v${win[3]}" stroke="${frame}" stroke-width="3"/>`;
+  else for (let x = win[0] + win[2] - 108; x > win[0]; x -= 108) o += `<path d="M${x} ${win[1]}v${win[3]}" stroke="${frame}" stroke-width="2.500"/>`;
+
+  // Licht
+  if (lg === 5) o += `<g class="room-neon"><rect x="196" y="3" width="108" height="6" rx="3" fill="#f8fafc"/><path d="M196 9h108l34 60H162z" fill="#f8fafc" opacity="0.07"/></g>`+ (Object.keys(ROOM_ITEMS).some(id => own.includes(id)) ? '' : '<circle class="room-drip" cx="458" cy="6" r="2.500" fill="#bae6fd"/><path d="M447 176h22l3-20h-28z" fill="#2563eb"/><ellipse cx="458" cy="156" rx="14" ry="3" fill="#93c5fd"/>');
+  else if (lg === 4) o += `<path d="M262 0v8" stroke="#111" stroke-width="1.500"/><circle cx="262" cy="12" r="5" fill="#fde68a"/><circle cx="262" cy="12" r="26" fill="#fde68a" opacity="0.13"/>`;
+  else if (lg === 3) o += `<path d="M256 0v6" stroke="#374151" stroke-width="2"/><path d="M240 14l8-8h16l8 8z" fill="#f1f5f9"/><path d="M240 14h32l26 50h-84z" fill="#fef3c7" opacity="0.10"/>`;
+  else for (const x of [-120, 0, 168, 262, 356, 450, 560, 660]) if (lg === 2 || x > 140) o += `<rect x="${x}" y="0" width="14" height="4" fill="#fef9c3"/><path d="M${x} 4h14l16 40h-46z" fill="#fef9c3" opacity="0.08"/>`;
+
+  // Taktiktafel mit deiner echten Formation; Ausfälle sind rot
+  const mode = getUpcomingMatchMode(), co = FORMATION_COORDS[uc.formation] || FORMATION_COORDS['4-4-2'];
+  let dots = '';
+  uc.squad.slice(0, 11).forEach((p, i) => { const c = co[i]; if (c) dots += `<circle cx="${(156 + c.x * 0.7).toFixed(1)}" cy="${(27 + c.y * 0.58).toFixed(1)}" r="3.300" fill="${isPlayerUnavailableForMode(p, mode, true) ? '#ef4444' : '#1d4ed8'}"/>`; });
+  o += hot(`Taktiktafel: ${uc.formation}, zur Aufstellung`, "switchTab('squad'); squadSub='lineup'; renderCurrentTab();", [150, 16, 82, 82], `<rect class="hl" x="152" y="20" width="78" height="72" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/><path d="M156 56h70M176 24v7h30v-7M176 88v-7h30v7" fill="none" stroke="#94a3b8" stroke-width="1"/><circle cx="191" cy="56" r="8" fill="none" stroke="#94a3b8" stroke-width="1"/>${dots}`);
+
+  // Wappen, Trikot und Kunst an der Wand
+  o += `<path d="M250 18h26v24l-13 10-13-10z" fill="${uc.c1}" stroke="${uc.c2}" stroke-width="2.500"/><text x="263" y="35" font-size="9" font-weight="800" text-anchor="middle" fill="${['#fff', '#ffffff', '#fde100', '#facc15', '#ffe667'].includes(uc.c1) ? '#111' : '#fff'}">${escHtml(uc.short || '')}</text>`;
+  let priv = '';
+  if (own.includes('trikot')) priv += `<rect x="296" y="16" width="34" height="38" fill="#f1e6cf" stroke="#7c4a1e" stroke-width="2.500"/><path d="M304 24l5-3h8l5 3 4 6-5 3v14h-16V33l-5-3z" fill="${uc.c1}" stroke="${uc.c2}" stroke-width="1"/>`;
+  if (own.includes('kunst')) priv += `<rect x="296" y="60" width="34" height="26" fill="#fff" stroke="#d4a017" stroke-width="2.500"/><path d="M299 63h12v20h-12z" fill="#dc2626"/><circle cx="319" cy="70" r="6" fill="#2563eb"/><path d="M308 83l16-14" stroke="#111" stroke-width="2"/>`;
+
+  // Pokalregal
+  const shown = trophies.slice(0, 8), cup = (t, i) => {
+    const x = 349 + (i % 4) * 23.5, y = i < 4 ? 49 : 84;
+    return /schale/.test(t.type || '') ? `<circle cx="${x}" cy="${y - 11}" r="10.500" fill="#d1d5db" stroke="#6b7280" stroke-width="1.200"/><circle cx="${x}" cy="${y - 11}" r="5" fill="#9ca3af"/><circle cx="${x}" cy="${y - 11}" r="2" fill="#facc15"/>`
+      : `<path d="M${x - 7} ${y - 21}h14q0 11-5 13v4h4v4h-12v-4h4v-4q-5-2-5-13z" fill="#facc15" stroke="#a16207" stroke-width="1"/><path d="M${x - 7} ${y - 18}h-3q0 6 5 7M${x + 7} ${y - 18}h3q0 6-5 7" fill="none" stroke="#facc15" stroke-width="1.800"/>`;
+  };
+  const shelfC = lg === 5 ? '#94a3b8' : lg === 4 ? '#5a3c1e' : lg === 3 ? '#8a6238' : '#111827';
+  o += hot(trophies.length ? `Trophäen: ${trophies.length}` : 'Pokalregal, noch leer', 'roomOpenTrophies()', [336, 18, 94, 74], `<rect class="hl" x="337" y="20" width="95" height="69" fill="rgba(0,0,0,0.28)" stroke="${shelfC}" stroke-width="3"/><path d="M337 51h95M337 87h95" stroke="${shelfC}" stroke-width="4"/>${shown.map(cup).join('')}${trophies.length > 8 ? badge(431, 88, trophies.length) : ''}${trophies.length ? '' : '<path d="M338.500 21.500l16 0-16 16zM338.500 29l7-7M430 85l-13 0 13-13z" fill="none" stroke="#e5e7eb" stroke-width="0.800" opacity="0.7"/>'}`);
+
+  // Fotos von Häusern, Boot und Flugzeug
+  ROOM_PHOTOS.filter(id => own.includes(id)).forEach((id, i) => { const x = i < 3 ? 352 + i * 34 : 480 + (i - 3) * 34; priv += `<g transform="rotate(${i % 2 ? 3 : -3} ${x + 14} 110)"><rect x="${x}" y="97" width="28" height="26" fill="#fff"/><rect x="${x + 2.500}" y="99.500" width="23" height="17" fill="#bae6fd"/><text x="${x + 14}" y="113.500" font-size="14" text-anchor="middle">${PRIV_ITEMS.find(it => it.id === id).icon}</text></g>`; });
+  // Möbel und Hobbys: die teuersten zuerst in den sichtbaren Kern
+  const slots = [[440, 180], [42, 178], [92, 178], [530, 178], [600, 178], [-60, 178], [-130, 178]];
+  Object.keys(ROOM_ITEMS).filter(id => own.includes(id)).sort((a, b) => PRIV_ITEMS.find(x => x.id === b).pts - PRIV_ITEMS.find(x => x.id === a).pts)
+    .forEach((id, i) => { const [x, y] = slots[i]; priv += `<ellipse cx="${x}" cy="${y}" rx="24" ry="4" fill="rgba(0,0,0,0.3)"/><g transform="translate(${x} ${y})">${ROOM_ITEMS[id]}</g>`; });
+  if (priv) o += hot('Deine privaten Sachen, zum Privatbereich', "officeSub='private'; renderCurrentTab();", [0, 0, 0, 0], priv);
+  // Flügel auf breiten Bildschirmen
+  if (lg >= 3) o += `<rect x="-150" y="24" width="70" height="128" fill="${st.deskF}" stroke="rgba(0,0,0,0.35)" stroke-width="3"/><circle cx="-90" cy="92" r="3.500" fill="#e5e7eb"/>`;
+  o += `<g transform="translate(688 152)"><path d="M-14 0l-4-26h36l-4 26z" fill="#9a3412"/><path d="M0-26q-30-20-22-52 16 20 22 52 4-40 26-56 2 36-26 56z" fill="#15803d"/></g>`;
+  for (let i = 0; i < 4; i++) o += `<rect x="${742 + i * 33}" y="44" width="30" height="108" fill="#64748b" stroke="#334155" stroke-width="2"/><path d="M${750 + i * 33} 56h14M${750 + i * 33} 62h14" stroke="#334155" stroke-width="2"/>`;
+
+  // Trainer: Haltung folgt den letzten Ergebnissen
+  const suit = own.includes('anzug'), top = suit ? '#1f2937' : uc.c1, skin = '#e0ac7e';
+  o += `<path d="M236 146v-42q0-8 8-8h40q8 0 8 8v42z" fill="#111827"/><path d="M238 146q0-32 26-32t26 32z" fill="${top}" stroke="rgba(0,0,0,0.35)" stroke-width="1"/>`
+    + (suit ? '<path d="M257 114l7 14 7-14z" fill="#fff"/><path d="M262.500 116h3l1.500 14-3 4-3-4z" fill="#b91c1c"/>' : `<path d="M264 115v31" stroke="${uc.c2}" stroke-width="2"/><path d="M243 128l6-9M285 128l-6-9" stroke="${uc.c2}" stroke-width="2.500"/>`)
+    + `<g transform="translate(0 ${bad ? 5 : 0})"><rect x="259" y="106" width="10" height="11" fill="#cf9a6c"/><ellipse cx="264" cy="95" rx="13" ry="15" fill="${skin}"/><path d="M250 93q-1-17 14-17t14 17q-4-9-14-9t-14 9z" fill="#4b3621"/><circle cx="259" cy="95" r="1.600" fill="#111"/><circle cx="269" cy="95" r="1.600" fill="#111"/>`
+    + (happy ? '<path d="M258 101q6 6 12 0" fill="none" stroke="#7f1d1d" stroke-width="1.800"/>' : lost ? '<path d="M258 105q6-5 12 0M255 91l6 1.500M273 91l-6 1.500" fill="none" stroke="#5b2b1a" stroke-width="1.600"/>' : '<path d="M259 103h10" stroke="#7f1d1d" stroke-width="1.600"/>') + '</g>';
+
+  // Schreibtisch
+  o += `<path d="M122 ${FL - 12}H404l12 16H110z" fill="${st.desk}"/><path d="M110 ${FL + 4}H416v7H110z" fill="${st.deskF}"/>`
+    + (lg >= 4 ? `<path d="M124 163l-6 34M402 163l6 34M140 163l5 34M386 163l-5 34" stroke="${st.deskF}" stroke-width="5"/>` : `<path d="M120 163h70v36h-70zM336 163h70v36h-70z" fill="${st.deskF}"/><path d="M144 176h22M360 176h22" stroke="${st.desk}" stroke-width="3"/><path d="M190 163h146v24H190z" fill="rgba(0,0,0,0.35)"/>`);
+  if (bad) o += `<path d="M242 146l9-34M286 146l-9-34" stroke="${top}" stroke-width="9" stroke-linecap="round"/><circle cx="251.500" cy="109" r="5" fill="${skin}"/><circle cx="276.500" cy="109" r="5" fill="${skin}"/>`;
+  else o += `<path d="M240 137q2 9 14 9M288 137q-2 9-14 9" fill="none" stroke="${top}" stroke-width="9" stroke-linecap="round"/><circle cx="256" cy="146" r="4.500" fill="${skin}"/><circle cx="272" cy="146" r="4.500" fill="${skin}"/>${own.includes('uhr') ? '<path d="M249 142l1 8" stroke="#facc15" stroke-width="3"/>' : ''}`;
+  if (own.includes('kaffee')) o += `<path d="M212 147v-23h20v5h-13v12h13v6z" fill="#9ca3af"/><rect x="222" y="136" width="8" height="8" fill="#fff"/><path class="room-steam" d="M225 133q-3-4 0-7t0-7" fill="none" stroke="#f8fafc" stroke-width="1.500"/>`;
+  else o += `<path d="M220 137h10v10h-10z" fill="#f8fafc"/><path d="M230 139q5 0 5 3t-5 3" fill="none" stroke="#f8fafc" stroke-width="1.800"/>`;
+  if (own.includes('weinkeller')) o += '<path d="M302 146v-15l2-4v-7h4v7l2 4v15z" fill="#14532d"/><path d="M302 134h8v7h-8z" fill="#fef3c7"/>';
+
+  // Aufgabenstapel, Zeitung, Telefon
+  if (tasks) {
+    const n = Math.min(7, tasks);
+    let pile = '';
+    for (let i = 0; i < n; i++) pile += `<path class="${i === n - 1 ? 'hl' : ''}" d="M${142 + (i % 2) * 3} ${147 - i * 4}l6-7h38l-5 7z" fill="${i % 2 ? '#fef3c7' : '#f8fafc'}" stroke="#94a3b8" stroke-width="0.800"/>`;
+    o += hot(tasks === 1 ? 'Eine Aufgabe liegt auf dem Tisch' : `${tasks} Aufgaben liegen auf dem Tisch`, "roomScrollTo('.task-list')", [128, 104, 70, 60], pile + badge(186, 137 - n * 4, tasks));
+  } else o += hot('Der Tisch ist leer, weiter zum nächsten Termin', "roomScrollTo('.main-card')", [128, 104, 70, 60], '<circle class="hl" cx="164" cy="136" r="11" fill="#fff" stroke="#111" stroke-width="1.200"/><path d="M164 130l5 4-2 6h-6l-2-6z" fill="#111"/><path d="M164 130v-5M169 134l5-2M167 140l3 5M161 140l-3 5M159 134l-5-2" stroke="#111" stroke-width="1.200"/>');
+  o += hot(state.lastNewspaper ? 'Zeitung lesen' : 'Postfach öffnen', 'roomPaper()', [287, 104, 57, 62], state.lastNewspaper
+    ? '<path class="hl" d="M294 153l8-12h36l-6 12z" fill="#ece7da" stroke="#78716c" stroke-width="1"/><path d="M304 143.500h29" stroke="#111" stroke-width="2.500"/><path d="M301 147.500h13M299 150.500h13" stroke="#78716c" stroke-width="1.200"/><path d="M318 146.500h12l-2 5h-12z" fill="#9ca3af"/>'
+    : '<path class="hl" d="M297 153l6-12h33l-5 12z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/><path d="M303 141l14 7 19-7" fill="none" stroke="#94a3b8" stroke-width="1"/>');
+  o += hot(calls ? (calls === 1 ? 'Das Telefon klingelt: ein Angebot' : `Das Telefon klingelt: ${calls} Angebote`) : 'Telefon', 'roomPhone()', [345, 104, 62, 60], `<g class="${calls ? 'room-ring' : ''}"><path class="hl" d="M358 151l5-15h24l5 15z" fill="#b91c1c" stroke="#5f0f0f" stroke-width="1"/><circle cx="375" cy="143.500" r="5" fill="#fef2f2"/><circle cx="375" cy="143.500" r="2" fill="#b91c1c"/><path d="M356 137q0-8 7-8h24q7 0 7 8h-8q0-3-3-3h-16q-3 0-3 3z" fill="#7f1d1d"/></g>${calls ? `<path d="M352 128q-5-6-1-13M398 128q5-6 1-13" fill="none" stroke="#fde047" stroke-width="2.500" stroke-linecap="round"/>${badge(375, 117, calls)}` : ''}`);
+
+  // Wackelt der Stuhl, steht schon der Umzugskarton da
+  if (packing) o += `<g transform="translate(262 198)"><path d="M-26 0v-26h52v26z" fill="#b98046"/><path d="M-26-26l-10-8M26-26l10-8" stroke="#94612f" stroke-width="4"/><path d="M-10-26l3-14h11v14z" fill="${uc.c2}"/><circle cx="12" cy="-30" r="7" fill="#fff" stroke="#111" stroke-width="1"/><path d="M-26-26h52v4h-52z" fill="#94612f"/><text y="-7" font-size="10" font-weight="800" fill="#3b2412" text-anchor="middle">PRIVAT</text></g>`;
+  if (night) o += `<rect x="${L}" y="0" width="${R - L}" height="200" fill="#0b1530" opacity="0.14" pointer-events="none"/>`;
+  return `<div class="coach-room" data-room="${lg}"><svg viewBox="0 0 480 200" role="group" aria-label="Dein Trainerbüro: ${st.name}" font-family="Inter, Arial, sans-serif">${o}</svg><button type="button" class="room-toggle" aria-label="Trainerbüro ausblenden" title="Trainerbüro ausblenden" onclick="toggleCoachRoom()">✕</button></div>`;
+}
+
 /* ---------- 3. NACHRICHTEN-ZENTRALE / BMH NEWS-TICKER ---------- */
 function ensureNews() {
   if (!state) return [];
@@ -21127,7 +21352,7 @@ function renderOfficeOverview() {
     </div>`;
 
   const trophyFoldHtml = `
-    <div class="retro-fold-card" style="border-color:${trophies.length?'var(--gold-d)':'var(--bl)'};">
+    <div class="retro-fold-card fold-trophies" style="border-color:${trophies.length?'var(--gold-d)':'var(--bl)'};">
       <button type="button" class="retro-fold-hdr" onclick="toggleOfficeFold('trophies')">
         <span class="flex-center" style="justify-content:flex-start; gap:5px;">
           <span class="retro-fold-caret">${foldSt.trophies ? '▾' : '▸'}</span>
@@ -21148,7 +21373,7 @@ function renderOfficeOverview() {
       ` : ''}
     </div>`;
 
-  return onlineTopHtml + `
+  return onlineTopHtml + renderCoachRoom() + `
     <div class="desktop-2col">
       <div>
         <div class="office-col-hdr">
