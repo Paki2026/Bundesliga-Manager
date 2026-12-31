@@ -1216,12 +1216,73 @@
     margin-bottom: 6px; font-family: monospace; letter-spacing: 0.5px;
   }
 
-  /* Sponsoring-Karten */
-  .spon-card {
-    background: rgba(0,0,0,0.28); border: 1.5px solid var(--bl);
-    border-radius: 7px; padding: 8px; margin-bottom: 8px;
+  /* Sponsoring: gezeichnetes Schaufenster, vier Plätze, Angebote als Visitenkarten */
+  .sp-top { display: grid; gap: 12px; margin-bottom: 12px; }
+  .sp-scene { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: #0b1530; }
+  .sp-scene svg { display: block; width: 100%; height: auto; }
+  .sp-scene .hot { cursor: pointer; outline: none; }
+  .sp-scene .hot:hover .hl, .sp-scene .hot:focus-visible .hl, .sp-scene .hot.on .hl { stroke: #facc15; stroke-width: 2.500; stroke-dasharray: none; }
+  .sp-scene .fresh { animation: spFresh 0.5s ease-out; transform-box: fill-box; transform-origin: center; }
+  @keyframes spFresh { from { transform: scale(1.35); opacity: 0; } }
+  .sp-sum { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border-top: 1px solid var(--border); background: var(--bg-card); }
+  .sp-sum div { padding: 9px 10px; min-width: 0; }
+  .sp-sum div + div { border-left: 1px solid var(--border); }
+  .sp-sum strong { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .sp-sum small { display: block; font-size: 11.5px; line-height: 1.3; color: var(--muted); }
+  .sp-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+  .sp-slot { display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 9px; align-items: center; min-height: 62px; padding: 8px 10px; text-align: left; font-family: var(--font-sans); color: var(--text); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r); cursor: pointer; }
+  .sp-slot.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+  .sp-slot strong { display: block; font-size: 13px; line-height: 1.25; }
+  .sp-slot small { display: block; font-size: 11.5px; line-height: 1.3; color: var(--muted); overflow-wrap: anywhere; }
+  .sp-slot small.free { color: #fca5a5; }
+  .sp-slot small.last { color: var(--gold); }
+  .sp-mark { display: block; width: 36px; height: 36px; border-radius: 6px; }
+  .sp-mark.big { width: 48px; height: 48px; }
+  .sp-mark.none { display: flex; align-items: center; justify-content: center; font-size: 17px; border: 1.5px dashed var(--muted); }
+  .sp-head { margin: 16px 0 10px; }
+  .sp-head h2 { margin: 0; font-size: 18px; line-height: 1.25; }
+  .sp-head p { margin: 3px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .sp-offers { display: grid; gap: 12px; }
+  .sp-card { display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .sp-card.on { border-color: var(--gold); }
+  .sp-card.gone .sp-brand { filter: grayscale(1); opacity: 0.6; }
+  .sp-brand { display: flex; align-items: center; gap: 11px; padding: 11px 13px; min-height: 70px; box-sizing: border-box; }
+  .sp-brand strong { display: block; font-size: 17px; font-weight: 800; line-height: 1.2; }
+  .sp-brand span { display: block; font-size: 12.5px; opacity: 0.92; margin-top: 2px; }
+  .sp-body { flex: 1; display: flex; flex-direction: column; padding: 10px 13px 13px; }
+  .sp-line { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 13px; border-bottom: 1px solid var(--border); }
+  .sp-line > span { color: var(--muted); }
+  .sp-line strong { text-align: right; font-variant-numeric: tabular-nums; }
+  .sp-est { margin: 11px 0 12px; font-size: 12.5px; color: var(--muted); }
+  .sp-est b { float: right; font-size: 14px; color: var(--text); }
+  .sp-bar { display: flex; height: 8px; margin: 6px 0 5px; border-radius: 4px; overflow: hidden; background: rgba(148,163,184,0.25); }
+  .sp-bar i { display: block; background: #22c55e; }
+  .sp-bar i + i { background: #facc15; }
+  .sp-est small { font-size: 11.5px; }
+  .sp-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; }
+  .sp-btns .btn { min-height: 44px; font-size: 13px; white-space: normal; line-height: 1.2; flex-direction: column; gap: 2px; }
+  .sp-btns .btn br { display: none; }
+  .sp-btns .btn-gold { grid-column: 1 / -1; }
+  .sp-note { font-size: 12.5px; line-height: 1.4; margin: 0 0 10px; }
+  .sp-mood { display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 10px; align-items: center; margin: 12px 0; font-size: 13px; line-height: 1.4; }
+  .sp-mood > span { font-size: 28px; line-height: 1; text-align: center; }
+  .sp-mood .sp-bar { margin: 0 0 5px; }
+  .sp-mood small { font-size: 12.5px; color: var(--muted); }
+  body.theme-light .sp-slot, body.theme-light .sp-card, body.theme-light .sp-sum { background: #ffffff; border-color: #cbd5e1; }
+  body.theme-light .sp-slot.on { border-color: #b45309; box-shadow: inset 0 0 0 1px #b45309; }
+  body.theme-light .sp-slot small.free { color: #b91c1c; }
+  body.theme-light .sp-slot small.last { color: #92400e; }
+  @media (min-width: 960px) {
+    .sp-top { grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); }
+    .sp-slots { grid-template-columns: 1fr; grid-auto-rows: 1fr; }
+    .sp-slot { grid-template-columns: 48px minmax(0,1fr); padding: 8px 14px; }
+    .sp-slot .sp-mark { width: 44px; height: 44px; }
+    .sp-slot strong { font-size: 14.5px; } .sp-slot small { font-size: 12.5px; }
+    .sp-offers { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .sp-offers.one { grid-template-columns: minmax(0,640px); }
   }
-  .spon-card.active { border-color: var(--gold); background: rgba(250,204,21,0.08); }
+  @media (prefers-reduced-motion: reduce) { .sp-scene .fresh { animation: none; } }
+
 
 
 
@@ -1340,8 +1401,7 @@
   .desktop-lineup-grid,
   .desktop-report-grid,
   .desktop-match-grid,
-  .desktop-staff-grid,
-  .desktop-spon-grid {
+  .desktop-staff-grid {
     display: block;
   }
   .report-table-scroll {
@@ -1568,12 +1628,6 @@
       align-items: start;
     }
     .desktop-staff-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      align-items: start;
-    }
-    .desktop-spon-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
@@ -2279,7 +2333,6 @@
   .camp-card,
   .news-item-card,
   .ai-tr-row,
-  .spon-card,
   .youth-card,
   .chron-card,
   .rec-card,
@@ -5858,57 +5911,163 @@ const FORMATION_COORDS = {
   '5-3-2':   [{pos:'TW',x:50,y:89},{pos:'ABW',x:12,y:66},{pos:'ABW',x:31,y:73},{pos:'ABW',x:50,y:75},{pos:'ABW',x:69,y:73},{pos:'ABW',x:88,y:66},{pos:'MF',x:26,y:47},{pos:'MF',x:50,y:49},{pos:'MF',x:74,y:47},{pos:'ST',x:36,y:21},{pos:'ST',x:64,y:21}],
   '3-4-3':   [{pos:'TW',x:50,y:89},{pos:'ABW',x:24,y:72},{pos:'ABW',x:50,y:74},{pos:'ABW',x:76,y:72},{pos:'MF',x:16,y:48},{pos:'MF',x:39,y:50},{pos:'MF',x:61,y:50},{pos:'MF',x:84,y:48},{pos:'ST',x:20,y:23},{pos:'ST',x:50,y:17},{pos:'ST',x:80,y:23}]
 };
-const SPONSORS = {
-  1: [{name:'Telekom Retro',base:950000,win:280000},{name:'Rhein-Energie AG',base:780000,win:390000},{name:'AutoWerk Süd',base:650000,win:500000}],
-  2: [{name:'Nord-Bank AG',base:320000,win:115000},{name:'Brauerei Meister',base:260000,win:165000},{name:'Logistik Express',base:210000,win:220000}],
-  3: [{name:'Stadtwerke Lokal',base:110000,win:45000},{name:'Bau-Union GmbH',base:85000,win:65000},{name:'Autohaus Krone',base:70000,win:80000}],
-  4: [{name:'Sparkasse Region',base:42000,win:18000},{name:'Metzgerei Kraft',base:32000,win:26000},{name:'Bäckerei Gold',base:25000,win:32000}],
-  5: [{name:'Autohaus Vorort',base:15000,win:6000},{name:'Gasthof Linde',base:11000,win:9500},{name:'Dachdeckerei Süd',base:8500,win:12000}]
-};
-
 // ERWEITERTES SPONSORING-SYSTEM (4 KATEGORIEN MIT LAUFZEIT, FIXBETRAG & PRÄMIEN)
 const SPONSOR_SLOTS = [
-  { key:'main',    title:'Hauptsponsor (Trikot)', icon:'👕', fixLabel:'pro Heimspiel', bonusLabel:'Siegprämie' },
-  { key:'kit',     title:'Ausrüster',             icon:'👟', fixLabel:'pro Spieltag',  bonusLabel:'Torprämie' },
-  { key:'boards',  title:'Bandenwerbung',         icon:'📺', fixLabel:'pro Heimspiel', bonusLabel:'Volles-Haus-Bonus' },
-  { key:'stadium', title:'Stadionname',           icon:'🏟️', fixLabel:'pro Heimspiel', bonusLabel:'Top-6-Siegbonus' }
+  { key:'main',    title:'Hauptsponsor (Trikot)', short:'Trikot',    icon:'👕', fixLabel:'pro Heimspiel', bonusLabel:'Siegprämie',        bonusWhen:'pro Sieg' },
+  { key:'kit',     title:'Ausrüster',             short:'Ausrüster', icon:'👟', fixLabel:'pro Spieltag',  bonusLabel:'Torprämie',         bonusWhen:'pro Tor' },
+  { key:'boards',  title:'Bandenwerbung',         short:'Banden',    icon:'📺', fixLabel:'pro Heimspiel', bonusLabel:'Volles-Haus-Bonus', bonusWhen:'ab 75% Auslastung' },
+  { key:'stadium', title:'Stadionname',           short:'Stadion',   icon:'🏟️', fixLabel:'pro Heimspiel', bonusLabel:'Top-6-Siegbonus',   bonusWhen:'pro Heimsieg in den Top 6' }
 ];
 
+// Erfundene Firmen: je Liga und Platz vier Marken [Name, Grundfarbe, Schriftfarbe, Zeichen]. Jede Saison bieten drei davon.
+const SPONSOR_BRANDS = {
+  1: { main: [['RetroTel', '#c026d3', '#ffffff', 'wave'], ['Rheinstrom', '#facc15', '#1e293b', 'bolt'], ['SüdMotor', '#1d4ed8', '#ffffff', 'wheel'], ['Nordflug', '#0e7490', '#ffffff', 'wing']],
+    kit: [['DreiStreifen', '#111827', '#ffffff', 'stripes'], ['Raubkatze', '#b91c1c', '#ffffff', 'paw'], ['Blitz Athletics', '#ea580c', '#ffffff', 'bolt'], ['Kolibri Sport', '#047857', '#ffffff', 'wing']],
+    boards: [['MeisterBräu', '#14532d', '#fde68a', 'beer'], ['TechMarkt', '#dc2626', '#ffffff', 'bars'], ['Alpenschutz', '#1e3a8a', '#ffffff', 'hill'], ['Frischeland', '#facc15', '#14532d', 'leaf']],
+    stadium: [['Sternwerk-Arena', '#1e40af', '#ffffff', 'star'], ['Neckarbank-Park', '#b91c1c', '#ffffff', 'shield'], ['Turbolader-Dome', '#111827', '#facc15', 'bolt'], ['Sonnenkraft-Arena', '#d97706', '#1c1206', 'sun']] },
+  2: { main: [['Nord-Bank', '#0f766e', '#ffffff', 'shield'], ['Brauerei Falke', '#92400e', '#fef3c7', 'beer'], ['Pfeil Logistik', '#ea580c', '#ffffff', 'wheel'], ['Küchen Hansen', '#be123c', '#ffffff', 'house']],
+    kit: [['DreiStreifen', '#111827', '#ffffff', 'stripes'], ['Raubkatze', '#b91c1c', '#ffffff', 'paw'], ['Jogo Sport', '#15803d', '#ffffff', 'star'], ['Hummelwerk', '#facc15', '#111827', 'wing']],
+    boards: [['Quellgold Wasser', '#0369a1', '#ffffff', 'drop'], ['Möbel Rasch', '#dc2626', '#ffffff', 'house'], ['Hanse-Schutz', '#1e3a8a', '#ffffff', 'shield'], ['Radio Zwo', '#7c3aed', '#ffffff', 'wave']],
+    stadium: [['Hafenwerk-Stadion', '#0e7490', '#ffffff', 'wave'], ['Volksbau-Arena', '#1d4ed8', '#ffffff', 'house'], ['Pixelkraft-Park', '#111827', '#4ade80', 'bars'], ['Waldquell-Stadion', '#166534', '#ffffff', 'leaf']] },
+  3: { main: [['Stadtwerke Mitte', '#0369a1', '#ffffff', 'drop'], ['Bau-Union', '#facc15', '#111827', 'house'], ['Autohaus Krone', '#111827', '#facc15', 'star'], ['Wurst Wagner', '#b91c1c', '#ffffff', 'shield']],
+    kit: [['Jogo Sport', '#15803d', '#ffffff', 'star'], ['Hummelwerk', '#facc15', '#111827', 'wing'], ['Sport Berger', '#1d4ed8', '#ffffff', 'hill'], ['Raubkatze B-Ware', '#7f1d1d', '#ffffff', 'paw']],
+    boards: [['Privatbrauerei Hirsch', '#14532d', '#fde68a', 'beer'], ['Fliesen Ferdi', '#0f766e', '#ffffff', 'bars'], ['Reifen Rudi', '#111827', '#ffffff', 'wheel'], ['Kreisblatt', '#e2e8f0', '#0f172a', 'stripes']],
+    stadium: [['Stadtwerke-Stadion', '#0369a1', '#ffffff', 'drop'], ['Ziegelhof-Arena', '#9a3412', '#ffffff', 'house'], ['Solar-Lange-Park', '#d97706', '#1c1206', 'sun'], ['Gartencenter-Arena', '#166534', '#ffffff', 'leaf']] },
+  4: { main: [['Kreissparkasse', '#b91c1c', '#ffffff', 'shield'], ['Metzgerei Kraft', '#7f1d1d', '#ffffff', 'star'], ['Bäckerei Gold', '#d97706', '#1c1206', 'bread'], ['Fahrschule Schulz', '#1d4ed8', '#ffffff', 'wheel']],
+    kit: [['Sport Berger', '#1d4ed8', '#ffffff', 'hill'], ['Teamshop 24', '#0f766e', '#ffffff', 'bars'], ['Trikot-Trude', '#be185d', '#ffffff', 'star'], ['Hummelwerk', '#facc15', '#111827', 'wing']],
+    boards: [['Getränke Kuhn', '#0e7490', '#ffffff', 'drop'], ['Zimmerei Holz', '#78350f', '#fde68a', 'house'], ['Taxi Yilmaz', '#fde68a', '#111827', 'wheel'], ['Blumen Rosi', '#be185d', '#ffffff', 'leaf']],
+    stadium: [['Kiesgrube-Stadion', '#57534e', '#ffffff', 'hill'], ['Elektro-Emil-Arena', '#facc15', '#111827', 'bolt'], ['Molkerei-Park', '#0369a1', '#ffffff', 'drop'], ['Baumarkt-Arena', '#ea580c', '#1c0a02', 'house']] },
+  5: { main: [['Gasthof Linde', '#166534', '#ffffff', 'leaf'], ['Autohaus Vorort', '#1e3a8a', '#ffffff', 'wheel'], ['Dachdecker Süd', '#9a3412', '#ffffff', 'house'], ['Pizzeria Roma', '#b91c1c', '#ffffff', 'star']],
+    kit: [['Trikot-Trude', '#be185d', '#ffffff', 'star'], ['Sport Berger', '#1d4ed8', '#ffffff', 'hill'], ['Omas Nähstube', '#7c3aed', '#ffffff', 'leaf'], ['Teamshop 24', '#0f766e', '#ffffff', 'bars']],
+    boards: [['Friseur Kamm', '#0f766e', '#ffffff', 'stripes'], ['Imbiss Ede', '#dc2626', '#ffffff', 'sun'], ['Landbier Otto', '#92400e', '#fef3c7', 'beer'], ['Hof Petersen', '#4d7c0f', '#ffffff', 'leaf']],
+    stadium: [['Imbiss-Ede-Arena', '#dc2626', '#ffffff', 'sun'], ['Dorfkrug-Stadion', '#92400e', '#fef3c7', 'beer'], ['Kieswerk-Platz', '#57534e', '#ffffff', 'hill'], ['Raiffeisen-Wiese', '#166534', '#ffffff', 'leaf']] }
+};
+const BRAND_MARKS = {
+  bolt: 'M13 2L5 14h6l-2 8 10-13h-6l3-7z', hill: 'M2 20L9 6l4.500 8L16 10l6 10z', drop: 'M12 2q8 10 8 14a8 7 0 0 1-16 0q0-4 8-14z',
+  star: 'M12 2l3 7 7 .600-5.300 4.700 1.700 7.200L12 17.600 5.600 21.500l1.700-7.200L2 9.600 9 9z', leaf: 'M5 21l-2-2 3-3Q1 5 21 3q0 18-13 15z', house: 'M2 12L12 3l10 9h-3v9h-5v-6h-4v6H5v-9z',
+  bars: 'M4 14h4v7H4zM10 9h4v12h-4zM16 3h4v18h-4z', shield: 'M12 2l9 3v7q0 7-9 10-9-3-9-10V5z', bread: 'M3 10q0-5 9-5t9 5q0 3-2 3v6H5v-6q-2 0-2-3z',
+  beer: 'M4 7q0-4 4-3 3-3 6 0 3 0 2 3v1h4v9h-4v4H4zM16 10v5h2v-5z', wave: 'M2 8q5-5 10 0t10 0v3q-5 5-10 0T2 11zM2 15q5-5 10 0t10 0v3q-5 5-10 0T2 18z', stripes: 'M2 20l4-6h4l3 6zM9 13l3-5h4l6 12h-6z',
+  wing: 'M2 15Q9 4 22 4q-3 6-9 6 4 1 6 0-4 7-11 7-4 0-6-2z', sun: 'M12 6a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4 5l1.500-1.500 2 2L6 7zM16.500 18l1.500-1.500 2 2-1.500 1.500zM4 18.500l2-2L7.500 18l-2 2zM16.500 5.500l2-2L20 5l-2 2z',
+  wheel: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 9.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z', paw: 'M12 11q6 3 5 8-2 3-5 1-3 2-5-1-1-5 5-8zM4 8a2 2.600 0 1 1 0 5 2 2.600 0 0 1 0-5zM9 3a2 3 0 1 1 0 6 2 3 0 0 1 0-6zM15 3a2 3 0 1 1 0 6 2 3 0 0 1 0-6zM20 8a2 2.600 0 1 1 0 5 2 2.600 0 0 1 0-5z'
+};
+let _brandByName = null;
+function getSponsorBrand(name) {
+  if (!_brandByName) { _brandByName = {}; Object.values(SPONSOR_BRANDS).forEach(t => Object.values(t).forEach(l => l.forEach(b => { _brandByName[b[0]] = { name: b[0], bg: b[1], fg: b[2], mark: b[3] }; }))); }
+  if (_brandByName[name]) return _brandByName[name];
+  const h = hashStr(String(name || 'x')), marks = Object.keys(BRAND_MARKS);
+  return { name, bg: ['#1d4ed8', '#b91c1c', '#0f766e', '#7c3aed', '#9a3412'][h % 5], fg: '#ffffff', mark: marks[h % marks.length] };
+}
+function renderBrandMark(name, cls = '') {
+  const b = getSponsorBrand(name);
+  return `<svg class="sp-mark ${cls}" viewBox="-6 -6 36 36" aria-hidden="true"><rect x="-6" y="-6" width="36" height="36" fill="${b.bg}"/><rect x="-5.500" y="-5.500" width="35" height="35" rx="5" fill="none" stroke="${b.fg}" stroke-opacity="0.35"/><path d="${BRAND_MARKS[b.mark]}" fill="${b.fg}" fill-rule="evenodd"/></svg>`;
+}
+
+// Drei Angebote: viel Festgeld, ausgewogen, viel Prämie. Welche Firma was bietet, wechselt je Verein und Saison.
 function getSponsorOffersForSlot(slotKey, lg) {
   const mult = {1:1.0, 2:0.35, 3:0.13, 4:0.05, 5:0.02}[lg] || 0.1;
-  let prBonus = 1.0;
-  if (state && state.mkt) {
-    const pop = state.mkt.popularity ?? 65;
-    const prLvl = state.mkt.prLvl || 0;
-    prBonus = Math.max(0.85, Math.min(1.28, 1 + (pop - 65) * 0.004 + prLvl * 0.035));
-  }
+  const prBonus = getSponsorPopFactor();
   const r = v => Math.max(1000, Math.round((v * mult * prBonus) / 1000) * 1000);
-  if (slotKey === 'main') {
-    return [
-      { id:'m1', name:'Telekom Retro',    base:r(950000), bonus:r(280000), years:2, tag:'Sicher',  clause:{ type:'top_rank', target:12, label:'Klassenerhalt / Top 12', bonus:r(220000), penalty:r(100000) } },
-      { id:'m2', name:'Rhein-Energie AG', base:r(780000), bonus:r(420000), years:1, tag:'Ausgew.', clause:{ type:'top_rank', target:7,  label:'Top 7 in der Liga',      bonus:r(450000), penalty:r(180000) } },
-      { id:'m3', name:'AutoWerk Süd',     base:r(640000), bonus:r(580000), years:3, tag:'Erfolg',  clause:{ type:'top_rank', target:4,  label:'Top 4 (Champions League)',bonus:r(850000), penalty:r(240000) } }
-    ];
-  }
-  if (slotKey === 'kit') {
-    return [
-      { id:'k1', name:'Drei-Streifen Classic', base:r(260000), bonus:r(45000), years:3, tag:'Langzeit' },
-      { id:'k2', name:'Raubkatze Sport',       base:r(220000), bonus:r(70000), years:2, tag:'Torjäger' },
-      { id:'k3', name:'Blitz Athletics',       base:r(190000), bonus:r(95000), years:1, tag:'Offensiv' }
-    ];
-  }
-  if (slotKey === 'boards') {
-    return [
-      { id:'b1', name:'Krombacher Retro',  base:r(310000), bonus:r(120000), years:2, tag:'Tradition' },
-      { id:'b2', name:'TechMarkt Digital', base:r(260000), bonus:r(190000), years:1, tag:'Flexibel' },
-      { id:'b3', name:'Alpen-Versicherung',base:r(350000), bonus:r(85000),  years:3, tag:'Fix-Fokus' }
-    ];
-  }
-  return [
-    { id:'s1', name:'Allianz-Stern Arena', base:r(520000), bonus:r(160000), years:3, tag:'Prestige' },
-    { id:'s2', name:'Neckar-Sparkasse Park',base:r(440000), bonus:r(240000), years:2, tag:'Regional' },
-    { id:'s3', name:'TurboCharge Dome',    base:r(380000), bonus:r(320000), years:1, tag:'Kurzzeit' }
+  const TERMS = {
+    main:    [[950000, 280000, 2], [780000, 420000, 1], [640000, 580000, 3]],
+    kit:     [[260000, 45000, 3],  [220000, 70000, 2],  [190000, 95000, 1]],
+    boards:  [[350000, 85000, 3],  [310000, 120000, 2], [260000, 190000, 1]],
+    stadium: [[520000, 160000, 3], [440000, 240000, 2], [380000, 320000, 1]]
+  }[slotKey];
+  const lgKey = SPONSOR_BRANDS[lg] ? lg : 5, pool = SPONSOR_BRANDS[lgKey][slotKey];
+  const start = hashStr(`${slotKey}${(state && state.userClubId) || ''}${(state && state.year) || 2026}`) % pool.length;
+  const top = lgKey === 1, goals = [
+    { type:'top_rank', target:12, label:top ? 'Klassenerhalt / Top 12' : 'Mindestens Platz 12', bonus:r(220000), penalty:r(100000) },
+    { type:'top_rank', target:7,  label:'Top 7 in der Liga', bonus:r(450000), penalty:r(180000) },
+    { type:'top_rank', target:4,  label:top ? 'Top 4 (Champions League)' : 'Top 4 in der Liga', bonus:r(850000), penalty:r(240000) }
   ];
+  return TERMS.map(([base, bonus, years], i) => {
+    const name = pool[(start + i) % pool.length][0];
+    return { id: `${slotKey}${lgKey}_${name}`, name, base: r(base), bonus: r(bonus), years, tag: ['Viel Festgeld', 'Ausgewogen', 'Viel Prämie'][i], ...(slotKey === 'main' ? { clause: goals[i] } : {}) };
+  });
+}
+function getSponsorPopFactor() {
+  if (!state || !state.mkt) return 1;
+  return Math.max(0.85, Math.min(1.28, 1 + ((state.mkt.popularity ?? 65) - 65) * 0.004 + (state.mkt.prLvl || 0) * 0.035));
+}
+function sponPay(v) { return Math.round(v * getDiffCfg().finMult); }
+
+// Verhandeln: Jede Firma lässt sich bis zu zweimal hochhandeln. Lehnt sie ab, meldet sie sich erst nach drei Spieltagen wieder.
+function getSponsorMd() { const lo = state.leagues[getClubLid(getUC())]; return lo ? lo.md : 0; }
+function getSponsorTalks() {
+  const sp = ensureSponsors(), y = state.year || 2026;
+  if (!sp.talks || sp.talks.year !== y || sp.talks.club !== state.userClubId) sp.talks = { year: y, club: state.userClubId, by: {} };
+  return sp.talks.by;
+}
+function getSlotOffers(slotKey) {
+  const talks = getSponsorTalks(), md = getSponsorMd();
+  return getSponsorOffersForSlot(slotKey, getUC().lg).map(o => {
+    const t = talks[o.id];
+    if (!t) return { ...o, ups: 0 };
+    const up = v => Math.round(v * (1 + t.ups * 0.08) / 1000) * 1000;
+    return { ...o, base: Math.max(o.base, up(o.base)), bonus: Math.max(o.bonus, up(o.bonus)), ups: t.ups, done: !!t.done, waitMd: t.until ? Math.max(0, t.until - md) : 0 };
+  });
+}
+function getSponsorTalkChance(o) {
+  const m = ensureMarketing(), fin = state.staff && state.staff.fin ? state.staff.fin.stars : 0;
+  return Math.round(Math.max(15, Math.min(90, 60 + ((m.popularity ?? 65) - 65) * 0.8 + (m.prLvl || 0) * 3 + fin * 4 - (o.ups || 0) * 25)));
+}
+function negotiateSponsor(slotKey, idx) {
+  const o = getSlotOffers(slotKey)[idx];
+  if (!o || o.waitMd || o.done || o.ups >= 2 || ensureSponsors()[slotKey]) return;
+  const t = getSponsorTalks()[o.id] = getSponsorTalks()[o.id] || { ups: 0 };
+  if (Math.random() * 100 < getSponsorTalkChance(o)) { t.ups++; showToast(`🤝 ${o.name} legt 8% drauf.`); }
+  else { t.ups = 0; t.done = true; t.until = getSponsorMd() + 3; if (sponPreview && sponPreview.slot === slotKey && sponPreview.idx === idx) sponPreview = null; showToast(`${o.name} bricht das Gespräch ab.`); }
+  saveGame(); renderCurrentTab();
+}
+
+// Eine Stelle für alle Zahlungen: bucht je Partner mit und verändert seine Laune.
+function settleSponsorsForMatch({ isHome, won, draw, goals, full }) {
+  const sp = ensureSponsors(), fm = getDiffCfg().finMult, top6 = won && isHome && getUserRank() <= 6;
+  let sum = 0;
+  const pay = (key, amount, mood, note) => {
+    const c = sp[key]; if (!c) return;
+    sum += amount;
+    c.earned = (c.earned || 0) + Math.round(amount * fm);
+    if (mood) { c.mood = Math.max(0, Math.min(100, getSponsorMood(c) + mood)); c.note = note; }
+  };
+  const m = sp.main, k = sp.kit, b = sp.boards, st = sp.stadium;
+  if (m) pay('main', (isHome ? m.base : 0) + (won ? m.bonus : 0), won ? 4 : draw ? 0 : -3, won ? 'Der letzte Sieg kam gut an.' : 'Die letzte Niederlage hat gestört.');
+  if (k) pay('kit', k.base + goals * k.bonus, goals >= 3 ? 5 : goals === 2 ? 2 : goals === 1 ? 0 : -3, goals ? `${goals} Tore im neuen Trikot haben gefallen.` : 'Ein Spiel ohne Tor verkauft keine Trikots.');
+  if (b && isHome) pay('boards', b.base + (full ? b.bonus : 0), full ? 4 : -2, full ? 'Das Stadion war voll.' : 'Zu viele leere Plätze vor den Banden.');
+  if (st && isHome) pay('stadium', st.base + (top6 ? st.bonus : 0), won ? 4 : draw ? 0 : -3, won ? 'Heimsieg im Stadion mit seinem Namen.' : 'Eine Heimniederlage unter seinem Namen.');
+  return sum;
+}
+function getSponsorMood(c) { return typeof c.mood === 'number' ? c.mood : 60; }
+function getMoodInfo(v) {
+  return v >= 75 ? ['😄', 'Begeistert', '#22c55e'] : v >= 50 ? ['🙂', 'Zufrieden', '#22c55e'] : v >= 25 ? ['😐', 'Unruhig', '#f59e0b'] : ['😠', 'Verärgert', '#ef4444'];
+}
+function getSponsorRenewal(slotKey) {
+  const c = ensureSponsors()[slotKey];
+  if (!c || (c.yearsLeft || 1) > 1 || getSponsorMood(c) < 50) return null;
+  const pct = 2 + Math.round((getSponsorMood(c) - 50) / 5), market = getSponsorOffersForSlot(slotKey, getUC().lg);
+  const best = k => Math.max(...market.map(o => o[k])), up = (v, k) => Math.max(1000, Math.round(Math.min(v * (1 + pct / 100), best(k) * 1.2) / 1000) * 1000);
+  return { base: up(c.base, 'base'), bonus: up(c.bonus, 'bonus'), years: 2 };
+}
+function renewSponsor(slotKey) {
+  const rn = getSponsorRenewal(slotKey), c = ensureSponsors()[slotKey];
+  if (!rn) return;
+  c.base = rn.base; c.bonus = rn.bonus; c.yearsLeft = (c.yearsLeft || 1) + rn.years; c.years = c.yearsLeft;
+  if (slotKey === 'main') state.sponsor = { name: c.name, base: c.base, win: c.bonus };
+  addNews('finance', '💼', `${c.name} bleibt`, `Der Vertrag läuft jetzt noch ${c.yearsLeft} Saisonen.`);
+  saveGame(); showToast(`💼 ${c.name} verlängert um ${rn.years} Saisonen.`); renderCurrentTab();
+}
+function rolloverSponsors() {
+  const sp = ensureSponsors();
+  SPONSOR_SLOTS.forEach(sl => {
+    const c = sp[sl.key]; if (!c) return;
+    c.yearsLeft = (c.yearsLeft || 1) - 1;
+    const mood = getSponsorMood(c), angry = c.yearsLeft > 0 && mood < 15;
+    if (c.yearsLeft <= 0 || angry) {
+      addNews('finance', '💼', angry ? `${c.name} steigt aus` : `Vertrag mit ${c.name} beendet`, `${angry ? 'Die Firma war unzufrieden und kündigt vorzeitig. ' : ''}Der Platz „${sl.title}“ ist wieder frei.`);
+      sp[sl.key] = null;
+    } else { c.mood = Math.round((mood + 60) / 2); c.note = ''; }
+  });
+  state.sponsor = sp.main ? { name: sp.main.name, base: sp.main.base, win: sp.main.bonus } : null;
 }
 
 function ensureSponsors() {
@@ -13871,12 +14030,12 @@ function runModularAutoAssistants(phase, matchMode = null) {
     const spMap = ensureSponsors();
     SPONSOR_SLOTS.forEach(sl => {
       if (!spMap[sl.key]) {
-        const offers = getSponsorOffersForSlot(sl.key, uc.lg);
+        const offers = getSlotOffers(sl.key).filter(o => !o.waitMd);
         if (offers.length) {
           const best = offers[0];
           spMap[sl.key] = { ...best, yearsLeft: best.years };
           if (sl.key === 'main') state.sponsor = { name: best.name, base: best.base, win: best.bonus };
-          addNews('finance', '🤖', `Auto-Sponsor: ${best.name}`, `Assistent hat freien ${sl.title}-Slot abgeschlossen (${fmtShort(best.base)} Fix, ${best.years}J).`);
+          addNews('finance', '🤖', `Auto-Sponsor: ${best.name}`, `Assistent hat freien ${sl.title}-Slot abgeschlossen (${fmtShort(sponPay(best.base))} Fix, ${best.years}J).`);
         }
       }
     });
@@ -14315,10 +14474,10 @@ const TASK_SHEETS = {
   sponsors: {
     title: '💼 Sponsoren auswählen', auto: 'sponsors', area: 'Alle Sponsoren ansehen', go: "officeSub='sponsors'; renderCurrentTab();",
     body() {
-      const uc = getUC(), sp = ensureSponsors(), free = SPONSOR_SLOTS.filter(sl => !sp[sl.key]), sl = free[0];
+      const sp = ensureSponsors(), free = SPONSOR_SLOTS.filter(sl => !sp[sl.key]), sl = free[0];
       return `<p>${free.length > 1 ? `Noch ${free.length} freie Plätze. Danach kommt: ${free[1].title}.` : 'Das ist der letzte freie Platz.'}</p>
         <div class="ts-sec">${sl.icon} ${sl.title}</div>
-        ${getSponsorOffersForSlot(sl.key, uc.lg).map((o, i) => `<div class="ts-row"><span><strong>${o.name}</strong><small>${fmtShort(o.base)} ${sl.fixLabel}, ${sl.bonusLabel} ${fmtShort(o.bonus)}</small><small>${o.years === 1 ? '1 Saison' : `${o.years} Saisonen`}${o.clause ? `. Ziel ${o.clause.label}: +${fmtShort(o.clause.bonus)}, sonst -${fmtShort(o.clause.penalty)}` : ''}</small></span><button type="button" class="btn" onclick="signSponsor('${sl.key}', ${i})">Unterschreiben</button></div>`).join('')}`;
+        ${getSlotOffers(sl.key).map((o, i) => o.waitMd ? '' : `<div class="ts-row"><span><strong>${o.name}</strong><small>${fmtShort(sponPay(o.base))} ${sl.fixLabel}, ${sl.bonusLabel} ${fmtShort(sponPay(o.bonus))}</small><small>${o.years === 1 ? '1 Saison' : `${o.years} Saisonen`}${o.clause ? `. Ziel ${o.clause.label}: +${fmtShort(o.clause.bonus)}, sonst -${fmtShort(o.clause.penalty)}` : ''}</small></span><button type="button" class="btn" onclick="signSponsor('${sl.key}', ${i})">Unterschreiben</button></div>`).join('')}`;
     }
   },
   contracts: {
@@ -15361,7 +15520,7 @@ function settleOtherHotseatManagersAfterLeagueMatchday() {
       const myG = isHome ? m.hg : m.ag, opG = isHome ? m.ag : m.hg;
       const won = myG > opG, draw = myG === opG;
       const opp = getClubInfo(isHome ? m.a : m.h);
-      const spMap = ensureSponsors(), diff = getDiffCfg(), fin = ensureFinances(), mktObj = ensureMarketing();
+      const diff = getDiffCfg(), fin = ensureFinances(), mktObj = ensureMarketing();
       ensureStadiumData(uc);
       const att = isHome ? calcExpectedHomeAttendance(uc.id, 'league') : 0;
       const capNow = uc.st + uc.si + uc.vp;
@@ -15371,13 +15530,9 @@ function settleOtherHotseatManagersAfterLeagueMatchday() {
         const dkAtt = (mktObj.seasonTickets && mktObj.seasonTickets.sold) ? Math.min(att, mktObj.seasonTickets.totalSold) : 0;
         const dayFans = Math.max(0, att - dkAtt);
         tickRaw = Math.round(dayFans * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(att * ((uc.infra.imbiss||0)*2.5 + (uc.infra.fanshop||0)*2.0 + (uc.infra.restaurant||0)*3.5));
-        if (spMap.main) sponInc += spMap.main.base;
-        if (spMap.boards) { sponInc += spMap.boards.base; if (att >= getActiveStadiumCap(uc).activeTotal * 0.75) sponInc += spMap.boards.bonus; }
-        if (spMap.stadium) { sponInc += spMap.stadium.base; if (won && getUserRank() <= 6) sponInc += spMap.stadium.bonus; }
         stadMaint = Math.round(capNow * 3.5 + infraLvl * 14000 + getStadiumTechMaint(uc));
       }
-      if (spMap.kit) sponInc += spMap.kit.base + myG * spMap.kit.bonus;
-      if (won && spMap.main) sponInc += spMap.main.bonus;
+      sponInc = settleSponsorsForMatch({ isHome, won, draw, goals: myG, full: isHome && att >= getActiveStadiumCap(uc).activeTotal * 0.75 });
       const tvRaw = {1:680000,2:215000,3:65000,4:20000,5:7500}[uc.lg] || 20000;
       const tickFinal = Math.round(tickRaw * diff.finMult), tvFinal = Math.round(tvRaw * diff.finMult), sponFinal = Math.round(sponInc * diff.finMult);
       const wagesCost = uc.squad.reduce((s,p)=>s+((p&&p.sal)||0), 0), staffCost = getStaffWeeklySalary();
@@ -17589,12 +17744,13 @@ function importSaveJson() {
 }
 
 
+let sponSel = null, sponPreview = null, sponFresh = null;
 function signSponsor(slotKey, offerIdx, fromModal = false) {
-  const uc = getUC(), spMap = ensureSponsors();
-  const offers = getSponsorOffersForSlot(slotKey, uc.lg);
-  const o = offers[offerIdx];
-  if (!o) return;
-  spMap[slotKey] = { ...o, yearsLeft: o.years };
+  const spMap = ensureSponsors();
+  const o = getSlotOffers(slotKey)[offerIdx];
+  if (!o || o.waitMd || spMap[slotKey]) return;
+  spMap[slotKey] = { id: o.id, name: o.name, base: o.base, bonus: o.bonus, years: o.years, yearsLeft: o.years, tag: o.tag, mood: 60, earned: 0, ...(o.clause ? { clause: o.clause } : {}) };
+  sponPreview = null; sponFresh = slotKey; sponSel = slotKey;
   if (slotKey === 'main') state.sponsor = { name: o.name, base: o.base, win: o.bonus };
   if (fromModal) closeModal('modal-sponsor');
   saveGame();
@@ -20241,7 +20397,7 @@ function renderFinIncomeSub() {
             return `<div class="stat-box flex-between">
               <div>
                 <div style="font-weight:700; font-size:11.5px;">${sl.title}</div>
-                <div class="mono text-muted" style="font-size:10px;">${cur ? `${cur.name} • ${fmtShort(cur.base)} ${sl.fixLabel} (${cur.yearsLeft}J)` : 'Noch kein Partner unterschrieben'}</div>
+                <div class="mono text-muted" style="font-size:10px;">${cur ? `${cur.name} • ${fmtShort(sponPay(cur.base))} ${sl.fixLabel} (${cur.yearsLeft}J)` : 'Noch kein Partner unterschrieben'}</div>
               </div>
               <span class="pill ${cur?'lp-3':'lp-1'}">${cur?'AKTIV':'FREI'}</span>
             </div>`;
@@ -20730,65 +20886,114 @@ function renderFinTaxBonusSub() {
     </div>`;
 }
 
-function renderSponsorsView() {
-  const uc = getUC(), spMap = ensureSponsors();
-  let estHomeFix = 0, estMdFix = 0;
-  if (spMap.main) estHomeFix += spMap.main.base;
-  if (spMap.boards) estHomeFix += spMap.boards.base;
-  if (spMap.stadium) estHomeFix += spMap.stadium.base;
-  if (spMap.kit) estMdFix += spMap.kit.base;
+function pickSponsorSlot(key) { sponSel = key; sponPreview = null; renderCurrentTab(); }
+function previewSponsor(slot, idx) { sponPreview = sponPreview && sponPreview.slot === slot && sponPreview.idx === idx ? null : { slot, idx }; sponFresh = sponPreview ? slot : null; renderCurrentTab(); if (sponPreview) roomScrollTo('.sp-scene'); }
 
+// Grobe Vorschau für eine Saison mit deiner Mannschaft: Siege und Tore aus dem Stärkevergleich
+function estimateSponsorSeason(slotKey, o) {
+  const uc = getUC(), clubs = getStandings(getClubLid(uc)), games = Math.max(2, clubs.length * 2 - 2), home = games / 2;
+  const avg = clubs.reduce((t, c) => t + getClubTargetStr(c), 0) / Math.max(1, clubs.length), diff = getClubTargetStr(uc) - avg;
+  const win = Math.max(0.12, Math.min(0.78, 0.38 + diff * 0.028)), goals = Math.max(0.8, Math.min(2.8, 1.4 + diff * 0.07));
+  const full = calcExpectedHomeAttendance(uc.id, 'league') >= getActiveStadiumCap(uc).activeTotal * 0.75 ? 0.9 : 0.15;
+  const n = slotKey === 'main' ? games * win : slotKey === 'kit' ? games * goals : slotKey === 'boards' ? home * full : home * win * (win > 0.45 ? 0.9 : 0.2);
+  return { fix: sponPay(o.base) * (slotKey === 'kit' ? games : home), bonus: sponPay(o.bonus) * Math.round(n), n: Math.round(n) };
+}
+
+function renderSponsorScene(sel) {
+  const uc = getUC(), sp = ensureSponsors(), kit = ensureClubKit(uc).home;
+  const shown = k => sponPreview && sponPreview.slot === k ? getSlotOffers(k)[sponPreview.idx] : sp[k];
+  const fit = (t, w, max) => Math.min(max, w / (String(t).length * 0.6)).toFixed(1);
+  const sign = (x, y, w, h, name, max, plain) => { const b = getSponsorBrand(name), m = h * 0.62; return `<rect class="hl" x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${b.bg}" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>${plain ? '' : `<g transform="translate(${x + h * 0.2} ${y + h * 0.19}) scale(${m / 24})"><path d="${BRAND_MARKS[b.mark]}" fill="${b.fg}" fill-rule="evenodd"/></g>`}<text x="${plain ? x + w / 2 : x + h * 0.95 + (w - h * 1.05) / 2}" y="${y + h / 2}" dominant-baseline="central" font-size="${fit(name, plain ? w - 4 : w - h * 1.15, max)}" font-weight="800" fill="${b.fg}" text-anchor="middle">${escHtml(name)}</text>`; };
+  const chest = name => { const b = getSponsorBrand(name), parts = name.length > 9 ? name.split(/[ -]/) : [name], n = parts.length, lines = n > 2 ? [parts.slice(0, -1).join(' '), parts[n - 1]] : parts, size = Math.min(...lines.map(l => Number(fit(l, 84, lines.length > 1 ? 15 : 17)))); return `<rect class="hl" x="194" y="131" width="92" height="38" rx="2" fill="${b.bg}" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>${lines.map((l, i) => `<text x="240" y="${150 + (i - (lines.length - 1) / 2) * 16.5}" dominant-baseline="central" font-size="${size}" font-weight="800" fill="${b.fg}" text-anchor="middle">${escHtml(l)}</text>`).join('')}`; };
+  const free = (x, y, w, h, label, max) => `<rect class="hl" x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="rgba(2,6,23,0.72)" stroke="#f8fafc" stroke-width="1.500" stroke-dasharray="6 4"/><text x="${x + w / 2}" y="${y + h / 2}" dominant-baseline="central" font-size="${fit(label, w - 6, max)}" font-weight="700" fill="#f8fafc" text-anchor="middle">${label}</text>`;
+  const hot = (key, inner) => { const c = shown(key), sl = SPONSOR_SLOTS.find(x => x.key === key); return `<g class="hot ${sel === key ? 'on' : ''}" role="button" tabindex="0" aria-label="${escHtml(`${sl.title}: ${c ? c.name : 'frei'}`)}" onclick="pickSponsorSlot('${key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();this.onclick();}"><g class="${sponFresh === key ? 'fresh' : ''}">${inner(c)}</g></g>`; };
+  let o = '<defs><linearGradient id="sp-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1530"/><stop offset="1" stop-color="#1e3a5f"/></linearGradient></defs><rect width="480" height="262" fill="url(#sp-sky)"/>';
+  // Flutlicht und Tribüne in Vereinsfarben
+  for (const [x, d] of [[34, 1], [446, -1]]) o += `<path d="M${x} 120V26" stroke="#64748b" stroke-width="4"/><rect x="${x - 15}" y="14" width="30" height="15" rx="2" fill="#e2e8f0"/><path d="M${x - 14} 29h28l${d * 120} 170h-150z" fill="#fef9c3" opacity="0.07"/>`;
+  o += '<path d="M0 84Q240 34 480 84V170H0z" fill="#1e293b"/><path d="M0 84Q240 34 480 84" fill="none" stroke="#94a3b8" stroke-width="4"/>';
+  const skin = ['#e0ac7e', '#c68642', '#f1c9a5', '#8d5524'];
+  for (let row = 0; row < 5; row++) for (let i = 0; i < 44; i++) {
+    const x = 6 + i * 11 + (row % 2) * 5, y = 93 + row * 11 - 24 * (1 - Math.pow((x - 240) / 240, 2)) * (1 - row / 5);
+    o += `<rect x="${(x - 3.5).toFixed(1)}" y="${y.toFixed(1)}" width="7" height="8" rx="2" fill="${(i * 7 + row * 3) % 5 ? uc.c1 : uc.c2}"/><circle cx="${x}" cy="${(y - 2).toFixed(1)}" r="2.300" fill="${skin[(i + row * 2) % 4]}"/>`;
+  }
+  o += '<rect y="140" width="480" height="30" fill="#0f172a"/><rect y="166" width="480" height="96" fill="#15803d"/>';
+  for (let i = 0; i < 6; i++) if (i % 2) o += `<path d="M${i * 80} 166h80l${(i - 2.5) * 22} 96h-80z" fill="#166534"/>`;
+  o += '<path d="M0 178H480" stroke="#fff" stroke-width="2" opacity="0.8"/>';
+  o += hot('stadium', c => c ? sign(112, 12, 256, 34, c.name, 21) : free(112, 12, 256, 34, 'Stadionname frei', 18));
+  o += hot('boards', c => [6, 326].map(x => c ? sign(x, 141, 148, 27, c.name, 16) : free(x, 141, 148, 27, 'Bande frei', 14)).join(''));
+  // Trikot mit echtem Muster, Wappen, Brustsponsor und Ausrüster
+  const jersey = renderKitSvgPreview(kit, uc.short, '').replace(/<svg [^>]*>/, '<svg x="136" y="62" width="208" height="187" viewBox="0 0 160 144">').replace(/<!--[^]*$/, '</svg>');
+  const logo = getCustomLogoSrc(uc.id);
+  o += hot('main', c => `<ellipse cx="240" cy="244" rx="62" ry="7" fill="rgba(0,0,0,0.4)"/>${jersey}`
+    + (logo ? `<image href="${escHtml(logo)}" x="254" y="103" width="24" height="24"/>` : `<path d="M256 104h20v14l-10 9-10-9z" fill="${uc.c1}" stroke="#fff" stroke-width="1.500"/><text x="266" y="117" font-size="8" font-weight="800" fill="#fff" stroke="#111" stroke-width="1.500" paint-order="stroke" text-anchor="middle">${escHtml((uc.short || '').slice(0, 3))}</text>`)
+    + (c ? chest(c.name) : free(194, 131, 92, 38, 'Brust frei', 15)));
+  o += hot('kit', c => {
+    const b = c ? getSponsorBrand(c.name) : null, m = b ? BRAND_MARKS[b.mark] : '';
+    const badge = b ? `<g transform="translate(205 106) scale(0.8)"><path d="${m}" fill="#fff" stroke="#0f172a" stroke-width="2" paint-order="stroke" fill-rule="evenodd"/></g>` : '';
+    return badge + `<ellipse cx="406" cy="225" rx="52" ry="6" fill="rgba(0,0,0,0.35)"/><path d="M356 222v-13q0-6 6-6 9 1 14-6l8-12q14 12 33 15 34 2 36 15v7z" fill="${b ? b.bg : '#475569'}" stroke="#f8fafc" stroke-width="1.500"/><path d="M356 219h97v5h-97z" fill="#f8fafc"/><path d="M362 224v4M376 224v4M424 224v4M440 224v4" stroke="#cbd5e1" stroke-width="4"/><path d="M386 193l8-5M394 198l8-5" stroke="#f8fafc" stroke-width="2.500"/>${b ? `<g transform="translate(402 200) scale(0.66)"><path d="${m}" fill="${b.fg}" fill-rule="evenodd"/></g>` : ''}`
+      + (c ? sign(352, 233, 112, 21, c.name, 13) : free(352, 233, 112, 21, 'Ausrüster frei', 12.5));
+  });
+  o += `<circle cx="60" cy="222" r="17" fill="#f8fafc" stroke="#0f172a" stroke-width="1.500"/><path d="M60 213l8 6-3 9H55l-3-9zM60 213v-8M68 219l8-3M65 228l5 8M55 228l-5 8M52 219l-8-3" fill="#0f172a" stroke="#0f172a" stroke-width="1.500"/>`;
+  if (sponPreview) o += '<rect x="8" y="178" width="78" height="20" rx="3" fill="#facc15"/><text x="47" y="192" font-size="13" font-weight="800" fill="#1c1206" text-anchor="middle">Vorschau</text>';
+  sponFresh = null;
+  return `<svg viewBox="0 0 480 262" role="group" aria-label="Deine Werbeflächen" font-family="Inter, Arial, sans-serif">${o}</svg>`;
+}
+
+function renderSponsorOfferCard(slot, o, i) {
+  const b = getSponsorBrand(o.name), e = estimateSponsorSeason(slot.key, o), sum = Math.max(1, e.fix + e.bonus), ch = getSponsorTalkChance(o), on = sponPreview && sponPreview.slot === slot.key && sponPreview.idx === i;
+  const unit = { main: ['Sieg', 'Siegen'], kit: ['Tor', 'Toren'], boards: ['vollen Haus', 'vollen Häusern'], stadium: ['Heimsieg', 'Heimsiegen'] }[slot.key][e.n === 1 ? 0 : 1];
+  return `<article class="sp-card ${on ? 'on' : ''} ${o.waitMd ? 'gone' : ''}">
+    <div class="sp-brand" style="background:${b.bg}; color:${b.fg};">${renderBrandMark(o.name, 'big')}<div><strong>${escHtml(o.name)}</strong><span>${o.tag}, ${o.years === 1 ? '1 Saison' : `${o.years} Saisonen`}</span></div></div>
+    <div class="sp-body">
+      <div class="sp-line"><span>Fest ${slot.fixLabel}</span><strong>${fmtShort(sponPay(o.base))}</strong></div>
+      <div class="sp-line"><span>Prämie ${slot.bonusWhen}</span><strong>${fmtShort(sponPay(o.bonus))}</strong></div>
+      ${o.clause ? `<div class="sp-line"><span>${escHtml(o.clause.label)}</span><strong><span class="text-green">+${fmtShort(o.clause.bonus)}</span><br><span class="text-red">sonst -${fmtShort(o.clause.penalty)}</span></strong></div>` : ''}
+      <div class="sp-est"><b>${fmtShort(sum)}</b>Geschätzt pro Saison<div class="sp-bar"><i style="width:${e.fix / sum * 100}%"></i><i style="width:${e.bonus / sum * 100}%"></i></div><small>${fmtShort(e.fix)} sicher, der Rest bei ${e.n} ${unit}</small></div>
+      ${o.waitMd ? `<p class="sp-note text-red">Verhandlung geplatzt. Die Firma meldet sich in ${o.waitMd} ${o.waitMd === 1 ? 'Spieltag' : 'Spieltagen'} wieder.</p>` : `<div class="sp-btns">
+        <button type="button" class="btn btn-gold" onclick="signSponsor('${slot.key}', ${i})">Unterschreiben</button>
+        <button type="button" class="btn" aria-pressed="${!!on}" onclick="previewSponsor('${slot.key}', ${i})">${on ? 'Vorschau aus' : slot.key === 'main' || slot.key === 'kit' ? 'Anprobieren' : 'Ansehen'}</button>
+        ${o.done ? '<button type="button" class="btn" disabled>Letztes Angebot</button>' : o.ups >= 2 ? '<button type="button" class="btn" disabled>16% mehr geholt</button>' : `<button type="button" class="btn" onclick="negotiateSponsor('${slot.key}', ${i})">8% mehr fordern<br><small>klappt zu ${ch}%</small></button>`}
+      </div>`}
+    </div></article>`;
+}
+
+function renderSponsorContract(slot, c) {
+  const b = getSponsorBrand(c.name), v = getSponsorMood(c), [face, word, col] = getMoodInfo(v), rn = getSponsorRenewal(slot.key), last = (c.yearsLeft || 1) <= 1;
+  const next = SPONSOR_SLOTS.find(sl => !ensureSponsors()[sl.key]);
+  return `<article class="sp-card">
+    <div class="sp-brand" style="background:${b.bg}; color:${b.fg};">${renderBrandMark(c.name, 'big')}<div><strong>${escHtml(c.name)}</strong><span>${last ? 'Letzte Saison im Vertrag' : `Noch ${c.yearsLeft} Saisonen Vertrag`}</span></div></div>
+    <div class="sp-body">
+      <div class="sp-line"><span>Fest ${slot.fixLabel}</span><strong>${fmtShort(sponPay(c.base))}</strong></div>
+      <div class="sp-line"><span>Prämie ${slot.bonusWhen}</span><strong>${fmtShort(sponPay(c.bonus))}</strong></div>
+      ${c.clause ? `<div class="sp-line"><span>${escHtml(c.clause.label)}</span><strong><span class="text-green">+${fmtShort(c.clause.bonus)}</span>, <span class="text-red">sonst -${fmtShort(c.clause.penalty)}</span></strong></div>` : ''}
+      <div class="sp-line"><span>Bisher überwiesen</span><strong class="text-green">${fmtShort(c.earned || 0)}</strong></div>
+      <div class="sp-mood"><span aria-hidden="true">${face}</span><div><div class="sp-bar"><i style="width:${v}%; background:${col}"></i></div><strong>${word}.</strong> <small>${c.note ? `${escHtml(c.note)} ` : ''}${v < 25 ? 'Bleibt es so, kündigt die Firma im Sommer.' : v < 50 ? 'So gibt es keine Verlängerung.' : 'Wer zufrieden ist, zahlt bei der Verlängerung mehr.'}</small></div></div>
+      <div class="sp-btns">${rn ? `<button type="button" class="btn btn-gold" onclick="renewSponsor('${slot.key}')">Um ${rn.years} Saisonen verlängern<br><small>${fmtShort(sponPay(rn.base))} fest, ${fmtShort(sponPay(rn.bonus))} Prämie</small></button>` : ''}
+      ${next ? `<button type="button" class="btn ${rn ? '' : 'btn-gold'}" style="grid-column:1/-1;" onclick="pickSponsorSlot('${next.key}')">Weiter zum freien Platz: ${next.short}</button>` : ''}</div>
+    </div></article>`;
+}
+
+function renderSponsorsView() {
+  const sp = ensureSponsors(), m = ensureMarketing(), fix = k => sp[k] ? sponPay(sp[k].base) : 0;
+  if (!SPONSOR_SLOTS.some(sl => sl.key === sponSel)) sponSel = (SPONSOR_SLOTS.find(sl => !sp[sl.key]) || SPONSOR_SLOTS[0]).key;
+  if (sponPreview && (sponPreview.slot !== sponSel || sp[sponSel])) sponPreview = null;
+  const slot = SPONSOR_SLOTS.find(sl => sl.key === sponSel), cur = sp[slot.key], pct = Math.round((getSponsorPopFactor() - 1) * 100);
+  const why = { main: 'Der größte Vertrag. Bezahlt wird bei Heimspielen und für jeden Sieg.', kit: 'Zahlt an jedem Spieltag und für jedes Tor.', boards: 'Zahlt bei Heimspielen, mehr bei vollem Stadion.', stadium: 'Dein Stadion trägt den Namen der Firma, überall im Spiel.' }[slot.key];
   return `
-    <div class="panel" style="border-color:var(--gold);">
-      <div class="flex-between" style="margin-bottom:6px;">
-        <span class="retro-title text-gold" style="font-size:12px;">💼 Sponsoring-Portfolio</span>
-        <span class="mono text-blue" style="font-size:10px;">❤️ Beliebtheit ${ensureMarketing().popularity}% • PR St.${ensureMarketing().prLvl||0}</span>
+    <div class="sp-top">
+      <div class="sp-scene">${renderSponsorScene(slot.key)}
+        <div class="sp-sum">
+          <div><strong>${fmtShort(fix('main') + fix('kit') + fix('boards') + fix('stadium'))}</strong><small>sicher pro Heimspiel</small></div>
+          <div><strong>${fmtShort(fix('kit'))}</strong><small>sicher auswärts</small></div>
+          <div><strong class="text-green">${fmtShort(ensureFinances().season.spon || 0)}</strong><small>in dieser Saison</small></div>
+        </div>
       </div>
-      <div class="grid-2">
-        <div class="stat-box"><div class="stat-label">Fix pro Heimspiel</div><div class="stat-val mono text-green">${fmtShort(estHomeFix + estMdFix)}</div></div>
-        <div class="stat-box"><div class="stat-label">Fix pro Auswärtsspiel</div><div class="stat-val mono text-blue">${fmtShort(estMdFix)}</div></div>
+      <div class="sp-slots" role="group" aria-label="Werbeplätze">
+        ${SPONSOR_SLOTS.map(sl => { const c = sp[sl.key], last = c && (c.yearsLeft || 1) <= 1; return `<button type="button" class="sp-slot ${sl.key === slot.key ? 'on' : ''}" aria-pressed="${sl.key === slot.key}" onclick="pickSponsorSlot('${sl.key}')">${c ? renderBrandMark(c.name) : `<span class="sp-mark none">${sl.icon}</span>`}<span><strong>${sl.short}</strong><small class="${!c ? 'free' : last ? 'last' : ''}">${c ? `${escHtml(c.name)}, ${last ? 'letzte Saison' : `noch ${c.yearsLeft} Saisonen`}` : 'Platz ist frei'}</small></span></button>`; }).join('')}
       </div>
     </div>
-    <div class="desktop-spon-grid">
-    ${SPONSOR_SLOTS.map(slot => {
-      const cur = spMap[slot.key];
-      const offers = getSponsorOffersForSlot(slot.key, uc.lg);
-      return `
-        <div class="spon-card ${cur?'active':''}">
-          <div class="flex-between" style="margin-bottom:5px;">
-            <div style="font-weight:800; font-size:12.5px;">${slot.icon} ${slot.title}</div>
-            ${cur ? `<span class="pill lp-3">${cur.yearsLeft}J Restlaufzeit</span>` : `<span class="pill lp-1">Vertrag frei</span>`}
-          </div>
-          ${cur ? `
-            <div class="stat-box" style="border-color:var(--gold); margin-bottom:4px;">
-              <div class="flex-between">
-                <strong class="text-gold">${cur.name}</strong>
-                <span class="mono text-green" style="font-size:10.5px;">Aktiv ✓</span>
-              </div>
-              <div class="mono text-muted" style="font-size:10px; margin-top:3px;">
-                Fix (${slot.fixLabel}): <strong>${fmtShort(cur.base)}</strong><br>
-                Prämie (${slot.bonusLabel}): <strong>${fmtShort(cur.bonus)}</strong>
-                ${cur.clause ? `<br>🎯 Klausel: <strong class="text-gold">${escHtml(cur.clause.label)}</strong> (+${fmtShort(cur.clause.bonus)} / -${fmtShort(cur.clause.penalty)})` : ''}
-              </div>
-            </div>
-          ` : `
-            <div class="text-muted" style="font-size:10.5px; margin-bottom:6px;">Wähle ein Angebot (${LEAGUE_SHORT[uc.lg]}-Niveau):</div>
-            <div class="flex-col">
-              ${offers.map((o, idx) => `
-                <div class="flex-between" style="background:rgba(0,0,0,0.32); padding:6px 7px; border-radius:5px; border:1px solid rgba(255,255,255,0.08);">
-                  <div style="min-width:0;">
-                    <div style="font-weight:700; font-size:11.5px;">${o.name} <span class="pill lp-2">${o.years}J</span> <span class="text-muted" style="font-size:9.5px;">${o.tag}</span></div>
-                    <div class="mono text-muted" style="font-size:9.5px;">${slot.fixLabel}: <strong class="text-green">${fmtShort(o.base)}</strong> • ${slot.bonusLabel}: <strong class="text-gold">${fmtShort(o.bonus)}</strong>${o.clause ? `<br>🎯 Ziel: <strong>${escHtml(o.clause.label)}</strong> <span class="text-green">+${fmtShort(o.clause.bonus)}</span> / <span class="text-red">-${fmtShort(o.clause.penalty)}</span>` : ''}</div>
-                  </div>
-                  <button class="btn btn-xs btn-gold" onclick="signSponsor('${slot.key}', ${idx}, false)">Deal ✓</button>
-                </div>
-              `).join('')}
-            </div>
-          `}
-        </div>`;
-    }).join('')}
-    </div>
-  `;
+    <div class="sp-head"><h2>${slot.title}</h2><p>${why}${cur ? '' : ` Beliebtheit ${m.popularity}% und PR ändern die Angebote um ${pct >= 0 ? '+' : ''}${pct}%.`}</p></div>
+    <div class="sp-offers ${cur ? 'one' : ''}">${cur ? renderSponsorContract(slot, cur) : getSlotOffers(slot.key).map((o, i) => renderSponsorOfferCard(slot, o, i)).join('')}</div>`;
 }
 
 function buildSeasonCalendar() {
@@ -32028,7 +32233,7 @@ function concludeMatch() {
       advanceForeignLeaguesStep();
       if (_isHotseatLg) state._hotseatRoundPlayed = [];
     }
-    const spMap = ensureSponsors(), diff = getDiffCfg();
+    const diff = getDiffCfg();
     const userGoals = isHome ? matchCtx.hg : matchCtx.ag;
     ensureStadiumData(uc);
     const capNow = uc.st + uc.si + uc.vp;
@@ -32039,13 +32244,9 @@ function concludeMatch() {
       const dkAtt = (mktObj.seasonTickets && mktObj.seasonTickets.sold) ? Math.min(matchCtx.att, mktObj.seasonTickets.totalSold) : 0;
       const dayFans = Math.max(0, matchCtx.att - dkAtt);
       tickRaw = Math.round(dayFans * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(matchCtx.att * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0 + (uc.infra.restaurant||0)*3.5));
-      if (spMap.main) sponInc += spMap.main.base;
-      if (spMap.boards) { sponInc += spMap.boards.base; if (matchCtx.att >= getActiveStadiumCap(uc).activeTotal * 0.75) sponInc += spMap.boards.bonus; }
-      if (spMap.stadium) { sponInc += spMap.stadium.base; if (won && getUserRank() <= 6) sponInc += spMap.stadium.bonus; }
       stadMaint = Math.round(capNow * 3.5 + infraLvl * 14000 + getStadiumTechMaint(uc));
     }
-    if (spMap.kit) sponInc += spMap.kit.base + userGoals * spMap.kit.bonus;
-    if (won && spMap.main) sponInc += spMap.main.bonus;
+    sponInc = settleSponsorsForMatch({ isHome, won, draw, goals: userGoals, full: isHome && matchCtx.att >= getActiveStadiumCap(uc).activeTotal * 0.75 });
     const tvRaw = {1:680000,2:215000,3:65000,4:20000,5:7500}[uc.lg] || 20000;
 
     const tickFinal = Math.round(tickRaw * diff.finMult);
@@ -34384,14 +34585,7 @@ function _startNextSeasonImpl() {
   mktNx.seasonTickets = { sold:false, discPct: mktNx.seasonTickets.discPct || 18, stSold:0, siSold:0, vpSold:0, totalSold:0, revenue:0 };
   mktNx.promoCd = 0; mktNx.nextHomeAttBoost = 0; mktNx.nextMerchBoost = 0;
   Object.values(mktNx.items).forEach(it => { it.seasonSold = 0; it.seasonRev = 0; it.lastSold = 0; });
-  const spMap = ensureSponsors();
-  SPONSOR_SLOTS.forEach(sl => {
-    if (spMap[sl.key]) {
-      spMap[sl.key].yearsLeft = (spMap[sl.key].yearsLeft || 1) - 1;
-      if (spMap[sl.key].yearsLeft <= 0) spMap[sl.key] = null;
-    }
-  });
-  state.sponsor = spMap.main ? { name: spMap.main.name, base: spMap.main.base, win: spMap.main.bonus } : null;
+  rolloverSponsors();
 
   const promotedIds = new Set(n.moves.filter(([id, newLg]) => state.clubs[id] && newLg < state.clubs[id]._oldLg).map(([id]) => id));
   const relegatedIds = new Set(n.moves.filter(([id, newLg]) => state.clubs[id] && newLg > state.clubs[id]._oldLg).map(([id]) => id));
@@ -34599,8 +34793,7 @@ function _startNextSeasonImpl() {
       const mx = ensureMarketing(); mx.seasonTickets = { sold:false, discPct:mx.seasonTickets.discPct||18, stSold:0, siSold:0, vpSold:0, totalSold:0, revenue:0 };
       mx.promoCd = 0; mx.nextHomeAttBoost = 0; mx.nextMerchBoost = 0;
       Object.values(mx.items).forEach(it => { it.seasonSold=0; it.seasonRev=0; it.lastSold=0; });
-      const sx = ensureSponsors(); SPONSOR_SLOTS.forEach(sl => { if (sx[sl.key]) { sx[sl.key].yearsLeft = (sx[sl.key].yearsLeft||1) - 1; if (sx[sl.key].yearsLeft <= 0) sx[sl.key] = null; } });
-      state.sponsor = sx.main ? { name:sx.main.name, base:sx.main.base, win:sx.main.bonus } : null;
+      rolloverSponsors();
       const tx = ensureTrainingData(); tx.campsUsed = 0; tx.lastCampMd = -10; tx.indivDoneMd = -1;
       const frx = ensureFriendliesData(); frx.countSeason = 0; frx.lastMd = -1; frx.indoorPlayed = false;
       resetYouthForNewSeason();
