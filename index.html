@@ -472,7 +472,7 @@
   .canvas-wrap.conceded canvas { filter: grayscale(0.85) brightness(0.75); }
   .konf-strip {
     position: absolute; left: 6px; right: 6px; bottom: 6px; padding: 6px 9px; pointer-events: none;
-    background: rgba(2,6,23,0.93); border-left: 4px solid var(--gold); border-radius: 4px;
+    background: #020617; border-left: 4px solid var(--gold); border-radius: 4px;
     color: #fff; font-size: 12px; line-height: 1.4; animation: konfIn 0.25s ease-out;
   }
   .konf-strip.up { border-left-color: var(--green); } .konf-strip.up .ks-move { color: var(--green); }
@@ -486,7 +486,7 @@
   .konf-row.hot { background: rgba(34,197,94,0.22); }
   /* Livespiel auf dem Handy: hochkant stehendes Feld, unten Tempo, Wechsel, Ansage. Der Rest liegt in Blättern. */
   .ms-only, .ms-head, .canvas-gear-btn.ms-only { display: none; }
-  @media (max-width: 767px) and (orientation: portrait) {
+  @media (max-width: 959px) and (orientation: portrait) {
     #modal-match { padding: 0; background: var(--bg); }
     #modal-match #match-modal-box {
       display: flex; flex-direction: column; max-width: none; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; box-shadow: none; overflow: hidden;
@@ -504,7 +504,7 @@
     #modal-match .canvas-gear-btn { min-width: 40px; min-height: 40px; }
     .canvas-gear-btn#ms-pause { display: block; left: 6px; right: auto; }
     #match-score.is-pen { font-size: 15px !important; }
-    #modal-match .konf-strip { top: 6px; bottom: auto; left: 52px; right: 52px; }
+    #modal-match .konf-strip { left: 0; right: 0; top: 0; bottom: 5px; padding: 4px 9px; overflow: hidden; }
     #assist-hint-box.assist-blink { animation: none; opacity: 1; }
     #modal-match .ticker-box { height: 50px; margin-bottom: 5px; font-size: 12.5px; padding: 3px 8px; }
     #ms-dock { display: block; flex: 0 0 auto; }
@@ -516,8 +516,12 @@
     .ms-btns .btn { flex-direction: column; min-height: 50px; padding: 4px; font-size: 14px; line-height: 1.2; }
     .ms-btns small { display: block; font-size: 11.5px; font-weight: 700; opacity: 0.85; }
     .ms-sheet { display: none; }
-    .ms-sheet.open { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 125; max-height: 62dvh; overflow-y: auto;
-      padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px)); background: #0c1f16; border-top: 2px solid var(--gold); border-radius: 12px 12px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.85); }
+    /* Offene Fenster liegen unter dem Feld, nie darüber: Das Feld wird kleiner, bleibt aber ganz sichtbar. */
+    #modal-match .canvas-wrap { min-height: min(62vw, 40dvh); }
+    .ms-sheet.open { display: block; flex: 0 1 auto; min-height: 0; overflow-y: auto; margin-bottom: 5px;
+      padding: 8px 10px; background: #0c1f16; border: 1px solid var(--border); border-top: 2px solid var(--gold); border-radius: 8px; }
+    #match-modal-box:has(.ms-sheet.open) #ms-dock, #match-modal-box:has(#live-sub-box:not(.hidden)) #ms-dock, #match-modal-box:has(#penalty-box:not(.hidden)):not(:has(#penalty-box.is-done)) #ms-dock { display: none; }
+    #match-modal-box:has(.ms-sheet.open) #assist-hint-box, #match-modal-box:has(#live-sub-box:not(.hidden)) #assist-hint-box { display: none; }
     body.theme-light .ms-sheet.open { background: #ffffff; }
     .ms-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; font-size: 15px; }
     .ms-head .btn { min-width: 44px; min-height: 40px; }
@@ -538,12 +542,39 @@
     .ms-sheet .konf-row { font-size: 13.5px; grid-template-columns: 52px 42px 52px 1fr; padding: 4px; }
     .ms-sheet .konf-row small { font-size: 12px; }
     .ms-sheet #live-mini-stats *, .ms-sheet #live-blitz-box * { font-size: 12.5px !important; }
-    #assist-hint-box:not(.hidden) { position: fixed; left: 8px; right: 8px; bottom: calc(112px + env(safe-area-inset-bottom, 0px)); z-index: 112; margin: 0; background: #0c1f16; }
+    #assist-hint-box:not(.hidden) { margin: 0 0 5px; background: #0c1f16; }
     body.theme-light #assist-hint-box { background: #ffffff; }
     #assist-hint-box .btn { min-height: 42px; font-size: 13px; }
-    #live-sub-box { bottom: 0 !important; left: 0 !important; right: 0 !important; max-width: none !important; padding: 12px 12px calc(14px + env(safe-area-inset-bottom, 0px)) !important; border-radius: 12px 12px 0 0; }
+    #modal-match #live-sub-box { max-width: none; padding: 8px 10px !important; }
+    #match-modal-box:has(#halftime-box.hidden) #live-sub-box, #modal-match #penalty-box:not(.is-done) { position: static; max-width: none; margin: 0 0 5px !important; box-shadow: none; }
     #live-sub-box .grid-2 { grid-template-columns: 1fr; gap: 7px; }
     #live-sub-box .btn { min-height: 44px; font-size: 14px; }
+  }
+  /* Breite Ansicht: Das Feld passt sich der Fensterhöhe an, alles Aufklappbare steht rechts daneben. */
+  .tick-wrap { position: relative; }
+  @media (min-width: 960px), (min-width: 560px) and (orientation: landscape) {
+    #modal-match #match-modal-box { display: flex; flex-direction: column; }
+    #match-modal-box > * { flex: 0 0 auto; }
+    #match-modal-box > .desktop-match-grid { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.62fr); grid-template-rows: minmax(0, 1fr); gap: 12px; align-items: stretch; }
+    .desktop-match-grid > div { min-height: 0; display: flex; flex-direction: column; }
+    .desktop-match-grid > div > * { flex: 0 0 auto; }
+    .desktop-match-grid > div:last-child { overflow-y: auto; }
+    #modal-match .canvas-wrap { flex: 0 1 auto; min-height: 190px; }
+    #modal-match #matchCanvas { position: absolute; inset: 0; }
+    #modal-match .desktop-match-grid .tick-wrap { flex: 1 1 0; min-height: 96px; }
+    #modal-match .ticker-box { position: absolute; inset: 0; height: auto; margin: 0; }
+    #modal-match #halftime-box, #modal-match #live-sub-box, #modal-match #penalty-box { position: static; max-width: none; max-height: none; margin: 0 0 6px !important; box-shadow: none; }
+    #modal-match .konf-box { max-height: 30dvh; }
+    #modal-match .live-info-bar { flex-wrap: wrap; }
+    #penalty-box .grid-2 > *, #live-sub-box .grid-2 > * { min-width: 0; }
+  }
+  @media (min-width: 960px) and (max-height: 920px), (min-width: 560px) and (orientation: landscape) and (max-height: 920px) {
+    #match-timeline-wrap .mt-header, #match-attendance { display: none; }
+    #match-timeline-wrap { padding: 5px 8px; margin-bottom: 6px; }
+  }
+  @media (min-width: 960px) and (max-height: 760px), (min-width: 560px) and (orientation: landscape) and (max-height: 760px) {
+    #live-momentum-wrap, #mt-scale { display: none; }
+    #match-timeline-wrap .mt-track { height: 20px; margin: 0; }
   }
   .goal-stage, .ft-stage {
     position: fixed; inset: 0; z-index: 130; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -3241,11 +3272,20 @@
     border-color: #94a3b8 !important;
   }
   @media (orientation: landscape) and (max-height: 500px) {
-    #modal-match .modal-box {
-      max-width: 96vw !important;
-      max-height: 94dvh !important;
-    }
-    #modal-match #matchCanvas { max-height: 46vh !important; }
+    /* Handy quer: links nur das Feld, rechts Tempo, Wechsel, Ansagen und Tabelle zum Scrollen */
+    #modal-match { padding: 0; }
+    #modal-match #match-modal-box { max-width: none; width: 100%; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; overflow: hidden;
+      padding: 4px calc(8px + env(safe-area-inset-right, 0px)) 4px calc(8px + env(safe-area-inset-left, 0px)); }
+    #match-timeline-wrap, #match-home-meta, #match-away-meta { display: none !important; }
+    #modal-match .panel-navy { padding: 2px 8px !important; margin-bottom: 4px !important; }
+    #match-modal-box > .flex-between:first-child { margin-bottom: 2px !important; }
+    #modal-match .match-clock-badge { font-size: 14px; padding: 1px 10px; }
+    #match-modal-box > .desktop-match-grid { flex: 1 1 0; }
+    #modal-match .canvas-wrap { flex: 1 1 0; min-height: 0; aspect-ratio: auto; margin: 0; }
+    #modal-match .desktop-match-grid .tick-wrap { order: -1; flex: 0 0 58px; min-height: 0; margin-bottom: 5px; }
+    #modal-match .konf-box { max-height: none; }
+    #modal-match .konf-strip { left: 0; right: 0; top: 0; bottom: 0; padding: 3px 8px; font-size: 11px; overflow: hidden; }
+    #modal-match .desktop-match-grid .btn { min-height: 38px; }
   }
   @keyframes blmSpin { to { transform: rotate(360deg); } }
   .blm-spinner {
@@ -4290,7 +4330,6 @@
             <div id="goal-banner-title" class="goal-banner-title">⚽ TOOOOR!</div>
             <div id="goal-banner-sub" class="goal-banner-sub"></div>
           </div>
-          <div id="konf-strip" class="konf-strip hidden" aria-live="polite"></div>
         </div>
 
         <div id="ms-info" class="ms-sheet"><div class="ms-head"><strong>Statistik, Tabelle und Konferenz</strong><button type="button" class="btn btn-xs" onclick="toggleMatchSheet('info')" aria-label="Schließen">✕</button></div>
@@ -4431,7 +4470,10 @@
           <button id="btn-pen-fast" class="btn btn-xs btn-gold btn-block" onclick="finishPenaltyInstant()">⏭ Sofort auswerten</button>
         </div>
 
-        <div id="match-ticker" class="ticker-box mono"></div>
+        <div class="tick-wrap">
+          <div id="match-ticker" class="ticker-box mono"></div>
+          <div id="konf-strip" class="konf-strip hidden" aria-live="polite"></div>
+        </div>
       </div>
     </div>
     <div id="ms-dock" class="ms-only">
@@ -32277,7 +32319,40 @@ function concludeMatch() {
   document.getElementById('btn-to-report').classList.remove('hidden');
 }
 
-function resizeMatchCanvas() { const c = document.getElementById('matchCanvas'); if (!c || !c.parentElement) return; c.width = c.parentElement.clientWidth*(window.devicePixelRatio||1); c.height = c.parentElement.clientHeight*(window.devicePixelRatio||1); }
+let _pitchRO = null;
+function resizeMatchCanvas() {
+  layoutMatchPanels();
+  const c = document.getElementById('matchCanvas'); if (!c || !c.parentElement) return;
+  const wrap = c.parentElement, dpr = window.devicePixelRatio || 1;
+  c.width = wrap.clientWidth * dpr; c.height = wrap.clientHeight * dpr;
+  if (_pitchRO || typeof ResizeObserver === 'undefined') return;
+  // Das Feld ändert seine Größe, sobald darunter ein Fenster aufgeht: Zeichenfläche sofort nachziehen.
+  _pitchRO = new ResizeObserver(() => {
+    const d = window.devicePixelRatio || 1, w = Math.floor(wrap.clientWidth * d), h = Math.floor(wrap.clientHeight * d);
+    if (!matchCtx || !w || !h || (c.width === w && c.height === h)) return;
+    c.width = w; c.height = h;
+    drawPitch();
+  });
+  _pitchRO.observe(wrap);
+}
+// Breit: Statistik, Tabelle und Konferenz stehen rechts neben dem Feld. Handy quer: auch Tempo und Ansagen.
+function layoutMatchPanels() {
+  if (typeof window.matchMedia !== 'function') return;
+  const grid = document.querySelector('#modal-match .desktop-match-grid');
+  const hint = document.getElementById('assist-hint-box');
+  if (!grid || !hint || !hint.parentElement) return;
+  const left = grid.firstElementChild, right = hint.parentElement;
+  const wide = window.matchMedia('(min-width: 960px), (min-width: 560px) and (orientation: landscape)').matches;
+  const flat = window.matchMedia('(min-width: 560px) and (orientation: landscape) and (max-height: 500px)').matches;
+  const mode = flat ? 'flat' : wide ? 'wide' : 'tall';
+  if (!left || grid.dataset.mode === mode) return;
+  grid.dataset.mode = mode;
+  const [info, tempo, talk] = ['info', 'tempo', 'talk'].map(k => document.getElementById('ms-' + k));
+  if (!info || !tempo || !talk) return;
+  left.append(info, tempo, talk);
+  if (mode !== 'tall') right.insertBefore(info, right.querySelector('.tick-wrap'));
+  if (mode === 'flat') { right.insertBefore(tempo, hint); right.insertBefore(talk, info); }
+}
 
 function hexToRgb(hex) {
   let h = (hex || '#334155').replace('#','');
