@@ -2874,6 +2874,26 @@
   body.club-theme-on #modal-match .panel-navy {
     border-color: var(--club-primary) !important;
   }
+  @media (max-width: 767px) {
+    .m-hide { display: none; }
+    #top-season-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.45px; }
+    .office-tabs { display: grid !important; grid-template-columns: repeat(3, 1fr); overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; }
+    .news-head { flex-wrap: wrap; }
+    .news-head > .retro-title { flex: 1 0 100%; }
+    .news-actions { flex: 1 0 100%; }
+    .news-actions .btn { flex: 1 1 auto; white-space: nowrap; }
+    .news-actions .btn-red { flex: 0 0 40px; }
+  }
+  @media (max-width: 380px) { #top-season-info { white-space: normal; } }
+  /* Privatbereich des Trainers */
+  .priv-shelf { display: flex; flex-wrap: wrap; gap: 6px; }
+  .priv-item { display: flex; align-items: center; gap: 9px; padding: 8px 9px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; }
+  .priv-item.is-owned { border-color: var(--green); }
+  .priv-icon { flex: 0 0 34px; font-size: 25px; text-align: center; line-height: 1; }
+  .priv-item .btn { flex: 0 0 auto; min-width: 74px; }
+  .priv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 7px; }
+  .priv-chip { font-size: 22px; line-height: 1; padding: 7px; border-radius: 6px; background: rgba(250,204,21,0.08); border: 1px solid var(--gold-d); }
+  body.theme-light .priv-item { background: rgba(15,23,42,0.04); border-color: rgba(15,23,42,0.2); }
   .intro-card { border-color: var(--gold) !important; border-left: 4px solid var(--gold) !important; }
   .intro-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px; margin-bottom: 8px; }
   .intro-step {
@@ -13435,7 +13455,7 @@ const MANAGER_STATE_FIELDS = [
   'userClubId','managerName','sponsor','sponsors','staff','staffMeta',
   'autoTraining','trainedThisWeek','lastTrainReport','subCfg',
   'uefaEarnings','offers','lastReport','fin','mkt','training',
-  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState','bmhDyn'
+  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState','bmhDyn','priv'
 ];
 
 const AUTO_MODULES_DEF = [
@@ -14059,7 +14079,7 @@ function buildFreshManagerProfile(name, clubId) {
   state.subCfg = { mode:'assist', startMin:60, fitThresh:65, subYellow:true, reactScore:true, maxSubs:5 };
   state.uefaEarnings = 0; state.offers = []; state.lastReport = null;
   state.lastNewspaper = null; state.careerStats = null; state.clubAllTime = null;
-  state.youth = null; state.board = null; state.pkState = null; state.bmhDyn = null;
+  state.youth = null; state.board = null; state.pkState = null; state.bmhDyn = null; state.priv = null;
   state.fin = null; state.mkt = null; state.training = null; state.friendlies = null;
   state.trophies = []; state.autoCfg = null; state.news = null;
   ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureAutoCfg(); ensureNews();
@@ -14185,6 +14205,7 @@ function settleOtherHotseatManagersAfterLeagueMatchday() {
       const tickFinal = Math.round(tickRaw * diff.finMult), tvFinal = Math.round(tvRaw * diff.finMult), sponFinal = Math.round(sponInc * diff.finMult);
       const wagesCost = uc.squad.reduce((s,p)=>s+((p&&p.sal)||0), 0), staffCost = getStaffWeeklySalary();
       const bankRes = processWeeklyBankTick(), mktRes = processWeeklyMarketingTick(isHome, won, draw), stadRes = processWeeklyStadiumTick(isHome, lg.md);
+      processWeeklyPrivateTick(won, draw);
       const inc = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + bankRes.tgInterest + mktRes.merchRev + stadRes.hotelInc;
       const sal = wagesCost + staffCost + bankRes.bankExp + stadMaint + mktRes.mktBudgetCost + mktRes.restockCost;
       const opExp = wagesCost + staffCost + (bankRes.bankInterestExp !== undefined ? bankRes.bankInterestExp : bankRes.bankExp) + stadMaint + mktRes.mktBudgetCost + mktRes.restockCost;
@@ -14644,7 +14665,10 @@ function updateTopBar() {
   }
   document.getElementById('top-logo').innerHTML = renderClubLogo(uc.id, 30);
   document.getElementById('top-club-name').textContent = uc.name;
-  document.getElementById('top-season-info').textContent = `${fmtDateShortDe(getCurrentGameDateIso())} • ${getLeagueShort(uLid)} • SpT ${Math.min(lg.md+1, lg.max)}/${lg.max}`;
+  // Am Handy fallen Wochentag und Jahr weg, damit die Zeile nicht umbricht (Klasse m-hide)
+  const topDate = fmtDateShortDe(getCurrentGameDateIso());
+  const topDm = /^(\D+, )?(\d+\.\d+\.)(\d{4})$/.exec(topDate);
+  document.getElementById('top-season-info').innerHTML = `${topDm ? `<span class="m-hide">${topDm[1] || ''}</span>${topDm[2]}<span class="m-hide">${topDm[3]}</span>` : topDate} • ${getLeagueShort(uLid)} • SpT ${Math.min(lg.md+1, lg.max)}/${lg.max}`;
   document.getElementById('top-budget').textContent = fmtShort(uc.budget);
   document.getElementById('top-rank').textContent = `Platz ${getUserRank()}`;
   const sfxTop = document.getElementById('top-sfx-btn');
@@ -14979,6 +15003,163 @@ function switchTab(tab) {
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
   renderCurrentTab();
 }
+/* ---------- PRIVATBEREICH DES TRAINERS (GEHALT, EINKÄUFE, ANSEHEN) ----------
+   Privatgeld und Vereinskasse sind strikt getrennt: kein Transfer in beide Richtungen, kein Einfluss auf die Spielstärke. */
+const PRIV_CATS = [
+  { key:'alltag', label:'🎽 Alltag' }, { key:'hobby', label:'🕹️ Hobby' }, { key:'fahrzeug', label:'🚗 Fahrzeuge' },
+  { key:'wohnen', label:'🏡 Wohnen' }, { key:'luxus', label:'💎 Luxus' }
+];
+const PRIV_RESALE = { alltag:0.5, hobby:0.6, fahrzeug:0.65, wohnen:0.9, luxus:0.75 };
+const PRIV_ITEMS = [
+  { id:'stuhl',     cat:'alltag',   icon:'🪑', name:'Klappstuhl für den Spielfeldrand', price:150,     pts:1,  desc:'Hält jedem Regionalliga-Regen stand.' },
+  { id:'trikot',    cat:'alltag',   icon:'👕', name:'Gerahmtes Retro-Trikot',           price:800,     pts:2,  desc:'Ein Stück Fußballgeschichte für den Flur.' },
+  { id:'kaffee',    cat:'alltag',   icon:'☕', name:'Siebträger-Kaffeemaschine',        price:1400,    pts:2,  desc:'Für lange Nächte mit Gegner-Videos.' },
+  { id:'anzug',     cat:'alltag',   icon:'🤵', name:'Maßanzug für die Trainerbank',     price:3200,    pts:3,  desc:'Sitzt auch nach einer 0:4-Klatsche.' },
+  { id:'uhr',       cat:'alltag',   icon:'⌚', name:'Automatikuhr',                     price:14000,   pts:5,  desc:'Damit du die Nachspielzeit selbst stoppst.' },
+  { id:'konsole',   cat:'hobby',    icon:'🎮', name:'Retro-Konsole mit Röhrenfernseher', price:600,    pts:1,  desc:'Taktikschulung in 16 Bit.' },
+  { id:'kicker',    cat:'hobby',    icon:'⚽', name:'Kneipen-Tischkicker',              price:1900,    pts:2,  desc:'Kurbeln gilt nicht!' },
+  { id:'angel',     cat:'hobby',    icon:'🎣', name:'Angelausrüstung',                  price:950,     pts:2,  desc:'Der einzige Ort ohne Presse.' },
+  { id:'flipper',   cat:'hobby',    icon:'🕹️', name:'Flipperautomat',                   price:6500,    pts:4,  desc:'Original aus den Neunzigern.' },
+  { id:'gitarre',   cat:'hobby',    icon:'🎸', name:'E-Gitarre mit Verstärker',         price:2800,    pts:3,  desc:'Für die Aufstiegsfeier.' },
+  { id:'roller',    cat:'fahrzeug', icon:'🛵', name:'Motorroller',                      price:3500,    pts:3,  desc:'Kommt an jedem Stau vor dem Stadion vorbei.' },
+  { id:'kombi',     cat:'fahrzeug', icon:'🚗', name:'Gebrauchter Kombi',                price:9000,    pts:4,  desc:'Platz für Ballnetze, Hütchen und Hund.' },
+  { id:'camper',    cat:'fahrzeug', icon:'🚐', name:'Wohnmobil',                        price:78000,   pts:9,  desc:'Scoutingreisen mit eigener Küche.' },
+  { id:'oldtimer',  cat:'fahrzeug', icon:'🚙', name:'Oldtimer',                         price:65000,   pts:9,  desc:'Nur bei Sonnenschein und Tabellenführung.' },
+  { id:'sportwagen',cat:'fahrzeug', icon:'🏎️', name:'Sportwagen',                       price:190000,  pts:14, desc:'Schneller als jeder Konter.' },
+  { id:'boot',      cat:'fahrzeug', icon:'🚤', name:'Motorboot',                        price:340000,  pts:18, desc:'Für ruhige Sommerpausen.' },
+  { id:'garten',    cat:'wohnen',   icon:'🌻', name:'Schrebergarten',                   price:12000,   pts:4,  desc:'Der Rasen ist besser als im Stadion.' },
+  { id:'wohnung',   cat:'wohnen',   icon:'🏢', name:'Eigentumswohnung',                 price:380000,  pts:18, desc:'Kurzer Weg zum Trainingsgelände.' },
+  { id:'seehaus',   cat:'wohnen',   icon:'🏡', name:'Haus am See',                      price:1450000, pts:32, desc:'Mit Steg und Bolzplatz hinterm Haus.' },
+  { id:'finca',     cat:'wohnen',   icon:'🌴', name:'Finca auf Mallorca',               price:3200000, pts:45, desc:'Das Trainingslager ist gleich um die Ecke.' },
+  { id:'weinkeller',cat:'luxus',    icon:'🍷', name:'Weinkeller',                       price:48000,   pts:8,  desc:'Eine Flasche für jeden Auswärtssieg.' },
+  { id:'kunst',     cat:'luxus',    icon:'🖼️', name:'Kunstsammlung',                    price:620000,  pts:22, desc:'Abstrakt wie manche Abwehrkette.' },
+  { id:'statue',    cat:'luxus',    icon:'🗿', name:'Eigene Statue im Vorgarten',       price:240000,  pts:15, desc:'Bescheidenheit ist eine Zier.' },
+  { id:'jet',       cat:'luxus',    icon:'🛩️', name:'Privatflugzeug',                   price:6500000, pts:60, desc:'Mit 1.000 Kilometern Anlauf zum Auswärtsspiel.' }
+];
+const PRIV_LEVELS = [
+  { min:0, name:'Unbekannt' }, { min:5, name:'Dorfgespräch' }, { min:15, name:'Lokalheld' }, { min:35, name:'Bekanntes Gesicht' },
+  { min:70, name:'TV-Experte' }, { min:130, name:'Trainerstar' }, { min:220, name:'Legende' }
+];
+let privCat = 'alltag';
+
+function getManagerSalary() {
+  const uc = getUC();
+  const ref = { 1:78, 2:69, 3:61, 4:55, 5:49 }[uc.lg] || 60;
+  const f = Math.max(0.65, Math.min(1.8, Math.exp((getClubTargetStr(uc) - ref) * 0.05)));
+  const raw = 60000 * getLgMoneyMult(uc.lg) * f;
+  const step = raw < 5000 ? 50 : 500;
+  return Math.round(raw / step) * step;
+}
+function ensurePriv() {
+  if (!state) return null;
+  if (!state.priv || typeof state.priv !== 'object') state.priv = { cash: getManagerSalary() * 2, owned: [], earned: 0, last: null };
+  const p = state.priv;
+  if (!Number.isFinite(p.cash)) p.cash = 0;
+  if (!Number.isFinite(p.earned)) p.earned = 0;
+  p.owned = Array.isArray(p.owned) ? p.owned.filter(id => PRIV_ITEMS.some(it => it.id === id)) : [];
+  return p;
+}
+function getPrivPoints() {
+  return ensurePriv().owned.reduce((s, id) => s + PRIV_ITEMS.find(it => it.id === id).pts, 0);
+}
+function getPrivLevelIdx(pts = getPrivPoints()) {
+  let i = 0;
+  while (i + 1 < PRIV_LEVELS.length && pts >= PRIV_LEVELS[i + 1].min) i++;
+  return i;
+}
+// Bekanntheit bringt private Werbeverträge: +5% des Gehalts pro Ansehens-Stufe
+function getPrivAdIncome() { return Math.round(getManagerSalary() * getPrivLevelIdx() * 0.05); }
+function processWeeklyPrivateTick(won, draw) {
+  const p = ensurePriv();
+  if (!p) return;
+  const sal = getManagerSalary(), bonus = Math.round(sal * (won ? 0.25 : draw ? 0.08 : 0)), ads = getPrivAdIncome();
+  p.cash += sal + bonus + ads;
+  p.earned += sal + bonus + ads;
+  p.last = { sal, bonus, ads };
+}
+function addPrivateTitleBonus(title) {
+  const p = ensurePriv(), amt = getManagerSalary() * 5;
+  p.cash += amt; p.earned += amt;
+  addNews('club', '💶', `Titelprämie für ${state.managerName}`, `${title}: ${fmtEuro(amt)} auf dein Privatkonto.`);
+}
+function buyPrivItem(id) {
+  const p = ensurePriv(), it = PRIV_ITEMS.find(x => x.id === id);
+  if (!it || p.owned.includes(id)) return;
+  if (p.cash < it.price) { showToast(`Dafür fehlen dir noch ${fmtEuro(it.price - p.cash)}.`); return; }
+  confirmRoutine(`${it.icon} ${it.name} kaufen?`, `Preis: ${fmtEuro(it.price)} von deinem Privatkonto. Beim Verkauf bekommst du ${fmtEuro(it.price * PRIV_RESALE[it.cat])} zurück.`, () => {
+    const pv = ensurePriv();
+    if (pv.owned.includes(id) || pv.cash < it.price) return;
+    const before = getPrivLevelIdx();
+    pv.cash -= it.price; pv.owned.push(id);
+    const after = getPrivLevelIdx();
+    if (after > before) addNews('club', '🌟', `Neues Ansehen: ${PRIV_LEVELS[after].name}`, `${state.managerName} macht auch privat von sich reden. Private Werbeeinnahmen: ${fmtEuro(getPrivAdIncome())} pro Woche.`);
+    saveGame(); renderCurrentTab();
+    showToast(after > before ? `🌟 ${it.name} gekauft — du bist jetzt „${PRIV_LEVELS[after].name}“!` : `${it.icon} ${it.name} gehört jetzt dir!`);
+  });
+}
+function sellPrivItem(id) {
+  const p = ensurePriv(), it = PRIV_ITEMS.find(x => x.id === id);
+  if (!it || !p.owned.includes(id)) return;
+  const val = Math.round(it.price * PRIV_RESALE[it.cat]);
+  openConfirm(`${it.icon} ${it.name} verkaufen?`, `Du bekommst ${fmtEuro(val)} auf dein Privatkonto. Dein Ansehen sinkt um ${it.pts}.`, () => {
+    const pv = ensurePriv();
+    if (!pv.owned.includes(id)) return;
+    pv.owned = pv.owned.filter(x => x !== id); pv.cash += val;
+    saveGame(); renderCurrentTab();
+    showToast(`${it.icon} Verkauft für ${fmtEuro(val)}.`);
+  });
+}
+function renderPrivateView() {
+  const p = ensurePriv(), sal = getManagerSalary(), ads = getPrivAdIncome();
+  const pts = getPrivPoints(), li = getPrivLevelIdx(pts), lv = PRIV_LEVELS[li], nx = PRIV_LEVELS[li + 1];
+  const pct = nx ? Math.round((pts - lv.min) / (nx.min - lv.min) * 100) : 100;
+  const items = PRIV_ITEMS.filter(it => it.cat === privCat).sort((a, b) => a.price - b.price);
+  return `
+    <div class="panel" style="border-color:var(--gold);">
+      <div class="panel-hdr">
+        <span class="panel-title">🏡 Privatbereich</span>
+        <span class="mono text-muted" style="font-size:10px;">${escHtml(state.managerName)}</span>
+      </div>
+      <div class="grid-2" style="margin-bottom:7px;">
+        <div class="stat-box"><div class="stat-label">Privatkonto</div><div class="stat-val mono text-gold">${fmtEuro(p.cash)}</div></div>
+        <div class="stat-box"><div class="stat-label">Gehalt pro Woche</div><div class="stat-val mono text-green">${fmtEuro(sal)}</div></div>
+      </div>
+      <div class="stat-box" style="margin-bottom:7px;">
+        <div class="flex-between"><span class="stat-label">Ansehen: <strong class="text-gold">${lv.name}</strong></span><span class="mono text-muted" style="font-size:10px;">${nx ? `${pts}/${nx.min} bis „${nx.name}“` : `${pts} • höchste Stufe`}</span></div>
+        <div style="height:7px; margin-top:5px; border-radius:4px; background:rgba(127,127,127,0.25); overflow:hidden;"><div style="height:100%; width:${pct}%; background:var(--gold);"></div></div>
+        <div class="text-muted" style="font-size:11px; margin-top:5px;">Private Werbung: <strong class="text-green">+${fmtEuro(ads)}</strong> pro Woche. Jede Stufe bringt 5 % deines Gehalts dazu.</div>
+      </div>
+      <div class="text-muted" style="font-size:11px; line-height:1.45;">
+        Gehalt gibt es nach jedem Ligaspiel, dazu 25 % Prämie bei Sieg, 8 % bei Remis und fünf Wochengehälter pro Titel. Es hängt von Liga und Verein ab und zieht bei einem Wechsel mit dir um.
+        ${p.last ? `<br>Zuletzt: <span class="mono text-green">+${fmtEuro(p.last.sal + p.last.bonus + p.last.ads)}</span> (Gehalt ${fmtEuro(p.last.sal)}, Prämie ${fmtEuro(p.last.bonus)}, Werbung ${fmtEuro(p.last.ads)})` : ''}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><span class="panel-title">Deine Sammlung (${p.owned.length}/${PRIV_ITEMS.length})</span></div>
+      ${p.owned.length ? `<div class="priv-shelf">${p.owned.map(id => { const it = PRIV_ITEMS.find(x => x.id === id); return `<span class="priv-chip" role="img" aria-label="${it.name}" title="${it.name}">${it.icon}</span>`; }).join('')}</div>`
+        : `<div class="text-muted" style="font-size:12px;">Noch leer. Der Klappstuhl wäre ein Anfang.</div>`}
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><span class="panel-title">Einkaufen</span></div>
+      <div class="seg-pills" style="margin-bottom:8px;">${PRIV_CATS.map(c => `<button type="button" class="seg-pill ${c.key === privCat ? 'active' : ''}" onclick="privCat='${c.key}'; renderCurrentTab();">${c.label}</button>`).join('')}</div>
+      <div class="priv-grid">
+        ${items.map(it => {
+          const own = p.owned.includes(it.id), can = p.cash >= it.price;
+          return `<div class="priv-item ${own ? 'is-owned' : ''}">
+            <span class="priv-icon">${it.icon}</span>
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:800; font-size:12px;">${it.name}</div>
+              <div class="text-muted" style="font-size:10.5px; line-height:1.35;">${it.desc}</div>
+              <div class="mono" style="font-size:10.5px; margin-top:2px;"><span class="text-gold">${fmtEuro(it.price)}</span> • Ansehen +${it.pts}</div>
+            </div>
+            ${own ? `<button type="button" class="btn btn-xs" onclick="sellPrivItem('${it.id}')">Verkaufen</button>`
+              : `<button type="button" class="btn btn-xs ${can ? 'btn-gold' : ''}" ${can ? '' : 'disabled'} onclick="buyPrivItem('${it.id}')">${can ? 'Kaufen' : 'Zu teuer'}</button>`}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
 /* ---------- EINFÜHRUNG FÜR NEUE MANAGER (ERSTE SCHRITTE) ---------- */
 const INTRO_OFF_KEY = 'blm_intro_off';
 const INTRO_STEPS = [
@@ -15411,6 +15592,7 @@ const CMD_ROUTES = [
   { label:'📩 Markt — Gebote',        run:()=>{ transSub='offers'; switchTab('transfers'); } },
   { label:'🏆 Wettbewerbe & Tabelle', run:()=>{ switchTab('stats'); } },
   { label:'🏦 Finanzen & Bank',       run:()=>{ officeSub='finances'; switchTab('office'); } },
+  { label:'🏡 Büro — Privatbereich',  run:()=>{ officeSub='private'; switchTab('office'); } },
   { label:'🎟️ Marketing & Dauerkarten',run:()=>{ clubSub='marketing'; switchTab('stadium'); } },
   { label:'📜 Chronik & Meilensteine',run:()=>{ clubSub='chronicle'; switchTab('stadium'); } },
   { label:'💾 Spielstand / Backup',   run:()=>{ if (typeof openSaveManager === 'function') openSaveManager(); } },
@@ -17113,6 +17295,7 @@ function awardUserTrophy(type, title, subtitle) {
     clubId: uc.id, clubName: uc.name, c1: uc.c1, c2: uc.c2, manager: state.managerName
   };
   list.unshift(trophy);
+  if (!title.startsWith('HALLENTURNIER')) addPrivateTitleBonus(title); // Hallenturnier ist kein Pflichtspiel-Titel
   saveGame();
   return { ...trophy };
 }
@@ -17520,14 +17703,15 @@ function renderOffice() {
   const activeSponCount = SPONSOR_SLOTS.filter(s => spMap[s.key]).length;
   return `
     ${renderClubStatusStrip()}
-    <div class="sub-tabs">
+    <div class="sub-tabs office-tabs">
       <button class="sub-tab ${officeSub==='overview'?'active':''}" onclick="officeSub='overview'; renderCurrentTab();">Zentrale</button>
       <button class="sub-tab ${officeSub==='finances'?'active':''}" onclick="officeSub='finances'; renderCurrentTab();">Finanzen</button>
       <button class="sub-tab ${officeSub==='sponsors'?'active':''}" onclick="officeSub='sponsors'; renderCurrentTab();">Spons. (${activeSponCount}/4)</button>
       <button class="sub-tab ${officeSub==='staff'?'active':''}" onclick="officeSub='staff'; renderCurrentTab();">Personal (${STAFF_ROLES.filter(r=>state.staff&&state.staff[r.key]).length}/${STAFF_ROLES.length})</button>
       <button class="sub-tab ${officeSub==='calendar'?'active':''}" onclick="officeSub='calendar'; renderCurrentTab();">Kalender</button>
+      <button class="sub-tab ${officeSub==='private'?'active':''}" onclick="officeSub='private'; renderCurrentTab();">Privat</button>
     </div>
-    ${officeSub==='overview' ? renderOfficeOverview() : officeSub==='staff' ? renderStaffView() : officeSub==='finances' ? renderFinancesView() : officeSub==='calendar' ? renderCalendarView() : renderSponsorsView()}
+    ${officeSub==='overview' ? renderOfficeOverview() : officeSub==='staff' ? renderStaffView() : officeSub==='finances' ? renderFinancesView() : officeSub==='calendar' ? renderCalendarView() : officeSub==='private' ? renderPrivateView() : renderSponsorsView()}
   `;
 }
 
@@ -20327,12 +20511,12 @@ function renderOfficeOverview() {
   const unreadNews = newsArr.filter(n => n.unread).length;
   const latestNewsHtml = `
     <div class="news-ticker-box">
-      <div class="flex-between" style="margin-bottom:4px;">
+      <div class="flex-between news-head" style="margin-bottom:4px;">
         <span class="retro-title text-gold" style="font-size:10.5px;">NEWS-TICKER ${unreadNews?`<span class="pill lp-1" style="margin-left:4px;">${unreadNews} NEU</span>`:''}</span>
-        <div class="flex-center" style="gap:4px; flex-wrap:wrap;">
+        <div class="flex-center news-actions" style="gap:4px;">
           ${state.lastNewspaper ? `<button class="btn btn-xs btn-gold" onclick="openNewspaperModal(false)">🗞️ Zeitung</button>` : ''}
           <button class="btn btn-xs btn-green" onclick="openAutoModal()">🤖 KI-Auto (${AUTO_MODULES_DEF.filter(m=>ensureAutoCfg()[m.k]).length}/8)</button>
-          <button class="btn btn-xs btn-blue" onclick="openNewsModal()">📰 Postfach${unreadNews?` (${unreadNews} neu)`:''}</button>
+          <button class="btn btn-xs btn-blue" onclick="openNewsModal()">📰 Postfach</button>
           ${newsArr.length ? `<button class="btn btn-xs btn-red" title="Postfach leeren" onclick="clearNewsInbox()">🗑️</button>` : ''}
         </div>
       </div>
@@ -30352,6 +30536,7 @@ function concludeMatch() {
     const bankRes = processWeeklyBankTick();
     const mktRes = processWeeklyMarketingTick(isHome, won, draw);
     const stadRes = processWeeklyStadiumTick(isHome, ulg.md);
+    processWeeklyPrivateTick(won, draw);
 
     inc = tickFinal + tvFinal + sponFinal + bankRes.cashBankInc + bankRes.tgInterest + mktRes.merchRev + stadRes.hotelInc;
     sal = wagesCost + staffCost + bankRes.bankExp + stadMaint + mktRes.mktBudgetCost + mktRes.restockCost;
