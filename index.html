@@ -1116,6 +1116,37 @@
     .vb { max-height: 94dvh; } .vb-po { height: clamp(210px, 36dvh, 300px); } .vb-t .club-logo-wrap { width: clamp(84px, 15dvh, 128px) !important; height: clamp(84px, 15dvh, 128px) !important; font-size: clamp(66px, 12dvh, 100px) !important; } .vb-t strong { font-size: 21px; } .vb-cup { font-size: 52px; }
     .vb-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 32px; padding: 20px 24px; } .vb-g.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vb-co { margin: 0 24px 16px; } .vb.roomy .vb-k { width: 52px; height: 52px; font-size: 20px; } .vb.roomy .vb-k u { left: 40px; } .vb.roomy .vb-s { height: 24px; } .vb-f { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; } .vb-e { margin: 0; gap: 16px; } .vb-a { width: 430px; } .vb-m > div:last-child { padding: 8px 24px 20px; }
   }
+  /* Vorstandsbriefing: Sitzungszimmer, Zielblatt, Unterschrift */
+  #modal-club-goals { padding: 0; align-items: center; overflow: hidden; cursor: default; }
+  #modal-club-goals .modal-box { max-width: 560px; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0; background: #07140d; overflow: hidden; }
+  #club-goals-body { height: 100%; }
+  .zv { height: 100%; display: flex; flex-direction: column; background: #07140d; color: #1c1917; font-family: var(--font-sans, Arial); } .zv * { box-sizing: border-box; }
+  .zv-sc { position: relative; flex: none; height: clamp(212px, 36dvh, 330px); } .zv-sc > svg { display: block; width: 100%; height: 100%; }
+  .zv-say { position: absolute; left: 12px; right: 12px; top: calc(8px + env(safe-area-inset-top, 0px)); width: fit-content; margin: 0 auto; padding: 9px 14px; border-radius: 14px; background: #fff; font-size: 15px; line-height: 1.3; font-weight: 700; text-align: center; text-wrap: balance; overflow-wrap: anywhere; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .zv-say::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -9px; border: 10px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  .zv-pa { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin: -26px 12px 0; padding: 12px 16px 10px; overflow: hidden auto; border-top: 6px solid var(--zv); border-radius: 4px 4px 0 0; background: #f6efdd; box-shadow: 0 -4px 18px rgba(0,0,0,.45); }
+  .zv-hd { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1.5px solid #1c1917; } .zv-hd > div { min-width: 0; } .zv-hd b { display: block; font-size: 16px; font-weight: 900; } .zv-hd span:not(.club-logo-wrap):not(.club-logo-wrap *) { display: block; font-size: 12.5px; color: #57534e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zv-big { display: flex; align-items: center; gap: 13px; margin: 13px 0 4px; } .zv-big > b { padding-right: 3px; font-size: 60px; line-height: .9; font-weight: 900; letter-spacing: -3px; } .zv-big strong { display: block; font-size: 19px; line-height: 1.15; font-weight: 900; } .zv-big span { font-size: 13px; color: #57534e; }
+  .zv-ld { position: relative; margin: 25px 0 12px; } .zv-ld > div { display: flex; gap: 2px; } .zv-ld i { flex: 1; height: 18px; background: #4d9b62; } .zv-ld i.m { background: #e3b341; } .zv-ld i.x { background: #c9503f; } .zv-ld i.t { z-index: 1; outline: 2.5px solid #1c1917; }
+  .zv-ld u { position: absolute; top: -19px; font-size: 12.5px; font-weight: 800; text-decoration: none; white-space: nowrap; transform: translateX(-50%); }
+  .zv-ld p { display: flex; flex-wrap: wrap; gap: 3px 13px; margin: 8px 0 0; font-size: 12.5px; font-weight: 600; color: #44403c; } .zv-ld p span { display: inline-flex; align-items: center; gap: 5px; } .zv-ld em { width: 11px; height: 11px; background: #4d9b62; } .zv-ld em.m { background: #e3b341; } .zv-ld em.x { background: #c9503f; }
+  .zv-r { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #cfc4a8; font-size: 14px; } .zv-r span { flex: none; color: #57534e; } .zv-r b { text-align: right; text-wrap: balance; }
+  .zv-sg { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: auto; padding-top: 6px; } .zv-sg section { min-width: 0; } .zv-sg section > div { display: flex; align-items: flex-end; justify-content: center; height: 42px; border-bottom: 1.5px solid #1c1917; color: #1e3a8a; font-family: 'Bradley Hand', 'Segoe Print', 'Noteworthy', 'Comic Sans MS', cursive; font-size: 23px; line-height: 1.25; white-space: nowrap; } .zv-sg section > div.lang { font-size: 15px; } .zv-me { max-width: 100%; overflow: clip; overflow-clip-margin: 8px; }
+  .zv-sg small { display: block; margin-top: 4px; font-size: 12px; color: #57534e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zv-st { position: absolute; right: 2px; top: -48px; width: 88px; height: 88px; opacity: .8; transform: rotate(-14deg); pointer-events: none; }
+  .zv:not(.sig) .zv-me, .zv:not(.sig) .zv-st { visibility: hidden; }
+  .zv-ft { flex: none; padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); } .zv-bt { width: 100%; min-height: 52px; border: 0; border-radius: 8px; background: linear-gradient(#facc15, #d9a406); color: #1c1917; font: 900 17px/1 var(--font-sans, Arial); cursor: pointer; }
+  .zv.neu .zv-bt { animation: zvWarte .9s; } @keyframes zvWarte { from, to { pointer-events: none; opacity: .55; } }
+  @media (prefers-reduced-motion: no-preference) { .zv.neu .zv-me { animation: zvTinte .6s linear both; } .zv.neu .zv-st { animation: zvStempel .22s .65s ease-in both; } }
+  @keyframes zvTinte { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px -10px -10px 0); } } @keyframes zvStempel { from { opacity: 0; transform: rotate(-4deg) scale(2.1); } to { opacity: .8; transform: rotate(-14deg) scale(1); } }
+  @media (max-height: 720px) { .zv-say { font-size: 14px; padding: 7px 12px; } .zv-pa { padding-top: 8px; } .zv-hd { padding-bottom: 6px; } .zv-hd .club-logo-wrap { width: 32px !important; height: 32px !important; } .zv-big { margin-top: 9px; } .zv-big > b { font-size: 46px; } .zv-big strong { font-size: 17px; } .zv-ld { margin: 22px 0 8px; } .zv-ld p { margin-top: 6px; } .zv-r { padding: 5px 0; font-size: 13.5px; } .zv-r.neb { display: none; } .zv-sg section > div { height: 32px; } .zv-st { top: -20px; width: 66px; height: 66px; } .zv-ft { padding-top: 8px; } .zv-bt { min-height: 46px; } }
+  @media (min-width: 600px) and (max-width: 899px) { #modal-club-goals .modal-box { height: min(860px, 100dvh); } }
+  @media (max-width: 359px) { .zv-sg section > div.lang { font-size: 12px; } }
+  @media (max-height: 520px) and (max-width: 899px) { .zv-sc { display: none; } .zv-pa { margin-top: 8px; } }
+  @media (min-width: 900px) {
+    #modal-club-goals .modal-box { max-width: 1080px; height: min(600px, 94dvh); border: 1px solid var(--gold-d); border-radius: 10px; }
+    .zv { display: grid; grid-template-columns: minmax(0, 600fr) minmax(0, 480fr); grid-template-rows: minmax(0, 1fr) auto; } .zv-sc { grid-row: 1 / 3; height: 100%; min-height: 0; } .zv-say { left: 50px; right: 50px; top: 26px; padding: 13px 20px; font-size: 19px; } .zv-pa { margin: 16px 16px 0; } .zv-ft { padding: 12px 16px 16px; }
+  }
   /* Jahrbuch und Anruf der Zeitung */
   #modal-paperbook .pp-turn { margin-top: 12px; } .pb-no { align-self: center; font: 700 13px/1 Arial, sans-serif; color: #30353c; } .pb-btn { min-height: 48px; margin-top: 10px; }
   .pb-years { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 10px; } .pb-years button { flex: none; min-height: 40px; padding: 4px 12px; border: 1.5px solid #15181d; background: #e9e1cc; color: #15181d; font: 700 14px/1 Arial, sans-serif; cursor: pointer; } .pb-years button[aria-current] { background: #15181d; color: #fff; }
@@ -4493,8 +4524,7 @@
 
 <!-- MODAL: VEREINSZIELE & VORSTANDS-BRIEFING (BEI KARRIERESTART / SAISONSTART) -->
 <div id="modal-club-goals" class="modal-overlay" style="z-index:168;">
-  <div class="modal-box" style="max-width:560px; border-color:var(--gold); background:linear-gradient(180deg,#0f172a 0%,#07140d 100%);">
-    <div id="club-goals-body"></div>
+  <div class="modal-box"><div id="club-goals-body"></div>
   </div>
 </div>
 
@@ -12207,6 +12237,13 @@ function isSackingEnabled() {
   return !state || state.sackingEnabled !== false;
 }
 
+// Erst die Elf ordnen, dann das Ziel berechnen: Ohne genaue Positionen oder durcheinandergewürfelt wirkt sie schwächer, als der Kader ist
+function orderElevenForBoard(club) {
+  if (!club) return;
+  ensureSquadRoles(club);
+  if (hasScrambledLineup(club)) alignSquadToFormation(club, true);
+}
+
 function calcBoardGoalForClub(club) {
   if (!club || !state || !state.clubs) return { label: 'Gesichertes Mittelfeld', targetRank: 9, minRank: 13 };
   const lid = getClubLid(club);
@@ -12439,6 +12476,7 @@ function acceptNewClubAfterSacking(newClubId) {
   state.lastNewspaper = null;
   state.fin = null; state.mkt = null; state.training = null; state.friendlies = null; state.youth = null;
   ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureYouthAcademy(); ensureStadiumData(newClub);
+  orderElevenForBoard(newClub);
   state.board = {
     clubId: newClubId,
     year: state.year || 2026,
@@ -12541,105 +12579,130 @@ function calcDetailedClubGoals(club) {
   };
 }
 
+// Erfundene Namen für den Vorstand, fest je Verein
+const BOARD_CHAIRS = {
+  de: ['H. Brandt', 'K. Vossberg', 'E. Reimers', 'G. Falkner', 'W. Kessler', 'R. Hartwig'],
+  eng: ['J. Whitcombe', 'R. Ashdown', 'T. Marlowe'], esp: ['J. Olmedo', 'A. Quiroga', 'R. Serrano'], ita: ['G. Ferrante', 'L. Salviati', 'P. Morandi']
+};
+const BOARD_LINES = {
+  start: {
+    top: ['Willkommen, {n}. In der Vitrine ist noch Platz.', 'Willkommen, {n}. Der Balkon am Rathaus ist reserviert.', 'Schön, dass Sie da sind, {n}. Silber haben wir genug.'],
+    euro: ['Willkommen, {n}. Die Reisepässe liegen bereit.', 'Willkommen, {n}. Nach oben ist die Aussicht besser.', 'Schön, dass Sie da sind, {n}. Wir haben große Pläne.'],
+    mid: ['Willkommen, {n}. Bitte keine Aufregung, mein Arzt liest mit.', 'Willkommen, {n}. Ruhig und solide, so mögen wir das.', 'Schön, dass Sie da sind, {n}. Mittelfeld klingt langweilig. Herrlich!'],
+    low: ['Willkommen, {n}. Drinbleiben reicht. Ich weine auch so schon genug.', 'Willkommen, {n}. Hauptsache, drei sind schlechter als wir.', 'Schön, dass Sie da sind, {n}. Die Rechenschieber liegen schon bereit.'],
+    klein: ['Willkommen, {n}. Das Budget ist knapp. Dafür ist die Bratwurst frei.', 'Willkommen, {n}. Der Rasenmäher springt beim dritten Versuch an.', 'Schön, dass Sie da sind, {n}. Der Kaffee ist dünn, der Ehrgeiz nicht.']
+  },
+  auf: ['Aufgestiegen! Ich habe meine Krawatte immer noch nicht gefunden.', 'Eine Liga höher, {n}. Jetzt brauchen wir mehr Parkplätze.', 'Aufstieg! Meine Stimme ist erst seit gestern zurück.'],
+  ab: ['Der Abstieg sitzt tief. Wir holen uns das zurück, {n}.', 'Eine Liga tiefer. Die Stühle sind dieselben, der Kaffee ist schlechter.', 'Abgestiegen. Jetzt zeigen wir, dass es ein Versehen war.'],
+  meister: ['Meister! Und jetzt bitte das Ganze noch einmal, {n}.', 'Die Schale steht noch auf meinem Nachttisch. Weiter so, {n}.', 'Meister! Meine Frau hat den Pokal schon dreimal poliert.'],
+  gut: ['Letztes Jahr Platz {r}. Mehr davon, {n}!', 'Platz {r}, das hat Spaß gemacht. Hier ist der neue Plan.', 'Nach Platz {r} grüßt mich sogar mein Nachbar wieder.'],
+  mittel: ['Letztes Jahr Platz {r}. Da war noch Luft nach oben.', 'Platz {r} war in Ordnung. In Ordnung ist mir zu wenig.', 'Platz {r}. Ich habe schon besser geschlafen, {n}.'],
+  schlecht: ['Letztes Jahr Platz {r}. Das waren mir zu viele Magentropfen.', 'Platz {r} war ein Ausrutscher. Ausrutscher gibt es einmal.', 'Platz {r}. Über diese Saison reden wir nie wieder, {n}.'],
+  ok: ['Abgemacht. Auf eine gute Saison!', 'So machen wir das. An die Arbeit, {n}!', 'Hand drauf. Der Rest liegt auf dem Platz.'],
+  lob: ['Wir liegen gut im Plan, {n}. Nicht nachlassen!', 'So gefällt mir das. Darauf ein Stück Kuchen.'],
+  ruhig: ['Das hier haben wir vereinbart, {n}.', 'Der Plan steht. Jetzt müssen nur noch alle mitmachen.'],
+  sorge: ['Sie erinnern sich an unsere Abmachung, {n}?', 'Ich lese das Blatt gerade auch noch einmal. Mit Sorge.']
+};
+
+// Stimmung und Satz des Präsidenten. Bleibt für Verein und Saison gleich, damit er beim Neuladen nicht springt
+function getBoardSpeech(uc, b, context) {
+  const seed = [...String(uc.id)].reduce((a, c) => a + c.charCodeAt(0), 0), g = b.goal, L = b.last;
+  let key, mood = 'n';
+  if (context === 'view') {
+    key = b.ultimatum || b.trust < 38 ? 'sorge' : b.trust >= 70 ? 'lob' : 'ruhig';
+    mood = key === 'sorge' ? 'bad' : key === 'lob' ? 'good' : 'n';
+  } else if (context === 'season' && L) {
+    key = uc.lg < L.lg ? 'auf' : uc.lg > L.lg ? 'ab' : L.rank === 1 ? 'meister' : L.rank <= L.target ? 'gut' : L.rank <= L.min ? 'mittel' : 'schlecht';
+    mood = ['auf', 'meister', 'gut'].includes(key) ? 'good' : key === 'mittel' ? 'n' : 'bad';
+  } else {
+    key = uc.lg >= 3 ? 'klein' : g.targetRank <= 2 ? 'top' : g.targetRank <= 6 ? 'euro' : /Klassenerhalt/.test(g.label) ? 'low' : 'mid';
+    mood = key === 'low' || key === 'klein' ? 'n' : 'good';
+  }
+  const fill = t => escHtml(t.replace('{n}', state.managerName || 'Trainer').replace('{r}', L ? L.rank : ''));
+  const list = BOARD_LINES[key] || BOARD_LINES.start[key], k = seed + (state.year || 0);
+  return { mood, say: fill(list[k % list.length]), ok: fill(BOARD_LINES.ok[k % BOARD_LINES.ok.length]), seed };
+}
+
+function renderBoardRoom(uc, mood, seed) {
+  const lg = Math.max(1, Math.min(5, uc.lg || 3)), st = ROOM_STYLES[lg], simple = lg >= 4, H = 336, fl = H - 46;
+  const tie = colorDist(uc.c1, '#ffffff') < 90 ? uc.c2 : uc.c1, frame = simple ? '#5a3c1e' : '#111827';
+  const L = -300, R = 690;
+  let o = `<rect x="${L}" y="-300" width="${R - L}" height="${H + 300}" fill="${st.wall}"/>`;
+  if (simple) for (let x = L; x < R; x += 20) o += `<path d="M${x} -300V${fl}" stroke="${st.wall2}" stroke-width="1.500"/>`;
+  else o += `<path d="M${L} ${fl - 34}H${R}" stroke="${uc.c1}" stroke-width="6"/><path d="M${L} ${fl - 28}H${R}" stroke="${uc.c2}" stroke-width="2"/>`;
+  const x0 = simple ? 8 : lg === 3 ? 6 : L, x1 = simple ? 104 : 118, wy = simple ? 112 : 96, wh = simple ? 68 : lg === 3 ? 100 : fl - wy;
+  const month = Number(String(getCurrentGameDateIso() || '').slice(5, 7)) || 8;
+  o += `<clipPath id="zv-win"><rect x="${x0}" y="${wy}" width="${x1 - x0}" height="${wh}"/></clipPath><g clip-path="url(#zv-win)"><g transform="translate(0 ${wy})">${roomOutside(lg, false, month, mood === 'bad', uc, x0, x1, wh)}</g></g><rect x="${x0}" y="${wy}" width="${x1 - x0}" height="${wh}" fill="none" stroke="${frame}" stroke-width="4"/>`;
+  const cups = Math.min(4, ensureTrophies().length);
+  o += `<rect x="266" y="116" width="92" height="31" fill="rgba(0,0,0,.28)" stroke="${frame}" stroke-width="3"/>`;
+  for (let i = 0; i < cups; i++) o += `<path transform="translate(${279 + i * 22} 143)" d="M-7-21h14q0 11-5 13v4h4v4h-12v-4h4v-4q-5-2-5-13z" fill="#facc15" stroke="#a16207"/>`;
+  const face = { good: '<path d="M-6 1q6 6 12 0" fill="none" stroke="#7f1d1d" stroke-width="1.800"/>', bad: '<path d="M-6 4q6-5 12 0M-9-11l6 2M9-11l-6 2" fill="none" stroke="#5b2b1a" stroke-width="1.700"/>', n: '<path d="M-5 2h10" stroke="#7f1d1d" stroke-width="1.600"/>' }[mood];
+  const hair = {
+    grau: '<path d="M-14-6q-2-8 3-11-2 8-1 12zM14-6q2-8-3-11 2 8 1 12z" fill="#d6d3d1"/>',
+    weiss: '<path d="M-14-8q-1-17 14-17t14 17q-4-8-12-8-8 0-16 8z" fill="#e7e5e4"/><path d="M-7-1q7-5 14 0-7 1-14 0z" fill="#e7e5e4"/>',
+    bob: '<path d="M-15 6q-4-28 15-28t15 28h-4q1-16-5-20-9 5-17 4-2 6-1 16z" fill="#7c2d12"/>',
+    grauBob: '<path d="M-15 6q-4-28 15-28t15 28h-4q1-16-5-20-9 5-17 4-2 6-1 16z" fill="#a8a29e"/>',
+    kurz: '<path d="M-14-8q-1-17 14-17t14 17q-4-9-14-9t-14 9z" fill="#292524"/>'
+  };
+  const person = (x, y, k, top, hr, skin) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-30 52q0-38 30-38t30 38z" fill="${top}" stroke="rgba(0,0,0,.35)"/><path d="M-8 14l8 16 8-16z" fill="#fff"/><path d="M-1.500 17h3l2 15-3.500 4-3.500-4z" fill="${tie}"/><path d="M-5 5h10v11h-10z" fill="${skin}"/><path d="M-5 8q5 4 10 0v3q-5 3-10 0z" fill="rgba(0,0,0,.14)"/><ellipse cy="-6" rx="13" ry="15" fill="${skin}"/><circle cx="-5" cy="-6" r="1.600" fill="#111"/><circle cx="5" cy="-6" r="1.600" fill="#111"/>${face}${hr}</g>`;
+  const boss = [['grau', '#e8b48c'], ['weiss', '#e0ac7e'], ['grauBob', '#edbe93']][seed % 3], ty = fl - 52;
+  o += person(97, ty - 8, 1.12, '#334155', hair[boss[0] === 'grauBob' ? 'kurz' : 'bob'], '#edbe93') + person(293, ty - 8, 1.12, '#3f3f46', hair.kurz, '#b47b4f')
+    + `<rect x="153" y="${fl - 111}" width="84" height="110" rx="12" fill="#111827"/>` + person(195, ty - 23, 1.45, '#1f2937', hair[boss[0]], boss[1]);
+  o += `<path d="M30 ${fl - 4}H360l24 22H6z" fill="${st.desk}"/><path d="M6 ${fl + 18}H384v60H6z" fill="${st.deskF}"/><g transform="translate(66 ${fl + 9})"><path d="M-8-18h16v14h-16z" fill="#f8fafc"/><path d="M8-15q6 0 6 4t-6 4" fill="none" stroke="#f8fafc" stroke-width="2"/></g>`;
+  if (mood === 'good' && !simple) o += `<g transform="translate(322 ${fl + 8})"><path d="M-7 0v-20l3-6v-9h8v9l3 6v20z" fill="#14532d"/><path d="M-7-15h14v9h-14z" fill="#fef3c7"/><path d="M16-16h10l-2 9h-2v7h-2v-7h-2z" fill="#fde68a" opacity=".85"/></g>`;
+  return `<svg viewBox="0 0 390 ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${o}</svg>`;
+}
+
 function openClubGoalsModal(context = 'start') {
   if (!state) return;
   const uc = getUC(), b = ensureBoard();
-  const g = calcDetailedClubGoals(uc);
-  const seasonLbl = `${state.year}/${(state.year + 1) % 100}`;
-  const spMap = ensureSponsors();
-  const freeSpons = SPONSOR_SLOTS.filter(sl => !spMap[sl.key]).length;
-  // Saisonstart, Neustart und Vereinswechsel: bleibt offen, bis die Ziele bestätigt sind (auch nach dem Neuladen)
+  // Saisonstart, Neustart und Vereinswechsel: bleibt offen, bis die Ziele unterschrieben sind (auch nach dem Neuladen)
   if (context !== 'view' && b.goalsPending !== context) { b.goalsPending = context; saveGame(); }
-  const mustConfirm = !!b.goalsPending;
-  const heading = context === 'season'
-    ? `🎯 NEUE SAISONZIELE ${seasonLbl}`
-    : context === 'new_club'
-      ? `🤝 AMTSANTRITT & VEREINSZIELE`
-      : context === 'view'
-        ? `🎯 VEREINSZIELE ${seasonLbl}`
-        : `🎯 WILLKOMMEN BEI ${uc.short} — SAISONZIELE ${seasonLbl}`;
+  const open = !!b.goalsPending, g = calcDetailedClubGoals(uc), lg = state.leagues[getClubLid(uc)];
+  const sp = getBoardSpeech(uc, b, b.goalsPending || 'view'), name = escHtml(state.managerName || 'Trainer');
+  const n = g.totalClubs, tg = g.leagueGoal.targetRank, mn = Math.max(tg, Math.min(n, g.leagueGoal.minRank));
+  const chairs = BOARD_CHAIRS[getPlayableCountryCode(uc)] || BOARD_CHAIRS.de;
+  // Marken über der Platzleiste: während der Saison der aktuelle Platz, sonst Kader und Vorjahr
+  let marks = [[g.strRank, `Kader ${g.strRank}.`]];
+  if (!open && lg && lg.md > 0) { const r = getUserRank(); marks = [[r, `Aktuell ${r}.`]]; }
+  else if (b.last && b.last.lg === uc.lg) marks = Math.abs(b.last.rank - g.strRank) < n / 3 ? [[(b.last.rank + g.strRank) / 2, `Vorjahr ${b.last.rank}. · Kader ${g.strRank}.`]] : marks.concat([[b.last.rank, `Vorjahr ${b.last.rank}.`]]);
+  const pos = m => { const half = m[1].length * 1.05; return Math.max(half, Math.min(100 - half, (m[0] - 0.5) / n * 100)).toFixed(1); };
+  const cup = /^(FA Cup|Copa del Rey|Coppa Italia): (.*)$/.exec(g.pokalGoal) || [0, { eng: 'FA Cup', esp: 'Copa del Rey', ita: 'Coppa Italia' }[getPlayableCountryCode(uc)] || 'DFB-Pokal', g.pokalGoal];
+  const noPar = t => String(t).replace(/ \(.*\)$/, ''), row = (l, t) => `<div class="zv-r"><span>${l}</span><b>${t}</b></div>`;
+  const edge = colorDist(uc.c1, '#f6efdd') < 90 ? uc.c2 : uc.c1;
 
-  const introTxt = context === 'season'
-    ? `Der Vorstand hat die Erwartungen für die neue Spielzeit <strong>${seasonLbl}</strong> in der <strong>${g.leagueName}</strong> festgelegt.`
-    : context === 'new_club'
-      ? `Herzlich willkommen bei <strong>${uc.name}</strong>, ${state.managerName}! Das Präsidium erwartet vollen Einsatz für folgende Ziele:`
-      : `Herzlich willkommen auf der Trainerbank von <strong>${uc.name}</strong>, ${state.managerName}! Der Vorstand gibt dir folgende Ziele für die Saison <strong>${seasonLbl}</strong> mit auf den Weg:`;
-
-  document.getElementById('club-goals-body').innerHTML = `
-    <div class="flex-between" style="margin-bottom:8px;">
-      <span class="mono text-gold" style="font-size:10px; font-weight:800;">👔 VORSTANDS-BRIEFING • ${seasonLbl}</span>
-      ${mustConfirm ? '' : `<button type="button" class="btn btn-xs" aria-label="Briefing schließen" onclick="closeModal('modal-club-goals')">✕</button>`}
+  document.getElementById('club-goals-body').innerHTML = `<div class="zv ${open ? '' : 'sig'}" style="--zv:${edge}">
+    <div class="zv-sc">${renderBoardRoom(uc, sp.mood, sp.seed)}<div class="zv-say" id="zv-say" data-ok="${sp.ok}" aria-live="polite">${sp.say}</div></div>
+    <div class="zv-pa">
+      <div class="zv-hd">${renderClubLogo(uc.id, 40)}<div><b>Zielvereinbarung ${state.year}/${String((state.year + 1) % 100).padStart(2, '0')}</b><span>${escHtml(uc.name)} und ${name}</span></div></div>
+      <div class="zv-big"><b>${tg}.</b><div><strong>${noPar(g.leagueGoal.label)}</strong><span>${g.leagueName}</span></div></div>
+      <div class="zv-ld">${marks.map(m => `<u style="left:${pos(m)}%">${m[1]}</u>`).join('')}<div aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i + 1 > mn ? 'x' : i + 1 > tg ? 'm' : ''}${i + 1 === tg ? ' t' : ''}"></i>`).join('')}</div>
+        <p><span><em></em>Ziel: ${tg > 1 ? 'bis ' : ''}${tg}.</span>${mn > tg ? `<span><em class="m"></em>Geduldet: ${mn > tg + 1 ? 'bis ' : ''}${mn}.</span>` : ''}${mn < n ? '<span><em class="x"></em>Gefahr</span>' : ''}</p></div>
+      ${row(cup[1], noPar(cup[2]))}${g.euroGoal ? row(g.euroGoal.compName.replace('UEFA ', ''), noPar(g.euroGoal.text)) : ''}${row('Budget', fmtShort(uc.budget))}${row('Vertrauen des Vorstands', `${Math.round(b.trust)} %`).replace('zv-r', 'zv-r neb')}
+      <div class="zv-sg"><section><div>${chairs[sp.seed % chairs.length]}</div><small>Für den Vorstand</small></section><section><div class="${(state.managerName || '').length > 13 ? 'lang' : ''}"><span class="zv-me">${name}</span></div><small>${name}, Trainer</small></section>
+        <svg class="zv-st" viewBox="0 0 92 92" aria-hidden="true"><g fill="none" stroke="#b91c1c"><circle cx="46" cy="46" r="42" stroke-width="3.500"/><circle cx="46" cy="46" r="35" stroke-width="1.300"/></g><g fill="#b91c1c" font-family="Arial, sans-serif" font-weight="900" text-anchor="middle"><text x="46" y="44" font-size="9.500">VEREINBART</text><text x="46" y="60" font-size="13">${escHtml(uc.short || '')}</text></g></svg></div>
     </div>
-
-    <div class="stat-box" style="text-align:center; border-color:var(--gold-d); margin-bottom:9px; background:linear-gradient(135deg, rgba(16,38,27,0.9), rgba(15,23,42,0.9));">
-      <div style="margin-bottom:5px;">${renderClubLogo(uc.id, 52)}</div>
-      <h2 class="retro-title text-gold" style="margin:0 0 3px 0; font-size:15.5px;">${heading}</h2>
-      <div class="mono text-muted" style="font-size:10.5px;">
-        <span class="pill lp-${uc.lg}">${g.leagueShort}</span> • Stärke <strong class="text-green">⚡${g.myStr}</strong> (Liga-Rang #${g.strRank}/${g.totalClubs}) • Budget <strong class="text-gold">${fmtShort(uc.budget)}</strong>
-      </div>
-      <p style="margin:7px 0 0 0; font-size:11.5px; color:#e2e8f0; line-height:1.4;">${introTxt}</p>
-    </div>
-
-    <div class="flex-col" style="gap:6px; margin-bottom:9px;">
-      <div class="stat-box" style="border-left:4px solid var(--gold); background:rgba(250,204,21,0.08);">
-        <div class="flex-between" style="margin-bottom:2px;">
-          <span class="retro-title text-gold" style="font-size:11px;">🏟️ Hauptziel • ${g.leagueName}</span>
-          <span class="mono text-gold" style="font-size:10px; font-weight:800;">Soll: Platz ≤ ${g.leagueGoal.targetRank}</span>
-        </div>
-        <div style="font-weight:800; font-size:13px; color:#fff;">${g.leagueGoal.label}</div>
-        <div class="mono text-muted" style="font-size:10px; margin-top:2px;">Mindest-Toleranz des Vorstands: Platz ${g.leagueGoal.minRank} • Start-Vertrauen: <strong class="text-green">${b.trust}%</strong></div>
-      </div>
-
-      <div class="stat-box" style="border-left:4px solid var(--purple);">
-        <div class="flex-between" style="margin-bottom:2px;">
-          <span class="retro-title text-purple" style="font-size:11px;">🏆 DFB-Pokal</span>
-          <span class="mono text-muted" style="font-size:9.5px;">${g.inPokal ? 'Qualifiziert ✓' : 'Nicht dabei'}</span>
-        </div>
-        <div style="font-weight:700; font-size:12px;">${g.pokalGoal}</div>
-      </div>
-
-      ${g.euroGoal ? `
-        <div class="stat-box" style="border-left:4px solid var(--blue); background:rgba(56,189,248,0.08);">
-          <div class="flex-between" style="margin-bottom:2px;">
-            <span class="retro-title text-blue" style="font-size:11px;">🌍 ${g.euroGoal.compName}</span>
-            <span class="pill ${g.euroGoal.badge}">${g.euroGoal.compShort}</span>
-          </div>
-          <div style="font-weight:700; font-size:12px;">${g.euroGoal.text}</div>
-        </div>
-      ` : ''}
-
-      <div class="stat-box" style="border-left:4px solid var(--green);">
-        <div class="flex-between" style="margin-bottom:2px;">
-          <span class="retro-title text-green" style="font-size:11px;">💼 Finanzen &amp; Büro-Check</span>
-          <span class="mono text-gold" style="font-size:10px;">${4 - freeSpons}/4 Sponsoren aktiv</span>
-        </div>
-        <div class="mono text-muted" style="font-size:10.5px; line-height:1.4;">
-          ${freeSpons > 0
-            ? `💡 <strong>${freeSpons} freie Sponsoren-Slots</strong> (Trikot, Ausrüster, Banden, Stadion) warten im Büro unter <strong>💼 Sponsoring</strong> auf deine Unterschrift!`
-            : `Alle 4 Sponsoren-Slots sind besetzt — halte die Kasse stabil und vermeide den Dispo!`}
-        </div>
-      </div>
-    </div>
-
-    ${mustConfirm ? `
-      <button type="button" class="btn btn-gold btn-block retro-title" style="padding:10px;" onclick="confirmClubGoals()">✅ ZIELE BESTÄTIGEN ▶</button>
-    ` : `
-      <div class="${freeSpons > 0 ? 'grid-2' : ''}" style="gap:7px;">
-        ${freeSpons > 0 ? `<button type="button" class="btn btn-blue btn-sm" onclick="closeModal('modal-club-goals'); officeSub='sponsors'; switchTab('office');">💼 Zum Sponsoring</button>` : ''}
-        <button type="button" class="btn btn-gold btn-block retro-title" style="padding:10px;" onclick="closeModal('modal-club-goals')">SCHLIESSEN</button>
-      </div>
-    `}
-  `;
+    <div class="zv-ft"><button type="button" class="zv-bt" id="zv-btn" onclick="${open ? 'confirmClubGoals()' : "closeModal('modal-club-goals')"}">${open ? 'UNTERSCHREIBEN' : 'SCHLIESSEN'}</button></div>
+  </div>`;
   document.getElementById('modal-club-goals').classList.add('open');
 }
 
+// Unterschrift: gilt sofort und ist gespeichert, danach führt derselbe Knopf ins Büro
 function confirmClubGoals() {
   const b = ensureBoard();
   if (b) delete b.goalsPending;
   // Online-Gast: Der Host kennt die Bestätigung erst nach dem nächsten „Bereit“
   if (onlineCtx.active && onlineCtx.role === 'guest') onlineCtx.goalsOk = `${state.userClubId}:${state.year}`;
   saveGame();
-  closeModal('modal-club-goals');
+  const zv = document.querySelector('#club-goals-body .zv'), btn = document.getElementById('zv-btn'), say = document.getElementById('zv-say');
+  if (!zv || !btn) { closeModal('modal-club-goals'); return; }
+  zv.classList.add('sig', 'neu');
+  const pa = zv.querySelector('.zv-pa');
+  if (pa) pa.scrollTop = pa.scrollHeight; // auf kleinen Handys liegt die Unterschrift sonst außer Sicht
+  if (say) say.textContent = say.dataset.ok;
+  btn.textContent = 'INS BÜRO ▶';
+  btn.onclick = () => closeModal('modal-club-goals');
+  setTimeout(() => playRetroSfx('kick_shot'), 800);
 }
 
 // Öffnet das Briefing erneut, solange der aktive Manager seine Ziele nicht bestätigt hat
@@ -16105,7 +16168,7 @@ function buildFreshManagerProfile(name, clubId) {
   state.fin = null; state.mkt = null; state.training = null; state.friendlies = null;
   state.trophies = []; state.autoCfg = null; state.news = null;
   ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureAutoCfg(); ensureNews();
-  ensureCareerStats(); ensureClubAllTime(); ensureYouthAcademy(); ensureBoard(true).goalsPending = 'start'; ensureStadiumData(c);
+  ensureCareerStats(); ensureClubAllTime(); ensureYouthAcademy(); orderElevenForBoard(c); ensureBoard(true).goalsPending = 'start'; ensureStadiumData(c);
   const newSnap = extractCurrentManagerSnapshot();
   applyManagerSnapshotToState(prevSnap);
   state.activeMgrIdx = prevIdx;
@@ -16609,6 +16672,7 @@ function startNewGame() {
   state.skipInactiveCups = startSkipInactiveCups;
   state.soundEnabled = startSound;
   const prevTrust = ensureBoard().trust;
+  orderElevenForBoard(getUC());
   ensureBoard(true);
   if (state.board && Number.isFinite(prevTrust)) state.board.trust = prevTrust;
   ensureEwigeBl1();
@@ -20795,6 +20859,7 @@ function acceptPoachOffer() {
   state.fin = null; state.mkt = null; state.training = null; state.friendlies = null; state.youth = null;
   ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureYouthAcademy(); ensureStadiumData(newClub); ensureClubKit(newClub);
   const prevFired = (state.board && state.board.firedCount) ? state.board.firedCount : 0;
+  orderElevenForBoard(newClub);
   state.board = {
     clubId: newClub.id,
     year: state.year || 2026,
@@ -36281,6 +36346,14 @@ function _startNextSeasonImpl() {
     }
   }
   const n = state._next;
+  // Abschlussplatz der alten Saison für das nächste Vorstandsbriefing
+  const lastSeason = {};
+  ensureManagers().forEach((m, i) => {
+    const c = state.clubs[m.userClubId], bd = i === state.activeMgrIdx ? state.board : m.board;
+    if (!c) return;
+    const rk = getStandings(getClubLid(c)).findIndex(x => x.id === c.id) + 1;
+    if (rk) lastSeason[c.id] = { rank: rk, lg: c.lg, target: bd && bd.goal ? bd.goal.targetRank : rk, min: bd && bd.goal ? bd.goal.minRank : rk };
+  });
   const seenMoveIds = new Set();
   n.moves.forEach(([id, newLg, newLid]) => {
     if (seenMoveIds.has(id)) return;
@@ -36528,7 +36601,7 @@ function _startNextSeasonImpl() {
       resetYouthForNewSeason();
       const prevTrI = ensureBoard().trust;
       ensureBoard(true);
-      if (state.board) { state.board.goalsPending = 'season'; state.board.year = state.year; state.board.goal = calcBoardGoalForClub(getUC()); state.board.ultimatum = null; if (Number.isFinite(prevTrI)) state.board.trust = Math.max(60, Math.min(88, Math.round((prevTrI + 75) / 2))); state.board.lastNote = `Neue Saison ${state.year}/${(state.year+1)%100}: Das Saisonziel lautet „${state.board.goal.label}“.`; }
+      if (state.board) { state.board.goalsPending = 'season'; state.board.last = lastSeason[state.userClubId] || null; state.board.year = state.year; state.board.goal = calcBoardGoalForClub(getUC()); state.board.ultimatum = null; if (Number.isFinite(prevTrI)) state.board.trust = Math.max(60, Math.min(88, Math.round((prevTrI + 75) / 2))); state.board.lastNote = `Neue Saison ${state.year}/${(state.year+1)%100}: Das Saisonziel lautet „${state.board.goal.label}“.`; }
       addNews('club', '🆕', `Neue Saison ${state.year}/${(state.year+1)%100}!`, 'Neuer Spielplan, neue Auslosung – auf gehts!');
       syncActiveManagerToSlot();
     }
@@ -36539,6 +36612,7 @@ function _startNextSeasonImpl() {
   {
     const bNx = ensureBoard();
     bNx.goalsPending = 'season';
+    bNx.last = lastSeason[state.userClubId] || null;
     bNx.year = state.year;
     bNx.goal = calcBoardGoalForClub(getUC());
     bNx.ultimatum = null;
@@ -38892,6 +38966,7 @@ function getTopOpenModal() {
 }
 
 function dismissModalClean(id) {
+  if (id === 'modal-club-goals' && state && state.board && !state.board.goalsPending) { closeModal(id); return true; }
   if (!id || MODAL_NO_DISMISS.has(id)) return false;
   if (id === 'modal-report') { closeMatchReport(); return true; }
   if (id === 'modal-newspaper') { closeNewspaperModal(); return true; }
