@@ -296,18 +296,87 @@
   .zone-rel { border-left: 3px solid var(--orange); }
   .zone-down { border-left: 3px solid var(--red); }
 
-  /* Startbildschirm */
-  .start-screen { padding: calc(12px + env(safe-area-inset-top, 0px)) 10px 26px 10px; }
-  .logo-box {
-    background: linear-gradient(180deg, #1e3a29 0%, #0d2116 100%);
-    border: 3px solid var(--gold); border-radius: 8px;
-    padding: 12px; text-align: center; margin-bottom: 10px;
-  }
-  .logo-box h1 { margin: 0; font-size: 18px; color: var(--gold); text-shadow: 2px 2px 0 #000; }
-  .logo-box p { margin: 4px 0 0 0; font-size: 11px; color: #cbd5e1; }
-  .club-select-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 44vh; overflow-y: auto; padding-right: 2px; }
-  .club-card { background: var(--panel); border: 2px solid var(--bl); border-radius: 6px; padding: 6.5px; cursor: pointer; }
-  .club-card.selected { border-color: var(--gold); background: #1f4732; box-shadow: 0 0 0 1px var(--gold); }
+  /* Startbildschirm: Titelseite, Vereinswahl, Trainerausweis (Kürzel .sb) */
+  .sb { position: relative; height: 100vh; height: 100dvh; background: #07120c; color: #fff; font-family: var(--font-sans); font-size: 14px; line-height: 1.4; overflow: hidden; display: flex; flex-direction: column; }
+  .sb button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+  .sb button:focus-visible, .sb input:focus-visible, .sb select:focus-visible, .sb summary:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 2px; }
+  #sb-safe { position: absolute; visibility: hidden; width: 0; height: env(safe-area-inset-top, 0px); }
+  .sb-sc { position: relative; overflow: hidden; flex: none; }
+  .sb-sc > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .sb-crest { position: absolute; line-height: 0; }
+  .sb-say { position: absolute; background: #fff; color: #111; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 15px; line-height: 1.35; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .sb-say::after { content: ""; position: absolute; left: var(--t, 30px); bottom: -9px; border: 10px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  .sb-say.l::after { left: -9px; top: 16px; bottom: auto; border: 10px solid transparent; border-right-color: #fff; border-left: 0; }
+  .sb-logo { position: absolute; margin: 0; line-height: 0; }
+  .sb-logo svg { display: block; width: 100%; }
+  .sb .sb-b { display: block; width: 100%; min-height: 50px; border-radius: 8px; font-weight: 800; font-size: 16px; background: #16283f; box-shadow: inset 0 0 0 1px #37506e; padding: 6px 10px; }
+  .sb .sb-b.g { background: linear-gradient(#facc15, #dba008); color: #14120a; box-shadow: 0 3px 0 #7c5a04; min-height: 56px; font-size: 18px; }
+  .sb .sb-b.back { min-height: 56px; }
+  .sb-menu { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 440px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; }
+  .sb-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+  .sb-side { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+  .sb-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 16px; overscroll-behavior: contain; }
+  .sb-foot { flex: none; padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #1f3a2b; display: grid; grid-template-columns: 56px 1fr; gap: 10px; }
+  .sb-club { position: absolute; left: 0; right: 0; bottom: 0; height: 88px; box-sizing: border-box; padding: 9px 14px; background: rgba(5,14,9,.93); display: flex; gap: 12px; align-items: center; border-top: 4px solid var(--c1); }
+  .sb-club h2 { margin: 0; font-size: 19px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-club p { margin: 2px 0 0; color: #cbd5e1; font-size: 13px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-lands { display: flex; gap: 18px; margin-bottom: 10px; border-bottom: 1px solid #1f3a2b; }
+  .sb .sb-lands button { padding: 0 0 3px; min-height: 40px; background: none; font-weight: 700; color: #9fb0a6; white-space: nowrap; border-bottom: 3px solid transparent; }
+  .sb .sb-lands .on { color: #fff; border-color: var(--gold); }
+  .sb-lg { display: flex; gap: 6px; margin-bottom: 10px; }
+  .sb .sb-lg button { flex: 1 1 auto; min-height: 42px; border-radius: 7px; background: #10211a; font-weight: 700; color: #b6c5bc; font-size: 13px; white-space: nowrap; padding: 0 5px; }
+  .sb .sb-lg .on { background: #facc15; color: #14120a; }
+  .sb-find { display: flex; gap: 8px; margin-bottom: 10px; }
+  .sb .sb-find > * { flex: 1 1 0; min-width: 0; min-height: 44px; border-radius: 7px; background: #0b1a13; border: 1px solid #28473a; padding: 0 12px; font-size: 16px; font-weight: 500; color: #fff; }
+  .sb .sb-find select { flex-grow: 1.5; }
+  .sb-find input::placeholder { color: #9fb0a6; opacity: 1; }
+  .sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .sb .sb-k { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 10px 4px 8px; border-radius: 9px; background: #0d1d15; text-align: center; font-size: 13px; line-height: 1.2; min-width: 0; }
+  .sb-k b { max-width: 100%; overflow-wrap: break-word; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .sb-k small { font-size: 12px; color: #9fb0a6; }
+  .sb .sb-k.on { background: #234c36; box-shadow: inset 0 0 0 2px #facc15; }
+  .sb-none { grid-column: 1 / -1; padding: 24px 8px; text-align: center; color: #b6c5bc; }
+  .sb-m { display: flex; gap: 6px; margin-bottom: 12px; }
+  .sb .sb-m button { flex: 1 1 0; display: flex; gap: 6px; align-items: center; justify-content: flex-start; min-width: 0; min-height: 44px; padding: 5px 7px; border-radius: 8px; background: #10211a; font-weight: 700; font-size: 13px; }
+  .sb .sb-m .on { box-shadow: inset 0 0 0 2px #facc15; }
+  .sb-m b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sb-pass { background: #f6eedd; color: #1c1a17; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 0 rgba(0,0,0,.35); position: relative; max-width: 460px; margin: 0 auto 8px; }
+  .sb-pass::before { content: ""; position: absolute; top: 8px; left: 50%; margin-left: -24px; width: 48px; height: 8px; border-radius: 5px; background: #07120c; }
+  .sb-pass header { background: var(--c1); color: var(--t1); padding: 22px 16px 10px; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; line-height: 1.25; border-bottom: 5px solid var(--c2); }
+  .sb-pass main { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 14px 16px; }
+  .sb-pass main svg { width: 96px; height: 118px; background: #a9c4d6; border: 2px solid #1c1a17; box-sizing: border-box; }
+  .sb-pass label, .sb-pass span.lb { font-size: 12px; color: #625a50; display: block; }
+  .sb .sb-pass input { width: 100%; box-sizing: border-box; min-height: 44px; margin: 0 0 8px; padding: 0; border: 0; border-bottom: 2px solid #1c1a17; border-radius: 0; background: none; color: #1e3a8a; font: 600 24px/1.2 "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; }
+  .sb h3 { margin: 16px 0 8px; font-size: 14px; }
+  .sb-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .sb .sb-seg button { min-height: 54px; padding: 4px; border-radius: 8px; background: #10211a; font-weight: 800; }
+  .sb-seg small { display: block; font-weight: 500; font-size: 12px; color: #b6c5bc; }
+  .sb .sb-seg .on { background: #234c36; box-shadow: inset 0 0 0 2px #facc15; }
+  .sb-more { border-bottom: 1px solid #1f3a2b; }
+  .sb-more summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 56px; cursor: pointer; list-style: none; }
+  .sb-more summary::-webkit-details-marker { display: none; }
+  .sb-more summary b { display: block; }
+  .sb-more small { font-size: 13px; color: #b6c5bc; display: block; }
+  .sb-more summary i { font-style: normal; color: #facc15; font-weight: 700; }
+  .sb-more[open] summary i { color: #b6c5bc; }
+  .sb-rule { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; }
+  .sb .sb-rule button { flex: none; min-width: 64px; min-height: 40px; border-radius: 20px; font-weight: 800; background: #33453b; color: #dbe5df; }
+  .sb .sb-rule button.on { background: #15803d; color: #fff; }
+  .sb-packs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 14px; }
+  .sb .sb-packs button { min-height: 44px; border-radius: 7px; background: #16283f; font-weight: 700; padding: 4px 8px; }
+  .sb .sb-packs button:first-child { grid-column: 1 / -1; background: #facc15; color: #14120a; }
+  .sb.wide:not(.title) { flex-direction: row; }
+  .sb.wide:not(.title) .sb-side { flex: 0 0 clamp(390px, 39%, 620px); }
+  .sb.wide:not(.title) .sb-sc { height: 100%; flex: 1; min-width: 0; }
+  .sb.wide .sb-body { padding: 22px 24px 20px; }
+  .sb.wide .sb-foot { padding: 14px 24px 18px; }
+  .sb.wide .sb-club { padding: 12px 24px; }
+  .sb.wide .sb-menu { left: auto; right: 5%; transform: none; width: 360px; bottom: 6%; }
+  .sb.pass:not(.wide) .sb-body { margin-top: -26px; padding-top: 0; z-index: 1; }
+  .sb.pass:not(.wide) .sb-m { background: #07120c; padding: 6px; border-radius: 10px; margin: 0 auto 8px; }
+  @media (min-width: 900px) and (min-height: 600px) { .sb.wide .sb-club h2 { font-size: 27px; } .sb.wide .sb-club p { font-size: 15px; } .sb.wide .sb-club { height: 112px; } }
+  @media (max-width: 359px) { .sb-lg { gap: 4px; } .sb .sb-lg button { font-size: 12px; padding: 0 1px; } }
+  @media (max-height: 520px) { .sb .sb-b, .sb .sb-b.g, .sb .sb-b.back { min-height: 46px; font-size: 16px; } .sb.wide .sb-foot { padding-top: 8px; padding-bottom: 10px; } .sb.wide .sb-body { padding-top: 12px; } }
 
   input[type="text"], select, textarea {
     width: 100%; padding: 7.5px 8px; border-radius: 6px;
@@ -1762,20 +1831,6 @@
       box-shadow: none;
     }
 
-    /* Startbildschirm auf iPad & Mac */
-    .start-screen {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 22px 24px 36px 24px;
-    }
-    .logo-box { padding: 16px; margin-bottom: 14px; }
-    .logo-box h1 { font-size: 24px; }
-    .club-select-grid {
-      grid-template-columns: repeat(3, 1fr);
-      gap: 9px;
-      max-height: 54vh;
-    }
-
     /* Hauptspiel: Feste linke Sidebar am linken Fensterrand -> voller Platz genutzt */
     #screen-game {
       padding-left: 195px;
@@ -1944,7 +1999,6 @@
   }
 
   @media (min-width: 1280px) {
-    .club-select-grid { grid-template-columns: repeat(4, 1fr); }
     .logo-grid { grid-template-columns: repeat(6, 1fr); }
     .main-content { padding: 14px 26px 20px 26px; }
   }
@@ -2616,7 +2670,6 @@
   .stat-box,
   .player-row,
   .set-tile,
-  .club-card,
   .stand-card,
   .merch-card,
   .camp-card,
@@ -2665,8 +2718,7 @@
   .live-mini-stats,
   .indoor-match,
   .swap-banner,
-  .assist-blink,
-  .logo-box {
+  .assist-blink {
     border-radius: var(--r);
   }
 
@@ -3115,53 +3167,6 @@
   }
   .ev-choice-card:hover { border-color: var(--gold); background: rgba(234, 179, 8, 0.08); }
   .ev-choice-card.picked { border-color: var(--green); border-left: 3px solid var(--green); background: rgba(34, 197, 94, 0.12); }
-
-  /* Punkt 18: 2-Schritt Start-Wizard */
-  .wiz-steps {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;
-  }
-  .wiz-step {
-    display: flex; align-items: center; gap: 7px;
-    background: var(--bg-card); border: 1px solid var(--border);
-    border-radius: var(--r); padding: 7px 10px; cursor: pointer;
-    color: var(--muted); font-size: 11.5px; font-weight: 700;
-    transition: border-color 0.12s ease, background 0.12s ease;
-  }
-  .wiz-step-num {
-    width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
-    display: inline-flex; align-items: center; justify-content: center;
-    font-family: var(--font-mono); font-size: 11px; font-weight: 900;
-    background: var(--bg-deep); border: 1px solid var(--border); color: var(--muted);
-  }
-  .wiz-step.active {
-    border-color: var(--gold); background: rgba(234, 179, 8, 0.10); color: var(--text);
-  }
-  .wiz-step.active .wiz-step-num {
-    background: var(--gold); border-color: var(--gold); color: #0b1322;
-  }
-  .wiz-step.done {
-    border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0;
-  }
-  .wiz-step.done .wiz-step-num {
-    background: var(--green); border-color: var(--green); color: #04130b;
-  }
-  .wiz-club-summary {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    background: var(--bg-elevated); border: 1px solid var(--gold-d);
-    border-left: 3px solid var(--gold); border-radius: var(--r);
-    padding: 8px 10px; margin-bottom: 10px;
-  }
-  details.wiz-advanced {
-    background: var(--bg-deep); border: 1px solid var(--border);
-    border-radius: var(--r); padding: 8px 10px; margin-top: 8px;
-  }
-  details.wiz-advanced summary {
-    cursor: pointer; font-size: 11.5px; font-weight: 700; color: var(--gold-hi);
-    list-style: none; display: flex; align-items: center; justify-content: space-between;
-  }
-  details.wiz-advanced summary::-webkit-details-marker { display: none; }
-  details.wiz-advanced[open] summary { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.08); }
-  #start-step-1 .club-select-grid { max-height: 52vh; }
 
   /* ==========================================================================
      UX REDESIGN — SCHRITT 4: KADER, TRANSFERS, FINANZEN & SPIELER-AKTE (19–24)
@@ -3666,161 +3671,71 @@
 <div id="toast"></div>
 
 <div id="app">
-  <!-- START-WIZARD (2 SCHRITTE: 1. LIGA & VEREIN • 2. MANAGER, REGELN & PACKS) -->
-  <div id="screen-start" class="start-screen hidden">
-    <div class="logo-box">
-      <div class="mono" style="font-size:10px; color:#94a3b8; margin-bottom:2px;">SAISON 2026/27 • 27 LIGEN • 468 KLUBS (DE • ENG 1+2 • ESP • ITA) • 3×36 UEFA</div>
-      <h1 class="retro-title">⚽ BUNDESLIGA MANAGER ULTIMATE</h1>
-      <p>DE (1.–5. Liga) • 🏴󠁧󠁢󠁥󠁮󠁧󠁿 PL &amp; Championship • 🇪🇸 La Liga • 🇮🇹 Serie A • Nationale Pokale</p>
-    </div>
+  <!-- START: TITELSEITE, VEREINSWAHL, TRAINERAUSWEIS (Ablauf in setStartWizardStep, Szene in drawStartScene) -->
+  <div id="screen-start" class="sb title hidden">
+    <div id="sb-safe"></div>
+    <div id="sb-sc" class="sb-sc"></div>
+    <div id="sb-menu" class="sb-menu"></div>
 
-    <!-- 2-Schritt Wizard-Leiste -->
-    <div class="wiz-steps">
-      <button type="button" id="wiz-ind-1" class="wiz-step active" onclick="setStartWizardStep(1)">
-        <span class="wiz-step-num">1</span>
-        <span>Liga &amp; Verein</span>
-      </button>
-      <button type="button" id="wiz-ind-2" class="wiz-step" onclick="setStartWizardStep(2)">
-        <span class="wiz-step-num">2</span>
-        <span>Manager &amp; Regeln</span>
-      </button>
-    </div>
-
-    <!-- SCHRITT 1: LIGA & VEREIN WÄHLEN -->
-    <div id="start-step-1">
-      <div class="panel">
-        <div class="panel-hdr">
-          <span class="panel-title">Liga &amp; Verein wählen</span>
-          <div class="flex-center" style="gap:4px;">
-            <button type="button" class="btn btn-xs btn-gold" id="hs-cnt-1" onclick="setStartHotseatCount(1)">Solo</button>
-            <button type="button" class="btn btn-xs" id="hs-cnt-2" onclick="setStartHotseatCount(2)">2 Sp.</button>
-            <button type="button" class="btn btn-xs" id="hs-cnt-3" onclick="setStartHotseatCount(3)">3 Sp.</button>
-            <button type="button" class="btn btn-xs" id="hs-cnt-4" onclick="setStartHotseatCount(4)">4 Sp.</button>
-            <button type="button" class="btn btn-xs btn-blue" onclick="openOnlineLobbyModal('create')">Online</button>
-          </div>
+    <div id="start-step-1" class="sb-side hidden">
+      <div id="sb-body-1" class="sb-body">
+        <div class="sb-m hidden" data-sbm></div>
+        <div id="sb-lands" class="sb-lands"></div>
+        <div id="sb-lg" class="sb-lg"></div>
+        <div class="sb-find">
+          <select id="start-subleague-sel" class="hidden" aria-label="Staffel" onchange="startLid=this.value; clearStartSearch(); pickFirstClubInStart(); renderStartGrid();"></select>
+          <input type="text" id="start-club-search" placeholder="Verein suchen" aria-label="Verein suchen" autocomplete="off" oninput="startSearch=this.value; renderStartGrid();">
         </div>
-        <div id="start-hotseat-roster" class="hidden" style="margin-bottom:8px;"></div>
-        <div class="sub-tabs" style="margin-bottom:7px;">
-          <button class="sub-tab active" id="st-1" onclick="setStartLeague(1)">1. BL</button>
-          <button class="sub-tab" id="st-2" onclick="setStartLeague(2)">2. BL</button>
-          <button class="sub-tab" id="st-3" onclick="setStartLeague(3)">3. Liga</button>
-          <button class="sub-tab" id="st-4" onclick="setStartLeague(4)">4× Regio</button>
-          <button class="sub-tab" id="st-5" onclick="setStartLeague(5)">16× Oberl.</button>
-          <button class="sub-tab" id="st-pl" onclick="setStartLeague('pl')">🏴󠁧󠁢󠁥󠁮󠁧󠁿 PL</button>
-          <button class="sub-tab" id="st-ch" onclick="setStartLeague('ch')">🏴󠁧󠁢󠁥󠁮󠁧󠁿 CH</button>
-          <button class="sub-tab" id="st-es" onclick="setStartLeague('es')">🇪🇸 ES</button>
-          <button class="sub-tab" id="st-it" onclick="setStartLeague('it')">🇮🇹 IT</button>
-        </div>
-        <div class="grid-2" style="margin-bottom:6px;">
-          <select id="start-subleague-sel" class="hidden" onchange="startLid=this.value; pickFirstClubInStart(); renderStartGrid();" style="font-size:11.5px;"></select>
-          <input type="text" id="start-club-search" placeholder="Verein suchen (alle 468 Klubs DE • ENG • ESP • ITA)..." oninput="startSearch=this.value; renderStartGrid();" style="font-size:11.5px; grid-column:span 2;">
-        </div>
-        <div class="flex-between" style="margin-bottom:6px;">
-          <span id="start-league-count" class="stat-label">Verein wählen</span>
-          <span id="selected-club-label" class="text-gold" style="font-size:11.5px; font-weight:700;"></span>
-        </div>
-        <div id="club-select-grid" class="club-select-grid"></div>
+        <div id="club-select-grid" class="sb-grid"></div>
       </div>
-
-      <div class="grid-2" style="gap:7px;">
-        <button type="button" class="btn btn-blue retro-title" style="padding:11px; font-size:12px;" onclick="openSaveManager(true)">Spielstand laden</button>
-        <button type="button" class="btn btn-gold retro-title" style="padding:11px; font-size:13px;" onclick="setStartWizardStep(2)">Weiter: Regeln ▶</button>
+      <div class="sb-foot">
+        <button type="button" class="sb-b back" aria-label="Zurück" onclick="startBack()">◀</button>
+        <button type="button" class="sb-b g" id="sb-next" onclick="startNext()">Zum Ausweis</button>
       </div>
     </div>
 
-    <!-- SCHRITT 2: MANAGER, SCHWIERIGKEIT, REGELN & ERWEITERTE PACKS -->
-    <div id="start-step-2" class="hidden">
-      <div id="wiz-selected-summary" class="wiz-club-summary"></div>
-
-      <div class="panel">
-        <div class="panel-hdr">
-          <span class="panel-title">Manager &amp; Spielregeln</span>
-          <span class="panel-kpi">Jederzeit änderbar</span>
+    <div id="start-step-2" class="sb-side hidden">
+      <div id="sb-body-2" class="sb-body">
+        <div class="sb-m hidden" data-sbm></div>
+        <div id="sb-pass" class="sb-pass">
+          <header id="sb-pass-head"></header>
+          <main>
+            <div id="sb-face"></div>
+            <div>
+              <label for="manager-name-input">Name</label>
+              <input type="text" id="manager-name-input" value="Otto Rehhagel" maxlength="22" autocomplete="off" oninput="onStartManagerNameInput(this.value)">
+              <span class="lb">Funktion</span>
+              <b style="font-size:16px;">Cheftrainer</b>
+            </div>
+          </main>
         </div>
-        <div class="grid-2" style="margin-bottom:8px;">
-          <div>
-            <label class="stat-label" for="manager-name-input" id="manager-name-lbl">Dein Managername</label>
-            <input type="text" id="manager-name-input" value="Otto Rehhagel" maxlength="22" oninput="onStartManagerNameInput(this.value)" style="margin-top:4px;">
-          </div>
-          <div>
-            <label class="stat-label" for="start-diff-sel">Schwierigkeitsgrad</label>
-            <select id="start-diff-sel" style="margin-top:4px;">
-              <option value="normal">Normal (Einsteiger)</option>
-              <option value="profi" selected>Profi (Ausgewogen)</option>
-              <option value="legende">Legende (Hardcore)</option>
-            </select>
-          </div>
-        </div>
-        <div class="flex-col" style="gap:6px;">
-          <div class="stat-box flex-between">
-            <div>
-              <div style="font-weight:700; font-size:11.5px;">Verletzungen &amp; Gelbsperren</div>
-              <div class="text-muted" style="font-size:10px;">5. Gelbe = 1 SpT Sperre • Ausfälle 1–3 SpT</div>
-            </div>
-            <button id="start-inj-btn" type="button" class="switch-btn switch-on" onclick="startInjuries=!startInjuries; this.className='switch-btn '+(startInjuries?'switch-on':'switch-off'); this.textContent=startInjuries?'AN':'AUS';">AN</button>
-          </div>
-          <div class="stat-box flex-between">
-            <div>
-              <div style="font-weight:700; font-size:11.5px;">Transferfenster &amp; Deadline Day</div>
-              <div class="text-muted" style="font-size:10px;">Sommer (bis 01.09.) &amp; Winter (01.01.–02.02.) • Vereinslose immer frei</div>
-            </div>
-            <button id="start-tw-btn" type="button" class="switch-btn switch-on" onclick="startTransferWindows=!startTransferWindows; this.className='switch-btn '+(startTransferWindows?'switch-on':'switch-off'); this.textContent=startTransferWindows?'AN':'AUS';">AN</button>
-          </div>
-          <div class="stat-box flex-between">
-            <div>
-              <div style="font-weight:700; font-size:11.5px;">Trainerentlassung &amp; Vorstand</div>
-              <div class="text-muted" style="font-size:10px;">Saisonziel &amp; Ultimatum — bei Entlassung neue Job-Angebote</div>
-            </div>
-            <button id="start-sack-btn" type="button" class="switch-btn switch-on" onclick="startSacking=!startSacking; this.className='switch-btn '+(startSacking?'switch-on':'switch-off'); this.textContent=startSacking?'AN':'AUS';">AN</button>
-          </div>
-          <div class="grid-2">
-            <div class="stat-box flex-between">
-              <div>
-                <div style="font-weight:700; font-size:11px;">Pressekonferenzen</div>
-                <div class="text-muted" style="font-size:9.5px;">Vor Topspielen &amp; Derbys</div>
-              </div>
-              <button id="start-pk-btn" type="button" class="switch-btn switch-on" onclick="startPk=!startPk; this.className='switch-btn '+(startPk?'switch-on':'switch-off'); this.textContent=startPk?'AN':'AUS';">AN</button>
-            </div>
-            <div class="stat-box flex-between">
-              <div>
-                <div style="font-weight:700; font-size:11px;">Retro-Sounds</div>
-                <div class="text-muted" style="font-size:9.5px;">Pfiff, Tor, Kasse, Los</div>
-              </div>
-              <button id="start-sfx-btn" type="button" class="switch-btn switch-on" onclick="startSound=!startSound; this.className='switch-btn '+(startSound?'switch-on':'switch-off'); this.textContent=startSound?'AN':'AUS'; if(startSound) playRetroSfx('cash', true);">AN</button>
-            </div>
-          </div>
-          <div class="stat-box flex-between">
-            <div>
-              <div style="font-weight:700; font-size:11.5px;">Pokal &amp; UEFA ohne Beteiligung automatisch</div>
-              <div class="text-muted" style="font-size:10px;">AN = Auslosung &amp; Simulation still im Hintergrund • AUS = manuell anzeigen</div>
-            </div>
-            <button id="start-skip-cups-btn" type="button" class="switch-btn switch-on" onclick="startSkipInactiveCups=!startSkipInactiveCups; this.className='switch-btn '+(startSkipInactiveCups?'switch-on':'switch-off'); this.textContent=startSkipInactiveCups?'AN':'AUS';">AN</button>
-          </div>
-        </div>
-
-        <!-- Einklappbarer Erweitert-Block für optionale Datenpakete -->
-        <details class="wiz-advanced">
-          <summary>
-            <span>Erweitert: Optionale Datenpakete (Wappen, Kader, Stadien, Pokale, Audio)</span>
-            <span class="mono text-muted" style="font-size:10px;">Aufklappen ▾</span>
-          </summary>
-          <div style="margin-bottom:7px;">
-            <button type="button" id="start-megapack-btn" class="btn btn-xs btn-gold btn-block retro-title" onclick="openMegaPackManager()">📦 1-Klick Mega-Pack (.zip) — Alles auf einmal laden / exportieren</button>
-          </div>
-          <div class="flex-center" style="gap:6px; flex-wrap:wrap; justify-content:flex-start;">
-            <button type="button" class="btn btn-xs btn-blue" onclick="openLogoManager()">Wappen (ZIP)</button>
-            <button type="button" id="start-kader-btn" class="btn btn-xs btn-green" onclick="openKaderManager()">Kader (.json)</button>
-            <button type="button" id="start-europa-pack-btn" class="btn btn-xs btn-blue" onclick="openEuropaPackManager()">Europa-Pack (.json)</button>
-            <button type="button" id="start-stad-btn" class="btn btn-xs btn-gold" onclick="openStadiumManager()">Stadien (ZIP/JSON)</button>
-            <button type="button" id="start-trophy-btn" class="btn btn-xs" onclick="openTrophyImageManager()">Pokale</button>
-            <button type="button" id="start-chants-btn" class="btn btn-xs" onclick="openChantsManager()">Fangesänge</button>
+        <h3>Wie schwer soll es werden?</h3>
+        <div id="sb-seg" class="sb-seg"></div>
+        <select id="start-diff-sel" class="hidden" aria-hidden="true" tabindex="-1">
+          <option value="normal">Normal</option>
+          <option value="profi" selected>Profi</option>
+          <option value="legende">Legende</option>
+        </select>
+        <details class="sb-more">
+          <summary><span><b>Spielregeln</b><small id="sb-rules-sum"></small></span><i>Ändern</i></summary>
+          <div id="sb-rules"></div>
+        </details>
+        <details class="sb-more">
+          <summary><span><b>Eigene Daten</b><small>Wappen, Kader, Stadien, Fangesänge</small></span><i>Laden</i></summary>
+          <div class="sb-packs">
+            <button type="button" id="start-megapack-btn" onclick="openMegaPackManager()">📦 Mega-Pack (.zip), alles auf einmal</button>
+            <button type="button" onclick="openLogoManager()">Wappen (ZIP)</button>
+            <button type="button" id="start-kader-btn" onclick="openKaderManager()">Kader (.json)</button>
+            <button type="button" id="start-europa-pack-btn" onclick="openEuropaPackManager()">Europa-Pack (.json)</button>
+            <button type="button" id="start-stad-btn" onclick="openStadiumManager()">Stadien (ZIP/JSON)</button>
+            <button type="button" id="start-trophy-btn" onclick="openTrophyImageManager()">Pokale</button>
+            <button type="button" id="start-chants-btn" onclick="openChantsManager()">Fangesänge</button>
           </div>
         </details>
       </div>
-
-      <div class="grid-2" style="gap:7px;">
-        <button type="button" class="btn retro-title" style="padding:11px; font-size:12px;" onclick="setStartWizardStep(1)">← Verein ändern</button>
-        <button type="button" class="btn btn-green retro-title" style="padding:11px; font-size:13px;" onclick="startNewGame()">Karriere starten ▶</button>
+      <div class="sb-foot">
+        <button type="button" class="sb-b back" aria-label="Zurück zur Vereinswahl" onclick="startBack()">◀</button>
+        <button type="button" class="sb-b g" id="sb-go" onclick="startGo()">Karriere starten</button>
       </div>
     </div>
   </div>
@@ -6399,7 +6314,7 @@ const LNAMES = ['Müller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagne
 let state = null, customLogos = {}, customSquads = {}, customEuropaPack = null, customStadiums = {}, customTrophyImgs = {}, customAudioMeta = {}, pendingTrophyType = null, pendingAudioSlot = null, chantMgrFilter = 1, chantMgrLid = 'bl1', chantMgrSearch = '', lastManualSaveTs = '';
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSkipInactiveCups = true, startSound = true, startChants = true;
 let view2dOpts = { names: true, fit: true, fx: true };
-let clubSub = 'stadium', compHub = 'league', startWizardStep = 1, showAllWarnLamps = false, postMatchTab = 'report', liveInfoTab = 'stats';
+let clubSub = 'stadium', compHub = 'league', startWizardStep = 0, showAllWarnLamps = false, postMatchTab = 'report', liveInfoTab = 'stats';
 let buyFilterOpen = false, finExtraSub = 'bank', playerModalTab = 'overview';
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', staffCatFilter = 'all', globalMatchFolded = false, officeFoldState = { weekly: false, trophies: false, strFormula: false }, finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, foreignLeagueSel = 'eng', standingsMode = 'all', reportTableMode = 'all', reportRightTab = 'table', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
@@ -16094,15 +16009,7 @@ function generatePostMatchNews(mode, isHome, won, draw, hg, ag, oppName, rank, m
 function setStartHotseatCount(n) {
   startHotseatCount = n;
   if (startHotseatIdx >= n) startHotseatIdx = 0;
-  [1,2,3,4].forEach(i => {
-    const b = document.getElementById('hs-cnt-' + i);
-    if (b) b.classList.toggle('btn-gold', i === n);
-  });
-  selStartId = startHotseatSlots[startHotseatIdx].clubId;
-  const inp = document.getElementById('manager-name-input');
-  if (inp) inp.value = startHotseatSlots[startHotseatIdx].name;
-  renderStartHotseatRoster();
-  renderStartGrid();
+  selectStartHotseatSlot(startHotseatIdx);
 }
 
 function selectStartHotseatSlot(idx) {
@@ -16110,40 +16017,23 @@ function selectStartHotseatSlot(idx) {
   selStartId = startHotseatSlots[idx].clubId;
   const inp = document.getElementById('manager-name-input');
   if (inp) inp.value = startHotseatSlots[idx].name;
-  const lbl = document.getElementById('manager-name-lbl');
-  if (lbl) lbl.textContent = startHotseatCount > 1 ? `Manager ${idx + 1} Name` : 'Dein Managername';
-  renderStartHotseatRoster();
+  showStartLeagueOf(selStartId);
   renderStartGrid();
 }
 
 function onStartManagerNameInput(val) {
   if (startHotseatSlots[startHotseatIdx]) startHotseatSlots[startHotseatIdx].name = val;
-  if (startHotseatCount > 1) renderStartHotseatRoster();
+  renderStartHotseatRoster();
 }
 
+// Reiter für 2 bis 4 Manager, auf Vereinswahl und Ausweis
 function renderStartHotseatRoster() {
-  const box = document.getElementById('start-hotseat-roster');
-  const lbl = document.getElementById('manager-name-lbl');
-  if (!box) return;
-  if (startHotseatCount <= 1) {
-    box.classList.add('hidden');
-    if (lbl) lbl.textContent = 'Dein Managername';
-    return;
-  }
-  box.classList.remove('hidden');
-  if (lbl) lbl.textContent = `Manager ${startHotseatIdx + 1} Name`;
-  box.innerHTML = `<div class="grid-2" style="gap:5px;">${startHotseatSlots.slice(0, startHotseatCount).map((sl, i) => {
-    const ci = getClubInfo(sl.clubId);
-    return `<div class="stat-box" style="cursor:pointer; padding:5px 7px; border-color:${i===startHotseatIdx?'var(--gold)':'rgba(255,255,255,0.1)'}; background:${i===startHotseatIdx?'rgba(250,204,21,0.15)':'rgba(0,0,0,0.3)'};" onclick="selectStartHotseatSlot(${i})">
-      <div class="flex-center" style="justify-content:flex-start; gap:5px;">
-        ${renderClubLogo(sl.clubId, 20)}
-        <div style="min-width:0; flex:1;">
-          <div style="font-weight:800; font-size:10.5px; color:${i===startHotseatIdx?'var(--gold)':'#fff'};">M${i+1}: ${sl.name||'Manager '+(i+1)}</div>
-          <div class="mono text-muted" style="font-size:9px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ci.name}</div>
-        </div>
-      </div>
-    </div>`;
-  }).join('')}</div>`;
+  const multi = startHotseatCount > 1;
+  document.querySelectorAll('[data-sbm]').forEach(box => {
+    box.classList.toggle('hidden', !multi);
+    box.innerHTML = multi ? startHotseatSlots.slice(0, startHotseatCount).map((sl, i) =>
+      `<button type="button" class="${i === startHotseatIdx ? 'on' : ''}" aria-pressed="${i === startHotseatIdx}" onclick="selectStartHotseatSlot(${i})">${renderClubLogo(sl.clubId, 24)}<b>${escHtml(sl.name.trim() || 'Manager ' + (i + 1))}</b></button>`).join('') : '';
+  });
 }
 
 function extractCurrentManagerSnapshot() {
@@ -16594,51 +16484,188 @@ function editorDeletePlayer() {
 
 /* ==========================================================================
    STARTBILDSCHIRM
+   Schritt 0 Titelseite, 1 Vereinswahl, 2 Trainerausweis. startMode: 'solo', 'multi', 'host'
    ========================================================================== */
-function renderStartWizardSummary() {
-  const box = document.getElementById('wiz-selected-summary');
-  if (!box) return;
-  if (startHotseatCount > 1) {
-    const slots = startHotseatSlots.slice(0, startHotseatCount);
-    box.innerHTML = `
-      <div style="min-width:0; flex:1;">
-        <div class="stat-label text-gold">Hotseat-Karriere (${startHotseatCount} Manager)</div>
-        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">
-          ${slots.map((sl, i) => {
-            const ci = getClubInfo(sl.clubId);
-            return `<span class="ev-badge info">${renderClubLogo(sl.clubId, 16)} M${i+1}: ${ci.short}</span>`;
-          }).join('')}
-        </div>
-      </div>
-      <button type="button" class="btn btn-xs" onclick="setStartWizardStep(1)">Ändern</button>
-    `;
-    return;
-  }
-  const r = DE_CLUBS_RAW.find(x => x[0] === selStartId) || DE_CLUBS_RAW[0];
-  const [id, lg, name, short, c1, c2, bud, st, si, vp, str, u23, lid] = r;
-  box.innerHTML = `
-    <div class="flex-center" style="justify-content:flex-start; gap:9px; min-width:0;">
-      ${renderClubLogo(id, 34)}
-      <div style="min-width:0;">
-        <div style="font-weight:800; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${name}</div>
-        <div class="mono text-muted" style="font-size:10.5px;"><span class="pill lp-${lg}">${getLeagueShort(lid)}</span> • Stärke <strong class="text-green">${str}</strong> • Budget <strong class="text-gold">${fmtShort(bud)}</strong></div>
-      </div>
-    </div>
-    <button type="button" class="btn btn-xs" onclick="setStartWizardStep(1)">Ändern</button>
-  `;
+let startMode = 'solo', startMenu = 'main', startTouched = false, startPicked = [];
+const START_DIRECT = { pl:'pl1', ch:'eng_ch', es:'es1', it:'it1' };
+const START_LANDS = [['Deutschland', [[1, '1. Liga'], [2, '2. Liga'], [3, '3. Liga'], [4, 'Regional'], [5, 'Oberliga']]], ['England', [['pl', 'Premier League'], ['ch', 'Championship']]], ['Spanien', [['es', 'La Liga']]], ['Italien', [['it', 'Serie A']]]];
+const START_RULES = [
+  ['Verletzungen und Sperren', 'Ausfälle und Gelbsperren', () => startInjuries, v => { startInjuries = v; }],
+  ['Transferfenster', 'Kaufen nur im Sommer und im Winter', () => startTransferWindows, v => { startTransferWindows = v; }],
+  ['Entlassung', 'Der Vorstand darf dich feuern', () => startSacking, v => { startSacking = v; }],
+  ['Pressekonferenzen', 'Vor Topspielen und Derbys', () => startPk, v => { startPk = v; }],
+  ['Töne', 'Pfiff, Tor, Kasse und Los', () => startSound, v => { startSound = v; if (v) playRetroSfx('cash', true); }],
+  ['Pokale ohne dich überspringen', 'Runden ohne deinen Verein laufen im Hintergrund', () => startSkipInactiveCups, v => { startSkipInactiveCups = v; }]
+];
+const startClub = id => { const r = DE_CLUBS_RAW.find(x => x[0] === id) || DE_CLUBS_RAW[0]; return { id: r[0], lg: r[1], name: r[2], short: r[3], c1: r[4], c2: r[5], bud: r[6], str: r[10], lid: r[12] }; };
+const sbLight = c => { const a = hexToRgb(c); return a[0] * .3 + a[1] * .59 + a[2] * .11 > 150; };
+// Was man von diesem Verein erwartet, geschätzt nach seinem Kaderrang in der Liga
+function getStartClaim(c) {
+  const list = DE_CLUBS_RAW.filter(r => r[12] === c.lid), rank = list.filter(r => r[10] > c.str).length + 1;
+  if (rank <= 2) return c.lg === 1 ? 'Meisterschaft' : 'Aufstieg';
+  if (rank <= 5) return c.lg === 1 ? 'Europapokal' : 'Oben mitspielen';
+  return rank <= Math.round(list.length * .58) ? 'Mittelfeld' : 'Klassenerhalt';
 }
+function getStartCup(id) {
+  return ['fcb','lev','bvb','vfb',...PL_INIT_UCL,...ES_INIT_UCL,...IT_INIT_UCL].includes(id) ? 'Champions League' : ['rbl','sge',...PL_INIT_UEL,...ES_INIT_UEL,...IT_INIT_UEL].includes(id) ? 'Europa League' : ['scf',...PL_INIT_UECL,...ES_INIT_UECL,...IT_INIT_UECL].includes(id) ? 'Conference League' : '';
+}
+function getStartLine(c) {
+  const claim = getStartClaim(c), deep = claim === 'Klassenerhalt';
+  const pool = c.lid.startsWith('es') ? ['Anstoß ist hier oft, wenn ich sonst schon schlafe.']
+    : c.lid.startsWith('it') ? ['Der Kaffee hier ist besser als meiner. Verrat’s keinem.']
+    : c.lid === 'pl1' || c.lid === 'eng_ch' ? ['Hier gibt’s Tee statt Kaffee. Ich sag nichts dazu.']
+    : c.lg === 1 ? (deep ? ['Hier zählt jeder Punkt. Und jedes Handtuch.', 'Kleine Kabine, großes Herz. Bring Geduld mit.'] : ['Große Hütte. Verlauf dich nicht, Trainer.', 'Pass auf die Kameras auf. Die sind hier überall.'])
+    : c.lg === 2 ? (deep ? ['Zweite Liga. Da wird noch richtig gegrätscht.'] : ['Hier wollen alle nach oben. Nimmst du uns mit?'])
+    : c.lg === 3 ? ['Dritte Liga. Weite Fahrten, gute Bratwurst.']
+    : c.lg === 4 ? ['Das Flutlicht geht an, wenn man zweimal klopft.', 'Den Bus fahre ich hier selbst. Anschnallen!']
+    : ['Ehrlich? Hier wäscht der Platzwart die Trikots.', 'Der Grill läuft besser als unser Sturm.'];
+  return pool[hashStr(c.id) % pool.length];
+}
+function drawStartManni(x,y,k,c,prop){return `<g transform="translate(${x} ${y}) scale(${k})">
+<ellipse cx="0" cy="1" rx="34" ry="5" fill="#000" opacity=".35"/>
+<path d="M-13-50h11l-1 46h-11zM2-50h11l1 46H3z" fill="#1f2937"/><path d="M-18-5h16v6h-18q0-5 2-6zM2-5h16q3 1 3 6H2z" fill="#0b0f16"/>
+<path d="M-21-98q21-11 42 0l5 62h-52z" fill="#5f7486"/><path d="M0-98v62" stroke="#41525f" stroke-width="1.500"/><path d="M-8-102L0-88l8-14z" fill="${c.c1}"/><path d="M6-62h12v13H6z" fill="#50636f"/><path d="M8-62v-5M11-62v-7" stroke="#facc15" stroke-width="1.800"/>
+<path d="M-20-96q-11 12-9 42" fill="none" stroke="#566a7a" stroke-width="10" stroke-linecap="round"/><circle cx="-28" cy="-50" r="5" fill="#e0ac7e"/>
+${prop==='wave'?`<path d="M20-94q15-4 19-28" fill="none" stroke="#566a7a" stroke-width="10" stroke-linecap="round"/><circle cx="40" cy="-128" r="6" fill="#e0ac7e"/><path d="M37-133l-2-7M41-134v-8M45-132l3-7" stroke="#e0ac7e" stroke-width="3" stroke-linecap="round"/>`
+:`<path d="M20-94q14 12 10 32" fill="none" stroke="#566a7a" stroke-width="10" stroke-linecap="round"/><circle cx="29" cy="-58" r="5.500" fill="#e0ac7e"/>${prop==='ball'?'<circle cx="32" cy="-44" r="12" fill="#fff" stroke="#111"/><path d="M32-50l5 4-2 6h-6l-2-6z" fill="#111"/>':''}`}
+<circle cx="-28" cy="-41" r="5" fill="none" stroke="#facc15" stroke-width="1.600"/><path d="M-30-37l-3 10M-27-36v11M-25-37l4 9" stroke="#facc15" stroke-width="2"/>
+<g transform="translate(0 -116) scale(1.150)"><path d="M-5 5h10v10H-5z" fill="#cf9a6c"/><circle cx="-13" cy="-4" r="3" fill="#e0ac7e"/><circle cx="13" cy="-4" r="3" fill="#e0ac7e"/><ellipse cy="-6" rx="13" ry="15" fill="#e0ac7e"/><path d="M-13-4v-7h3zM13-4v-7h-3z" fill="#d6d3d1"/><circle cx="-5" cy="-6" r="1.600" fill="#111"/><circle cx="5" cy="-6" r="1.600" fill="#111"/><path d="M-9-10l6-1M9-10l-6-1" stroke="#e7e5e4" stroke-width="2"/><path d="M-5 5q5 4 10 0" fill="none" stroke="#7f1d1d" stroke-width="1.600"/><path d="M-9 3q4-6 9-3 5-3 9 3-5 1-9-1-4 2-9 1z" fill="#e7e5e4"/>
+<path d="M-15-12q-3-9 8-11 13-3 21 4 4 4 2 7z" fill="#3b4652"/><path d="M-15-12q-1-3 0-4 14 3 31 1v3z" fill="${sbLight(c.c1)||colorDist(c.c1,'#3b4652')>90?c.c1:c.c2}"/><path d="M4-13q12-2 17 3-8 1-17 0z" fill="#27303a"/></g></g>`}
+function startSceneSvg(c, o){const lv=c.lg,G=430,L=-520,R=910;let s='';
+// Abendhimmel in klaren Streifen
+[['#101a3d',-400,530],['#1b2857',130,90],['#37386f',220,70],['#7a4672',290,55],['#c9605a',345,40],['#f2a25c',385,60]].forEach(b=>s+=`<rect x="${L}" y="${b[1]}" width="${R-L}" height="${b[2]+1}" fill="${b[0]}"/>`);
+for(let i=0;i<46;i++)s+=`<circle cx="${L+(i*139)%(R-L)}" cy="${-130+(i*67)%290}" r="${i%4?1:1.6}" fill="#e2e8f0" opacity=".8"/>`;
+s+=`<path d="M${L} ${G}V392${Array.from({length:30},(_,i)=>{const h=[14,26,8,34,18,10,22][i%7];return `h16V${398-h}h24V396h8`}).join('')}V${G}z" fill="#2a2748"/>`;
+const pyl=(x,h)=>{let r=`<path d="M${x-26} ${G-h}l-95 190h242l-95-190z" fill="#fef3c7" opacity=".07"/><path d="M${x-4} ${G}l2-${h}h4l2 ${h}z" fill="#8392a5"/><rect x="${x-27}" y="${G-h-26}" width="54" height="30" rx="3" fill="#28364a"/>`;for(let a=0;a<4;a++)for(let b=0;b<2;b++)r+=`<circle cx="${x-19+a*12.7}" cy="${G-h-18+b*13}" r="4.600" fill="#fffbe0"/>`;return r+`<circle cx="${x}" cy="${G-h-11}" r="48" fill="#fef3c7" opacity=".13"/>`};
+const gate=(x,w,h)=>`<path d="M${x-w/2} ${G}v-${h}h${w}v${h}z" fill="#fde68a"/><path d="M${x-w/4} ${G}v-${h}M${x} ${G}v-${h}M${x+w/4} ${G}v-${h}" stroke="#a16207" stroke-width="2"/>`;
+// Arena (1. und 2. Liga)
+if(lv<=2){const w=lv===1?292:235,h=lv===1?150:112,x0=195-w,x1=195+w,T=G-h;
+ s+=pyl(x0+34,h+120)+pyl(x1-34,h+120);if(lv===1&&!o.t)s+=pyl(195-120,h+112)+pyl(195+120,h+112);
+ s+=`<path d="M${x0} ${T+14}Q195 ${T-58} ${x1} ${T+14}z" fill="#fef3c7" opacity=".55"/>`;
+ s+=`<path d="M${x0} ${G}L${x0-14} ${T+16}Q195 ${T-36} ${x1+14} ${T+16}L${x1} ${G}z" fill="#243044"/><clipPath id="sb-fc"><path d="M${x0} ${G}L${x0-14} ${T+16}Q195 ${T-36} ${x1+14} ${T+16}L${x1} ${G}z"/></clipPath><g clip-path="url(#sb-fc)">`;
+ for(let x=x0-16,i=0;x<x1+16;x+=23,i++)s+=`<path d="M${x} ${T-40}h17v${h-26}h-17z" fill="${i%2?c.c2:c.c1}"/>`;
+ s+=`<rect x="${x0-16}" y="${G-58}" width="${w*2+32}" height="8" fill="#e2e8f0"/><rect x="${x0-16}" y="${G-50}" width="${w*2+32}" height="50" fill="#1a2436"/>`;
+ for(let x=x0+6;x<x1;x+=23)s+=`<rect x="${x}" y="${G-40}" width="15" height="17" fill="#fde68a" opacity="${(x*7)%3?'.9':'.35'}"/>`;
+ s+=`</g><path d="M${x0-24} ${T+18}Q195 ${T-42} ${x1+24} ${T+18}l-4-13Q195 ${T-58} ${x0-20} ${T+5}z" fill="#f1f5f9"/>`+gate(195,104,44);
+ s+=`<rect x="151" y="${G-142}" width="88" height="82" rx="8" fill="#0f172a" stroke="#f1f5f9" stroke-width="3"/>`;
+// Kleines Stadion (3. Liga und Regionalliga)
+}else if(lv<=4){const w=lv===3?190:140,h=lv===3?88:66,x0=195-w,x1=195+w;
+ s+=pyl(x0-40,lv===3?185:150)+pyl(x1+40,lv===3?185:150);
+ s+=`<path d="M${x0} ${G}v-${h}H${x1}v${h}z" fill="#334155"/>`;for(let x=x0+6,i=0;x<x1-12;x+=20,i++)s+=`<path d="M${x} ${G-h+8}h14v${h-48}h-14z" fill="${i%2?c.c2:c.c1}"/>`;
+ for(let x=x0+10;x<x1-10;x+=28)s+=`<rect x="${x}" y="${G-32}" width="14" height="14" fill="#fde68a" opacity=".85"/>`;
+ s+=`<path d="M${x0-16} ${G-h-2}L${x0-4} ${G-h-16}H${x1+4}L${x1+16} ${G-h-2}z" fill="#e2e8f0"/>`+gate(195,76,36)+`<rect x="161" y="${G-h-38}" width="68" height="66" rx="7" fill="#0f172a" stroke="#f1f5f9" stroke-width="3"/>`;
+// Vereinsheim (Oberliga)
+}else{
+ for(let i=0;i<15;i++){const x=L+40+i*97;if(x>60&&x<330)continue;s+=`<path d="M${x} ${G}v-40" stroke="#3b2618" stroke-width="7"/><circle cx="${x}" cy="${G-62}" r="33" fill="#1d4430"/><circle cx="${x-9}" cy="${G-70}" r="15" fill="#285a3f"/>`}
+ s+=pyl(20,128)+`<path d="M104 ${G}v-62h182v62z" fill="#d9cbb0"/><path d="M92 ${G-60}l24-40h158l24 40z" fill="${c.c1}"/><path d="M92 ${G-60}h206v6H92z" fill="${c.c2}"/>`;
+ [120,148,228,256].forEach(x=>s+=`<rect x="${x}" y="${G-44}" width="20" height="18" fill="#fde68a" stroke="#6b4a2b" stroke-width="2"/>`);
+ s+=`<rect x="183" y="${G-44}" width="26" height="44" fill="#6b4a2b"/>`;
+ for(let x=L;x<R;x+=17)if(x<88||x>300)s+=`<path d="M${x} ${G}v-20h9v20z" fill="#8a6238"/>`;
+ s+=`<g transform="translate(322 ${G+12})"><path d="M-15-22h30l-5 12h-20z" fill="#111827"/><path d="M-8-10l-6 16M8-10l6 16" stroke="#111827" stroke-width="3"/><path d="M-8-28q-5-8 0-15t0-14M6-30q-5-8 0-14" stroke="#e2e8f0" stroke-width="3" fill="none" opacity=".45"/></g>`;}
+// Vorplatz
+const gr=lv>=5;s+=`<rect x="${L}" y="${G}" width="${R-L}" height="700" fill="${gr?'#22452f':'#2b3244'}"/><path d="M${195-52} ${G}h104l150 700h-404z" fill="${gr?'#5d4a36':'#3a4359'}"/>${gr?'':`<path d="M150 ${G}h90l70 110H80z" fill="#fde68a" opacity=".14"/>`}`;
+const N=lv===1?14:lv===2?10:lv<5?6:3;for(let i=0;i<N;i++){const x=(lv<5?25:215)+(i*97)%(lv<5?340:150),y=G+13+(i*5)%22,k=.8+(y-G)/70;s+=`<g transform="translate(${x} ${y}) scale(${k})"><path d="M-4 0v-11h8V0z" fill="#111827"/><path d="M-6-10q0-13 6-13t6 13z" fill="${i%3===0?'#475569':i%2?c.c1:c.c2}"/><circle cy="-27" r="4.500" fill="${['#e8b48c','#b47b4f','#edbe93'][i%3]}"/><path d="M-5-22h10" stroke="${i%2?c.c2:c.c1}" stroke-width="3"/></g>`}
+if(o.m)s+=drawStartManni(...o.m,c,o.prop);
+return `<svg viewBox="${o.vb}" preserveAspectRatio="none" aria-hidden="true">${s}</svg>`}
+const START_LOGO = `<svg viewBox="0 0 360 150" style="display:block;width:100%" role="img" aria-label="Bundesliga Manager Ultimate"><g font-family="-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-weight="900">${[['#07102b',4],['#facc15',0]].map(([f,d])=>`<g fill="${f}" ${d?`stroke="${f}" stroke-width="7" stroke-linejoin="round"`:''} transform="translate(${d} ${d})"><text x="8" y="50" font-size="52" textLength="340" lengthAdjust="spacingAndGlyphs">BUNDESLIGA</text><text x="8" y="111" font-size="74" textLength="340" lengthAdjust="spacingAndGlyphs">MANAGER</text></g>`).join('')}<path d="M8 121h344v25H8z" fill="#dc2626"/><text x="18" y="139.500" font-size="16" fill="#fff" textLength="142">ULTIMATE</text><text x="342" y="139.500" font-size="16" fill="#fff" text-anchor="end">Saison 26/27</text></g></svg>`;
+const startFace = c => `<svg viewBox="-34 -36 68 84" aria-hidden="true"><path d="M-30 52q0-38 30-38t30 38z" fill="${c.c1}" stroke="#0005"/><path d="M-8 14L0 26l8-12z" fill="${c.c2}"/><path d="M-5 5h10v11H-5z" fill="#d9a077"/><ellipse cy="-6" rx="13" ry="15" fill="#e2a87e"/><circle cx="-5" cy="-6" r="1.600"/><circle cx="5" cy="-6" r="1.600"/><path d="M-6 1q6 6 12 0" fill="none" stroke="#7f1d1d" stroke-width="1.800"/><path d="M-14-8q-1-17 14-17t14 17q-4-9-14-9t-14 9z" fill="#4a2c17"/></svg>`;
+// Zeichnet die Szene passend zur Fläche. k = Pixel je Einheit, (x0,y0) = linke obere Ecke im Bild
+function drawStartScene() {
+  const root = document.getElementById('screen-start'), box = document.getElementById('sb-sc');
+  if (!root || !box || root.classList.contains('hidden')) return;
+  const W = root.clientWidth || 390, H = root.clientHeight || 844, wide = W >= 760 && W > H, step = startWizardStep, c = startClub(selStartId);
+  root.classList.toggle('wide', wide);
+  root.classList.toggle('title', step === 0);
+  root.classList.toggle('pass', step === 2);
+  const safe = document.getElementById('sb-safe').offsetHeight || 0, c2h = Math.round(H * .355);
+  box.style.height = step === 0 ? H + 'px' : wide ? '' : safe + (step === 2 ? (H < 700 ? 150 : 205) : Math.max(204, Math.min(430, c2h))) + 'px';
+  const w = box.clientWidth || W, h = box.clientHeight || H;
+  const club = step === 1 ? `<div class="sb-club" style="--c1:${c.c1}">${renderClubLogo(c.id, 52)}<div style="min-width:0;"><h2>${escHtml(c.name)}</h2><p>Anspruch: ${getStartClaim(c)}</p><p>Stärke ${c.str}, ${fmtShort(c.bud)}${getStartCup(c.id) ? ', ' + getStartCup(c.id) : ''}</p></div></div>` : '';
+  const vis = h - (club ? (wide && W >= 900 && H >= 600 ? 112 : 88) : 0);
+  let k, x0, y0, mx, my, ms;
+  if (step === 0 && wide) { k = Math.max(w / 1090, h / 620); x0 = 195 - w / k / 2; y0 = 620 - h / k; ms = 1.75; mx = Math.max(-130, x0 + 120); my = 585; }
+  else if (step === 0) { k = Math.min(w / 390, 1.6); x0 = 195 - w / k / 2; const feet = h - document.getElementById('sb-menu').offsetHeight - 34; y0 = 604 - feet / k; ms = 1.25; mx = x0 + 88; my = 604; }
+  else if (wide) { k = Math.max(w / 620, vis / 560); x0 = 195 - w / k / 2; y0 = 560 - vis / k; ms = 1.5; mx = x0 + 105; my = 540; }
+  else if (step === 1) { k = Math.min(w / 390, 1.4); x0 = 195 - w / k / 2; y0 = 464 - vis / k; ms = .85; mx = x0 + 52; my = 458; }
+  else { k = Math.min(w / 390, 1.4); x0 = 195 - w / k / 2; ms = 1.3; mx = x0 + 70; my = 566; y0 = Math.min(536 - h / k, my - 148 * ms - safe / k); }
+  const px = x => Math.round((x - x0) * k), py = y => Math.round((y - y0) * k), headTop = my - 146 * ms;
+  const say = step === 0 ? 'Da bist du ja, Trainer. Ich hab schon mal Licht gemacht.' : step === 1 ? getStartLine(c) : startHotseatCount > 1 ? 'Und wer bekommt welchen Ausweis?' : 'Und wen darf ich auf den Ausweis schreiben?';
+  const side = !wide && (step !== 1 || py(headTop) - safe < 78), bw = Math.min(270, w - 28);
+  let sayPos;
+  if (side) { const l = px(mx + (step === 0 ? 48 : 34) * ms) + (step === 0 ? 12 : 10); sayPos = `left:${l}px; max-width:${Math.min(260, w - l - 36)}px; top:${step === 0 ? py(482) : Math.max(safe + 12, py(headTop) + 10)}px;`; }
+  else { const l = Math.max(12, Math.min(px(mx) - 60, w - bw - 12)); sayPos = `left:${l}px; max-width:${bw - 28}px; bottom:${Math.round(h - py(headTop) + 12)}px; --t:${Math.max(14, px(mx) - l - 10)}px;`; }
+  const cr = c.lg <= 2 ? [163, 297, 64] : c.lg === 3 ? [171, 313, 48] : c.lg === 4 ? [171, 335, 48] : [175, 331, 42], cs = Math.round(cr[2] * k);
+  const lw = Math.min(500, w - 44, h * .58);
+  box.innerHTML = startSceneSvg(c, { vb: `${x0} ${y0} ${w / k} ${h / k}`, t: step === 0, m: [mx, my, ms], prop: step === 0 ? 'wave' : step === 1 ? 'ball' : '' })
+    + `<div class="sb-crest" style="left:${px(cr[0])}px; top:${py(cr[1])}px;">${renderClubLogo(c.id, cs)}</div>`
+    + (step === 0 ? `<h1 class="sb-logo" style="width:${Math.round(lw)}px; left:${Math.round(wide && h < 520 ? w * .95 - 180 - lw / 2 : (w - lw) / 2)}px; top:${safe + Math.round(Math.min(36, h * .042))}px;">${START_LOGO}</h1>` : '')
+    + `<div class="sb-say${side ? ' l' : ''}" style="${sayPos}">${say}</div>` + club;
+}
+function renderStartMenu() {
+  const el = document.getElementById('sb-menu');
+  if (!el) return;
+  const b = (t, f, g) => `<button type="button" class="sb-b${g ? ' g' : ''}" onclick="${f}">${t}</button>`, back = b('◀ Zurück', "setStartMenu('main')");
+  el.innerHTML = startMenu === 'multi' ? `<div class="sb-row">${[2, 3, 4].map(n => b(n + ' Spieler', `beginStart('multi',${n})`, 1)).join('')}</div>${back}`
+    : startMenu === 'online' ? b('Raum eröffnen', "beginStart('host',1)", 1) + b('Mit Code beitreten', "openOnlineLobbyModal('join')") + back
+    : b('Neue Karriere', "beginStart('solo',1)", 1) + b('Spielstand laden', 'openSaveManager(true)') + `<div class="sb-row">${b('2 bis 4 Spieler', "setStartMenu('multi')")}${b('Online', "setStartMenu('online')")}</div>`;
+}
+function setStartMenu(m) { startMenu = m; renderStartMenu(); drawStartScene(); }
+function beginStart(mode, n) {
+  startMode = mode;
+  startTouched = true;
+  startHotseatSlots[0].clubId = selStartId;
+  // Der Verein der Titelseite kann schon einem anderen Manager gehören
+  for (let i = 1; i < n; i++) if (startHotseatSlots.slice(0, i).some(s => s.clubId === startHotseatSlots[i].clubId)) {
+    startHotseatSlots[i].clubId = DE_CLUBS_RAW.find(r => !startHotseatSlots.some(s => s.clubId === r[0]))[0];
+  }
+  startHotseatIdx = 0;
+  startPicked = [];
+  setStartHotseatCount(n);
+  setStartWizardStep(1);
+}
+function startBack() {
+  if (startWizardStep === 2) { setStartWizardStep(1); return; }
+  if (startHotseatCount > 1 && startHotseatIdx > 0) { selectStartHotseatSlot(startHotseatIdx - 1); return; }
+  setStartWizardStep(0);
+}
+function startNext() {
+  startPicked[startHotseatIdx] = true;
+  if (startHotseatIdx < startHotseatCount - 1) { selectStartHotseatSlot(startHotseatIdx + 1); document.getElementById('sb-body-1').scrollTop = 0; return; }
+  if (startHotseatCount > 1) selectStartHotseatSlot(0);
+  setStartWizardStep(2);
+}
+function startGo() {
+  if (startMode === 'host') openOnlineLobbyModal('create');
+  else startNewGame();
+}
+function renderStartPass() {
+  const c = startClub(selStartId), pass = document.getElementById('sb-pass');
+  if (!pass) return;
+  pass.style.setProperty('--c1', c.c1); pass.style.setProperty('--c2', c.c2); pass.style.setProperty('--t1', sbLight(c.c1) ? '#111' : '#fff');
+  document.getElementById('sb-pass-head').innerHTML = `${renderClubLogo(c.id, 34)}<span>${escHtml(c.name)}</span>`;
+  document.getElementById('sb-face').innerHTML = startFace(c);
+  document.getElementById('sb-go').textContent = startMode === 'host' ? 'Weiter zum Online-Raum' : 'Karriere starten';
+  const diff = document.getElementById('start-diff-sel').value;
+  document.getElementById('sb-seg').innerHTML = [['normal', 'Normal', 'zum Einsteigen'], ['profi', 'Profi', 'ausgewogen'], ['legende', 'Legende', 'knallhart']].map(d => `<button type="button" class="${d[0] === diff ? 'on' : ''}" aria-pressed="${d[0] === diff}" onclick="setStartDiff('${d[0]}')">${d[1]}<small>${d[2]}</small></button>`).join('');
+  renderStartRules();
+}
+function setStartDiff(v) { document.getElementById('start-diff-sel').value = v; renderStartPass(); }
+// Online übernimmt beim Start nur die Verletzungsregel (onlineHostStartMatchCareer)
+const getStartRules = () => startMode === 'host' ? START_RULES.slice(0, 1) : START_RULES;
+function renderStartRules() {
+  const list = getStartRules(), off = list.filter(r => !r[2]()).length;
+  document.getElementById('sb-rules-sum').textContent = !off ? 'Alles an, wie empfohlen' : `${off} ausgeschaltet`;
+  document.getElementById('sb-rules').innerHTML = list.map((r, i) => `<div class="sb-rule"><div>${r[0]}<small>${r[1]}</small></div><button type="button" class="${r[2]() ? 'on' : ''}" aria-pressed="${r[2]()}" aria-label="${r[0]}" onclick="toggleStartRule(${i})">${r[2]() ? 'An' : 'Aus'}</button></div>`).join('');
+}
+function toggleStartRule(i) { const r = START_RULES[i]; r[3](!r[2]()); renderStartRules(); }
 
 function setStartWizardStep(step) {
-  startWizardStep = step === 2 ? 2 : 1;
-  const s1 = document.getElementById('start-step-1');
-  const s2 = document.getElementById('start-step-2');
-  const i1 = document.getElementById('wiz-ind-1');
-  const i2 = document.getElementById('wiz-ind-2');
-  if (s1) s1.classList.toggle('hidden', startWizardStep !== 1);
-  if (s2) s2.classList.toggle('hidden', startWizardStep !== 2);
-  if (i1) { i1.classList.toggle('active', startWizardStep === 1); i1.classList.toggle('done', startWizardStep === 2); }
-  if (i2) { i2.classList.toggle('active', startWizardStep === 2); i2.classList.remove('done'); }
-  renderStartWizardSummary();
+  startWizardStep = step === 2 ? 2 : step === 1 ? 1 : 0;
+  [['sb-menu', 0], ['start-step-1', 1], ['start-step-2', 2]].forEach(([id, n]) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', n !== startWizardStep); });
+  if (!startWizardStep) { startMenu = 'main'; renderStartMenu(); }
+  const body = document.getElementById('sb-body-' + startWizardStep);
+  if (body) body.scrollTop = 0;
+  renderStartGrid();
 }
 
 function showStartScreen() {
@@ -16647,9 +16674,14 @@ function showStartScreen() {
   updateStartKaderBtn();
   updateStartStadBtn();
   updateStartTrophyBtn();
-  renderStartGrid();
-  setStartWizardStep(1);
+  updateStartChantsBtn();
+  if (!startTouched) { // Titelseite zeigt jedes Mal einen anderen Bundesligisten
+    const pool = DE_CLUBS_RAW.filter(r => r[12] === 'bl1');
+    selStartId = pool[Math.floor(Math.random() * pool.length)][0];
+  }
+  setStartWizardStep(0);
 }
+window.addEventListener('resize', () => { if (!state) drawStartScene(); });
 function populateSubleagueSelect(selId, tier, currentLid) {
   const sel = document.getElementById(selId);
   if (!sel) return;
@@ -16672,52 +16704,71 @@ function pickFirstClubInStart() {
   const first = DE_CLUBS_RAW.find(r => r[12] === startLid);
   if (first) selStartId = first[0];
 }
-function setStartLeague(lg) {
-  startLg = lg;
+function clearStartSearch() {
   startSearch = '';
   const srch = document.getElementById('start-club-search');
   if (srch) srch.value = '';
-  [1,2,3,4,5,'pl','ch','es','it'].forEach(i => { const el = document.getElementById(`st-${i}`); if (el) el.classList.toggle('active', i === lg); });
+}
+// Stellt Land, Liga und Staffel auf den Verein ein
+function showStartLeagueOf(cid) {
+  const c = startClub(cid);
+  startLid = c.lid;
+  startLg = Object.keys(START_DIRECT).find(k => START_DIRECT[k] === c.lid) || c.lg;
+  clearStartSearch();
+  populateSubleagueSelect('start-subleague-sel', startLg, startLid);
+}
+function setStartLeague(lg) {
+  startLg = lg;
+  clearStartSearch();
   const lgs = getLeaguesByTier(lg);
-  const directMap = { pl:'pl1', ch:'eng_ch', es:'es1', it:'it1' };
-  startLid = directMap[lg] || ((lg === 4 && RL_IDS.includes('rl_sw')) ? 'rl_sw' : (lg === 5 ? 'ol_bw' : lgs[0].id));
+  startLid = START_DIRECT[lg] || ((lg === 4 && RL_IDS.includes('rl_sw')) ? 'rl_sw' : (lg === 5 ? 'ol_bw' : lgs[0].id));
   populateSubleagueSelect('start-subleague-sel', lg, startLid);
-  if (srch) srch.style.gridColumn = lgs.length > 1 ? 'span 1' : 'span 2';
   pickFirstClubInStart();
   renderStartGrid();
 }
+// Kurzer Vereinsname für die Kacheln
+function getStartTileName(r) {
+  if (r[1] > 2 || !/^(bl1|bl2)$/.test(r[12])) return r[2];
+  return r[2].replace(/^((1\. |TSG 1899 |SV |FC |SC |VfB |VfL |RB |Bayer 04 |Borussia |Eintracht (?=Frankfurt)|FSV )+)/, '').replace("M'gladbach", 'Gladbach');
+}
 function renderStartGrid() {
+  const grid = document.getElementById('club-select-grid');
+  if (!grid) return;
+  renderStartHotseatRoster();
   const q = (startSearch || '').trim().toLowerCase();
   const list = q
     ? DE_CLUBS_RAW.filter(r => r[2].toLowerCase().includes(q) || r[3].toLowerCase().includes(q) || getLeagueName(r[12]).toLowerCase().includes(q)).slice(0, 60)
     : DE_CLUBS_RAW.filter(r => r[12] === startLid);
-  const cntEl = document.getElementById('start-league-count');
-  if (cntEl) cntEl.textContent = q ? `Suche: ${list.length} Treffer` : `${getLeagueName(startLid)} (${list.length} Klubs)`;
-  document.getElementById('club-select-grid').innerHTML = list.map(r => {
-    const [id, lg, name, short, c1, c2, bud, st, si, vp, str, u23, lid] = r;
-    const tag = ['fcb','lev','bvb','vfb',...PL_INIT_UCL,...ES_INIT_UCL,...IT_INIT_UCL].includes(id)?'<span class="pill lp-ucl">UCL</span>':['rbl','sge',...PL_INIT_UEL,...ES_INIT_UEL,...IT_INIT_UEL].includes(id)?'<span class="pill lp-uel">UEL</span>':['scf',...PL_INIT_UECL,...ES_INIT_UECL,...IT_INIT_UECL].includes(id)?'<span class="pill lp-uecl">UECL</span>':(q?`<span class="pill lp-${lg}">${getLeagueShort(lid)}</span>`:'');
-    return `<div class="club-card ${id===selStartId?'selected':''}" onclick="selectStartClubForHotseat('${id}')">
-      <div class="flex-center" style="justify-content:flex-start; gap:6px;">
-        ${renderClubLogo(id, 26)}
-        <div style="min-width:0; flex:1;">
-          <div style="font-weight:800; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${name}</div>
-          <div class="mono text-muted" style="font-size:9.5px;">⚡${str} • ${fmtShort(bud)} ${tag}</div>
-        </div>
-      </div>
-    </div>`;
-  }).join('') || '<div class="text-muted" style="padding:12px; grid-column:1/-1; text-align:center;">Kein Verein gefunden.</div>';
-  document.getElementById('selected-club-label').textContent = getClubInfo(selStartId).name;
+  const land = START_LANDS.find(l => l[1].some(x => x[0] === startLg)) || START_LANDS[0];
+  const key = v => typeof v === 'string' ? `'${v}'` : v;
+  document.getElementById('sb-lands').innerHTML = START_LANDS.map(l => `<button type="button" class="${l === land ? 'on' : ''}" aria-pressed="${l === land}" onclick="setStartLeague(${key(l[1][0][0])})">${l[0]}</button>`).join('');
+  const lgBox = document.getElementById('sb-lg');
+  lgBox.classList.toggle('hidden', land[1].length < 2);
+  lgBox.innerHTML = land[1].map(x => `<button type="button" class="${x[0] === startLg ? 'on' : ''}" aria-pressed="${x[0] === startLg}" onclick="setStartLeague(${key(x[0])})">${x[1]}</button>`).join('');
+  grid.innerHTML = list.map(r => `<button type="button" class="sb-k ${r[0] === selStartId ? 'on' : ''}" aria-pressed="${r[0] === selStartId}" onclick="selectStartClubForHotseat('${r[0]}')">${renderClubLogo(r[0], 40)}<b>${escHtml(getStartTileName(r))}</b>${q ? `<small>${getLeagueShort(r[12])}</small>` : ''}</button>`).join('') || '<div class="sb-none">Kein Verein gefunden. Prüfe die Schreibweise.</div>';
+  const next = document.getElementById('sb-next'), nx = startHotseatCount > 1 && startHotseatSlots[startHotseatIdx + 1];
+  if (next) next.textContent = startHotseatIdx < startHotseatCount - 1 && nx ? `Weiter: ${nx.name.trim() || 'Manager ' + (startHotseatIdx + 2)}` : startHotseatCount > 1 ? 'Zu den Ausweisen' : 'Zum Ausweis';
+  if (startWizardStep === 2) renderStartPass();
+  drawStartScene();
 }
 function selectStartClubForHotseat(cid) {
   if (startHotseatCount > 1) {
     const takenBy = startHotseatSlots.slice(0, startHotseatCount).findIndex((s, i) => i !== startHotseatIdx && s.clubId === cid);
-    if (takenBy >= 0) { showToast(`Bereits von Manager ${takenBy + 1} gewählt!`); return; }
-    startHotseatSlots[startHotseatIdx].clubId = cid;
+    if (takenBy >= 0 && !startPicked[takenBy]) { // nur vorbelegt, noch nicht gewählt: bekommt einen anderen Verein
+      startHotseatSlots[takenBy].clubId = DE_CLUBS_RAW.find(r => r[0] !== cid && !startHotseatSlots.some(s => s.clubId === r[0]))[0];
+    } else if (takenBy >= 0) { showToast(`Den Verein hat schon ${startHotseatSlots[takenBy].name.trim() || 'Manager ' + (takenBy + 1)}.`); return; }
   }
+  startHotseatSlots[startHotseatIdx].clubId = cid;
+  startPicked[startHotseatIdx] = true;
   selStartId = cid;
-  renderStartHotseatRoster();
+  // Bei einem Suchtreffer Land und Liga mitziehen, die Trefferliste bleibt stehen
+  const c = startClub(cid);
+  if (c.lid !== startLid) {
+    startLid = c.lid;
+    startLg = Object.keys(START_DIRECT).find(k => START_DIRECT[k] === c.lid) || c.lg;
+    populateSubleagueSelect('start-subleague-sel', startLg, startLid);
+  }
   renderStartGrid();
-  renderStartWizardSummary();
 }
 
 function startNewGame() {
