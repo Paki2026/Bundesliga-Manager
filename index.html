@@ -1015,6 +1015,18 @@
   .pp-tab .za { background: #8fb79a; } .pp-tab .zb { background: #9db7c9; } .pp-tab .zc { background: #b9aed0; } .pp-tab .zr { background: #dfb684; } .pp-tab .zd { background: #d39a92; }
   .pp-letter { margin: 0 0 12px; padding: 0 0 10px; border-bottom: 1px dotted #8c8571; } .pp-letter p { margin: 0; font: italic 16px/1.45 Georgia, serif; } .pp-letter cite { display: block; margin-top: 3px; font: 700 12.5px/1.4 Arial, sans-serif; color: #4a4f57; }
   .pp-tips > div { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dotted #8c8571; font: 13px/1.4 Arial, sans-serif; } .pp-tips span { flex: 1; min-width: 0; } .pp-tips span strong { display: block; font-size: 14px; } .pp-tips b { font: 900 16px/1 Arial, sans-serif; } .pp-tips + .pp-note { margin-top: 9px; }
+  /* Jahrbuch und Anruf der Zeitung */
+  #modal-paperbook .pp-turn { margin-top: 12px; } .pb-no { align-self: center; font: 700 13px/1 Arial, sans-serif; color: #30353c; } .pb-btn { min-height: 48px; margin-top: 10px; }
+  .pb-years { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 10px; } .pb-years button { flex: none; min-height: 40px; padding: 4px 12px; border: 1.5px solid #15181d; background: #e9e1cc; color: #15181d; font: 700 14px/1 Arial, sans-serif; cursor: pointer; } .pb-years button[aria-current] { background: #15181d; color: #fff; }
+  .pb-sum { display: grid; grid-template-columns: repeat(4, 1fr); border: 1.5px solid #15181d; text-align: center; font: 700 12px/1.3 Arial, sans-serif; color: #30353c; } .pb-sum > div { padding: 8px 2px; } .pb-sum > div + div { border-left: 1px solid #b9ae91; } .pb-sum b { display: block; font: 900 clamp(17px, 5.4cqw, 28px)/1.1 Georgia, serif; color: #15181d; }
+  .pb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; align-items: start; } @container (min-width: 560px) { .pb-grid { grid-template-columns: repeat(4, 1fr); } }
+  .pb-grid button { display: block; padding: 0; border: 0; background: none; color: #15181d; text-align: left; cursor: pointer; min-width: 0; } .pb-grid svg:not(svg svg) { display: block; width: 100%; height: auto; border: 1.5px solid #15181d; box-shadow: 2px 3px 0 rgba(21,24,29,.25); } .pb-grid span { display: block; margin-top: 6px; font: 12.5px/1.3 Arial, sans-serif; color: #4a4f57; } .pb-grid strong { display: block; font: 800 15px/1.2 Georgia, serif; overflow-wrap: anywhere; }
+  .pb-grid button:focus-visible svg:not(svg svg), .pb-grid button:hover svg:not(svg svg) { outline: 3px solid #b88a1e; }
+  .pb-moods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pb-moods > div { display: flex; gap: 9px; align-items: center; font: 13px/1.35 Arial, sans-serif; } .pb-moods span { min-width: 0; } .pb-moods strong { display: block; font-size: 14px; }
+  .pp-open-book { display: block; width: 100%; min-height: 46px; margin-top: 12px; border: 1.5px solid #15181d; background: #15181d; color: #fff; font: 700 14px/1.2 Arial, sans-serif; cursor: pointer; }
+  .pp-call { border: 1.5px solid #15181d; padding: 10px 12px; margin: 0 0 14px; background: #efe7d2; } .pp-call .pp-by { margin-bottom: 6px; } .pp-call .q { font: italic 14px/1.45 Georgia, serif; margin: 0 0 6px; } .pp-call .a { font: 800 17px/1.3 Georgia, serif; margin: 0 0 6px; } .pp-call .v { font-size: 14px; line-height: 1.45; margin: 0; }
+  .pc-head { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; } .pc-head .pp-face { width: 64px; height: 64px; } .pc-head small { display: block; font-size: 13px; color: var(--muted); } #story-body .pc-head h2 { margin: 2px 0 0; }
+  .pc-q { font-size: 16px; } #story-body .pc-a { display: block; text-align: left; padding: 10px 12px; white-space: normal; height: auto; } .pc-a strong { display: block; font-size: 14.5px; line-height: 1.35; } .pc-a small { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 500; color: var(--muted); } #story-body .pc-later { background: none; border-color: transparent; color: var(--muted); }
   @keyframes ppTurn { from { transform: perspective(900px) rotateY(var(--ta)); opacity: .25; } }
   @media (prefers-reduced-motion: no-preference) { .pp-tr { --ta: 38deg; animation: ppTurn .32s ease-out; } .pp-tl { --ta: -38deg; animation: ppTurn .32s ease-out; } }
   .paper-masthead {
@@ -4653,6 +4665,16 @@
         <button class="btn btn-blue btn-sm" onclick="closeModal('modal-newspaper'); openMatchReport();">Spielbericht</button>
         <button class="btn btn-green retro-title" style="padding:10px;" onclick="closeNewspaperModal()">Weiter ins Büro ▶</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: JAHRBUCH DER ZEITUNG -->
+<div id="modal-paperbook" class="modal-overlay" style="z-index:170;" role="dialog" aria-modal="true" aria-label="Jahrbuch">
+  <div class="modal-box" style="max-width:780px; background:transparent; border:none; box-shadow:none; padding:4px;">
+    <div class="paper-sheet">
+      <div id="paperbook-content"></div>
+      <div class="paper-sticky-actions" style="margin-top:10px;"><button class="btn btn-green btn-block" style="min-height:46px;" onclick="closeModal('modal-paperbook')">Schließen</button></div>
     </div>
   </div>
 </div>
@@ -14127,7 +14149,7 @@ const MANAGER_STATE_FIELDS = [
   'userClubId','managerName','sponsor','sponsors','staff','staffMeta',
   'autoTraining','trainedThisWeek','lastTrainReport','subCfg',
   'uefaEarnings','offers','lastReport','fin','mkt','training',
-  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState','bmhDyn','priv','story','paperLog','paperLast','paperDuel','paperStory','paperPress','paperTips'
+  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState','bmhDyn','priv','story','paperLog','paperLast','paperDuel','paperStory','paperPress','paperTips','paperArchive','paperCall'
 ];
 
 const AUTO_MODULES_DEF = [
@@ -14554,6 +14576,9 @@ function getOfficeTasks() {
   const dyn = ensureBmhDyn();
   if (dyn && dyn.pendingEvent) add('event', 'red', '❗', dyn.pendingEvent.title, 'Wartet auf deine Entscheidung', 'Entscheiden', 'openDilemmaModal()');
   if (dyn && dyn.pendingOffer) add('poach', 'red', '✉️', `${dyn.pendingOffer.name} will dich als Trainer`, `${dyn.pendingOffer.leagueShort}, Budget ${fmtShort(dyn.pendingOffer.budget + dyn.pendingOffer.signBonus)}`, 'Prüfen', 'openPoachModal()');
+
+  const press = ensurePaperCall(sched);
+  if (press) add('press', 'info', '📞', 'Der Fußball-Bote ruft an', `${PAPER_REPORTERS[press.who].n} hat eine Frage`, 'Abheben', 'openPaperCall()');
 
   if (uc.budget < 0) add('cash', 'red', '🏦', 'Konto im Minus', `${fmtShort(uc.budget)}, Dispo-Zinsen laufen`, 'Zur Bank', "officeSub='finances'; finSub='bank'; renderCurrentTab();");
   else {
@@ -15168,9 +15193,11 @@ function roomOpenTrophies() {
 function roomPhone() {
   const dyn = ensureBmhDyn();
   if (dyn && dyn.pendingOffer) { openPoachModal(); return; }
+  if (ensurePaperCall(getNextMatchScheduleInfo())) { openPaperCall(); return; }
   if ((state.offers || []).length && getTransferWindowStatus().open) { openTaskSheet('offers'); return; }
   showToast('📞 Gerade ruft niemand an.');
 }
+function openPaperFrame(i) { const e = getPaperFrames()[i]; if (e) openPaperBook(e.y, e.id); }
 function roomPaper() { if (state.lastNewspaper) openNewspaperModal(false); else openNewsModal(); }
 
 const ROOM_STYLES = {
@@ -15253,8 +15280,8 @@ function renderCoachRoom() {
   const form = Array.isArray(uc.form) ? uc.form : [], last = form[form.length - 1], lost = last === 'N';
   const bad = form.length >= 3 && form.slice(-3).every(x => x === 'N'), happy = last === 'S';
   const board = ensureBoard(), packing = !!board.ultimatum || board.trust < 25;
-  const tasks = getOfficeTasks().length, dyn = ensureBmhDyn();
-  const calls = ((state.offers || []).length && getTransferWindowStatus().open ? state.offers.length : 0) + (dyn && dyn.pendingOffer ? 1 : 0);
+  const tasks = getOfficeTasks().length, dyn = ensureBmhDyn(), press = ensurePaperCall(sched), framed = getPaperFrames();
+  const calls = ((state.offers || []).length && getTransferWindowStatus().open ? state.offers.length : 0) + (dyn && dyn.pendingOffer ? 1 : 0) + (press ? 1 : 0);
   const trophies = ensureTrophies();
   const hot = (label, act, hit, inner) => `<g class="hot" role="button" tabindex="0" aria-label="${escHtml(label)}" onclick="${act}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();this.onclick();}"><title>${escHtml(label)}</title><rect class="hit" x="${hit[0]}" y="${hit[1]}" width="${hit[2]}" height="${hit[3]}" fill="transparent"/>${inner}</g>`;
   const badge = (x, y, n) => `<circle cx="${x}" cy="${y}" r="9.500" fill="#dc2626" stroke="#fff" stroke-width="1.200"/><text x="${x}" y="${y + 4.200}" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">${n > 9 ? '9+' : n}</text>`;
@@ -15278,7 +15305,7 @@ function renderCoachRoom() {
   else for (let x = win[0] + win[2] - 108; x > win[0]; x -= 108) o += `<path d="M${x} ${win[1]}v${win[3]}" stroke="${frame}" stroke-width="2.500"/>`;
 
   // Licht
-  if (lg === 5) o += `<g class="room-neon"><rect x="196" y="3" width="108" height="6" rx="3" fill="#f8fafc"/><path d="M196 9h108l34 60H162z" fill="#f8fafc" opacity="0.07"/></g>`+ (Object.keys(ROOM_ITEMS).some(id => own.includes(id)) ? '' : '<circle class="room-drip" cx="458" cy="6" r="2.500" fill="#bae6fd"/><path d="M447 176h22l3-20h-28z" fill="#2563eb"/><ellipse cx="458" cy="156" rx="14" ry="3" fill="#93c5fd"/>');
+  if (lg === 5) o += `<g class="room-neon"><rect x="196" y="3" width="108" height="6" rx="3" fill="#f8fafc"/><path d="M196 9h108l34 60H162z" fill="#f8fafc" opacity="0.07"/></g>`+ (Object.keys(ROOM_ITEMS).some(id => own.includes(id)) || framed.length ? '' : '<circle class="room-drip" cx="458" cy="6" r="2.500" fill="#bae6fd"/><path d="M447 176h22l3-20h-28z" fill="#2563eb"/><ellipse cx="458" cy="156" rx="14" ry="3" fill="#93c5fd"/>');
   else if (lg === 4) o += `<path d="M262 0v8" stroke="#111" stroke-width="1.500"/><circle cx="262" cy="12" r="5" fill="#fde68a"/><circle cx="262" cy="12" r="26" fill="#fde68a" opacity="0.13"/>`;
   else if (lg === 3) o += `<path d="M256 0v6" stroke="#374151" stroke-width="2"/><path d="M240 14l8-8h16l8 8z" fill="#f1f5f9"/><path d="M240 14h32l26 50h-84z" fill="#fef3c7" opacity="0.10"/>`;
   else for (const x of [-120, 0, 168, 262, 356, 450, 560, 660]) if (lg === 2 || x > 140) o += `<rect x="${x}" y="0" width="14" height="4" fill="#fef9c3"/><path d="M${x} 4h14l16 40h-46z" fill="#fef9c3" opacity="0.08"/>`;
@@ -15313,6 +15340,9 @@ function renderCoachRoom() {
   };
   const shelfC = lg === 5 ? '#94a3b8' : lg === 4 ? '#5a3c1e' : lg === 3 ? '#8a6238' : '#111827';
   o += hot(trophies.length ? `Trophäen: ${trophies.length}` : 'Pokalregal, noch leer', 'roomOpenTrophies()', [336, 18, 94, 74], `<rect class="hl" x="337" y="20" width="95" height="69" fill="rgba(0,0,0,0.28)" stroke="${shelfC}" stroke-width="3"/><path d="M337 51h95M337 87h95" stroke="${shelfC}" stroke-width="4"/>${shown.map(cup).join('')}${trophies.length > 8 ? badge(431, 88, trophies.length) : ''}${trophies.length ? '' : '<path d="M338.500 21.500l16 0-16 16zM338.500 29l7-7M430 85l-13 0 13-13z" fill="none" stroke="#e5e7eb" stroke-width="0.800" opacity="0.7"/>'}`);
+
+  // Gerahmte Titelseiten: die erste im Kernbild, die zweite nur auf breiten Bildschirmen
+  framed.forEach((e, i) => { const fx = i ? 491 : 440; o += hot(`Gerahmte Titelseite: ${e.headline}`, `openPaperFrame(${i})`, [fx - 4, 38, 46, 62], renderRoomFrame(e, fx, 42)); });
 
   // Fotos von Häusern, Boot und Flugzeug
   ROOM_PHOTOS.filter(id => own.includes(id)).forEach((id, i) => { const x = i < 3 ? 352 + i * 34 : 480 + (i - 3) * 34; priv += `<g transform="rotate(${i % 2 ? 3 : -3} ${x + 14} 110)"><rect x="${x}" y="97" width="28" height="26" fill="#fff"/><rect x="${x + 2.500}" y="99.500" width="23" height="17" fill="#bae6fd"/><text x="${x + 14}" y="113.500" font-size="14" text-anchor="middle">${PRIV_ITEMS.find(it => it.id === id).icon}</text></g>`; });
@@ -15352,7 +15382,7 @@ function renderCoachRoom() {
   o += hot(state.lastNewspaper ? 'Zeitung lesen' : 'Postfach öffnen', 'roomPaper()', [287, 104, 57, 62], state.lastNewspaper
     ? '<path class="hl" d="M294 153l8-12h36l-6 12z" fill="#ece7da" stroke="#78716c" stroke-width="1"/><path d="M304 143.500h29" stroke="#111" stroke-width="2.500"/><path d="M301 147.500h13M299 150.500h13" stroke="#78716c" stroke-width="1.200"/><path d="M318 146.500h12l-2 5h-12z" fill="#9ca3af"/>'
     : '<path class="hl" d="M297 153l6-12h33l-5 12z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/><path d="M303 141l14 7 19-7" fill="none" stroke="#94a3b8" stroke-width="1"/>');
-  o += hot(calls ? (calls === 1 ? 'Das Telefon klingelt: ein Angebot' : `Das Telefon klingelt: ${calls} Angebote`) : 'Telefon', 'roomPhone()', [345, 104, 62, 60], `<g class="${calls ? 'room-ring' : ''}"><path class="hl" d="M358 151l5-15h24l5 15z" fill="#b91c1c" stroke="#5f0f0f" stroke-width="1"/><circle cx="375" cy="143.500" r="5" fill="#fef2f2"/><circle cx="375" cy="143.500" r="2" fill="#b91c1c"/><path d="M356 137q0-8 7-8h24q7 0 7 8h-8q0-3-3-3h-16q-3 0-3 3z" fill="#7f1d1d"/></g>${calls ? `<path d="M352 128q-5-6-1-13M398 128q5-6 1-13" fill="none" stroke="#fde047" stroke-width="2.500" stroke-linecap="round"/>${badge(375, 117, calls)}` : ''}`);
+  o += hot(calls ? (press ? `Das Telefon klingelt: ${PAPER_REPORTERS[press.who].n} vom Fußball-Boten${calls > 1 ? ' und mehr' : ''}` : calls === 1 ? 'Das Telefon klingelt: ein Angebot' : `Das Telefon klingelt: ${calls} Angebote`) : 'Telefon', 'roomPhone()', [345, 104, 62, 60], `<g class="${calls ? 'room-ring' : ''}"><path class="hl" d="M358 151l5-15h24l5 15z" fill="#b91c1c" stroke="#5f0f0f" stroke-width="1"/><circle cx="375" cy="143.500" r="5" fill="#fef2f2"/><circle cx="375" cy="143.500" r="2" fill="#b91c1c"/><path d="M356 137q0-8 7-8h24q7 0 7 8h-8q0-3-3-3h-16q-3 0-3 3z" fill="#7f1d1d"/></g>${calls ? `<path d="M352 128q-5-6-1-13M398 128q5-6 1-13" fill="none" stroke="#fde047" stroke-width="2.500" stroke-linecap="round"/>${badge(375, 117, calls)}` : ''}`);
 
   // Wackelt der Stuhl, steht schon der Umzugskarton da
   if (packing) o += `<g transform="translate(262 198)"><path d="M-26 0v-26h52v26z" fill="#b98046"/><path d="M-26-26l-10-8M26-26l10-8" stroke="#94612f" stroke-width="4"/><path d="M-10-26l3-14h11v14z" fill="${uc.c2}"/><circle cx="12" cy="-30" r="7" fill="#fff" stroke="#111" stroke-width="1"/><path d="M-26-26h52v4h-52z" fill="#94612f"/><text y="-7" font-size="10" font-weight="800" fill="#3b2412" text-anchor="middle">PRIVAT</text></g>`;
@@ -15599,7 +15629,7 @@ function switchActiveManager(idx, showHandover = false, summaryHtml = '') {
   syncActiveManagerToSlot();
   state.activeMgrIdx = idx;
   applyManagerSnapshotToState(mgrs[idx]);
-  printDuelPaper();
+  getNewspaper();
   buyPresetInit = false;
   statsFilter = getClubLid(getUC());
   euroComp = getUserUefaComp() || 'ucl';
@@ -15641,7 +15671,7 @@ function buildFreshManagerProfile(name, clubId) {
   state.autoTraining = false; state.trainedThisWeek = false; state.lastTrainReport = null;
   state.subCfg = { mode:'assist', startMin:60, fitThresh:65, subYellow:true, reactScore:true, maxSubs:5 };
   state.uefaEarnings = 0; state.offers = []; state.lastReport = null;
-  state.lastNewspaper = null; state.paperLog = []; state.paperLast = null; state.paperDuel = null; state.paperStory = null; state.paperPress = null; state.paperTips = null; state.careerStats = null; state.clubAllTime = null;
+  state.lastNewspaper = null; state.paperLog = []; state.paperLast = null; state.paperDuel = null; state.paperStory = null; state.paperPress = null; state.paperTips = null; state.paperArchive = null; state.paperCall = null; state.careerStats = null; state.clubAllTime = null;
   state.youth = null; state.board = null; state.pkState = null; state.bmhDyn = null; state.priv = null; state.story = null;
   state.fin = null; state.mkt = null; state.training = null; state.friendlies = null;
   state.trophies = []; state.autoCfg = null; state.news = null;
@@ -34568,15 +34598,20 @@ function buildNewspaperEdition(r) {
     if (L) { ex.tips = getPaperTips(x, pv, L, lid, ri, lo.max); ex.table = L.rows.map(q => ({ s: getClubInfo(q.id).short, p: q.pts, d: q.gf - q.ga, u: q.id === uid ? 1 : 0 })); }
     ex.letters = pickPaperLetters(cat, x, pv, lvl, isNat, !ex.tips);
   }
+  const call = pending || isNat ? null : getPaperCallPrint(r, ri, uid, res, uc);
+  if (call && call.miss) B('Nicht erreicht:', `Vor dem Spiel rief der Bote im Trainerbüro an. Es klingelte lange, abgenommen hat niemand.`);
+  else if (call) ex.call = call;
   if (!pending) state.paperLast = { y: state.year, fam: S.fam, code: cd };
   const c1 = isNat ? (state.nat && state.nat.team && state.nat.team.c1) : uc.c1, c2 = isNat ? (state.nat && state.nat.team && state.nat.team.c2) : uc.c2;
-  return {
-    v: pending ? 2 : 3, ...ex, notePg, type: r.mode, lidOrComp: r.mode === 'euro' ? r.ck : r.mode === 'pokal' ? 'pokal' : lid, roundIdx: ri, y: state.year, season: `${state.year}/${(state.year + 1) % 100}`,
+  const np = {
+    v: pending ? 2 : 3, ...ex, notePg, w: S.w, fam: S.fam, iso, type: r.mode, lidOrComp: r.mode === 'euro' ? r.ck : r.mode === 'pokal' ? 'pokal' : lid, roundIdx: ri, y: state.year, season: `${state.year}/${(state.year + 1) % 100}`,
     code: cd, lvl, theme, band: theme === 'feier' && /^title/.test(cd) ? `Meister ${state.year}/${(state.year + 1) % 100}` : theme === 'feier' ? `Aufsteiger ${state.year}/${(state.year + 1) % 100}` : theme === 'gold' ? (v.comp || v.titleN || v.ncomp || 'Klub-WM') : band,
     date: iso ? fmtDateShortDe(iso) : '', issue, extra: lvl === 3, headline, sub, lead, score: scoreTxt, bar,
     scene: { k: getPaperScene(cd, x), c1: c1 || '#1e293b', c2: c2 || '#ffffff', o1: opp.c1 || '#64748b', n: r.mode === 'euro' || r.mode === 'uecl_po' ? 1 : 0, bag: tr < 25 ? 1 : 0, rain: L && L.ser.less >= 5 ? 1 : 0, h: isHome ? 1 : 0, t: `${r.hg}:${r.ag}` },
     statements: notes, quoteText, quoteAuthor, facts, totw, results, ticker, pending, userClubId: uid
   };
+  if (!pending) { try { archivePaper(np, L, lid, ex.tips); } catch (e) { console.error('Zeitungsarchiv:', e); } }
+  return np;
 }
 /* ---------- DER FUSSBALL-BOTE: REPORTER, LESER UND FORTSETZUNGEN ----------
    Jeder Eintrag bei REPORTER_TEXT: [Überschrift, Text]. Alle Namen sind erfunden. */
@@ -34835,7 +34870,7 @@ function getPaperPages(np) {
   return [{ k:'t', n:'Titel' }, { k:'c', n: np.type === 'nat' ? 'Nationalelf' : 'Mein Verein' }, (np.results && np.results.length) || (np.zahl && np.zahl.lines.length) || has('l') ? { k:'l', n: euroLbl } : null, { k:'m', n:'Vermischtes' }].filter(Boolean);
 }
 function turnPaperPage(i) {
-  const np = state && state.lastNewspaper, host = [...document.querySelectorAll('.pp')].find(e => e.offsetParent !== null);
+  const np = state && state.lastNewspaper, host = [...document.querySelectorAll('.pp')].find(e => e.offsetParent !== null && !e.closest('#modal-paperbook'));
   if (!np || np.v !== 3 || !host) return;
   const n = getPaperPages(np).length, to = Math.max(0, Math.min(n - 1, i));
   if (to === paperPage) return;
@@ -34848,15 +34883,252 @@ function turnPaperPage(i) {
   if (hadFocus) { const t = box.querySelector('.pp-nav [aria-current]'); if (t) t.focus({ preventScroll: true }); }
 }
 (function () {
-  let sx = 0, sy = 0, on = false;
-  document.addEventListener('touchstart', e => { const t = e.touches[0]; on = e.touches.length === 1 && !!(e.target.closest && e.target.closest('.pp')); if (on) { sx = t.clientX; sy = t.clientY; } }, { passive: true });
-  document.addEventListener('touchend', e => { if (!on) return; on = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * 0.6) turnPaperPage(paperPage + (dx < 0 ? 1 : -1)); }, { passive: true });
+  let sx = 0, sy = 0, on = false, book = false;
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; book = !!(e.target.closest && e.target.closest('#modal-paperbook')); on = e.touches.length === 1 && !!(e.target.closest && e.target.closest('.pp')); if (on) { sx = t.clientX; sy = t.clientY; } }, { passive: true });
+  document.addEventListener('touchend', e => { if (!on) return; on = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * 0.6) { const d = dx < 0 ? 1 : -1; if (book) turnPaperBook(paperBookPage + d); else turnPaperPage(paperPage + d); } }, { passive: true });
   document.addEventListener('keydown', e => {
     if ((e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
     const open = [...document.querySelectorAll('.modal-overlay.open')].sort((a, b) => (+getComputedStyle(b).zIndex || 0) - (+getComputedStyle(a).zIndex || 0))[0];
-    if (open && open.querySelector('.pp')) { e.preventDefault(); turnPaperPage(paperPage + (e.key === 'ArrowRight' ? 1 : -1)); }
+    const d = e.key === 'ArrowRight' ? 1 : -1;
+    if (open && open.id === 'modal-paperbook') { e.preventDefault(); turnPaperBook(paperBookPage + d); }
+    else if (open && open.querySelector('.pp')) { e.preventDefault(); turnPaperPage(paperPage + d); }
   });
 })();
+/* ---------- DER FUSSBALL-BOTE: ARCHIV, RAHMEN, JAHRBUCH UND ANRUFE ---------- */
+const PAPER_CALLS = {
+  // q: Fragen, a: je eine Antwort ruhig, kämpferisch, witzig
+  start: { who:'kalle', q:['Kalle hier, vom Boten! Neue Saison, neues Glück. Jetzt mal ehrlich: Was ist drin für {c}?'] },
+  final: { who:'kalle', q:['Ich stehe schon am Bahnhof, Trainer! Endspiel gegen {o}. Was sagst du den Leuten, die mitfahren?'], a:[['Wir genießen den Tag und bleiben bei uns.','Wir fahren nicht zum Winken hin. Wir holen das Ding.','Ich habe im Koffer extra Platz gelassen.']] },
+  ulti: { who:'hedda', q:['Brandt, Fußball-Bote. Man hört, Ihr Stuhl wackelt. Was sagen Sie dazu?','Hedda Brandt hier. Der Vorstand ist nervös, heißt es. Sind Sie es auch?'], a:[['Ich rede über die Mannschaft und nicht über mich.','Wir gewinnen gegen {o}, und dann reden wir weiter.','Der Stuhl wackelt schon seit dem Einzug. Ich lege einen Bierdeckel drunter.'],['Der Vorstand und ich sprechen miteinander. Das genügt.','Mich bekommt man hier nicht so schnell weg.','Nervös bin ich nur, wenn mein Telefon klingelt.']] },
+  titel: { who:'hedda', q:['Brandt hier. Platz {rk}, noch {rem}. Darf man bei Ihnen jetzt das Wort Meisterschaft sagen?'], a:[['Wir schauen auf {o} und auf sonst nichts.','Ja. Wir wollen Meister werden, das darf jeder wissen.','Das M-Wort kostet bei uns zehn Euro in die Mannschaftskasse.']] },
+  aufstieg: { who:'kalle', q:['Kalle hier! Platz {rk}, noch {rem}. Darf ich das Aufstiegshemd schon bügeln?'], a:[['Lass es im Schrank, bis es wirklich so weit ist.','Bügel es. Wir steigen auf.','Bügeln ja. Anziehen erst, wenn ich es sage.']] },
+  abstieg: { who:'hedda', q:['Brandt, Fußball-Bote. Platz {rk}, noch {rem}. Warum soll man an die Rettung glauben?'], a:[['Weil die Mannschaft jeden Tag dafür arbeitet.','Weil wir gegen {o} gewinnen werden.','Weil ich meinen Parkplatz hier sehr gern mag.']] },
+  derby: { who:'kalle', q:['Kalle hier. Derby gegen {o}! Ich schlafe seit Tagen nicht. Sag was, das mich beruhigt!','Trainer, nur ein Wort: Derby! Was sage ich meinem Kollegen, der zu {o} hält?'], a:[['Es gibt drei Punkte, wie immer. Trink einen Tee.','Nach dem Abpfiff feiert nur eine Seite, und das sind wir.','Nimm Ohrstöpsel mit. Die Kabine singt schon jetzt sehr laut.'],['Sag ihm, dass wir ihn respektieren.','Sag ihm, er soll Taschentücher einpacken.','Sag ihm, er kann gern den Schal wechseln, ich habe noch welche.']] },
+  krise: { who:'hedda', q:['Brandt hier. {N} ohne Sieg. Haben Sie noch eine Idee, oder soll ich eine vorschlagen?','Hedda Brandt, Fußball-Bote. {N} ohne Sieg. Wie lange geht das noch gut?'], a:[['Wir arbeiten ruhig weiter. Das kommt zurück.','Gegen {o} ist Schluss damit. Das verspreche ich.','Vorschläge nehme ich gern, am liebsten mit Stürmer.'],['Die Mannschaft ist besser, als die Tabelle sagt.','Bis zum nächsten Anpfiff und keine Minute länger.','Ich habe im Kalender schon ein Kreuz gemacht. Mit Bleistift.']] },
+  debakel: { who:'hedda', q:['Brandt hier. Nach dem {ls} gegen {lo}: Was haben Sie der Mannschaft gesagt?'], a:[['Das bleibt in der Kabine. Dort wurde alles besprochen.','Dass so etwas mit mir kein zweites Mal passiert.','Nicht viel. Ich war noch beim Zählen.']] },
+  serie: { who:'kalle', q:['Kalle hier! {N} ohne Niederlage! Ich trage noch immer dieselben Socken. Wie lange muss ich das durchhalten?','Trainer, {N} ungeschlagen! Kneif mich mal. Wie macht ihr das?'], a:[['Jedes Spiel beginnt bei null. Auch das gegen {o}.','Uns schlägt im Moment niemand. {o} auch nicht.','Die Socken bitte nur noch draußen ausziehen.'],['Mit Arbeit, Kalle. Es ist wirklich so langweilig.','Wir sind einfach gut, und wir hören nicht damit auf.','Ich sage es dir, wenn du es nicht druckst.']] },
+  spitze: { who:'hedda', q:['Brandt, Fußball-Bote. Spitzenspiel gegen {o}. Wer ist der Favorit?'], a:[['Beide können gewinnen. Die Kleinigkeiten entscheiden.','Wir. Und das sollen die ruhig lesen.','Der Schiedsrichter. Der hat noch nie verloren.']] },
+  riese: { who:'kalle', q:['Kalle hier. Jetzt kommt {o}. Die sind doch viel zu stark, oder? Oder?!'], a:[['Auf dem Papier schon. Wir spielen aber auf Rasen.','Wir haben vor niemandem Angst. Wir wollen gewinnen.','Wir haben gefragt, ob sie mit zehn Mann spielen. Die Antwort steht aus.']] }
+};
+const PAPER_CALL_REPLY = {
+  hedda: { ruhig:['Sachlich. Das gefällt mir. Ich drucke es so.'], kampf:['Das steht dann da, schwarz auf weiß. Ich werde Sie daran erinnern.'], witz:['Sehr witzig. Ich drucke es trotzdem, mit Seufzen.'], nix:['Auch eine Antwort. Ich schreibe dazu, dass es lange still war.'], start:['Notiert. Am Saisonende lese ich es Ihnen vor.'] },
+  kalle: { ruhig:['Hm. Na gut. Ich hatte auf etwas mit mehr Feuer gehofft.'], kampf:['JAWOLL! Das kommt ganz groß rein! Ich habe Gänsehaut!'], witz:['Ha! Der war gut. Den erzähle ich am Wurststand weiter.'], nix:['Kein Kommentar? Ich habe extra Kleingeld eingeworfen!'], start:['Steht! Das hefte ich mir an den Kühlschrank und hole es am Saisonende wieder raus.'] }
+};
+const PAPER_CALL_AFTER = {
+  ruhig: { w:'Ruhig angekündigt, sauber erledigt.', d:'Ruhig geblieben ist auch das Ergebnis.', l:'Die Ruhe vor dem Spiel hätte man sich nachher gewünscht.' },
+  kampf: { w:'Angekündigt und geliefert. Mehr kann man nicht verlangen.', d:'Eine große Ansage und ein Unentschieden. Die Hälfte hat gestimmt.', l:'Nach der Niederlage liest sich der Satz nicht mehr ganz so gut.' },
+  witz: { w:'Wer gewinnt, darf Witze machen.', d:'Gelacht haben beide Seiten nur ein bisschen.', l:'Nach dem Abpfiff hat keiner mehr gelacht.' },
+  nix: { w:'Geantwortet hat dann die Mannschaft.', d:'Viel mehr wissen wir nach dem Spiel auch nicht.', l:'Nach dem Spiel hätten wir erst recht gern eine Antwort gehabt.' }
+};
+const PAPER_CALL_FX = { ruhig:['Ruhig bleiben','Keine Wirkung auf die Moral, aber Hedda nickt'], kampf:['Ansage machen','Moral +3, nach einer Niederlage Moral −4'], witz:['Mit Humor nehmen','Moral +1, Kalle lacht, Hedda seufzt'], nix:['Keine Wirkung auf die Mannschaft'] };
+
+function ensurePaperArchive() {
+  const A = state.paperArchive;
+  if (!A || !Array.isArray(A.e) || !A.s) state.paperArchive = { e: [], s: {}, f: null, n: 0 };
+  return state.paperArchive;
+}
+// Schlanke Kopie der Titelseite ablegen. Ältere Saisons schrumpfen auf das Jahrbuch und die Feiertage.
+function archivePaper(np, L, lid, tips) {
+  const A = ensurePaperArchive(), id = [np.y, np.type, np.lidOrComp, np.issue].join('|'), old = A.e.findIndex(e => e.id === id), e = { v: 4, seen: 1, id, n: old >= 0 ? A.e[old].n : ++A.n };
+  ['y','iso','w','fam','type','issue','code','lvl','theme','band','date','season','extra','headline','sub','lead','score','bar','scene','quoteText','quoteAuthor'].forEach(k => { e[k] = np[k]; });
+  if (old >= 0) A.e[old] = e; else A.e.push(e);
+  if (old < 0 && isPaperFestive(e) && e.code !== 'sc_w') A.f = null;
+  if (L) {
+    const me = L.rows[L.now.rk - 1], S = A.s[np.y] = { ...(A.s[np.y] || {}), c: getUC().name, lg: getLeagueName(lid), n: L.rows.length, rk: L.now.rk, pts: me.pts, gf: me.gf, ga: me.ga, w: 0, d: 0, l: 0, last: L.last ? 1 : 0 };
+    state.leagues[lid].sched.slice(0, np.roundIdx + 1).forEach(rd => { const m = rd.find(x => x.h === np.userClubId || x.a === np.userClubId); if (!m || m.hg === null) return; const g = m.h === np.userClubId ? m.hg - m.ag : m.ag - m.hg; S[g > 0 ? 'w' : g < 0 ? 'l' : 'd']++; });
+    const P = getPaperPress(); S.hm = paperMood(P.hedda); S.km = paperMood(P.kalle);
+    if (tips && tips.final) S.tips = tips.txt;
+  }
+  if (A.e.some(x => x.y < np.y && !x.k)) {
+    const years = [...new Set(A.e.map(x => x.y))].sort((a, b) => b - a), keep = new Set(years.slice(1, 13).flatMap(y => getPaperBook(y).map(x => x.id)));
+    A.e = A.e.filter(x => x.y === np.y || keep.has(x.id) || isPaperFestive(x) || x.id === A.f);
+    A.e.forEach(x => { if (x.y < np.y) x.k = 1; });
+  }
+}
+function isPaperFestive(e) { return e.theme === 'feier' || e.theme === 'gold'; }
+
+// Die acht wichtigsten Titelseiten einer Saison, in der Reihenfolge ihres Erscheinens
+function getPaperBook(y) {
+  const E = ensurePaperArchive().e.filter(e => e.y === y), lg = E.filter(e => e.type === 'league').sort((a, b) => a.n - b.n), S = ensurePaperArchive().s[y] || {};
+  const out = new Set([lg[0], S.last ? lg[lg.length - 1] : null].filter(Boolean)), cnt = {}, fam = {};
+  [...out].forEach(e => { cnt[e.code] = 1; });
+  const val = e => e.w - (/_follow$|^ulti_run$|^title_hand$/.test(e.code) ? 45 : 0);
+  const rest = E.filter(e => !out.has(e)).sort((a, b) => val(b) - val(a) || a.n - b.n);
+  for (const lim of [1, 2, 99]) for (const e of rest) {
+    if (out.size >= 8) break;
+    if (out.has(e) || (cnt[e.code] || 0) >= lim || (fam[e.fam] || 0) >= lim * 2) continue;
+    out.add(e); cnt[e.code] = (cnt[e.code] || 0) + 1; fam[e.fam] = (fam[e.fam] || 0) + 1;
+  }
+  return [...out].sort((a, b) => String(a.iso || '').localeCompare(String(b.iso || '')) || a.n - b.n);
+}
+// Im Büro hängt die selbst gewählte Seite, sonst die jüngste Feier. Auf breiten Bildschirmen daneben eine zweite.
+function getPaperFrames() {
+  const A = ensurePaperArchive();
+  if (A.f === 0) return [];
+  const fest = A.e.filter(isPaperFestive).sort((a, b) => (a.code === 'sc_w' ? 1 : 0) - (b.code === 'sc_w' ? 1 : 0) || b.n - a.n), own = A.f && A.e.find(e => e.id === A.f);
+  return [own, ...fest.filter(e => e !== own)].filter(Boolean).slice(0, 2);
+}
+// Titelseite als kleine Zeichnung 100x140, für Rahmen und Jahrbuch
+function renderPaperMini(e) {
+  const E = escHtml, c1 = paperHex(e.scene && e.scene.c1, '#15181d'), I = '#15181d';
+  const col = e.theme === 'feier' ? c1 : e.theme === 'gold' ? '#e3b94a' : e.theme === 'silber' ? '#aeb5bb' : I, tc = paperLum(col) > 0.18 ? I : '#fff';
+  const wrap = max => { const a = []; let cur = ''; String(e.headline).split(' ').forEach(w => { if (cur && (cur + ' ' + w).length > max) { a.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }); a.push(cur); return a; };
+  const L = [13, 17, 22, 30].map(wrap).find(a => a.length <= 3) || wrap(40).slice(0, 3);
+  const fs = Math.min(17, 43 / L.length, 88 / (Math.max(...L.map(l => l.length)) * 0.56)), y0 = 86 + fs;
+  const band = String(e.band || ''), bf = Math.min(6.5, 90 / (band.length * 0.68 || 1));
+  let text = ''; for (let y = y0 + (L.length - 1) * fs * 1.08 + 6; y < 134; y += 5) text += `M6 ${y.toFixed(1)}H47M53 ${y.toFixed(1)}H94`;
+  return `<rect width="100" height="140" fill="#f4efe1"/><path d="M5 5H95M5 16.5H95" stroke="${I}" stroke-width="0.9"/><text x="50" y="13.8" font-family="Georgia, serif" font-weight="900" font-size="7.6" text-anchor="middle" fill="${I}" textLength="88" lengthAdjust="spacingAndGlyphs">DER FUSSBALL-BOTE</text><rect x="5" y="19" width="90" height="10" fill="${col}"/><text x="50" y="${(24 + bf * 0.36).toFixed(1)}" font-family="Arial, sans-serif" font-weight="800" font-size="${bf.toFixed(1)}" text-anchor="middle" fill="${tc}">${E(band)}</text>${e.scene ? renderPaperScene(e.scene).replace('<svg class="pp-pic"', `<svg x="5" y="32" width="90" height="50"${e.theme === 'trauer' ? ' style="filter:grayscale(1)"' : ''}`) : ''}<g font-family="Georgia, serif" font-weight="900" font-size="${fs.toFixed(1)}" text-anchor="middle" fill="${I}">${L.map((l, i) => `<text x="50" y="${(y0 + i * fs * 1.08).toFixed(1)}">${E(l)}</text>`).join('')}</g><path d="${text}" stroke="#8c8571" stroke-width="1.2"/>`;
+}
+function renderRoomFrame(e, x, y) {
+  return `<rect class="hl" x="${x - 3}" y="${y - 3}" width="44" height="58.500" fill="#5b3415" stroke="#2f1a08" stroke-width="1"/><path d="M${x - 3} ${y - 3}l3 3h38l3-3" fill="#8a5a2b"/><svg x="${x}" y="${y}" width="38" height="52.500" viewBox="0 0 100 140" preserveAspectRatio="none">${renderPaperMini(e)}</svg><path d="M${x + 4} ${y + 20}l16-20h9l-25 31z" fill="#fff" opacity="0.16" pointer-events="none"/>`;
+}
+
+/* Jahrbuch: Übersicht, dann die Titelseiten zum Durchblättern */
+let paperBookYear = 0, paperBookPage = -1;
+function openPaperBook(y, id) {
+  const A = ensurePaperArchive(), years = [...new Set(A.e.map(e => e.y))].sort((a, b) => b - a);
+  if (!years.length) { showToast('Das Jahrbuch beginnt mit der ersten Ausgabe.'); return; }
+  paperBookYear = years.includes(y) ? y : years[0];
+  paperBookPage = id ? getPaperBookPages().findIndex(e => e.id === id) : -1;
+  renderPaperBook();
+  document.getElementById('modal-paperbook').classList.add('open');
+}
+// Eine gerahmte Seite kann auch außerhalb der acht liegen, dann hängt sie hinten an
+function getPaperBookPages() {
+  const B = getPaperBook(paperBookYear), A = ensurePaperArchive();
+  return [...B, ...getPaperFrames().filter(e => e.y === paperBookYear && !B.includes(e)), ...A.e.filter(e => e.y === paperBookYear && isPaperFestive(e) && !B.includes(e))].filter((e, i, a) => a.indexOf(e) === i);
+}
+function turnPaperBook(i) {
+  const n = getPaperBookPages().length;
+  paperBookPage = Math.max(-1, Math.min(n - 1, i));
+  renderPaperBook();
+  const m = document.getElementById('modal-paperbook'); m.scrollTop = 0; m.querySelector('.modal-box').scrollTop = 0;
+}
+function hangPaperFrame(id) {
+  const A = ensurePaperArchive(), hangs = getPaperFrames()[0];
+  A.f = hangs && hangs.id === id ? 0 : id;
+  showToast(A.f ? '🖼️ Die Titelseite hängt jetzt im Trainerbüro.' : 'Die Titelseite ist abgenommen.');
+  saveGame(); renderPaperBook();
+  if (activeTab === 'office') renderCurrentTab();
+}
+function renderPaperBook() {
+  const box = document.getElementById('paperbook-content'); if (!box) return;
+  const E = escHtml, A = ensurePaperArchive(), P = getPaperBookPages(), S = A.s[paperBookYear] || {}, y = paperBookYear, lbl = `${y}/${String((y + 1) % 100).padStart(2, '0')}`, e = P[paperBookPage];
+  if (e) {
+    const on = (getPaperFrames()[0] || {}).id === e.id;
+    box.innerHTML = `${buildNewspaperBodyHtml(e)}<div class="pp-turn"><button type="button" onclick="turnPaperBook(${paperBookPage - 1})">◀ ${paperBookPage ? 'Zurück' : 'Übersicht'}</button><span class="pb-no">${paperBookPage + 1} von ${P.length}</span>${P[paperBookPage + 1] ? `<button type="button" onclick="turnPaperBook(${paperBookPage + 1})">Weiter ▶</button>` : '<button type="button" onclick="turnPaperBook(-1)">Übersicht</button>'}</div>
+      <button type="button" class="btn btn-gold btn-block pb-btn" data-id="${E(e.id)}" onclick="hangPaperFrame(this.dataset.id)">${on ? 'Im Trainerbüro abnehmen' : '🖼️ Im Trainerbüro aufhängen'}</button>`;
+    return;
+  }
+  const years = [...new Set(A.e.map(x => x.y))].sort((a, b) => b - a), sec = (t, h) => `<div class="pp-sec">${t}</div>${h}`, sd = S.said;
+  const kept = sd && S.last ? (S.rk <= sd.lim ? 'Wort gehalten.' : 'Daraus wurde nichts.') : '';
+  box.innerHTML = `<article class="pp" lang="de"><div class="pp-mast">JAHRBUCH ${lbl}</div><div class="pp-meta"><span>${E(S.c || '')}</span><span>${E(S.lg || '')}</span></div>
+    ${years.length > 1 ? `<div class="pb-years">${years.map(q => `<button type="button" ${q === y ? 'aria-current="page"' : ''} onclick="openPaperBook(${q})">${q}/${String((q + 1) % 100).padStart(2, '0')}</button>`).join('')}</div>` : ''}
+    ${S.rk ? `<div class="pb-sum"><div><b>${S.rk}.</b>${S.last ? 'Endplatz' : 'Platz bisher'}</div><div><b>${S.pts}</b>${S.pts === 1 ? 'Punkt' : 'Punkte'}</div><div><b>${S.w}-${S.d}-${S.l}</b>S-U-N</div><div><b>${S.gf}:${S.ga}</b>Tore</div></div>` : ''}
+    ${sec(S.last ? `Die Saison in ${P.length === 1 ? 'einer Titelseite' : `${paperNum(P.length)} Titelseiten`}` : 'Die Saison bisher', `<div class="pb-grid">${P.map((q, i) => `<button type="button" onclick="turnPaperBook(${i})"><svg viewBox="0 0 100 140" aria-hidden="true">${renderPaperMini(q)}</svg><span>${E([q.date, q.issue].filter(Boolean).join(', '))}</span><strong>${E(q.headline)}</strong></button>`).join('')}</div>`)}
+    ${sd ? sec('Vor der Saison am Telefon', `<p class="pp-note">„${E(sd.t)}“ ${S.last ? `Geworden ist es Platz ${S.rk}. <strong>${kept}</strong>` : 'Abgerechnet wird am letzten Spieltag.'}</p>`) : ''}
+    ${S.tips ? sec('Die Tipps der Redaktion', `<p class="pp-note">${E(S.tips)}</p>`) : ''}
+    ${S.hm !== undefined ? sec(S.last ? 'Das letzte Wort' : 'Die Redaktion über dich', `<div class="pb-moods">${['hedda', 'kalle'].map(w => `<div>${renderPaperFace(w)}<span><strong>${PAPER_REPORTERS[w].n}</strong>${PAPER_REPORTERS[w].moods[w === 'hedda' ? S.hm : S.km]}</span></div>`).join('')}</div>`) : ''}
+  </article>`;
+}
+// Letzter Spieltag mit mehreren Managern: auch die anderen bekommen ihre fertige Ausgabe
+function settleAllPapers() {
+  getNewspaper();
+  const M = ensureManagers(); if (M.length <= 1) return;
+  const orig = state.activeMgrIdx; syncActiveManagerToSlot();
+  try { M.forEach((m, i) => { if (i === orig) return; state.activeMgrIdx = i; applyManagerSnapshotToState(M[i]); getNewspaper(); syncActiveManagerToSlot(); }); }
+  finally { state.activeMgrIdx = orig; applyManagerSnapshotToState(M[orig]); }
+}
+
+/* Der Bote ruft an: höchstens alle vier Spieltage, nur wenn es etwas zu fragen gibt */
+function getPaperCallTarget(sched) {
+  const t = sched.nextType, uc = getUC(), lid = getClubLid(uc), lo = state.leagues[lid];
+  let m = null, ri = -1, fin = false;
+  if (t === 'league' || (lo && lo.md === 0)) { ri = lo.md; m = (lo.sched[ri] || []).find(x => x.h === uc.id || x.a === uc.id); }
+  else if (t === 'pokal') { ri = ensurePokal().round; fin = ri === 5; m = findUserPokalMatch(); }
+  else if (t === 'fa_cup') { ri = ensureFaCup().round; fin = ri === 4; m = findUserFaCupMatch(); }
+  else if (t === 'copa_rey' || t === 'coppa_it') { ri = ensureIntlCup(t).round; fin = ri === 4; m = findUserIntlCupMatch(t); }
+  else if (t === 'euro') { const ck = getUserUefaComp(); if (ck) { ri = state.europa[ck].stage; fin = ri >= 16; m = findUserUefaMatch(ck); } }
+  return m && m.hg == null && ri >= 0 ? { mode: lo.md === 0 ? 'league' : t, ri, m, fin, lid, lo, uc } : null;
+}
+function ensurePaperCall(sched) {
+  if (!state.paperCall || typeof state.paperCall !== 'object') state.paperCall = { last: null, p: null };
+  const C = state.paperCall, T = getPaperCallTarget(sched), y = state.year, same = p => p && T && p.y === y && p.club === T.uc.id && p.mode === T.mode && p.ri === T.ri;
+  if (same(C.p)) return C.p.st ? null : C.p;
+  if (!T || (state.board && state.board.sacked)) return null;
+  const key = [y, T.uc.id, T.mode, T.ri].join('|');
+  if (C.chk === key) return null;
+  C.chk = key;
+  const oid = T.m.h === T.uc.id ? T.m.a : T.m.h, v = { c: paperName(T.uc), o: paperName(getClubInfo(oid)), t: state.managerName || 'Der Trainer' };
+  let kind = '';
+  if (T.fin) kind = 'final';
+  else if (T.mode === 'league' && T.ri === 0) kind = 'start';
+  else if (T.mode === 'league' && !(C.last && C.last.y === y && T.ri - C.last.ri < 4)) {
+    const rows = getPaperTable(T.lid, T.ri - 1), z = getPaperZones(T.lid, rows.length), f = getPaperFlags(rows, T.uc.id, z, T.lo.max), s = getPaperSeries(T.lid, T.uc.id, T.ri - 1), zone = z.down < 99 ? (z.rel || z.down) : 99, b = state.board;
+    if (!f) return null;
+    const lm = T.lo.sched[T.ri - 1].find(x => x.h === T.uc.id || x.a === T.uc.id), ork = rows.findIndex(x => x.id === oid) + 1, done = f.title || f.up || f.down;
+    const lg = lm ? (lm.h === T.uc.id ? [lm.hg, lm.ag, lm.a] : [lm.ag, lm.hg, lm.h]) : [0, 0, null];
+    v.rk = f.rk; v.rem = paperCnt(f.rem, 'ein Spieltag', 'Spieltage'); v.ls = `${lg[0]}:${lg[1]}`; v.lo = lg[2] ? paperName(getClubInfo(lg[2])) : '';
+    if (b && (b.ultimatum || b.trust < 28)) kind = 'ulti';
+    else if (!done && f.rem <= 6 && !z.up && !f.titleLost && rows[0].pts - f.pts <= 4) kind = 'titel';
+    else if (!done && f.rem <= 6 && f.mayUp && !f.upLost && f.rkUp <= (z.play || z.up) + 1) kind = 'aufstieg';
+    else if (!done && f.rem <= 7 && zone < 99 && !f.safe && (f.rk >= zone || f.pts - rows[zone - 1].pts <= 2)) kind = 'abstieg';
+    else if (getDerbyName(T.uc.id, oid)) kind = 'derby';
+    else if (s.less >= 4) { kind = 'krise'; v.N = paperCap(paperNum(s.less)) + ' Spiele'; }
+    else if (lg[1] - lg[0] >= 4) kind = 'debakel';
+    else if (s.unb >= 7) { kind = 'serie'; v.N = paperCap(paperNum(s.unb)) + ' Spiele'; }
+    else if (!done && T.ri >= 6 && f.rk <= 4 && ork <= 4) kind = 'spitze';
+    else if (T.ri >= 2 && paperStr(oid) - paperStr(T.uc.id) >= 7) kind = 'riese';
+  }
+  if (!kind) return null;
+  const K = PAPER_CALLS[kind], q = pickPaperText('call_' + kind, 'q', K.q), qi = K.q.indexOf(q);
+  const ans = kind === 'start' ? getPaperPledges(T.lid) : K.a[K.a.length > 1 ? qi : 0].map((a, i) => ({ s: ['ruhig', 'kampf', 'witz'][i], t: fillPaper(a, v) }));
+  ans.push({ s:'nix', t:'Kein Kommentar.' });
+  C.p = { y, club: T.uc.id, mode: T.mode, ri: T.ri, kind, who: K.who, q: fillPaper(q, v), ans };
+  if (T.mode === 'league') C.last = { y, ri: T.ri };
+  return C.p;
+}
+function getPaperPledges(lid) {
+  const n = getPaperTable(lid, -1).length, z = getPaperZones(lid, n), half = Math.floor(n / 2);
+  return [
+    { s:'kampf', t: z.up ? `Wir wollen nach oben. Platz ${Math.max(3, z.play || z.up)} ist das Mindeste.` : 'Wir wollen ganz nach oben. Platz 3 ist das Mindeste.', lim: z.up ? Math.max(3, z.play || z.up) : 3 },
+    { s:'ruhig', t:'Wir wollen am Ende in der oberen Hälfte stehen.', lim: half },
+    { s:'witz', t: z.down < 99 ? 'Wir bleiben in der Liga. Alles andere ist Zugabe.' : 'Hauptsache nicht Letzter. Alles andere ist Zugabe.', lim: z.down < 99 ? (z.rel || z.down) - 1 : n - 1 }
+  ];
+}
+function openPaperCall() {
+  const p = ensurePaperCall(getNextMatchScheduleInfo()), box = document.getElementById('story-body');
+  if (!p || !box) { showToast('📞 Aufgelegt. Gerade ruft niemand mehr an.'); return; }
+  const fx = a => p.kind !== 'start' ? PAPER_CALL_FX[a.s] : a.s === 'nix' ? PAPER_CALL_FX.nix : [`Ziel: mindestens Platz ${a.lim}`, a.s === 'kampf' ? 'Moral +3, am Saisonende wird nachgeschaut' : a.s === 'ruhig' ? 'Hedda nickt, am Saisonende wird nachgeschaut' : 'Moral +1, am Saisonende wird nachgeschaut'];
+  box.innerHTML = `<div class="pc-head">${renderPaperFace(p.who)}<div><small>Der Fußball-Bote ruft an</small><h2>${PAPER_REPORTERS[p.who].n}</h2></div></div>
+    <p class="pc-q">„${escHtml(p.q)}“</p>
+    ${p.ans.map((a, i) => `<button type="button" class="btn pc-a" onclick="answerPaperCall(${i})"><strong>„${escHtml(a.t)}“</strong><small>${fx(a).join('. ')}</small></button>`).join('')}
+    <button type="button" class="btn pc-later" onclick="closeModal('modal-story')">Später zurückrufen</button>`;
+  document.getElementById('modal-story').classList.add('open');
+}
+function answerPaperCall(i) {
+  const p = state.paperCall && state.paperCall.p, a = p && !p.st && p.ans[i], box = document.getElementById('story-body');
+  if (!a) { closeModal('modal-story'); return; }
+  const P = getPaperPress(), uc = getUC(), clip = n => Math.max(0, Math.min(100, n));
+  p.st = a.s; p.a = a.t;
+  P.hedda = clip(P.hedda + { ruhig:3, kampf:0, witz:-2, nix:-1 }[a.s]); P.kalle = clip(P.kalle + { ruhig:0, kampf:3, witz:3, nix:-1 }[a.s]);
+  const m = { kampf:3, witz:1 }[a.s] || 0; if (m) uc.morale = Math.min(100, uc.morale + m);
+  if (a.lim) { const S = ensurePaperArchive().s; S[p.y] = { ...(S[p.y] || {}), said: { t: a.t, lim: a.lim } }; }
+  const rep = PAPER_CALL_REPLY[p.who][p.kind === 'start' && a.s !== 'nix' ? 'start' : a.s][0];
+  delete p.ans; saveGame();
+  box.innerHTML = `<div class="pc-head">${renderPaperFace(p.who)}<div><small>${PAPER_REPORTERS[p.who].n}</small><h2>„${escHtml(rep)}“</h2></div></div>
+    <p>Du hast gesagt: „${escHtml(a.t)}“</p><p>Dein Satz steht in der Ausgabe nach dem ${p.kind === 'start' ? 'ersten Ligaspiel' : 'nächsten Spiel'}.${m ? ` Die Moral steigt auf ${Math.round(uc.morale)}%.` : ''}</p>
+    <button type="button" class="btn btn-gold" onclick="closeModal('modal-story'); renderCurrentTab();">Auflegen</button>`;
+}
+// Der Satz in der Ausgabe danach, samt Gegenprobe am Ergebnis
+function getPaperCallPrint(r, ri, uid, res, uc) {
+  const p = state.paperCall && state.paperCall.p;
+  if (!p || p.y !== state.year || p.club !== uid || p.mode !== r.mode || p.ri !== ri) return null;
+  if (!p.st) return { miss: 1 };
+  if (p.st === 'kampf' && p.kind !== 'start' && res === 'l' && !p.paid) uc.morale = Math.max(20, uc.morale - 4);
+  p.paid = 1;
+  return { who: p.who, q: p.q, a: p.a, v: p.kind === 'start' && p.st !== 'nix' ? 'Wir heften das ab und lesen es am Saisonende noch einmal vor.' : PAPER_CALL_AFTER[p.st][res] };
+}
 // Porträts der Redaktion, schwarz-weiß wie im Zeitungsdruck
 function renderPaperFace(w) {
   const I = '#15181d', base = `<rect width="48" height="48" fill="#d9cfb4"/>`;
@@ -34876,6 +35148,7 @@ function renderPaperPages(np, head, front, sec) {
   let body = '';
   if (cur.k === 't') {
     const T = [], add = (k, l, t) => { if (idx(k) >= 0 && t) T.push(`<button type="button" class="pp-tease" onclick="turnPaperPage(${idx(k)})"><span><strong>${E(l)}</strong> ${E(t)}</span><em>Seite ${idx(k) + 1}</em></button>`); };
+    if (np.call) add('c', 'Am Telefon:', `„${np.call.a}“`);
     if (np.story) add('c', `${np.story.title}, Teil ${np.story.part}:`, np.story.text.split(/(?<=[.!?]) /)[0]);
     np.cols.forEach(c => add('c', `${PAPER_REPORTERS[c.who].n}:`, `„${c.h}“`));
     if (np.tips && np.tips.final) add('m', 'Abrechnung:', 'Wer hat deine Saison richtig getippt?');
@@ -34886,7 +35159,8 @@ function renderPaperPages(np, head, front, sec) {
     const s = np.story, rows = s ? s.hist.map(h => h ? `<li class="r${h.r || ''}"><span>${E(h.w)}</span><strong>${E(h.s)}</strong><span>${E(h.o)}</span></li>` : '<li class="gap"><span>…</span></li>').join('') : '';
     const story = s ? `<section class="pp-story-box${s.over ? ' over' : ''}"><div class="pp-part">Teil ${s.part}${s.over ? ', Schluss' : ''}</div><h3>${E(s.title)}</h3><p>${E(s.text)}</p><ol>${rows}</ol>${s.over ? '' : '<div class="pp-cont">Fortsetzung folgt</div>'}</section>` : '';
     const cols = np.cols.map(c => `<section class="pp-col">${by(c.who, c.m, c.d)}<h3>${E(c.h)}</h3><p>${E(c.t)}</p></section>`).join('');
-    body = `<div class="pp-cols"><div>${story || cols}${story ? '' : ''}</div><div>${story ? cols : ''}${sec('Rund um das Team', notes('c'))}</div></div>`;
+    const cl = np.call, call = cl ? `<section class="pp-call"><div class="pp-by">${renderPaperFace(cl.who)}<div><strong>Am Telefon</strong><span class="pp-mood">${PAPER_REPORTERS[cl.who].n} rief an</span></div></div><p class="q">${E(cl.q)}</p><p class="a">„${E(cl.a)}“</p><p class="v">${E(cl.v)}</p></section>` : '';
+    body = `<div class="pp-cols"><div>${story || cols}</div><div>${call}${story ? cols : ''}${sec('Rund um das Team', notes('c'))}</div></div>`;
   } else if (cur.k === 'l') {
     const z = np.zahl, live = np.y === state.year && ['league','pokal','euro'].includes(np.type);
     const zh = z ? `<section class="pp-col">${by('zahl', z.m, 0)}${z.lines.map(l => `<p>${E(l)}</p>`).join('')}${z.tipRes ? `<p>${E(z.tipRes)}</p>` : ''}${z.tip ? `<div class="pp-tip"><span>Tipp für den nächsten Spieltag</span><strong>${E(z.tip)}</strong></div>` : ''}</section>` : '';
@@ -34894,7 +35168,7 @@ function renderPaperPages(np, head, front, sec) {
     body = `<div class="pp-cols"><div>${zh}${sec('Blick in die Runde', notes('l'))}${sec('Zahlen der Woche', np.facts.map(f => `<div class="pp-fact">${f}</div>`).join(''))}${sec('Neue Gesichter in der Liga', np.ticker.map(t => `<div class="pp-fact"><strong>${E(t.to)}</strong> holt ${E(t.n)} (${E(t.r)}) von ${E(t.from)}, ${fmtShort(t.f)}</div>`).join(''))}</div><div>${renderPaperResults(np, live, sec)}${tab}</div></div>${renderTotwPaperHtml(np.totw)}`;
   } else {
     const tp = np.tips, lets = np.letters.map(l => `<blockquote class="pp-letter"><p>${E(l.t)}</p><cite>${E(l.s)}</cite></blockquote>`);
-    body = `<div class="pp-cols"><div>${sec('Leserbriefe', lets.slice(0, tp ? 9 : 2).join(''))}${sec('Klatsch und Tratsch', notes('m'))}</div><div>${tp ? sec(tp.final ? 'Die große Abrechnung' : 'Die Saisontipps der Redaktion', `<div class="pp-tips">${tp.list.map(t => `<div>${renderPaperFace(t.w)}<span><strong>${PAPER_REPORTERS[t.w].n}</strong>Meister: ${E(t.c)}${t.ok === 1 ? ' ✓' : t.ok === 0 ? ' ✕' : ''}</span><b>Platz ${t.p}</b></div>`).join('')}</div><p class="pp-note">${E(tp.txt)}</p>`) : sec('Noch mehr Post', lets.slice(2).join(''))}</div></div>`;
+    body = `<div class="pp-cols"><div>${sec('Leserbriefe', lets.slice(0, tp ? 9 : 2).join(''))}${sec('Klatsch und Tratsch', notes('m'))}</div><div>${tp ? sec(tp.final ? 'Die große Abrechnung' : 'Die Saisontipps der Redaktion', `<div class="pp-tips">${tp.list.map(t => `<div>${renderPaperFace(t.w)}<span><strong>${PAPER_REPORTERS[t.w].n}</strong>Meister: ${E(t.c)}${t.ok === 1 ? ' ✓' : t.ok === 0 ? ' ✕' : ''}</span><b>Platz ${t.p}</b></div>`).join('')}</div><p class="pp-note">${E(tp.txt)}</p>`) : sec('Noch mehr Post', lets.slice(2).join(''))}<button type="button" class="pp-open-book" onclick="openPaperBook()">Jahrbuch aufschlagen</button></div></div>`;
   }
   const next = pages[paperPage + 1];
   return head + nav + `<div class="pp-page${paperTurnDir > 0 ? ' pp-tr' : paperTurnDir < 0 ? ' pp-tl' : ''}">${body}<div class="pp-turn">${paperPage > 0 ? `<button type="button" onclick="turnPaperPage(${paperPage - 1})">◀ Zurückblättern</button>` : '<span></span>'}${next ? `<button type="button" onclick="turnPaperPage(${paperPage + 1})">${next.n} ▶</button>` : '<span></span>'}</div></div>`;
@@ -34981,8 +35255,8 @@ function buildNewspaperBodyHtml(np) {
       </div>
     </div>
     ${np.quoteText ? `<blockquote class="pp-quote"><p>${v2 ? E(np.quoteText) : np.quoteText}</p><cite>${v2 ? E(np.quoteAuthor) : np.quoteAuthor}</cite></blockquote>` : ''}`;
-  return `<article class="pp pp-${np.theme || 'normal'} pp-l${lvl}${np.v === 3 ? ' pp-paged' : ''}${fresh ? ' pp-new' : ''}" lang="de" style="--pc:${clubCol};--pt:${clubTxt}">
-    ${np.v === 3 ? renderPaperPages(np, headHtml, front, sec) : `${headHtml}${front}
+  return `<article class="pp pp-${np.theme || 'normal'} pp-l${lvl}${np.v === 4 ? ' pp-old' : ''}${np.v === 3 ? ' pp-paged' : ''}${fresh ? ' pp-new' : ''}" lang="de" style="--pc:${clubCol};--pt:${clubTxt}">
+    ${np.v === 3 ? renderPaperPages(np, headHtml, front, sec) : np.v === 4 ? headHtml + front : `${headHtml}${front}
     <div class="pp-cols"><div>
       ${sec('Rund um das Spiel', np.statements && np.statements.length ? np.statements.map(s => `<p class="pp-note">${s}</p>`).join('') : '')}
       ${sec('Zahlen der Woche', np.facts && np.facts.length ? np.facts.map(f => `<div class="pp-fact">${f}</div>`).join('') : '')}
@@ -35320,12 +35594,14 @@ function _openSeasonEndImpl() {
     }
   });
 
+  try { settleAllPapers(); } catch (e) { console.error('Zeitung:', e); }
   const seasonAwards = computeSeasonAwards(uLidSe, moves);
   archiveSeasonHistory(t1, t2, t3, moves, seasonTrophies, seasonAwards);
   saveGame();
 
   document.getElementById('season-end-content').innerHTML = `
     ${seasonTrophies.length ? seasonTrophies.map(tr => renderTrophyPosterSvg(tr)).join('') : ''}
+    ${getPaperBook(state.year).length ? `<button type="button" class="btn btn-block" style="min-height:48px; margin-bottom:7px;" onclick="openPaperBook(${state.year})">🗞️ Jahrbuch: deine Saison in Titelseiten</button>` : ''}
     ${renderSeasonAwardsBox(seasonAwards, false)}
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--gold);"><div class="stat-label">Deutscher Meister ${state.year}/${(state.year+1)%100}</div><div class="stat-val text-gold">🏆 ${t1[0].name}</div></div>
     <div class="stat-box" style="margin-bottom:7px; border-color:var(--purple);"><div class="stat-label">DFB-Pokalsieger</div><div class="stat-val text-purple">🏆 ${ensurePokal().winner ? getClubInfo(ensurePokal().winner).name : '—'}</div></div>
