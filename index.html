@@ -1057,8 +1057,41 @@
     .lu { --ph: max(420px, calc(100dvh - 237px)); display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 14px; align-items: start; }
     .lu-side { display: flex; flex-direction: column; gap: 8px; height: calc(var(--ph) + 99px); min-height: 0; } .lu-side .panel { margin: 0; } .lu-bench { display: none; }
     .lu-list { flex: 1; min-height: 0; display: flex; flex-direction: column; } .lu-rows { flex: 1; min-height: 0; overflow-y: auto; padding-right: 3px; }
-    .lu-tac { display: grid; grid-template-columns: 1.35fr 1fr; gap: 0 10px; } .lu-tac h3:nth-of-type(1) { grid-column: 1; grid-row: 1; } .lu-tac h3:nth-of-type(2) { grid-column: 2; grid-row: 1; } .lu-tac .lu-seg { grid-row: 2; flex-wrap: nowrap; } .lu-tac .lu-seg button { padding: 4px 5px; font-size: 12.5px; min-height: 36px; } .lu-tac .lu-roles { grid-column: 1 / -1; margin-top: 7px; } .lu-tac .lu-roles select { min-height: 34px; margin-top: 2px; }
+    .lu-tac { display: grid; grid-template-columns: 1.35fr 1fr; gap: 0 10px; } .lu-tac h3:nth-of-type(1) { grid-column: 1; grid-row: 1; } .lu-tac h3:nth-of-type(2) { grid-column: 2; grid-row: 1; } .lu-tac .lu-seg { grid-row: 2; flex-wrap: nowrap; } .lu-tac .lu-seg button { padding: 4px 5px; font-size: 12.5px; min-height: 36px; } .lu-tac .lu-focus { grid-column: 1 / -1; grid-row: 3; margin-top: 6px; } .lu-tac .lu-roles { grid-column: 1 / -1; margin-top: 7px; } .lu-tac .lu-roles select { min-height: 34px; margin-top: 2px; }
     .lu .pitch-jersey { width: 42px; height: 42px; font-size: 17px; } .lu .pitch-node { width: 120px; } .lu .pitch-name { font-size: 13px; max-width: 120px; }
+  }
+  /* Vorbericht: Spielplakat, Siegchance, stärkste Gegner, drei Werte, ein Rat */
+  #modal-briefing { padding: 0; align-items: center; overflow: hidden; }
+  #modal-briefing .modal-box { max-width: 560px; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0; background: #07140d; overflow: hidden; }
+  #briefing-modal-body { height: 100%; }
+  .vb { position: relative; height: 100%; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); background: #07140d; color: #f1f5f9; font-family: var(--font-sans, Arial); } .vb button { font-family: inherit; cursor: pointer; }
+  .vb-top { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 4px 0 14px; font-size: 14px; font-weight: 800; color: #facc15; } .vb-top span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vb-top button { flex: none; width: 44px; height: 44px; border: 0; background: none; color: #e2e8f0; font-size: 17px; }
+  .vb.derby .vb-top { background: #7f1d1d; color: #fff; } .vb.final .vb-top { background: linear-gradient(90deg, #ca8a04, #facc15); color: #16130a; } .vb.final .vb-top button { color: #16130a; }
+  .vb-po { position: relative; flex: none; height: clamp(184px, 29dvh, 250px); overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding-bottom: 28px; } .vb-po > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .vb-t { position: relative; min-width: 0; padding: 0 5px; text-align: center; }
+  .vb-t .club-logo-wrap { width: clamp(64px, 11dvh, 92px) !important; height: clamp(64px, 11dvh, 92px) !important; overflow: visible; font-size: clamp(50px, 9dvh, 74px) !important; } .vb-t .club-logo-wrap svg { filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); } .vb-t .club-logo-wrap img { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+  .vb-t strong { display: block; width: fit-content; max-width: 100%; margin: 8px auto 4px; padding: 3px 8px; border-radius: 5px; background: rgba(5,12,9,.86); font-size: 15.5px; line-height: 1.15; font-weight: 900; overflow-wrap: anywhere; }
+  .vb-t small { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 5px; background: rgba(5,12,9,.86); font-size: 12.5px; font-weight: 700; } .vb-t small i { width: 9px; height: 9px; border-radius: 50%; } .vb-t small i:first-of-type { margin-left: 3px; }
+  .vb-cup { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); font-size: 34px; }
+  .vb-st { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; border: 0; background: rgba(5,12,9,.82); color: #dbe4ee; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vb-st b { color: #7dd3fc; }
+  .vb-g { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+  .vb h3 { margin: 0 0 7px; font: 700 13px/1.2 var(--font-sans, Arial); color: #94a3b8; letter-spacing: 0; text-transform: none; } .vb h3.duo { display: flex; justify-content: space-between; }
+  .vb-c { display: flex; align-items: baseline; gap: 9px; } .vb-c strong { font-size: 42px; line-height: 1; font-weight: 900; color: #facc15; white-space: nowrap; } .vb-c span { font-size: 15px; font-weight: 700; } .vb-c em { margin-left: auto; padding: 4px 11px; border-radius: 99px; background: #1e293b; font-style: normal; font-size: 13px; font-weight: 800; }
+  .vb-b { display: flex; gap: 3px; height: 14px; margin: 8px 0 5px; } .vb-b i { min-width: 5px; border-radius: 3px; border: 1px solid rgba(255,255,255,.35); transition: flex .35s; } .vb-l { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #cbd5e1; }
+  .vb-p { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; text-align: center; } .vb-p strong { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vb-k { position: relative; display: grid; place-items: center; width: 52px; height: 52px; margin: 3px auto 6px; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); font-size: 20px; font-weight: 900; } .vb-k.top { box-shadow: 0 0 0 3px #facc15; } .vb-k u { position: absolute; left: 40px; top: -3px; padding: 1px 5px; border-radius: 4px; background: #050c09; color: #fff; font-size: 12px; font-weight: 800; text-decoration: none; }
+  .vb-s { display: grid; grid-template-columns: 28px 1fr 78px 1fr 28px; gap: 7px; align-items: center; height: 24px; font-size: 16px; color: #94a3b8; } .vb-s b { font-weight: 600; } .vb-s b.w { font-weight: 900; color: #fff; } .vb-s b:last-child { text-align: right; } .vb-s span { font-size: 13px; text-align: center; color: #cbd5e1; } .vb-s div { display: flex; height: 6px; border-radius: 9px; background: #1e2d26; } .vb-s div:nth-child(2) { justify-content: flex-end; } .vb-s i { border-radius: 9px; background: #f1f5f9; }
+  .vb.roomy .vb-k { width: 60px; height: 60px; font-size: 23px; } .vb.roomy .vb-k u { left: 47px; } .vb.roomy .vb-s { height: 30px; } .vb.roomy .vb-g { justify-content: space-evenly; }
+  .vb-co { flex: none; display: flex; align-items: center; gap: 10px; min-height: 56px; margin: 0 14px 10px; padding: 7px 7px 7px 12px; border: 1px solid #2f5440; border-radius: 8px; background: #10261b; font-size: 13.5px; line-height: 1.3; font-weight: 600; } .vb-co p { flex: 1; margin: 0; } .vb-co.bad { border-color: #ef4444; background: #2a1214; } .vb-co.ok { color: #86efac; }
+  .vb-co button, .vb-e button { flex: none; min-height: 42px; padding: 0 13px; border: 1px solid #38bdf8; border-radius: 7px; background: #0b1f2e; color: #e0f2fe; font-size: 13.5px; font-weight: 800; }
+  .vb-f { flex: none; padding: 8px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #2f5440; background: #0a1b12; } .vb-e { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; } .vb-e b { color: #facc15; font-size: 16px; } .vb-e button { border-color: #2f5440; background: #10261b; color: #f1f5f9; }
+  .vb-a { display: grid; grid-template-columns: 92px 1fr; gap: 8px; } .vb-a button { height: 50px; border: 1px solid #2f5440; border-radius: 8px; background: #10261b; color: #f1f5f9; font-size: 14px; font-weight: 800; } .vb-a .go { border: 0; background: linear-gradient(180deg, #facc15, #d69e0b); color: #16130a; font-size: 18px; font-weight: 900; }
+  .vb-m { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; background: #07140d; } .vb-m[hidden] { display: none; } .vb-m > div:last-child { flex: 1; overflow-y: auto; padding: 4px 14px 16px; } .vb-m .lu-line { border-color: #1f3a2b; color: #cbd5e1; padding: 9px 0; } .vb-m .lu-line strong { color: #fff; } .vb-m label { display: flex; align-items: center; gap: 9px; min-height: 48px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+  @media (max-height: 700px) { .vb.roomy .vb-k { width: 52px; height: 52px; } .vb.roomy .vb-s { height: 24px; } .vb-po { height: 168px; } .vb-t .club-logo-wrap { width: 54px !important; height: 54px !important; } .vb-t strong { margin-top: 4px; font-size: 14px; } }
+  @media (min-width: 900px) {
+    #modal-briefing .modal-box { max-width: 1040px; height: auto; max-height: 94dvh; border: 1px solid var(--gold-d); border-radius: 10px; } #briefing-modal-body { height: auto; }
+    .vb { max-height: 94dvh; } .vb-po { height: clamp(210px, 36dvh, 300px); } .vb-t .club-logo-wrap { width: clamp(84px, 15dvh, 128px) !important; height: clamp(84px, 15dvh, 128px) !important; font-size: clamp(66px, 12dvh, 100px) !important; } .vb-t strong { font-size: 21px; } .vb-cup { font-size: 52px; }
+    .vb-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 32px; padding: 20px 24px; } .vb-g.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vb-co { margin: 0 24px 16px; } .vb.roomy .vb-k { width: 52px; height: 52px; font-size: 20px; } .vb.roomy .vb-k u { left: 40px; } .vb.roomy .vb-s { height: 24px; } .vb-f { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; } .vb-e { margin: 0; gap: 16px; } .vb-a { width: 430px; } .vb-m > div:last-child { padding: 8px 24px 20px; }
   }
   /* Jahrbuch und Anruf der Zeitung */
   #modal-paperbook .pp-turn { margin-top: 12px; } .pb-no { align-self: center; font: 700 13px/1 Arial, sans-serif; color: #30353c; } .pb-btn { min-height: 48px; margin-top: 10px; }
@@ -3803,8 +3836,8 @@
         <div class="flex-col" style="gap:6px;">
           <div class="stat-box flex-between">
             <div>
-              <span style="font-size:11.5px; font-weight:700;">📋 Vorbericht &amp; Gegner-Analyse</span>
-              <div class="mono text-muted" style="font-size:9.5px;">Vor jedem Spielstart: Analyse, Formation &amp; Aufstellung</div>
+              <span style="font-size:11.5px; font-weight:700;">📋 Vorbericht</span>
+              <div class="mono text-muted" style="font-size:9.5px;">Vor jedem Spielstart: Gegner, Siegchance und Tipp</div>
             </div>
             <button id="set-briefing-btn" class="switch-btn switch-on" onclick="toggleBriefingSetting()">AN</button>
           </div>
@@ -4946,22 +4979,9 @@
   </div>
 </div>
 
-<!-- MODAL: VORBERICHT, GEGNER-ANALYSE & SCHNELL-AUFSTELLUNG VOR ANPFIFF -->
+<!-- MODAL: VORBERICHT VOR DEM ANPFIFF -->
 <div id="modal-briefing" class="modal-overlay" style="z-index:178;">
-  <div class="modal-box" style="max-width:720px; border-color:var(--gold); background:linear-gradient(180deg,#0f172a 0%,#07140d 100%); padding:0; display:flex; flex-direction:column; max-height:90vh; max-height:90dvh; overflow:hidden;">
-    <div id="briefing-modal-body" style="flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:12px 12px 8px 12px;"></div>
-    <div style="flex:0 0 auto; padding:8px 12px calc(10px + env(safe-area-inset-bottom, 0px)) 12px; border-top:1px solid rgba(250,204,21,0.35); background:#07140d;">
-      <div style="display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:6px; margin-bottom:6px;">
-        <button type="button" class="btn btn-sm" onclick="cancelMatchBriefing()">← Abbruch</button>
-        <button type="button" class="btn btn-blue btn-sm" onclick="confirmMatchBriefing(true)">⚡ Sim</button>
-        <button type="button" class="btn btn-gold btn-sm retro-title" onclick="confirmMatchBriefing(false)">⚽ ANPFIFF ▶</button>
-      </div>
-      <label class="mono text-muted" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:10px; cursor:pointer;">
-        <input id="briefing-enabled-chk" type="checkbox" checked onchange="toggleBriefingEnabled(this.checked)">
-        Vor jedem Spielstart automatisch anzeigen
-      </label>
-    </div>
-  </div>
+  <div class="modal-box"><div id="briefing-modal-body"></div></div>
 </div>
 
 <!-- MODAL: SPIELER-AKTE (DETAIL-PROFIL & DIREKTAKTIONEN) -->
@@ -16584,6 +16604,16 @@ function updateGlobalPlayButton() {
   const matchEl = document.getElementById('cta-dock-match');
   if (!dock || !btn || !state || !state.clubs || !state.userClubId) return;
   const { tone, kicker, matchTxt, meta } = getNextActionInfo();
+  const back = getBriefingReturn();
+  if (back) {
+    const um = back.cfg.um, o = getClubInfo(um.h === state.userClubId ? um.a : um.h);
+    dock.className = 'cta-gold';
+    if (kickerEl) kickerEl.textContent = 'Aufstellung fertig?';
+    if (matchEl) matchEl.textContent = `Zurück zum Spiel gegen ${o.name}`;
+    btn.textContent = 'Zum Spiel ▶'; btn.title = 'Zurück zum Vorbericht';
+    btn.className = 'btn btn-gold retro-title cta-dock-btn';
+    return;
+  }
   dock.className = tone;
   if (kickerEl) kickerEl.textContent = kicker;
   if (matchEl) matchEl.textContent = matchTxt;
@@ -16594,6 +16624,8 @@ function updateGlobalPlayButton() {
 
 function triggerGlobalNextMatch() {
   if (!state || !state.clubs || !state.userClubId) return;
+  const back = getBriefingReturn();
+  if (back) { openMatchBriefingModal(back.cfg); return; }
   if (typeof onlineCtx !== 'undefined' && onlineCtx.active && onlineCtx.role === 'guest') {
     officeSub = 'overview'; switchTab('office');
     if (typeof onlineToggleReady === 'function' && !onlineCtx.localReady) onlineToggleReady();
@@ -24142,6 +24174,7 @@ function renderLineupTactic(uc, full) {
   return `${full ? `<h3>Formation</h3><div class="lu-six">${pill(uc.formation, "setLineupFormation('$')", Object.keys(FORMATIONS).map(f => [f, f]))}</div>` : ''}
     <h3>Taktik</h3>${pill(uc.tactic, "getUC().tactic='$'; saveGame(); renderCurrentTab();", [['def', 'Defensiv'], ['bal', 'Ausgewogen'], ['off', 'Offensiv'], ['allout', 'Brechstange']])}
     <h3>Einsatz</h3>${pill(uc.effort, "getUC().effort='$'; saveGame(); renderCurrentTab();", [['low', 'Locker'], ['norm', 'Normal'], ['high', 'Vollgas']])}
+    <div class="lu-focus"><h3>Match-Fokus</h3>${pill(getActiveMatchFocus().id, "setMatchFocus('$')", MATCH_FOCUS_DEFS.map(f => [f.id, f.short]))}</div>
     <div class="lu-roles">${sel('captainId', 'Kapitän', 'role')}${sel('penId', 'Elfmeter')}${sel('fkId', 'Freistoß')}</div>`;
 }
 function renderLineupMore(uc) {
@@ -29543,6 +29576,26 @@ function getPreMatchRankLabel(cid, mode, ck) {
 let pendingBriefingLaunchCfg = null;
 let briefingSwapIdx = null;
 let briefingShowBench = false;
+let briefingReturn = null;   // Vorbericht wartet, während der Manager die Aufstellung ändert
+let briefingTipUsed = '';    // Rat in diesem Vorbericht schon befolgt: 'elf' oder 'focus'
+
+function briefingStamp() {
+  const lg = state.leagues[getClubLid(getUC())];
+  return [state.userClubId, state.activeMgrIdx || 0, state.year, lg ? lg.md : 0, getCurrentGameDateIso()].join('|');
+}
+function getBriefingReturn() {
+  if (briefingReturn && (briefingReturn.st !== state || briefingReturn.stamp !== briefingStamp())) briefingReturn = null;
+  return briefingReturn;
+}
+function briefingEditLineup() {
+  const cfg = pendingBriefingLaunchCfg;
+  if (!cfg) return;
+  briefingReturn = { cfg, st: state, stamp: briefingStamp() };
+  pendingBriefingLaunchCfg = null;
+  closeModal('modal-briefing');
+  squadSub = 'lineup'; switchTab('squad');
+  updateGlobalPlayButton();
+}
 
 function isBriefingEnabled() {
   return !state || state.briefingEnabled !== false;
@@ -29561,7 +29614,7 @@ function toggleBriefingSetting() {
   if (!state) return;
   const next = !isBriefingEnabled();
   toggleBriefingEnabled(next);
-  showToast('Vorbericht & Gegner-Analyse: ' + (next ? 'AN' : 'AUS'));
+  showToast('Vorbericht: ' + (next ? 'AN' : 'AUS'));
 }
 
 const MATCH_SPEED_KEY = 'blm_match_speed';
@@ -29705,42 +29758,63 @@ function calcWinProbsFromXg(lamH, lamA) {
   return { h: rH, d: rD, a: rA };
 }
 
-function buildBriefingCoachTip(uc, opp, mySec, oppSec, myStr, oppStr, isHome, isNat) {
-  const tips = [];
-  const diff = myStr - oppStr;
-  if (isNat) {
-    return diff >= 4
-      ? 'Favoritenrolle! Mit frühem Druck und offensivem Aufbau die Entscheidung suchen.'
-      : diff <= -4
-      ? 'Starker Gegner — kompakt stehen und über schnelle Umschaltmomente kontern.'
-      : 'Duell auf Augenhöhe — Einsatz und Zweikampfstärke entscheiden heute.';
-  }
-  const starters = Array.isArray(uc.squad) ? uc.squad.slice(0, 11) : [];
-  const lowFitCnt = starters.filter(p => p && (p.fit || 100) < 68).length;
-  if (lowFitCnt >= 3) tips.push(`🔋 ${lowFitCnt} Starter unter 68% Fitness — „Frische 11“ oder Wechsel prüfen.`);
-  if (mySec && oppSec) {
-    if (mySec.att - oppSec.def >= 4) tips.push('⚔️ Deine Offensive ist klar stärker als deren Abwehr → Offensiv / 4-3-3 oder 3-4-3 nutzen.');
-    else if (oppSec.att - mySec.def >= 4) tips.push('🛡️ Starke gegnerische Offensive → Defensiv / 5-3-2 oder Match-Fokus „Abwehrriegel“.');
-    else if (mySec.mid - oppSec.mid >= 4) tips.push('🎯 Klare Mittelfeld-Hoheit → Ballbesitz kontrollieren & Standards fokussieren.');
-    else if (oppSec.mid - mySec.mid >= 4) tips.push('⚡ Gegner stark im Zentrum → Kompakt mit 3-5-2 oder 4-2-3-1 dagegenhalten.');
-  }
-  if (!tips.length) {
-    if (diff >= 5) tips.push(`✅ Klarer Stärkevorteil (${isHome ? 'Heimspiel!' : 'auch auswärts'}) — Offensiv oder Pressing lohnt sich.`);
-    else if (diff <= -5) tips.push('⚠️ Außenseiter-Rolle — Defensiv / Konter & hoher Einsatz für die Überraschung.');
-    else tips.push('⚖️ Ausgeglichenes Duell — Tagesform, Fitness & Match-Fokus geben den Ausschlag.');
-  }
-  return tips.slice(0, 2).join(' ');
+// Torerwartung für den Vorbericht: dieselben Faktoren wie in der Tor-Prüfung von tickMinute
+function calcBriefingLambdas(cfg, uc) {
+  const isHome = cfg.um.h === uc.id, iso = cfg.um.dateIso || getCurrentGameDateIso();
+  const wx = rollMatchWeather(iso, cfg.um.h), ref = rollMatchReferee(cfg.um.h, cfg.um.a, iso), pk = getBriefingPk(cfg);
+  // Die eigene Elf ermüdet im Spiel etwas stärker als der Gegner, dazu rund 6 Minuten Nachspielzeit (an je 1.500 simulierten Spielen geprüft)
+  const tired = 0.35 * (getStaffEffects().matchFitDrain + (uc.effort === 'high' ? 1 : uc.effort === 'low' ? -1 : 0)), pu = (pk ? pk.userStrMod || 0 : 0) - tired, po = pk ? pk.oppStrMod || 0 : 0, x = calcMatchExpectedGoals(cfg.um.h, cfg.um.a, !!cfg.um.isFinal, isHome ? pu : po, isHome ? po : pu);
+  const st = getStaffEffects(), f = getActiveMatchFocus(), t = uc.tactic;
+  const tac = t === 'allout' ? 1.28 : t === 'off' ? 1.14 : t === 'def' ? 0.85 : 1, eff = uc.effort === 'high' ? 1.06 : uc.effort === 'low' ? 0.94 : 1;
+  const me = Math.max(0.72, Math.min(1.42, tac * eff * (1 + st.offGoalBoost) * (f.atk || 1))), op = Math.max(0.62, Math.min(1.42, (t === 'def' ? 0.88 : t === 'allout' ? 1.16 : 1) * (1 - st.gkConcedeReduction) * (f.def || 1)));
+  const w = (wx.atkMult || 1) * 1.06;
+  return { lamH: x.lamH * (isHome ? me : op) * w * (ref.homeAtk || 1), lamA: x.lamA * (isHome ? op : me) * w };
 }
 
-function getBriefingFormPills(formArr) {
-  if (!Array.isArray(formArr) || !formArr.length) return '<span class="text-muted mono" style="font-size:10px;">—</span>';
-  return formArr.slice(-5).map(r =>
-    `<span style="display:inline-block; width:18px; height:18px; line-height:18px; text-align:center; font-weight:900; font-size:10px; border-radius:3px; margin-right:2px; background:${r==='S'?'#15803d':r==='U'?'#ca8a04':'#b91c1c'}; color:#fff;">${escHtml(r)}</span>`
-  ).join('');
+function getBriefingPk(cfg) {
+  if (cfg.mode === 'nat' || cfg.mode === 'friendly' || !state.pkState || !state.pkState.done) return null;
+  const k = detectTopMatchForPk(cfg.mode, cfg.um.h, cfg.um.a, cfg.ck || null);
+  return k && k.key === state.pkState.matchKey ? state.pkState : null;
 }
+
+// Höchstens ein Rat, und nur wenn er sich mit einem Tipp umsetzen lässt
+function getBriefingTip(uc, cfg, mySec, oppSec) {
+  const mm = normalizeSuspensionMode(cfg.mode), xi = uc.squad.slice(0, 11), last = p => p.name.split(' ').pop();
+  const isOut = p => isPlayerUnavailableForMode(p, cfg.mode, mm === 'euro'), out = xi.filter(isOut), best = pickEleven(uc, 'best');
+  if (out.length) {
+    const t = out.length === 1 ? `${last(out[0])} ist ${out[0].inj > 0 ? 'verletzt' : isPlayerUnavailableForMode(out[0], cfg.mode, false) ? 'gesperrt' : 'nicht für Europa gemeldet'}.` : `${out.length} Spieler deiner Elf fallen aus.`;
+    return best && !best.some(isOut) ? { t, b: 'Beste 11', k: 'best', bad: 1 } : { t, b: 'Ändern', k: 'edit', bad: 1 };
+  }
+  if (briefingTipUsed !== 'elf') {
+    const bd = getTeamStrBreakdown(uc.id), gain = best ? getElevenStr(uc, best, bd) - bd.exact : 0, tired = xi.filter(p => (p.fit || 0) < 68).length;
+    if (tired >= 3) {
+      const fr = pickEleven(uc, 'fresh');
+      if (fr && fr.filter(p => p.fit < 68).length < tired && getElevenStr(uc, fr, bd) > bd.exact - 2) return { t: `${tired} Spieler deiner Elf sind müde.`, b: 'Frische Elf', k: 'fresh' };
+    }
+    if (gain >= 1) return { t: `Mit der besten Elf bist du um ${gain.toFixed(1).replace('.', ',')} stärker.`, b: 'Beste 11', k: 'best' };
+  }
+  if (mySec && oppSec && getActiveMatchFocus().id === 'none') {
+    if (oppSec.att - mySec.def >= 4) return { t: 'Ihr Sturm ist stärker als unsere Abwehr.', b: 'Abwehrriegel', k: 'defend' };
+    if (mySec.att - oppSec.def >= 4) return { t: 'Unser Sturm ist stärker als ihre Abwehr.', b: 'Pressing', k: 'press' };
+  }
+  return briefingTipUsed ? { t: '✓ Erledigt, Chef. Wir sind bereit.' } : null;
+}
+function briefingUseTip(k) {
+  if (k === 'edit') { briefingEditLineup(); return; }
+  if (k === 'best' || k === 'fresh') { briefingTipUsed = 'elf'; briefingAutoPick(k); return; }
+  const old = getActiveMatchFocus().id;
+  briefingTipUsed = briefingTipUsed || 'focus'; briefingSetFocus(k);
+  showToast(`${getActiveMatchFocus().title} ist eingestellt.`, { undo: () => { setMatchFocus(old); if (pendingBriefingLaunchCfg) renderMatchBriefingModal(); } });
+}
+function briefingToggleMore(on) {
+  const m = document.getElementById('vb-more');
+  if (m) m.hidden = !on;
+}
+
 
 function openMatchBriefingModal(cfg) {
   pendingBriefingLaunchCfg = cfg;
+  briefingReturn = null; briefingTipUsed = '';
   briefingSwapIdx = null;
   briefingShowBench = false;
   renderMatchBriefingModal();
@@ -29750,9 +29824,11 @@ function openMatchBriefingModal(cfg) {
 
 function cancelMatchBriefing() {
   pendingBriefingLaunchCfg = null;
+  briefingReturn = null;
   briefingSwapIdx = null;
   briefingShowBench = false;
   closeModal('modal-briefing');
+  updateGlobalPlayButton();
 }
 
 function briefingSetFormation(val) {
@@ -29837,7 +29913,7 @@ function confirmMatchBriefing(instantSim = false) {
       return;
     }
     if (cfg.mode === 'euro' || cfg.mode === 'uecl_po') {
-      if (!checkLineupAvailable('euro')) { renderMatchBriefingModal(); return; }
+      if (!checkLineupAvailable('euro')) { briefingEditLineup(); return; }
     }
   }
   pendingBriefingLaunchCfg = null;
@@ -29851,238 +29927,65 @@ function confirmMatchBriefing(instantSim = false) {
 }
 
 function renderMatchBriefingModal() {
-  const body = document.getElementById('briefing-modal-body');
-  const cfg = pendingBriefingLaunchCfg;
+  const body = document.getElementById('briefing-modal-body'), cfg = pendingBriefingLaunchCfg;
   if (!body || !cfg) return;
+  const isNat = cfg.mode === 'nat', uc = (isNat && state.nat && state.nat.team) ? state.nat.team : getUC(), um = cfg.um;
+  const H = getClubInfo(um.h), A = getClubInfo(um.a), isHome = um.h === uc.id, opp = isHome ? A : H, comp = !isNat && cfg.mode !== 'friendly';
+  const lam = calcBriefingLambdas(cfg, uc), pr = calcWinProbsFromXg(lam.lamH, lam.lamA), win = isHome ? pr.h : pr.a;
+  const full = c => Array.isArray(c.squad) && c.squad.length >= 11, sec = full(H) && full(A) ? [getTeamSectorStats(H), getTeamSectorStats(A)] : null;
+  const derby = comp ? getDerbyName(um.h, um.a) : '', final = !!um.isFinal && !/halbfinale|viertelfinale|gruppe/i.test(cfg.label || ''), iso = um.dateIso || getCurrentGameDateIso(), wx = rollMatchWeather(iso, um.h), ref = rollMatchReferee(um.h, um.a, iso);
+  const last = n => escHtml(String(n || '?').split(' ').pop());
 
-  const isNat = cfg.mode === 'nat';
-  const uc = (isNat && state && state.nat && state.nat.team) ? state.nat.team : getUC();
-  const hId = cfg.um.h, aId = cfg.um.a;
-  const hc = getClubInfo(hId), ac = getClubInfo(aId);
-  const isHome = hId === uc.id;
-  const oppId = isHome ? aId : hId;
-  const opp = getClubInfo(oppId);
-  const isNeutral = !!(cfg.um && cfg.um.isFinal) || ['supercup','community_shield','supercopa_es','supercoppa_it','uefa_supercup','club_wc'].includes(cfg.mode);
+  // Vereinsfarben: bei zu ähnlichen Farben weicht der Gast auf seine Zweitfarbe oder Grau aus
+  const hex = (c, d) => { c = String(c || ''); return /^#[0-9a-f]{3}$/i.test(c) ? '#' + [...c.slice(1)].map(z => z + z).join('') : paperHex(c, d); };
+  const cH = hex(H.c1, '#1e40af'), a1 = hex(A.c1, '#b91c1c'), a2 = hex(A.c2, '#cbd5e1'), far = c => colorDist(cH, c) >= 110, cA = far(a1) ? a1 : far(a2) ? a2 : far('#cbd5e1') ? '#cbd5e1' : '#334155';
+  const cO = isHome ? cA : cH, ink = paperLum(cO) > 0.35 ? '#0b1220' : '#fff';
 
-  const hBd = getTeamStrBreakdown(hId), aBd = getTeamStrBreakdown(aId);
-  const myBd = isHome ? hBd : aBd;
-  const oppBd = isHome ? aBd : hBd;
-  const hRank = getPreMatchRankLabel(hId, cfg.mode, cfg.ck || null);
-  const aRank = getPreMatchRankLabel(aId, cfg.mode, cfg.ck || null);
-  const xg = calcMatchExpectedGoals(hId, aId, isNeutral);
-  const probs = calcWinProbsFromXg(xg.lamH, xg.lamA);
-  const myWinPct = isHome ? probs.h : probs.a;
-  const oppWinPct = isHome ? probs.a : probs.h;
-
-  const mySec = (Array.isArray(uc.squad) && uc.squad.length >= 11) ? getTeamSectorStats(uc) : null;
-  const oppSec = (Array.isArray(opp.squad) && opp.squad.length >= 11) ? getTeamSectorStats(opp) : null;
-
-  const stadName = isNat ? 'Länderspiel-Arena' : (cfg.mode === 'pokal' && cfg.um.isFinal ? 'Olympiastadion Berlin' : getClubStadiumName(hId));
-  const estAtt = isNat ? 62000 : ((cfg.mode === 'friendly' && cfg.um.attOverride) ? cfg.um.attOverride : calcExpectedHomeAttendance(hId, cfg.mode));
-  const travel = (!isNat && ['euro','uecl_po'].includes(cfg.mode)) ? getEuroTravelInfo(oppId) : null;
-  const storyline = (!isNat && ['euro','uecl_po','club_wc'].includes(cfg.mode)) ? getEuroMatchStoryline(oppId) : null;
-  const pkInfo = (!isNat && cfg.mode !== 'friendly') ? detectTopMatchForPk(cfg.mode, hId, aId, cfg.ck || null) : null;
-  const activePk = (state && state.pkState && state.pkState.done && pkInfo && state.pkState.matchKey === pkInfo.key) ? state.pkState : null;
-  const meta = ensureStaffMeta();
-  const uLg = !isNat && state.leagues ? state.leagues[getClubLid(uc)] : null;
-  const scoutActive = !!(uLg && meta.coScoutMd === uLg.md && meta.coScoutOpp);
-
-  const oppStars = (Array.isArray(opp.squad) && opp.squad.length)
-    ? [...opp.squad].filter(Boolean).sort((a, b) => (b.str || 0) - (a.str || 0)).slice(0, 3)
-    : (Array.isArray(opp.scorers) ? opp.scorers.slice(0, 3).map(n => ({ name: typeof n === 'string' ? n : (n && n.name) || '?', pos: '', str: null })) : []);
-  const oppUnav = Array.isArray(opp.squad)
-    ? opp.squad.filter(p => p && ((p.inj || 0) > 0 || (cfg.mode === 'league' && (p.ban || 0) > 0) || (normalizeSuspensionMode(cfg.mode) === 'euro' && (p.euBan || 0) > 0) || (normalizeSuspensionMode(cfg.mode) === 'pokal' && (p.pokalBan || 0) > 0)))
-    : [];
-
-  const checkMode = normalizeSuspensionMode(cfg.mode);
-  const mySquad = Array.isArray(uc.squad) ? uc.squad : [];
-  const coords = FORMATION_COORDS[uc.formation] || FORMATION_COORDS['4-4-2'];
-  const unavStarters = !isNat ? mySquad.slice(0, 11).filter(p => isPlayerUnavailableForMode(p, cfg.mode, false)) : [];
-  const coachTip = buildBriefingCoachTip(uc, opp, mySec, oppSec, myBd.exact, oppBd.exact, isHome, isNat);
-  const focusDef = getActiveMatchFocus();
-
-  const renderSecBar = (lbl, mVal, oVal) => {
-    const sum = (mVal + oVal) || 1;
-    const mPct = Math.round((mVal / sum) * 100);
-    const col = mVal > oVal ? 'var(--green)' : mVal < oVal ? 'var(--red)' : 'var(--gold)';
-    return `<div style="margin-bottom:4px;">
-      <div class="flex-between mono" style="font-size:10px;">
-        <strong style="color:${col};">${mVal}</strong>
-        <span class="text-muted">${lbl}</span>
-        <strong>${oVal}</strong>
-      </div>
-      <div style="height:5px; border-radius:99px; background:#334155; overflow:hidden; display:flex;">
-        <div style="width:${mPct}%; background:${col};"></div>
-      </div>
-    </div>`;
+  const team = (c, id) => {
+    const lid = comp && !['league', 'euro'].includes(cfg.mode) && state.clubs[id] ? getLeagueShort(getClubLid(c)) + ' · ' : '', rk = getPreMatchRankLabel(id, cfg.mode, cfg.ck || null).replace('#', 'Platz ');
+    const form = Array.isArray(c.form) ? c.form.slice(-5) : [], dots = form.map(r => `<i style="background:${r === 'S' ? '#22c55e' : r === 'U' ? '#facc15' : '#ef4444'}"></i>`).join('');
+    return `<div class="vb-t">${renderClubLogo(id, 92)}<strong>${escHtml(c.name)}</strong>${rk || dots ? `<small ${dots ? `title="Letzte Spiele: ${form.join(' ')}" aria-label="${rk}, letzte Spiele ${form.join(' ')}"` : ''}>${rk ? lid + rk : ''}${dots}</small>` : ''}</div>`;
   };
+  const fall = wx.key === 'rain' ? Array.from({ length: 46 }, (_, i) => `<path d="M${(i * 67) % 400} ${(i * 41) % 240}l-5 15" stroke="#fff" stroke-opacity=".4" stroke-width="1.5"/>`).join('') : wx.key === 'snow' ? Array.from({ length: 50 }, (_, i) => `<circle cx="${(i * 67) % 400}" cy="${(i * 41) % 240}" r="2.2" fill="#fff" opacity=".75"/>`).join('') : '';
+  const stad = isNat ? '' : (cfg.mode === 'pokal' && um.isFinal ? 'Olympiastadion Berlin' : getClubStadiumName(um.h));
 
-  const renderSquadSection = () => {
-    if (isNat || !mySquad.length) return '';
-    const starters = mySquad.slice(0, 11);
-    const bench = mySquad.slice(11);
-    const selActive = briefingSwapIdx !== null;
-    const selPlayer = selActive ? mySquad[briefingSwapIdx] : null;
-    const rowHtml = (p, idx, isStarter) => {
-      if (!p) return '';
-      const slotPos = isStarter ? getSlotRole(coords[idx], p) : getRole(p);
-      const mismatch = isStarter && getRoleMalus(p, slotPos) >= 0.05;
-      const eff = isStarter ? Math.round(getSlotEffectiveStr(p, slotPos, true)) : p.str;
-      const unav = isPlayerUnavailableForMode(p, cfg.mode, checkMode === 'euro');
-      const unavTxt = unav ? getPlayerUnavailableReason(p, cfg.mode) : '';
-      const isSel = briefingSwapIdx === idx;
-      const fit = Math.round(p.fit || 100);
-      const fitCol = fit > 70 ? '#22c55e' : fit > 45 ? '#facc15' : '#ef4444';
-      const border = isSel ? 'var(--gold)' : unav ? 'var(--red)' : mismatch ? 'var(--orange)' : 'rgba(255,255,255,0.08)';
-      const bg = isSel ? 'rgba(250,204,21,0.16)' : unav ? 'rgba(239,68,68,0.12)' : 'rgba(15,23,42,0.7)';
-      return `<button type="button" onclick="briefingTapPlayer(${idx})" style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:5px 7px; margin-bottom:3px; border-radius:6px; border:1px solid ${border}; background:${bg}; color:#f8fafc; text-align:left; cursor:pointer;">
-        <div style="display:flex; align-items:center; gap:5px; min-width:0; flex:1;">
-          <span class="pos-badge pos-${escHtml(p.pos)}" style="font-size:9px; min-width:28px; text-align:center;">${escHtml(slotPos)}</span>
-          <span style="font-size:11px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.youthGrad ? '🌱 ' : ''}${escHtml(p.name)}</span>
-          ${mismatch ? `<span title="Fremdposition, gelernt ${getRole(p)}" style="font-size:9.5px;">⚠️</span>` : ''}
-          ${unavTxt ? `<span class="mono" style="font-size:9px; color:#fca5a5; flex-shrink:0;">${escHtml(unavTxt)}</span>` : ''}
-        </div>
-        <div class="mono" style="display:flex; align-items:center; gap:6px; flex-shrink:0; font-size:10.5px;">
-          <span style="color:${fitCol}; font-size:9.5px;">${fit}%</span>
-          <strong class="${isStarter ? 'text-gold' : 'text-muted'}">⚡${eff}</strong>
-        </div>
-      </button>`;
-    };
-    return `
-      <div class="panel" style="margin-bottom:8px; padding:8px;">
-        <div class="flex-between" style="flex-wrap:wrap; gap:5px; margin-bottom:6px;">
-          <span class="panel-title" style="font-size:11px;">🛠️ Aufstellung &amp; Taktik (direkt ändern)</span>
-          <div class="flex-center" style="gap:4px;">
-            <button type="button" class="btn btn-xs btn-gold" onclick="briefingAutoPick('best')">⚡ Beste 11</button>
-            <button type="button" class="btn btn-xs btn-green" onclick="briefingAutoPick('fresh')">🔋 Frische</button>
-            <button type="button" class="btn btn-xs btn-blue" onclick="briefingAutoPick('youth')">🌱 Jugend</button>
-            <button type="button" class="btn btn-xs" onclick="briefingAutoPick('few')">🪑 Wenigste Spiele</button>
-            <button type="button" class="btn btn-xs" onclick="briefingAutoPick('most')">👕 Meiste Spiele</button>
-          </div>
-        </div>
-        <div class="grid-3" style="gap:5px; margin-bottom:6px;">
-          <div>
-            <label class="mono text-muted" style="font-size:9px; display:block; margin-bottom:2px;">FORMATION</label>
-            <select style="width:100%; font-size:11px; padding:4px;" onchange="briefingSetFormation(this.value)">
-              ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${uc.formation===f?'selected':''}>${f}</option>`).join('')}
-            </select>
-          </div>
-          <div>
-            <label class="mono text-muted" style="font-size:9px; display:block; margin-bottom:2px;">TAKTIK</label>
-            <select style="width:100%; font-size:11px; padding:4px;" onchange="briefingSetTactic(this.value)">
-              <option value="def" ${uc.tactic==='def'?'selected':''}>🛡️ Defensiv</option>
-              <option value="bal" ${uc.tactic==='bal'?'selected':''}>⚖️ Ausgewogen</option>
-              <option value="off" ${uc.tactic==='off'?'selected':''}>⚔️ Offensiv</option>
-              <option value="allout" ${uc.tactic==='allout'?'selected':''}>🔥 All-Out</option>
-            </select>
-          </div>
-          <div>
-            <label class="mono text-muted" style="font-size:9px; display:block; margin-bottom:2px;">EINSATZ</label>
-            <select style="width:100%; font-size:11px; padding:4px;" onchange="briefingSetEffort(this.value)">
-              <option value="low" ${uc.effort==='low'?'selected':''}>🧊 Schonen</option>
-              <option value="norm" ${uc.effort==='norm'?'selected':''}>⚽ Normal</option>
-              <option value="high" ${uc.effort==='high'?'selected':''}>💥 Alles geben</option>
-            </select>
-          </div>
-        </div>
-        <div style="margin-bottom:7px;">
-          <div class="mono text-muted" style="font-size:9px; margin-bottom:3px;">MATCH-FOKUS (${escHtml(focusDef.icon)} ${escHtml(focusDef.title)})</div>
-          <div style="display:flex; flex-wrap:wrap; gap:4px;">
-            ${MATCH_FOCUS_DEFS.map(fd => `<button type="button" class="btn btn-xs ${focusDef.id===fd.id?'btn-gold':''}" onclick="briefingSetFocus('${fd.id}')" title="${escHtml(fd.desc)}">${fd.icon} ${escHtml(fd.short)}</button>`).join('')}
-          </div>
-        </div>
-        ${unavStarters.length ? `<div class="stat-box" style="border-color:var(--red); background:rgba(239,68,68,0.12); margin-bottom:6px; font-size:10.5px; color:#fecaca;">
-          ⚠️ <strong>${unavStarters.length} Starter nicht verfügbar:</strong> ${unavStarters.map(p => `${escHtml(p.name)} (${escHtml(getPlayerUnavailableReason(p, cfg.mode))})`).join(', ')}
-        </div>` : ''}
-        <div class="mono text-muted" style="font-size:9.5px; margin-bottom:4px;">
-          ${selPlayer
-            ? `🔄 Ausgewählt: <strong class="text-gold">${escHtml(selPlayer.name)} (${getRole(selPlayer)}, ⚡${selPlayer.str})</strong> — tippe auf einen anderen Spieler zum Tauschen!`
-            : 'Startelf (tippe auf einen Spieler für Wechsel gegen Bank):'}
-        </div>
-        <div style="max-height:190px; overflow-y:auto; padding-right:2px;">
-          ${starters.map((p, i) => rowHtml(p, i, true)).join('')}
-        </div>
-        <div style="margin-top:6px;">
-          <button type="button" class="btn btn-xs btn-block" onclick="briefingShowBench=!briefingShowBench; renderMatchBriefingModal();">
-            ${briefingShowBench ? '▲ Bank ausblenden' : `▼ Ersatzbank öffnen (${bench.length} Spieler)`}
-          </button>
-          ${(briefingShowBench || selActive) ? `<div style="max-height:160px; overflow-y:auto; margin-top:5px; padding-right:2px;">${bench.map((p, i) => rowHtml(p, i + 11, false)).join('')}</div>` : ''}
-        </div>
-      </div>`;
-  };
+  // Stärkste Gegner, der beste steht in der Mitte
+  const sq = Array.isArray(opp.squad) ? opp.squad.filter(Boolean) : [], gone = p => comp && ((p.inj || 0) > 0 || (p[{ league: 'ban', euro: 'euBan', pokal: 'pokalBan' }[normalizeSuspensionMode(cfg.mode)]] || 0) > 0), by = (a, b) => (b.str || 0) - (a.str || 0);
+  const top = sq.length ? sq.filter(p => !gone(p)).sort(by).slice(0, 3) : Array.isArray(opp.roster) ? opp.roster.map(q => ({ name: q[0], pos: q[1], str: q[2] })).sort(by).slice(0, 3) : (Array.isArray(opp.scorers) ? opp.scorers.slice(0, 3).map(n => typeof n === 'string' ? { name: n } : n).filter(p => p && !/ (Torjäger|Spielmacher|Flügel\w*)$/.test(p.name)) : []), miss = [...sq].sort(by).slice(0, 3).filter(gone);
+  const stars = (top.length === 3 ? [1, 0, 2] : top.map((_, i) => i)).map(i => { const p = top[i], pos = p.pos ? (sq.length ? getRole(p) : p.pos) : ''; return `<div><div class="vb-k ${i ? '' : 'top'}" style="background:${cO}; color:${ink};">${p.str || '⚽'}${pos ? `<u>${pos}</u>` : ''}</div><strong title="${escHtml(p.name)}">${last(p.name)}</strong></div>`; }).join('');
 
-  const derbyName = (!isNat && cfg.mode !== 'friendly') ? getDerbyName(hId, aId) : '';
-  const h2hRec = (!isNat && cfg.mode !== 'friendly') ? getH2hSummary(oppId) : null;
-  const brDateIso = (cfg.um && cfg.um.dateIso) ? cfg.um.dateIso : getCurrentGameDateIso();
-  const brWx = rollMatchWeather(brDateIso, hId);
-  const brRef = rollMatchReferee(hId, aId, brDateIso);
-  body.innerHTML = `
-    <div class="ev-banner ${pkInfo || derbyName ? 'ev-red' : cfg.mode==='euro'||cfg.mode==='uecl_po' ? 'ev-blue' : 'ev-purple'}" style="margin-bottom:8px;">
-      <div style="min-width:0; flex:1;">
-        <div class="ev-kicker">${escHtml(cfg.label || 'SPIELTAG')} ${derbyName ? `• 🔥 ${escHtml(derbyName.toUpperCase())}` : pkInfo ? `• ${escHtml(pkInfo.tag)}` : storyline ? `• ${escHtml(storyline.tag)}` : ''}</div>
-        <h2 class="ev-title" style="font-size:15px;">Vorbericht &amp; Gegner-Analyse</h2>
-        <div class="mono text-muted" style="font-size:10px; margin-top:2px;">🏟️ ${escHtml(stadName)} • ca. ${estAtt.toLocaleString('de-DE')} Zuschauer • ${brWx.icon} ${escHtml(brWx.label)} • ${brRef.icon} Schiri: ${escHtml(brRef.name)}${isNeutral ? ' • Neutraler Platz' : ''}${travel && travel.loss > 0 ? ` • ${escHtml(travel.badge)}` : ''}${h2hRec ? ` • H2H: ${h2hRec.w}S-${h2hRec.d}U-${h2hRec.l}N (${h2hRec.gf}:${h2hRec.ga})` : ''}</div>
-      </div>
-      <button type="button" class="btn btn-xs" onclick="cancelMatchBriefing()" title="Abbrechen">✕</button>
+  const row = (n, a, b) => { const w = Math.min(100, Math.abs(a - b) * 8); return `<div class="vb-s"><b class="${a >= b ? 'w' : ''}">${a}</b><div>${a > b ? `<i style="width:${w}%"></i>` : ''}</div><span>${n}</span><div>${b > a ? `<i style="width:${w}%"></i>` : ''}</div><b class="${b >= a ? 'w' : ''}">${b}</b></div>`; };
+  const str = [getTeamStrBreakdown(um.h).total, getTeamStrBreakdown(um.a).total], rows = sec ? row('Abwehr', sec[0].def, sec[1].def) + row('Mittelfeld', sec[0].mid, sec[1].mid) + row('Sturm', sec[0].att, sec[1].att) : row('Stärke', str[0], str[1]);
+  const tip = isNat || !full(uc) ? null : getBriefingTip(uc, cfg, sec && sec[isHome ? 0 : 1], sec && sec[isHome ? 1 : 0]);
+
+  // Hinter „Mehr“: alles, was man nur manchmal wissen will
+  const att = isNat ? 62000 : (cfg.mode === 'friendly' && um.attOverride) ? um.attOverride : calcExpectedHomeAttendance(um.h, cfg.mode), line = (a, b) => b ? `<div class="lu-line"><span>${a}</span><strong>${b}</strong></div>` : '';
+  const h2h = comp ? getH2hSummary(opp.id) : null, eu = comp && ['euro', 'uecl_po', 'club_wc'].includes(cfg.mode), travel = eu && cfg.mode !== 'club_wc' ? getEuroTravelInfo(opp.id) : null, story = eu ? getEuroMatchStoryline(opp.id) : null, pk = getBriefingPk(cfg), meta = ensureStaffMeta(), lg = isNat ? null : state.leagues[getClubLid(uc)];
+  const sign = v => `${v >= 0 ? '+' : ''}${v || 0}`, l1 = um.leg === 2 && um.tie && um.tie.l1, outs = sq.filter(gone);
+  const more = line('Stadion', escHtml(stad)) + line('Zuschauer', `etwa ${att.toLocaleString('de-DE')}`) + line('Wetter', `${wx.icon} ${escHtml(wx.label)}`) + line('Schiedsrichter', `${ref.icon} ${escHtml(ref.name)}`)
+    + line('Gesamtstärke', `${escHtml(H.short)} ${str[0]}, ${escHtml(A.short)} ${str[1]}`) + line('System des Gegners', escHtml(opp.formation || '')) + (sq.length ? line('Ausfälle beim Gegner', outs.length ? outs.slice(0, 6).map(p => escHtml(p.name)).join(', ') : 'keine') : '')
+    + (h2h ? line('Bisherige Duelle', `${h2h.w} Siege, ${h2h.d} Remis, ${h2h.l} Niederlagen (${h2h.gf}:${h2h.ga})`) : '') + (l1 ? line('Hinspiel', `${escHtml(getClubInfo(um.tie.a).short)} ${l1[0]}:${l1[1]} ${escHtml(getClubInfo(um.tie.b).short)}`) : '')
+    + (story ? line('Wiedersehen', escHtml(story.short || story.tag)) : '') + (travel && travel.loss > 0 && !isHome ? line('Anreise', `minus ${travel.loss}% Fitness`) : '') + (pk ? line('Pressekonferenz', `Du ${sign(pk.userStrMod)}, Gegner ${sign(pk.oppStrMod)}`) : '') + (lg && meta.coScoutMd === lg.md && meta.coScoutOpp ? line('Bericht vom Co-Trainer', escHtml(meta.coScoutOpp)) : '');
+
+  const label = String(cfg.label || 'Spieltag').replace(/^.* • SPT (\d+)\/\d+$/, '$1. Spieltag');
+  const title = derby ? `🔥 ${derby} · ${label}` : `${label}${um.isFinal ? '' : isHome ? ' · Heim' : ' · Auswärts'}`, role = win >= 50 ? 'Favorit' : win >= (isHome ? pr.a : pr.h) - 6 ? 'Augenhöhe' : 'Außenseiter';
+  const tac = { def: 'Defensiv', bal: 'Ausgewogen', off: 'Offensiv', allout: 'Brechstange' }[uc.tactic] || '', wasMore = !!document.querySelector('#modal-briefing.open #vb-more:not([hidden])');
+  body.innerHTML = `<div class="vb ${final ? 'final' : derby ? 'derby' : ''} ${tip ? '' : 'roomy'}">
+    <div class="vb-top"><span>${escHtml(title)}</span><button type="button" aria-label="Schließen" onclick="cancelMatchBriefing()">✕</button></div>
+    <div class="vb-po"><svg viewBox="0 0 400 246" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="vb-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity=".05"/><stop offset="1" stop-opacity=".6"/></linearGradient></defs><path d="M0 0h400v246H0z" fill="${cA}"/><path d="M0 0h232l-64 246H0z" fill="${cH}"/><path d="M30 0-60 246h180zM370 0l-90 246h180z" fill="#fff" opacity=".13"/><path d="M0 0h400v246H0z" fill="url(#vb-sh)"/>${fall}<path d="M232 0l-64 246" stroke="#fff" stroke-width="4"/></svg>
+      ${team(H, um.h)}${team(A, um.a)}${final ? '<span class="vb-cup" aria-hidden="true">🏆</span>' : ''}
+      <button type="button" class="vb-st" onclick="briefingToggleMore(true)">${wx.icon} ${escHtml(stad || 'Länderspiel')} · <b>Mehr ›</b></button></div>
+    <div class="vb-g ${top.length ? '' : 'two'}">
+      <div><div class="vb-c"><strong>${win} %</strong><span>Siegchance</span><em>${role}</em></div><div class="vb-b"><i style="flex:${pr.h}; background:${cH};"></i><i style="flex:${pr.d}; background:#64748b;"></i><i style="flex:${pr.a}; background:${cA};"></i></div><div class="vb-l"><span>${escHtml(H.short)} ${pr.h} %</span><span>Remis ${pr.d} %</span><span>${escHtml(A.short)} ${pr.a} %</span></div></div>
+      ${top.length ? `<div><h3>Stärkste Gegner${miss.length ? `, es ${miss.length === 1 ? 'fehlt' : 'fehlen'} ${miss.map(p => last(p.name)).join(', ')}` : ''}</h3><div class="vb-p">${stars}</div></div>` : ''}
+      <div><h3 class="duo"><span>${escHtml(H.short)}</span><span>${sec ? 'Stärken' : 'Vergleich'}</span><span>${escHtml(A.short)}</span></h3>${rows}</div>
     </div>
-
-    <div class="stat-box" style="margin-bottom:8px; padding:9px;">
-      <div class="flex-between" style="gap:8px; align-items:center;">
-        <div style="display:flex; flex-direction:column; align-items:center; flex:1; min-width:0; text-align:center;">
-          ${renderClubLogo(hId, 38)}
-          <div style="font-weight:900; font-size:12px; margin-top:3px; line-height:1.2;">${escHtml(hc.name)}</div>
-          <div class="mono text-muted" style="font-size:9.5px;">${hRank ? hRank + ' • ' : ''}<strong class="text-gold">⚡${hBd.total}</strong>${isHome && !isNat ? ` • ${escHtml(uc.formation)}` : (hc.formation ? ` • ${escHtml(hc.formation)}` : '')}</div>
-        </div>
-        <div style="text-align:center; flex-shrink:0;">
-          <div class="retro-title text-gold" style="font-size:16px;">VS</div>
-          <div class="mono text-muted" style="font-size:9.5px;">xG ${xg.lamH.toFixed(1)} : ${xg.lamA.toFixed(1)}</div>
-        </div>
-        <div style="display:flex; flex-direction:column; align-items:center; flex:1; min-width:0; text-align:center;">
-          ${renderClubLogo(aId, 38)}
-          <div style="font-weight:900; font-size:12px; margin-top:3px; line-height:1.2;">${escHtml(ac.name)}</div>
-          <div class="mono text-muted" style="font-size:9.5px;">${aRank ? aRank + ' • ' : ''}<strong class="text-gold">⚡${aBd.total}</strong>${!isHome && !isNat ? ` • ${escHtml(uc.formation)}` : (ac.formation ? ` • ${escHtml(ac.formation)}` : '')}</div>
-        </div>
-      </div>
-      <div style="margin-top:8px;">
-        <div class="flex-between mono" style="font-size:10px; margin-bottom:2px;">
-          <span class="text-green">Sieg ${myWinPct}%</span>
-          <span class="text-muted">Remis ${probs.d}%</span>
-          <span class="text-red">${escHtml(opp.short)} ${oppWinPct}%</span>
-        </div>
-        <div style="height:6px; border-radius:99px; overflow:hidden; display:flex; background:#334155;">
-          <div style="width:${probs.h}%; background:${isHome?'var(--green)':'var(--red)'};"></div>
-          <div style="width:${probs.d}%; background:var(--gold);"></div>
-          <div style="width:${probs.a}%; background:${isHome?'var(--red)':'var(--green)'};"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="desktop-2col" style="gap:8px; margin-bottom:8px;">
-      <div class="panel" style="margin-bottom:0; padding:8px;">
-        <div class="panel-hdr" style="margin-bottom:5px;"><span class="panel-title" style="font-size:11px;">🔍 Gegner-Check: ${escHtml(opp.short)}</span><span class="mono" style="font-size:10px;">${moraleEmoji(opp.morale || 72)} ${opp.morale || 72}</span></div>
-        <div class="mono" style="font-size:10px; margin-bottom:5px;">Form: ${getBriefingFormPills(opp.form)}${opp.formation ? ` &nbsp;•&nbsp; System: <strong>${escHtml(opp.formation)}</strong>` : ''}</div>
-        ${oppStars.length ? `<div class="mono" style="font-size:10px; margin-bottom:4px;"><span class="text-muted">Schlüsselspieler:</span><br>${oppStars.map(p => `• ${escHtml(p.name)}${p.pos ? ` (${getRole(p)})` : ''}${p.str ? ` <strong class="text-gold">⚡${p.str}</strong>` : ''}`).join('<br>')}</div>` : ''}
-        ${oppUnav.length ? `<div class="mono" style="font-size:9.5px; color:#fca5a5;">Ausfälle: ${oppUnav.slice(0, 4).map(p => escHtml(p.name)).join(', ')}${oppUnav.length > 4 ? ` (+${oppUnav.length - 4})` : ''}</div>` : `<div class="mono text-muted" style="font-size:9.5px;">Keine bekannten Ausfälle beim Gegner.</div>`}
-        ${activePk ? `<div class="mono text-green" style="font-size:9.5px; margin-top:4px;">🎤 PK-Effekt aktiv: Du ${activePk.userStrMod>=0?'+':''}${activePk.userStrMod} • Gegner ${activePk.oppStrMod>=0?'+':''}${activePk.oppStrMod}</div>` : ''}
-      </div>
-      <div class="panel" style="margin-bottom:0; padding:8px;">
-        <div class="panel-hdr" style="margin-bottom:5px;"><span class="panel-title" style="font-size:11px;">📊 Stärkevergleich &amp; Co-Trainer</span></div>
-        ${(mySec && oppSec) ? `
-          ${renderSecBar('ABWEHR', mySec.def, oppSec.def)}
-          ${renderSecBar('MITTELFELD', mySec.mid, oppSec.mid)}
-          ${renderSecBar('STURM', mySec.att, oppSec.att)}
-        ` : `<div class="mono text-muted" style="font-size:10px; margin-bottom:5px;">Gesamtstärke: <strong class="text-gold">⚡${myBd.total}</strong> vs <strong>⚡${oppBd.total}</strong> (Differenz ${myBd.exact >= oppBd.exact ? '+' : ''}${(myBd.exact - oppBd.exact).toFixed(1)})</div>`}
-        <div class="stat-box" style="margin-top:5px; padding:6px; border-color:var(--blue); font-size:10px; line-height:1.4;">
-          🧠 <strong>Tipp:</strong> ${escHtml(coachTip)}
-          ${scoutActive ? `<br><span class="text-green">📋 ${escHtml(meta.coScoutOpp)}</span>` : ''}
-        </div>
-      </div>
-    </div>
-
-    ${renderSquadSection()}
-  `;
-  const brChk = document.getElementById('briefing-enabled-chk');
-  if (brChk) brChk.checked = isBriefingEnabled();
+    ${tip ? `<div class="vb-co ${tip.bad ? 'bad' : tip.b ? '' : 'ok'}"><p>${escHtml(tip.t)}</p>${tip.b ? `<button type="button" onclick="briefingUseTip('${tip.k}')">${tip.b}</button>` : ''}</div>` : ''}
+    <div class="vb-f"><div class="vb-e"><span>Deine Elf <b>${str[isHome ? 0 : 1]}</b> · ${escHtml(uc.formation)} · ${tac}</span>${isNat ? '' : '<button type="button" onclick="briefingEditLineup()">Ändern ›</button>'}</div>
+      <div class="vb-a"><button type="button" title="Spiel sofort berechnen" onclick="confirmMatchBriefing(true)">⚡ Sim</button><button type="button" class="go" onclick="confirmMatchBriefing(false)">ANPFIFF ▶</button></div></div>
+    <div class="vb-m" id="vb-more" ${wasMore ? '' : 'hidden'}><div class="vb-top"><span>Mehr zum Spiel</span><button type="button" aria-label="Zurück zum Vorbericht" onclick="briefingToggleMore(false)">✕</button></div>
+      <div>${more}<label><input id="briefing-enabled-chk" type="checkbox" ${isBriefingEnabled() ? 'checked' : ''} onchange="toggleBriefingEnabled(this.checked)"> Vorbericht vor jedem Spiel zeigen</label></div></div>
+  </div>`;
 }
 
 function launchLiveMatch(cfg) {
@@ -30099,6 +30002,7 @@ function launchLiveMatch(cfg) {
     openMatchBriefingModal(cfg);
     return;
   }
+  briefingReturn = null;
   if (cfg._friendlyBooking) {
     const fb = cfg._friendlyBooking;
     const fr = ensureFriendliesData();
