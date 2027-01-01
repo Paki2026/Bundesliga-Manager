@@ -5562,8 +5562,8 @@ const STAFF_ROLES = [
   { key:'off',  title:'Offensivtrainer', icon:'🎯', desc:'Abschluss-Bonus (+1,5% eigene Tore/★) & MF/ST-Training', boost:9 },
   { key:'jug',  title:'Jugendtrainer', icon:'🌱', desc:'U19-Talent-Scouting (alle 5 SpT) & Entwicklung ≤22 J.', boost:10 },
   { key:'phys', title:'Physiotherapeut', icon:'💆', desc:'Massage, Tapen & +4%/★ Frische-Erholung nach Spielen', boost:8 },
-  { key:'doc',  title:'Vereinsarzt', icon:'🩺', desc:'-10%/★ Verletzungsrisiko & schnellere Diagnostik', boost:9 },
-  { key:'surg', title:'Sportchirurg (Klinik)', icon:'🏥', desc:'-15%/★ Ausfalldauer & OP-Komfort im Krankenhaus', boost:9 },
+  { key:'doc',  title:'Vereinsarzt', icon:'🩺', desc:'-10%/★ Verletzungsrisiko in Spiel & Training', boost:9 },
+  { key:'surg', title:'Sportchirurg (Klinik)', icon:'🏥', desc:'-15%/★ Ausfalldauer bei neuen Verletzungen', boost:9 },
   { key:'fin',  title:'Finanzdirektor', icon:'💼', desc:'+2,5%/★ Sponsoren-/Transfer-Optimierung & Zinsrabatt', boost:8 },
   { key:'ment', title:'Mentalcoach', icon:'🧠', desc:'+1,5%/★ Moral-Stabilität & Nervenstärke in K.-o.-Spielen', boost:7 },
   { key:'scout',title:'Chefscout', icon:'🔭', desc:'Bessere Schnäppchen-Treffer & Marktwert-Einblick', boost:7 }
@@ -22980,8 +22980,9 @@ function rollSpecificInjury(hardMode = false) {
 function getInfraLevel(k) { const uc = state ? getUC() : null; return (uc && uc.infra && uc.infra[k]) || 0; }
 function assignInjuryToPlayer(p, hardMode = false) {
   const inj = rollSpecificInjury(hardMode);
-  // Klinik: 8 % kürzer je Stufe, Nachkommateil per Zufall, mindestens 1 Spieltag
-  inj.dur = Math.max(1, Math.floor(inj.dur * (1 - 0.08 * getInfraLevel('med')) + Math.random()));
+  // Klinik 8 % kürzer je Stufe, Sportchirurg 15 % je Stern, zusammen höchstens 75 %. Nachkommateil per Zufall, mindestens 1 Spieltag
+  const heal = Math.max(0.25, (1 - 0.08 * getInfraLevel('med')) * getStaffEffects().surgHealMult);
+  inj.dur = Math.max(1, Math.floor(inj.dur * heal + Math.random()));
   p.inj = inj.dur;
   p.injName = inj.name;
   p.injIcon = inj.icon;
@@ -23207,7 +23208,7 @@ function applyDetailedTrainingPlan() {
 
   // Kleines Verletzungsrisiko bei Harter Intensität ohne Regeneration
   let injNote = '';
-  if (isInjuriesEnabled() && tr.intensity === 'high' && p.regen === 0 && Math.random() < 0.08 * diff.injMult) {
+  if (isInjuriesEnabled() && tr.intensity === 'high' && p.regen === 0 && Math.random() < 0.08 * diff.injMult * (1 - eff.docInjRiskRed)) {
     const cands = uc.squad.filter(pl => !isPlayerUnavailable(pl));
     if (cands.length) {
       const vic = cands[Math.floor(Math.random() * cands.length)];
@@ -33114,7 +33115,7 @@ function concludeMatch() {
       // Verletzungsrisiko mit konkreter Diagnose (erhöht bei Vollgas, Acker-Rasen oder Müdigkeit)
       const effortMult = uc.effort === 'high' ? 1.55 : uc.effort === 'low' ? 0.65 : 1.0;
       const pitchMult = (isHome && ensureStadiumData(uc).pitch < 60) ? 1.55 : 1.0;
-      const baseInjChance = 0.08 * diff.injMult * effortMult * pitchMult;
+      const baseInjChance = 0.08 * diff.injMult * effortMult * pitchMult * (1 - getStaffEffects().docInjRiskRed); // Vereinsarzt senkt das Risiko
       if (Math.random() < baseInjChance) {
         const cands = uc.squad.slice(0, 11).filter(p => (p.inj || 0) === 0);
         if (cands.length) {
