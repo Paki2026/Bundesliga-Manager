@@ -343,11 +343,6 @@
   .nk-bar { flex: 0 1 180px; height: 9px; border-radius: 5px; background: rgba(148,163,184,.25); overflow: hidden; } .nk-bar i { display: block; height: 100%; }
   .nk-opts { display: flex; gap: 6px; } .nk-opts .btn { flex: 1; padding-left: 4px; padding-right: 4px; }
   .nk-check { cursor: pointer; } .nk-check small { display: block; font-size: 12px; opacity: .75; } .nk-check input { width: 22px; height: 22px; flex: none; }
-  .vd { font-size: 13px; } .vd p { line-height: 1.45; margin: 0 0 8px; } .vd-h { margin: 12px 0 4px; font-size: 13px; color: var(--gold); }
-  .vd-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 18px; }
-  .vd-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(148,163,184,.18); } .vd-row small { font-size: 12px; opacity: .75; }
-  .vd-p, .vd-top { display: grid; grid-template-columns: 1fr 64px 104px; width: 100%; text-align: left; } .vd-p { background: none; border-width: 0 0 1px; color: inherit; font: inherit; min-height: 44px; cursor: pointer; }
-  .vd-p > :nth-child(n+2), .vd-top > :nth-child(n+2) { text-align: right; } .vd-top { font-size: 12px; opacity: .75; }
   #nk-foot { display: flex; flex-direction: column; gap: 8px; }
 
   /* Prominente 90-Minuten-Zeitleiste im Live-Spiel */
@@ -3240,27 +3235,31 @@
   }
   .pcard-sub-fill { height: 100%; border-radius: 2px; }
 
-  /* Punkt 21: Kompakte Transfermarkt-Toolbar & klappbares Filter-Drawer */
-  .mkt-toolbar {
-    display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;
-  }
-  .mkt-toolbar-row {
-    display: flex; align-items: center; gap: 6px;
-  }
-  .mkt-pos-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
-  }
-  .mkt-filter-btn {
-    white-space: nowrap; flex-shrink: 0;
-  }
-  .mkt-filter-drawer {
-    background: var(--bg-deep);
-    border: 1px solid var(--border);
-    border-radius: var(--r);
-    padding: 9px;
-    margin-top: 2px;
-    animation: retroModalIn 0.12s ease-out;
-  }
+  /* Transfermarkt */
+  .mk { font-size: 14px; line-height: 1.4; } .mk button { font: inherit; color: inherit; cursor: pointer; } .mk button:disabled { opacity: .45; cursor: default; }
+  .mk small { font-size: 12.5px; color: #9fb0c3; font-weight: 500; } .mk .g { color: #22c55e; } .mk .r { color: #f87171; } .mk .y { color: #facc15; }
+  .mk-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; } .mk-tabs button { min-height: 44px; border: 1px solid #234838; border-radius: 6px; background: #0f1f17; font-weight: 700; color: #9fb0c3; position: relative; } .mk-tabs button.on { border: 2px solid var(--gold); color: #fff; }
+  .mk-tabs i { position: absolute; top: -6px; right: -3px; background: #ef4444; color: #fff; font: 700 12px/19px sans-serif; min-width: 19px; border-radius: 10px; }
+  .mk-pitch { position: relative; height: 262px; border: 1px solid #234838; border-radius: 8px 8px 0 0; overflow: hidden; background: repeating-linear-gradient(90deg, #1b6b3a 0 9.09%, #1f7a43 9.09% 18.18%); } .mk-pitch svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-opacity: .5; stroke-width: 1.5; }
+  .mk .mk-slot { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; min-width: 46px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .mk-slot b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #0b1712; border: 3px solid #22c55e; color: #fff; } .mk-slot.mid b { border-color: #facc15; } .mk-slot.low b { border-color: #ef4444; } .mk-slot.sel b { background: var(--gold); color: #111; border-color: #fff; box-shadow: 0 0 0 3px rgba(250, 204, 21, .45); }
+  .mk-slot span { font-size: 12px; font-weight: 700; background: rgba(5, 15, 10, .85); border-radius: 3px; padding: 0 5px; color: #fff; }
+  .mk-facts { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #234838; border-top: 0; border-radius: 0 0 8px 8px; background: #0d1b15; margin-bottom: 10px; } .mk-facts div { padding: 8px 10px; border-left: 1px solid #234838; } .mk-facts div:first-child { border: 0; } .mk-facts strong, .mk-facts small { display: block; } .mk-facts strong { font-size: 15px; }
+  .mk-search { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 10px; } .mk-search input { min-height: 44px; font-size: 16px; margin: 0; } .mk-search button { border-radius: 6px; border: 1px solid #2b4a3b; background: #0f1f17; font-weight: 700; padding: 0 14px; } .mk-search button.on { border: 2px solid var(--gold); }
+  .mk-box { border: 1px solid #234838; border-radius: 8px; background: #0d1b15; padding: 12px 14px; margin-bottom: 10px; } .mk-box h3 { margin: 0; font-size: 17px; display: flex; justify-content: space-between; align-items: center; gap: 8px; } .mk-box h3 small { text-align: right; } .mk-box h4 { margin: 14px 0 4px; font-size: 14px; color: var(--gold); } .mk-alarm { border-color: #ef4444; }
+  .mk-list { margin-top: 8px; } .mk-note { margin: 8px 0 0; color: #b6c4d2; line-height: 1.45; font-size: 13px; }
+  .mk .mk-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #1e3a2d; padding: 9px 0; min-height: 60px; } .mk-str { width: 42px; height: 42px; border-radius: 8px; background: #14291f; display: grid; place-items: center; font-weight: 800; font-size: 17px; color: var(--gold); }
+  .mk-who { min-width: 0; } .mk-who strong, .mk-who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mk-row em { font-style: normal; text-align: right; font-weight: 700; white-space: nowrap; } .mk-row em small { display: block; font-weight: 600; } .mk-row em small.g { color: #22c55e; } .mk-row em small.r { color: #f87171; } .mk-row em small.y { color: #facc15; }
+  .mk .mk-row.sel { background: #14291f; margin: 0 -14px; padding: 9px 14px 9px 11px; width: calc(100% + 28px); border-left: 3px solid var(--gold); } .mk-open { padding-bottom: 10px; }
+  .mk-chips { display: flex; gap: 6px; margin-top: 8px; } .mk-chips button, .mk-mini { flex: 1; min-height: 42px; border-radius: 6px; border: 1px solid #2b4a3b; background: #08130e; font-weight: 700 !important; font-size: 13px !important; padding: 0 3px; } .mk-chips button.on { border: 2px solid var(--gold); } .mk-chips button.go { background: #15803d; color: #fff; } .mk-mini { padding: 0 10px; }
+  .mk .mk-btn { width: 100%; min-height: 46px; border-radius: 6px; border: 0; font-weight: 800; margin-top: 10px; background: linear-gradient(#facc15, #d99a06); color: #111; } .mk .mk-btn.b { background: #22344e; color: #fff; }
+  .mk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .mk-lbl { font-weight: 700; margin-top: 16px; } .mk-filter input[type="range"] { min-height: 34px; } .mk-filter select { min-height: 44px; font-size: 16px; margin-top: 8px; }
+  .mk-line, .mk-why summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #1e3a2d; } .mk-line strong, .mk-why strong { text-align: right; white-space: nowrap; } .mk-why summary { cursor: pointer; list-style: none; min-height: 42px; } .mk-why summary::-webkit-details-marker { display: none; } .mk-why ul { margin: 0; padding: 0 0 6px; list-style: none; line-height: 1.7; font-size: 13px; }
+  .mk-cmp { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; text-align: center; align-items: center; margin: 10px 0; } .mk-cmp b { font-size: 26px; display: block; line-height: 1.2; } .mk .mk-x { background: none; border: 0; min-width: 44px; min-height: 44px; margin: -10px -12px -10px 0; color: #9fb0c3; }
+  .mk-side { display: none; } .mk-grid.has-sel .mk-main { display: none; } .mk-grid.has-sel .mk-side { display: block; }
+  @media (max-width: 959px) { .mk-main { display: flex; flex-direction: column; } .mk-main .mk-search { order: -1; } }
+  @media (min-width: 960px) { .mk-grid, .mk-sell { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, .8fr); gap: 14px; align-items: start; } .mk-sell { grid-template-columns: 1fr 1fr; } .mk-grid .mk-side, .mk-grid.has-sel .mk-main { display: block; } .mk-side { position: sticky; top: 66px; } .mk-pitch { height: 300px; } .mk-filter { max-width: 620px; } .mk-grid:not(.has-sel) .mk-x { display: none; } }
+
 
   /* Punkt 22: Schmaler Transferfenster-Statusbalken & ausgegraute Tabs */
   .tw-strip {
@@ -6401,12 +6400,12 @@ let state = null, customLogos = {}, customSquads = {}, customEuropaPack = null, 
 let activeTab = 'office', startLg = 1, startLid = 'bl1', startSearch = '', selStartId = 'fcb', startInjuries = true, startTransferWindows = true, startSacking = true, startPk = true, startSkipInactiveCups = true, startSound = true, startChants = true;
 let view2dOpts = { names: true, fit: true, fx: true };
 let clubSub = 'stadium', compHub = 'league', startWizardStep = 1, showAllWarnLamps = false, postMatchTab = 'report', liveInfoTab = 'stats';
-let buyFilterOpen = false, finExtraSub = 'bank', playerModalTab = 'overview', marketPreviewKey = null;
+let buyFilterOpen = false, finExtraSub = 'bank', playerModalTab = 'overview';
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', staffCatFilter = 'all', globalMatchFolded = false, officeFoldState = { weekly: false, trophies: false, strFormula: false }, finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, foreignLeagueSel = 'eng', standingsMode = 'all', reportTableMode = 'all', reportRightTab = 'table', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, lineupListTab = 'bench', lineupPosFilter = 'ALL', lineupSort = 'str', buySource = 'ALL', buyPos = 'ALL', buySearch = '';
 const MAX_STR = 99; // höchste Spielerstärke
-let buyMinStr = 45, buyMaxStr = MAX_STR, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
+let buyMinStr = 45, buyMaxStr = MAX_STR, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPresetInit = false;
 let logoFilter = 1, logoLid = 'bl1', pendingLogoCid = null, confirmCb = null;
 let matchCtx = null, matchTimer = null, animFrameId = null;
 
@@ -6569,25 +6568,9 @@ function tellValueDay() {
   const rows = (d.own[state.userClubId] || []).slice().sort((x, y) => (y.b - y.a) - (x.b - x.a)), up = rows[0], dn = rows[rows.length - 1];
   if (!up) return;
   const sum = rows.reduce((n, x) => n + x.b - x.a, 0);
-  addNews('transfer', '📈', `Marktwert-Tag: Dein Kader ${sum >= 0 ? 'gewinnt' : 'verliert'} ${fmtShort(Math.abs(sum))}`, [up.b > up.a ? `Gewinner: ${up.n} (+${fmtShort(up.b - up.a)}).` : '', dn.b < dn.a ? `Verlierer: ${dn.n} (-${fmtShort(dn.a - dn.b)}).` : ''].filter(Boolean).join(' ') + ' Alle Werte stehen im Markt unter „Werte“.');
+  addNews('transfer', '📈', `Marktwert-Tag: Dein Kader ${sum >= 0 ? 'gewinnt' : 'verliert'} ${fmtShort(Math.abs(sum))}`, [up.b > up.a ? `Gewinner: ${up.n} (+${fmtShort(up.b - up.a)}).` : '', dn.b < dn.a ? `Verlierer: ${dn.n} (-${fmtShort(dn.a - dn.b)}).` : ''].filter(Boolean).join(' ') + ' Alle Werte stehen im Markt unter „Verkaufen“.');
 }
 function fmtValueShort(v) { return fmtShort(v).replace(',00', '').replace(/ /g, '\u00a0'); }
-function renderValueView() {
-  const uc = getUC(), lid = getClubLid(uc), lo = state.leagues.bl1, d = state.valueDay && state.valueDay.y === state.year ? state.valueDay : null;
-  const next = getValueDayRounds(lo).find(x => x > lo.md), own = new Map(((d && d.own[uc.id]) || []).map(x => [x.id, x]));
-  const diff = x => `<strong class="mono ${x.b >= x.a ? 'text-green' : 'text-red'}">${x.b >= x.a ? '▲' : '▼'}\u00a0${fmtValueShort(Math.abs(x.b - x.a))}</strong>`;
-  const list = (t, a) => a.length ? `<h4 class="vd-h">${t}</h4>${a.map(x => `<div class="vd-row"><span><strong>${escHtml(x.n)}</strong> <small>${escHtml(x.c)}, jetzt ${fmtValueShort(x.b)}</small></span>${diff(x)}</div>`).join('')}` : '';
-  const L = d && d.perL[lid];
-  const sq = uc.squad.filter(p => !p.loanIn).sort((a, b) => b.val - a.val);
-  return `<div class="panel vd">
-    <div class="panel-hdr"><span class="panel-title">Form und Marktwerte</span></div>
-    <p>Gute Spiele und Tore heben den Marktwert, ein Formtief senkt ihn. ${next ? `Nächster Marktwert-Tag: nach dem ${next}. Spieltag der Bundesliga.` : 'In dieser Saison wird nicht mehr neu bewertet.'}</p>
-    ${L ? `<div class="vd-two"><div>${list('Gewinner der Liga', L.up)}</div><div>${list('Verlierer der Liga', L.down)}</div></div>` : ''}
-    <h4 class="vd-h">Dein Kader</h4>
-    <div class="vd-row vd-top"><span>Spieler</span><span>Formnote</span><span>Wert</span></div>
-    ${sq.map(p => { const m = own.get(p.id); return `<button type="button" class="vd-row vd-p" onclick="openPlayerModal('${escHtml(p.id)}')"><span><strong>${escHtml(p.name)}</strong> <small>${getRole(p)}, ${p.age}</small></span><span class="mono" style="color:${getFormColor(p)}">${fmtFormGrade(p)}</span><span class="mono">${fmtShort(p.val)}${m && m.b !== m.a ? `<br>${diff(m)}` : ''}</span></button>`; }).join('')}
-  </div>`;
-}
 
 /* ---------- AUSSTIEGSKLAUSELN ---------- */
 function getClauseAmount(val) { return Math.max(50000, Math.round((val * 1.45) / 50000) * 50000); }
@@ -10917,7 +10900,6 @@ function pickAssister(list) {
   for (let i = 0; i < list.length; i++) { x -= w[i]; if (x <= 0) return list[i]; }
   return list[list.length - 1];
 }
-function openMarketForRole(role) { transSub = 'buy'; switchTab('transfers'); buyPos = role; buyPage = 1; renderCurrentTab(); window.scrollTo(0, 0); }
 function renderRolePlan(uc) {
   const need = {}; (FORMATION_COORDS[uc.formation] || FORMATION_COORDS['4-4-2']).forEach(c => { need[c.r] = (need[c.r] || 0) + 1; });
   return `<div class="panel"><div class="panel-hdr"><span class="panel-title">Kaderplan</span><span class="panel-kpi">für ${uc.formation}</span></div>
@@ -18354,11 +18336,11 @@ const CMD_ROUTES = [
   { label:'📝 Team — Verträge',       run:()=>{ squadSub='contracts'; switchTab('squad'); } },
   { label:'🏃 Team — Training & Fokus',run:()=>{ squadSub='training'; switchTab('squad'); } },
   { label:'🌱 Team — Jugend / U19',   run:()=>{ squadSub='youth'; switchTab('squad'); } },
-  { label:'🤝 Markt — Transfers',     run:()=>{ transSub='buy'; switchTab('transfers'); } },
-  { label:'💰 Markt — Verkauf',       run:()=>{ transSub='sell'; switchTab('transfers'); } },
-  { label:'🔄 Markt — Leihen',        run:()=>{ transSub='loans'; switchTab('transfers'); } },
-  { label:'📋 Markt — Bosman (0 €)',  run:()=>{ transSub='bosman'; switchTab('transfers'); } },
-  { label:'📩 Markt — Gebote',        run:()=>{ transSub='offers'; switchTab('transfers'); } },
+  { label:'🤝 Markt: Kaufen',     run:()=>{ transSub='buy'; switchTab('transfers'); } },
+  { label:'💰 Markt: Verkaufen',       run:()=>{ transSub='sell'; switchTab('transfers'); } },
+  { label:'🔄 Markt: Verliehene Spieler',        run:()=>{ transSub='loans'; switchTab('transfers'); } },
+  { label:'📋 Markt: Ablösefreie Spieler',  run:()=>{ transSub='bosman'; switchTab('transfers'); } },
+  { label:'📩 Markt: Angebote',        run:()=>{ transSub='offers'; switchTab('transfers'); } },
   { label:'🏆 Wettbewerbe & Tabelle', run:()=>{ switchTab('stats'); } },
   { label:'🏦 Finanzen & Bank',       run:()=>{ officeSub='finances'; switchTab('office'); } },
   { label:'🏡 Büro — Privatbereich',  run:()=>{ officeSub='private'; switchTab('office'); } },
@@ -25707,67 +25689,6 @@ function getRecommendedStrRange(uc) {
   return [lo, hi];
 }
 
-function applyMarketPreset(preset) {
-  const uc = getUC();
-  buyPage = 1;
-  buyAge = 'ALL';
-  buyAffordable = false;
-  if (preset === 'reset') {
-    buySearch = '';
-    buyPos = 'ALL';
-  }
-  if (preset === 'fit') {
-    const [lo, hi] = getRecommendedStrRange(uc);
-    buySource = 'ALL';
-    buyMinStr = lo;
-    buyMaxStr = hi;
-    buySort = 'str_desc';
-    buyAffordable = true;
-  } else if (preset === 'free') {
-    buySource = 'FREE';
-    buyMinStr = 45;
-    buyMaxStr = MAX_STR;
-    buySort = 'str_desc';
-  } else if (preset === 'deadline') {
-    buySource = 'DEADLINE';
-    buyMinStr = 45;
-    buyMaxStr = MAX_STR;
-    buySort = 'str_desc';
-    buyAffordable = false;
-  } else if (preset === 'uefa') {
-    buySource = 'UEFA';
-    buyMinStr = 45;
-    buyMaxStr = MAX_STR;
-    buySort = 'str_desc';
-    buyAffordable = false;
-  } else if (preset === 'bargain') {
-    buySource = 'BARGAIN';
-    buyMinStr = 45;
-    buyMaxStr = MAX_STR;
-    buySort = 'str_desc';
-    buyAffordable = true;
-  } else if (preset === 'affordable') {
-    buySource = 'ALL';
-    buyMinStr = 45;
-    buyMaxStr = MAX_STR;
-    buySort = 'str_desc';
-    buyAffordable = true;
-  } else if (preset === 'talents') {
-    const [lo, hi] = getRecommendedStrRange(uc);
-    buySource = 'ALL';
-    buyMinStr = Math.max(45, lo - 2);
-    buyMaxStr = hi;
-    buyAge = 'u22';
-    buySort = 'str_desc';
-    buyAffordable = true;
-  } else {
-    buySource = 'ALL';
-    buyMinStr = 45;
-    buyMaxStr = MAX_STR;
-    buySort = 'str_desc';
-  }
-  renderCurrentTab();
-}
 
 function collectTransferCandidates() {
   const uc = getUC();
@@ -25863,288 +25784,204 @@ function collectTransferCandidates() {
   return { totalPool: list.length, filtered };
 }
 
-function renderTransferResultsInner() {
+
+
+
+
+
+/* ---------- TRANSFERMARKT: KAUFEN, VERKAUFEN, NEUES ----------
+   Kaufen zeigt zu einer Position nur passende Spieler. mkChip ist die gewählte Auswahl, null heißt eigene Filter (buy…-Variablen). */
+let mkChip = 'fit', mkWilling = true, mkSel = null, mkShown = 10, mkScroll = 0, sellOpen = null, sellSort = 'val', newsShown = 12;
+const MK_CHIPS = { fit:'Passend', talent:'Talente', cheap:'Günstig', free:'Ablösefrei', deadline:'Deadline' };
+const mkDelta = d => d > 0 ? `+${d}` : String(d);
+const mkQ = v => String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+function getMarketSlots(uc) {
+  return (FORMATION_COORDS[uc.formation] || FORMATION_COORDS['4-4-2']).map((c, i) => {
+    const p = uc.squad[i], r = getSlotRole(c, p);
+    return { r, x:c.x, y:c.y, p, e: p ? Math.round(getSlotEffectiveStr({ ...p, fit:100 }, r, true)) : 0 };
+  });
+}
+function getWeakestSlot(uc) { return getMarketSlots(uc).reduce((a, b) => b.e < a.e ? b : a); }
+// Mit wem ein Neuer verglichen wird: der Schwächste auf diesem Platz, sonst der Beste mit dieser Position
+function getMarketRival(uc, role) {
+  const s = getMarketSlots(uc).filter(x => x.r === role && x.p).sort((a, b) => a.e - b.e)[0];
+  if (s) return { p:s.p, e:s.e };
+  const own = uc.squad.filter(p => getRole(p) === role).sort((a, b) => b.str - a.str)[0];
+  return own ? { p:own, e:own.str } : null;
+}
+function mkSetChip(k) {
+  const uc = getUC(), rv = ROLES[buyPos] ? getMarketRival(uc, buyPos) : null, [lo] = getRecommendedStrRange(uc), base = rv ? rv.e : lo;
+  mkChip = k; mkShown = 10; mkSel = null; buyFilterOpen = false; buySearch = '';
+  buySource = 'ALL'; buyAge = 'ALL'; buyMaxStr = MAX_STR; buySort = 'str_desc'; buyAffordable = true; mkWilling = true;
+  if (k === 'talent') { buyAge = 'u22'; buyMinStr = Math.max(45, base - 10); }
+  else if (k === 'cheap') { buySort = 'fee_asc'; buyMinStr = Math.min(MAX_STR, base); }
+  else if (k === 'free') { buySource = 'FREE'; buyMinStr = 45; buyAffordable = false; }
+  else if (k === 'deadline') { buySource = 'DEADLINE'; buyPos = 'ALL'; buyMinStr = 45; buyAffordable = false; mkWilling = false; }
+  else buyMinStr = Math.min(MAX_STR, base + (rv ? 1 : 0));
+}
+function mkPickRole(r) { buyPos = r; mkSetChip(['talent','cheap','free'].includes(mkChip) ? mkChip : 'fit'); }
+// Aufrufe aus Büro und Suche
+function applyMarketPreset(preset) {
+  if (preset === 'free') { buyPos = 'ALL'; mkSetChip('free'); }
+  else if (preset === 'deadline') mkSetChip('deadline');
+  else { mkChip = 'fit'; mkPickRole(getWeakestSlot(getUC()).r); }
+  transSub = 'buy';
+  renderCurrentTab();
+}
+function openMarketForRole(role) { transSub = 'buy'; buyPresetInit = true; mkChip = 'fit'; mkPickRole(role); switchTab('transfers'); window.scrollTo(0, 0); }
+
+const mkKey = x => `${x.bos ? 'b' : x.intl ? 'i' : 'c'}:${x.cid || ''}:${x.p.id}`;
+function getMarketInterest(x) {
+  const ctx = x.bos ? { club:state.clubs[x.cid], cat:'free' } : getBuyContext(!!x.intl, x.cid, x.p.id);
+  return ctx ? getTransferInterest(x.p, ctx.club, ctx.cat) : { v:0, why:[] };
+}
+function getBosmanRows(pos) {
   const uc = getUC();
-  const { filtered } = collectTransferCandidates();
-  const perPage = 40;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
-  if (buyPage > totalPages) buyPage = totalPages;
-  if (buyPage < 1) buyPage = 1;
-  const start = (buyPage - 1) * perPage;
-  const pageItems = filtered.slice(start, start + perPage);
-
-  const pager = totalPages > 1 ? `
-    <div class="flex-between" style="margin:6px 0;">
-      <button class="btn btn-xs" ${buyPage<=1?'disabled':''} onclick="buyPage--; updateTransferResults();">◀ Zurück</button>
-      <span class="mono text-gold" style="font-size:11px; font-weight:800;">Seite ${buyPage} / ${totalPages}</span>
-      <button class="btn btn-xs" ${buyPage>=totalPages?'disabled':''} onclick="buyPage++; updateTransferResults();">Weiter ▶</button>
-    </div>` : '';
-
-  const twSt = getTransferWindowStatus();
-  const rowsHtml = pageItems.map(x => {
-    const salHere = calcSalary(x.p.str, uc.lg);
-    const isFree = x.fee === 0 || x.cat === 'free';
-    const winBlocked = !twSt.open && !isFree;
-    const canAfford = isFree || uc.budget >= x.fee;
-    const tag = x.cat === 'deadline'
-      ? '<span class="pill lp-1">⏰ -30%</span>'
-      : x.cat === 'free'
-        ? '<span class="pill lp-3">FREI</span>'
-        : x.cat === 'euroclub'
-          ? '<span class="pill lp-2">UEFA</span>'
-          : (x.cat === 'bargain' ? '<span class="pill lp-5">-${getBargainPct()}%</span>' : x.p.releaseClause && x.fee === x.p.releaseClause ? '<span class="pill lp-5">Klausel</span>' : '');
-    const btnCls = winBlocked ? '' : (isFree ? 'btn-green' : (x.cat === 'deadline' ? 'btn-red' : canAfford ? 'btn-gold' : ''));
-    const btnTxt = winBlocked ? '🔒 Zu' : (isFree ? '0 € (Frei)' : fmtShort(x.fee));
-    const pKey = `${x.intl ? 'i' : 'c'}:${x.cid || ''}:${x.p.id}`;
-    return renderPlayerCard({
-      pos: x.p.pos, role: getRole(x.p),
-      name: `${x.fl} ${x.p.name}`,
-      age: x.p.age,
-      badgesHtml: tag,
-      meta: `${x.short} • ${x.lg} • ${fmtShort(salHere)}/W`,
-      str: x.p.str,
-      fit: x.p.fit ?? 95,
-      selected: marketPreviewKey === pKey,
-      onClick: `selectMarketPreview('${pKey.replace(/'/g,"\\'")}')`,
-      actionHtml: `<button class="btn btn-xs ${btnCls}" style="flex-shrink:0;" onclick="event.stopPropagation(); openBuyDialog(${!!x.intl},'${String(x.cid||'').replace(/'/g,"\\'")}','${String(x.p.id).replace(/'/g,"\\'")}')">${btnTxt}</button>`
-    });
-  }).join('') || `<div class="text-muted" style="text-align:center; padding:14px;">Keine Spieler für diese Filter gefunden.<br><button class="btn btn-xs btn-blue" style="margin-top:8px;" onclick="applyMarketPreset('all')">Filter zurücksetzen</button></div>`;
-
-  return `
-    <div class="flex-between" style="margin-bottom:6px; flex-wrap:wrap; gap:4px;">
-      <span class="retro-title text-gold" style="font-size:11px;">📋 ${filtered.length.toLocaleString('de-DE')} Spieler gefunden</span>
-      <span class="mono text-muted" style="font-size:10px;">Budget: <strong class="text-gold">${fmtShort(uc.budget)}</strong> • Kader: ${uc.squad.length}/30</span>
-    </div>
-    ${pager}
-    ${rowsHtml}
-    ${pager}
-  `;
+  return getExpiringBosmanTargets(Infinity).filter(t => matchesPosFilter(t.p, pos)).map(t => ({ p:t.p, bos:true, intl:false, cid:t.fromId, cl:t.fromName, short:t.fromShort, lg:LEAGUE_SHORT[t.lg] || '', fl:getPlayableClubCountry(state.clubs[t.fromId]), fee:getBosmanFee(t.p, uc.lg), cat:'bosman' }));
 }
-
-function selectMarketPreview(key) {
-  marketPreviewKey = key;
-  const det = document.getElementById('market-detail-col');
-  if (det) det.innerHTML = renderMarketDetailPanel();
-  const box = document.getElementById('transfer-results-box');
-  if (box) box.innerHTML = renderTransferResultsInner();
-}
-
-function renderMarketDetailPanel() {
-  if (!state) return '';
-  const uc = getUC();
-  const { filtered } = collectTransferCandidates();
-  if (!filtered.length) {
-    return `<div class="panel-navy">
-      <div class="panel-hdr"><span class="panel-title">Spieler-Vorschau</span></div>
-      <div class="text-muted mono" style="font-size:11px; padding:12px 0;">Keine Kandidaten für die aktuellen Filter.</div>
-    </div>`;
+// Liste der Treffer. Eine Suche gilt immer für alle Spieler, ohne Filter.
+function collectMarketRows() {
+  const q = (buySearch || '').trim();
+  if (q) {
+    const keep = [buySource, buyPos, buyMinStr, buyMaxStr, buyAge, buyAffordable];
+    [buySource, buyPos, buyMinStr, buyMaxStr, buyAge, buyAffordable] = ['ALL', 'ALL', 1, MAX_STR, 'ALL', false];
+    const rows = collectTransferCandidates().filtered;
+    [buySource, buyPos, buyMinStr, buyMaxStr, buyAge, buyAffordable] = keep;
+    return rows;
   }
-  const keyOf = x => `${x.intl ? 'i' : 'c'}:${x.cid || ''}:${x.p.id}`;
-  let cur = marketPreviewKey ? filtered.find(x => keyOf(x) === marketPreviewKey) : null;
-  if (!cur) {
-    cur = filtered[0];
-    marketPreviewKey = keyOf(cur);
-  }
-  const p = cur.p;
-  const salHere = calcSalary(p.str, uc.lg);
-  const isFree = cur.fee === 0 || cur.cat === 'free';
-  const tw = getTransferWindowStatus();
-  const winBlocked = !tw.open && !isFree;
-  const canAfford = isFree || uc.budget >= cur.fee;
-  const remBudget = uc.budget - (isFree ? 0 : cur.fee);
-
-  // Positionsvergleich mit eigenem Kader (Startelf + Bank)
-  const samePos = uc.squad.filter(sp => getRole(sp) === getRole(p)).sort((a, b) => b.str - a.str);
-  const bestOwn = samePos[0] || null;
-  const startersSame = uc.squad.slice(0, 11).filter(sp => getRole(sp) === getRole(p)).sort((a, b) => a.str - b.str);
-  const weakStarter = startersSame[0] || bestOwn;
-  const deltaBest = bestOwn ? (p.str - bestOwn.str) : 0;
-  const deltaWeak = weakStarter ? (p.str - weakStarter.str) : 0;
-  const fmtDelta = d => `<strong class="${d>0?'text-green':d<0?'text-red':'text-muted'}">${d>0?'+':''}${d}</strong>`;
-
-  const tag = cur.cat === 'deadline'
-    ? '<span class="pill lp-1">Deadline -30%</span>'
-    : isFree
-      ? '<span class="pill lp-3">Ablösefrei</span>'
-      : cur.cat === 'bargain'
-        ? '<span class="pill lp-5">Liste -20%</span>'
-        : `<span class="pill lp-2">${cur.lg}</span>`;
-
-  return `
-    <div class="panel-navy" style="margin-bottom:0;">
-      <div class="panel-hdr">
-        <span class="panel-title">Scouting-Vorschau</span>
-        ${tag}
-      </div>
-      <div class="flex-center" style="justify-content:flex-start; gap:8px; margin-bottom:9px;">
-        <span class="pos-badge pos-${p.pos}" style="width:36px; padding:4px 0; font-size:11px;">${getRole(p)}</span>
-        <div style="min-width:0;">
-          <div style="font-weight:800; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${cur.fl} ${p.name}</div>
-          <div class="mono text-muted" style="font-size:10px;">${cur.short} • ${p.age} Jahre • ${p.age<=22?'Talent':p.age>=32?'Routinier':'Prime'}</div>
-        </div>
-      </div>
-
-      <div class="grid-3" style="margin-bottom:9px;">
-        <div class="stat-box" style="text-align:center;"><div class="stat-label">Stärke</div><div class="stat-val mono text-gold">${p.str}</div></div>
-        <div class="stat-box" style="text-align:center;"><div class="stat-label">Ablöse</div><div class="stat-val mono ${isFree?'text-green':'text-gold'}" style="font-size:11.5px;">${isFree ? '0 €' : fmtShort(cur.fee)}</div></div>
-        <div class="stat-box" style="text-align:center;"><div class="stat-label">Gehalt/W</div><div class="stat-val mono text-red" style="font-size:11.5px;">${fmtShort(salHere)}</div></div>
-      </div>
-
-      <div class="stat-box" style="margin-bottom:9px;">
-        <div class="stat-label" style="margin-bottom:5px;">Kader-Vergleich (${getRole(p)} • ${samePos.length} im Kader)</div>
-        ${bestOwn ? `
-          <div class="fin-line mono">
-            <span>Top-${getRole(p)}: ${bestOwn.name.split(' ').pop()} (${bestOwn.str})</span>
-            <span>${fmtDelta(deltaBest)}</span>
-          </div>
-          ${weakStarter && weakStarter.id !== bestOwn.id ? `
-            <div class="fin-line mono">
-              <span>Startelf-${getRole(p)}: ${weakStarter.name.split(' ').pop()} (${weakStarter.str})</span>
-              <span>${fmtDelta(deltaWeak)}</span>
-            </div>` : ''}
-        ` : `<div class="mono text-orange" style="font-size:10.5px;">Aktuell kein ${getRole(p)} im Kader!</div>`}
-        <div class="fin-line mono">
-          <span>Wechsellust</span>
-          ${(() => { const cx = getBuyContext(!!cur.intl, cur.cid, p.id); if (!cx) return ''; const l = getInterestLabel(getTransferInterest(p, cx.club, cx.cat).v); return `<strong style="color:${l[1]}">${l[0]}</strong>`; })()}
-        </div>
-        <div class="fin-line mono">
-          <span>Restbudget nach Kauf</span>
-          <strong class="${remBudget>=0?'text-green':'text-red'}">${fmtShort(remBudget)}</strong>
-        </div>
-      </div>
-
-      <button type="button" class="btn btn-sm btn-block ${winBlocked ? '' : (isFree ? 'btn-green' : canAfford ? 'btn-gold' : '')}" ${winBlocked ? 'disabled' : ''} onclick="openBuyDialog(${!!cur.intl},'${escHtml(String(cur.cid||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}','${escHtml(String(p.id).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">
-        ${winBlocked ? 'Fenster geschlossen' : (isFree ? 'Ablösefrei verpflichten ▶' : 'Verhandeln & Kaufen ▶')}
-      </button>
-    </div>`;
-}
-
-function updateTransferResults() {
-  const box = document.getElementById('transfer-results-box');
-  if (box) {
-    box.innerHTML = renderTransferResultsInner();
-    const det = document.getElementById('market-detail-col');
-    if (det) det.innerHTML = renderMarketDetailPanel();
-  } else {
-    renderCurrentTab();
-  }
-}
-
-function renderTransferWindowBanner() {
-  const tw = getTransferWindowStatus();
-  if (!tw.enabled) {
-    return `<div class="tw-strip tw-always">
-      <span><strong class="text-blue">Transfermarkt offen</strong> <span class="text-muted">• Fenster-Regel deaktiviert</span></span>
-      <button class="btn btn-xs" style="padding:2px 7px;" onclick="openSettingsModal()">Regeln</button>
-    </div>`;
-  }
-  if (tw.isDeadlineDay) {
-    const ddCnt = (state.intlMarket || []).filter(p => p.cat === 'deadline').length;
-    return `<div class="tw-strip tw-deadline">
-      <span><strong class="text-gold">DEADLINE DAY</strong> <span class="mono" style="color:#fecaca;">• ${tw.daysLeft === 0 ? 'Letzter Tag' : `noch ${tw.daysLeft} Tage`} (bis ${fmtDateShortDe(tw.endIso)})</span></span>
-      <div class="flex-center" style="gap:4px;">
-        <button class="btn btn-xs btn-gold" style="padding:2px 7px;" onclick="transSub='buy'; applyMarketPreset('deadline');">Deals -30% (${ddCnt})</button>
-        ${state.offers.length ? `<button class="btn btn-xs btn-red" style="padding:2px 7px;" onclick="transSub='offers'; renderCurrentTab();">Gebote (${state.offers.length})</button>` : ''}
-      </div>
-    </div>`;
-  }
-  if (tw.open) {
-    const wName = tw.phase === 'winter' ? 'Winterfenster' : 'Sommerfenster';
-    return `<div class="tw-strip">
-      <span><strong class="text-green">${wName} offen</strong> <span class="mono text-muted">• noch ${tw.daysLeft} Tage (bis ${fmtDateShortDe(tw.endIso)})</span></span>
-      <span class="pill lp-3">OFFEN</span>
-    </div>`;
-  }
-  return `<div class="tw-strip tw-closed">
-    <span><strong class="text-red">Fenster geschlossen</strong> <span class="mono text-muted">• nur Vereinslose verfügbar • öffnet ${fmtDateShortDe(tw.nextOpenIso)}</span></span>
-    <button class="btn btn-xs btn-green" style="padding:2px 7px;" onclick="transSub='buy'; applyMarketPreset('free');">Vereinslose</button>
-  </div>`;
+  let rows = collectTransferCandidates().filtered;
+  if (mkChip === 'free') rows = [...rows, ...getBosmanRows(buyPos)].sort((a, b) => b.p.str - a.p.str);
+  const min = mkChip === 'free' ? MIN_TRANSFER_INTEREST : 38;
+  return mkWilling ? rows.filter(x => getMarketInterest(x).v >= min) : rows;
 }
 
 function renderTransfersTab() {
   syncTransferWindowEvents();
-  if (!buyPresetInit && state) {
-    buyPresetInit = true;
-    const [lo, hi] = getRecommendedStrRange(getUC());
-    buySource = 'ALL'; buyPos = 'ALL'; buySearch = ''; buyAge = 'ALL';
-    buyMinStr = lo; buyMaxStr = hi; buySort = 'str_desc'; buyAffordable = getUC().budget > 0; buyPage = 1;
-  }
   const uc = getUC();
-  const tw = getTransferWindowStatus();
-  const closedCls = !tw.open ? 'sub-tab-muted' : '';
-  const loanCnt = uc.squad.filter(p => p.loanIn).length + ensureClubLoans(uc).length;
-  const aiCnt = ensureAiTransfers().length;
-  return `
-    ${renderTransferWindowBanner()}
-    <div class="sub-tabs">
-      <button class="sub-tab ${transSub==='buy'?'active':''}" onclick="transSub='buy'; renderCurrentTab();">Markt</button>
-      <button class="sub-tab ${transSub==='sell'?'active':''} ${closedCls}" title="${!tw.open?'Transferfenster geschlossen':''}" onclick="transSub='sell'; renderCurrentTab();">${!tw.open?'🔒 ':''}Verkauf</button>
-      <button class="sub-tab ${transSub==='values'?'active':''}" onclick="transSub='values'; renderCurrentTab();">Werte</button>
-      <button class="sub-tab ${transSub==='loans'?'active':''} ${closedCls}" title="${!tw.open?'Transferfenster geschlossen':''}" onclick="transSub='loans'; renderCurrentTab();">${!tw.open?'🔒 ':''}Leihen${loanCnt?` (${loanCnt})`:''}</button>
-      <button class="sub-tab ${transSub==='bosman'?'active':''}" onclick="transSub='bosman'; renderCurrentTab();">📋 Bosman</button>
-      <button class="sub-tab ${transSub==='offers'?'active':''} ${closedCls}" title="${!tw.open?'Transferfenster geschlossen':''}" onclick="transSub='offers'; renderCurrentTab();">Gebote (${state.offers.length})</button>
-      <button class="sub-tab ${transSub==='ticker'?'active':''}" onclick="transSub='ticker'; renderCurrentTab();">KI (${aiCnt})</button>
-    </div>
-    ${transSub==='buy'?renderBuyView():transSub==='sell'?renderSellView():transSub==='loans'?renderLoansTabView():transSub==='bosman'?renderBosmanView():transSub==='ticker'?renderAiTransfersTickerView():transSub==='values'?renderValueView():renderOffersView()}
-  `;
+  if (!buyPresetInit && state) { buyPresetInit = true; mkChip = 'fit'; mkPickRole(getWeakestSlot(uc).r); }
+  // Frühere Unterseiten führen auf die drei neuen
+  if (transSub === 'bosman') { transSub = 'buy'; buyPos = 'ALL'; mkSetChip('free'); }
+  else if (transSub === 'loans' || transSub === 'offers') transSub = 'sell';
+  else if (transSub === 'ticker' || transSub === 'values') transSub = 'news';
+  const n = (state.offers || []).length + (state.clauseBid && state.clauseBid.bid ? 1 : 0);
+  const tab = (k, t, b) => `<button type="button" class="${transSub === k ? 'on' : ''}" ${transSub === k ? 'aria-current="page"' : ''} onclick="transSub='${k}'; mkSel=null; buyFilterOpen=false; renderCurrentTab();">${t}${b ? `<i>${b}</i>` : ''}</button>`;
+  return `<div class="mk"><div class="mk-tabs">${tab('buy', 'Kaufen')}${tab('sell', 'Verkaufen', n)}${tab('news', 'Neues')}</div>
+    ${transSub === 'sell' ? renderSellView() : transSub === 'news' ? renderMarketNews() : renderBuyView()}</div>`;
 }
 
-function countActiveMarketFilters() {
-  let c = 0;
-  if (buySource !== 'ALL') c++;
-  if (buyMinStr > 45 || buyMaxStr < MAX_STR) c++;
-  if (buyAge !== 'ALL') c++;
-  if (buyAffordable) c++;
-  if (buySort !== 'str_desc') c++;
-  return c;
+function renderMarketPitch(uc) {
+  const s = getMarketSlots(uc), avg = s.reduce((n, x) => n + x.e, 0) / s.length;
+  return `<div class="mk-pitch" role="group" aria-label="Deine Elf, Position wählen"><svg viewBox="0 0 400 212" preserveAspectRatio="none" aria-hidden="true"><path d="M200 0V212M0 50H52V162H0M400 50H348V162H400"/><ellipse cx="200" cy="106" rx="34" ry="34"/></svg>
+    ${s.map(x => `<button type="button" class="mk-slot ${x.e < avg - 3 ? 'low' : x.e < avg ? 'mid' : ''} ${buyPos === x.r && !buySearch ? 'sel' : ''}" aria-pressed="${buyPos === x.r}" aria-label="${ROLES[x.r] ? ROLES[x.r].n : x.r}, ${x.p ? escHtml(x.p.name) : 'leer'}, Stärke ${x.e}" style="left:${(104 - x.y * 1.05).toFixed(1)}%; top:${(49 + (x.x - 50) * 1.16).toFixed(1)}%" onclick="mkPickRole('${x.r}'); renderCurrentTab();"><b>${x.e}</b><span>${x.r}</span></button>`).join('')}</div>`;
+}
+function renderMarketFacts(uc) {
+  const tw = getTransferWindowStatus(), d = tw.daysLeft;
+  const w = !tw.enabled ? ['Offen', 'das ganze Jahr', 'g'] : tw.open ? [d === 0 ? 'Letzter Tag' : d === 1 ? 'Noch 1 Tag' : `${d} Tage`, 'Fenster offen', tw.isDeadlineDay ? 'r' : 'g'] : ['Zu', `öffnet ${fmtDateShortDe(tw.nextOpenIso)}`, 'r'];
+  return `<div class="mk-facts"><div><strong class="${uc.budget < 0 ? 'r' : ''}">${fmtShort(uc.budget)}</strong><small>Kasse</small></div><div><strong>${uc.squad.length} von 30</strong><small>Spieler</small></div><div><strong class="${w[2]}">${w[0]}</strong><small>${w[1]}</small></div></div>`;
 }
 
 function renderBuyView() {
   const uc = getUC();
-  const [recLo, recHi] = getRecommendedStrRange(uc);
-  const strOptsMin = [45,48,50,53,55,58,60,63,65,68,70,75,80,85,90,95];
-  const strOptsMax = [53,55,58,60,63,65,68,70,75,80,85,90,95,99];
-  const ensureOpt = (arr, val) => arr.includes(val) ? arr : [...arr, val].sort((a,b)=>a-b);
-  const minOpts = ensureOpt(strOptsMin, buyMinStr);
-  const maxOpts = ensureOpt(strOptsMax, buyMaxStr);
-  const activeCnt = countActiveMarketFilters();
+  if (buyFilterOpen) return renderMarketFilter();
+  const sel = mkSel ? findMarketRow(mkSel) : null;
+  if (!sel) mkSel = null;
+  return `<div class="mk-grid ${sel ? 'has-sel' : ''}"><div class="mk-main">
+      <div class="mk-pf">${renderMarketPitch(uc)}${renderMarketFacts(uc)}</div>
+      <div class="mk-search"><input id="buy-search-input" type="text" aria-label="Spieler oder Verein suchen" placeholder="Spieler oder Verein suchen" value="${escHtml(buySearch)}" oninput="buySearch=this.value; mkShown=10; mkSel=null; updateTransferResults();"><button type="button" class="${!mkChip ? 'on' : ''}" onclick="buyFilterOpen=true; renderCurrentTab(); window.scrollTo(0,0);">Filter</button></div>
+      <div id="transfer-results-box" class="mk-box">${renderTransferResultsInner()}</div>
+    </div><div id="market-detail-col" class="mk-side">${renderMarketDetail()}</div></div>`;
+}
 
-  return `
-    <div class="panel" style="padding:9px 10px;">
-      <div class="mkt-toolbar">
-        <div class="mkt-toolbar-row">
-          <input id="buy-search-input" type="text" placeholder="Spieler, Verein oder Liga suchen..." value="${buySearch.replace(/"/g,'&quot;')}" oninput="buySearch=this.value; buyPage=1; updateTransferResults();" style="flex:1;">
-          ${buySearch ? `<button type="button" class="btn btn-xs" title="Suche leeren" onclick="buySearch=''; buyPage=1; const _i=document.getElementById('buy-search-input'); if(_i) _i.value=''; updateTransferResults();">✕</button>` : ''}
-          <button type="button" class="btn btn-sm mkt-filter-btn ${buyFilterOpen || activeCnt > 0 ? 'btn-gold' : ''}" onclick="buyFilterOpen=!buyFilterOpen; renderCurrentTab();">Filter${activeCnt ? ` (${activeCnt})` : ''} ${buyFilterOpen ? '▴' : '▾'}</button>
-          <button type="button" class="help-q-btn" title="Hilfe zu Transferfenstern &amp; Verhandlungen" onclick="openHelpModal('transfer')">?</button>
-        </div>
+function renderMarketRow(x, selKey) {
+  const uc = getUC(), key = mkKey(x), rv = getMarketRival(uc, ROLES[buyPos] && !buySearch ? buyPos : getRole(x.p)), d = rv ? x.p.str - rv.e : null;
+  const poor = uc.budget < x.fee, sub = x.cat === 'free' ? 'vereinslos' : x.bos ? 'im Sommer' : x.cat === 'deadline' ? 'nur kurz im Angebot' : '';
+  return `<button type="button" class="mk-row ${selKey === key ? 'sel' : ''}" onclick="openMarketPlayer('${mkQ(key)}')"><span class="mk-str">${x.p.str}</span>
+    <span class="mk-who"><strong>${escHtml(x.p.name)}</strong><small>${getRole(x.p)}, ${x.p.age} Jahre, ${x.cat === 'free' ? 'ohne Verein' : `${x.fl || ''} ${escHtml(x.cl || x.short || '')}`}</small></span>
+    <em class="${poor ? 'r' : ''}">${x.cat === 'free' ? '0 €' : fmtValueShort(x.fee)}<small class="${d > 0 ? 'g' : ''}">${sub || (d === null ? 'neue Position' : d === 0 ? 'gleich stark' : `${mkDelta(d)} Stärke`)}</small></em></button>`;
+}
 
-        <div class="mkt-pos-row">
-          <div class="flex-center" style="gap:3px; flex-wrap:wrap; justify-content:flex-start;">
-            ${renderPosChips('buyPos', buyPos, 'buyPage=1; ')}
-          </div>
-          <div class="flex-center" style="gap:4px;">
-            ${(state.intlMarket||[]).some(p=>p.cat==='deadline') ? `<button class="btn btn-xs btn-red" onclick="applyMarketPreset('deadline')">-30%</button>` : ''}
-            <button class="btn btn-xs ${buySource==='FREE'?'btn-green':''}" onclick="applyMarketPreset('free')">Ablösefrei</button>
-            <button class="btn btn-xs ${buySource==='UEFA'?'btn-blue':''}" onclick="applyMarketPreset('uefa')">🌍 UEFA-Klubs</button>
-            <button class="btn btn-xs ${buySource==='BARGAIN'?'btn-blue':''}" onclick="applyMarketPreset('bargain')">-20%</button>
-          </div>
-        </div>
+function renderTransferResultsInner() {
+  const uc = getUC(), q = (buySearch || '').trim(), rows = collectMarketRows(), rv = ROLES[buyPos] && !q ? getMarketRival(uc, buyPos) : null;
+  const title = q ? 'Suche' : mkChip === 'deadline' ? 'Deadline Day' : ROLES[buyPos] && buyPos !== 'TW' ? ROLES[buyPos].n : buyPos === 'ALL' ? 'Alle Positionen' : GROUP_LABELS[buyPos];
+  const chips = Object.entries(MK_CHIPS).filter(([k]) => k !== 'deadline' || (state.intlMarket || []).some(p => p.cat === 'deadline'));
+  const pend = mkChip === 'free' && !q && Array.isArray(uc.preContractsIn) ? uc.preContractsIn : [];
+  const empty = q ? 'Kein Spieler und kein Verein mit diesem Namen.' : !mkChip ? 'Kein Spieler passt zu deinen Filtern.' : mkChip === 'free' ? 'Hier ist gerade niemand ablösefrei zu haben.' : uc.budget <= 0 ? 'Deine Kasse ist leer. Verkaufe zuerst einen Spieler.' : 'Gerade gibt es keinen, der besser ist, zu dir will und in deine Kasse passt.';
+  const side = typeof matchMedia === 'function' && matchMedia('(min-width:960px)').matches, selKey = mkSel || (side && rows[0] ? mkKey(rows[0]) : null);
+  return `<h3>${title} <small>${q ? `${rows.length.toLocaleString('de-DE')} Treffer` : rv ? `dein Mann: ${escHtml(rv.p.name)}, ${rv.e}` : `${rows.length.toLocaleString('de-DE')} Spieler`}</small></h3>
+    ${q ? '' : `<div class="mk-chips">${chips.map(([k, t]) => `<button type="button" class="${mkChip === k ? 'on' : ''}" aria-pressed="${mkChip === k}" onclick="mkSetChip('${k}'); renderCurrentTab();">${t}</button>`).join('')}</div>`}
+    ${pend.length ? `<p class="mk-note">Schon sicher für den Sommer: ${pend.map(x => `<strong>${escHtml(x.playerSnap.name)}</strong> (${x.playerSnap.str})`).join(', ')}</p>` : ''}
+    <div class="mk-list">${rows.slice(0, mkShown).map(x => renderMarketRow(x, selKey)).join('') || `<p class="mk-note">${empty}</p>${q ? '' : `<button type="button" class="mk-btn b" onclick="buyFilterOpen=true; renderCurrentTab(); window.scrollTo(0,0);">Filter ändern</button>`}`}</div>
+    ${rows.length > mkShown ? `<button type="button" class="mk-btn b" onclick="mkShown+=20; updateTransferResults();">Mehr zeigen (${(rows.length - mkShown).toLocaleString('de-DE')})</button>` : ''}`;
+}
+function updateTransferResults() {
+  const box = document.getElementById('transfer-results-box'), det = document.getElementById('market-detail-col');
+  if (!box) { renderCurrentTab(); return; }
+  box.innerHTML = renderTransferResultsInner();
+  if (det) det.innerHTML = renderMarketDetail();
+}
+function openMarketPlayer(key) {
+  if (!mkSel) mkScroll = window.scrollY;
+  mkSel = key;
+  renderCurrentTab();
+  if (window.innerWidth < 960) window.scrollTo(0, 0);
+}
+function closeMarketPlayer() { mkSel = null; renderCurrentTab(); window.scrollTo(0, mkScroll); }
 
-        ${buyFilterOpen ? `
-          <div class="mkt-filter-drawer">
-            <div class="flex-center" style="justify-content:flex-start; flex-wrap:wrap; gap:4px; margin-bottom:7px;">
-              <button class="btn btn-xs btn-gold" onclick="applyMarketPreset('fit')">Passend (${recLo}–${recHi})</button>
-              <button class="btn btn-xs" onclick="applyMarketPreset('talents')">Talente ≤22J</button>
-              <button class="btn btn-xs" onclick="applyMarketPreset('affordable')">Bezahlbar</button>
-              <button class="btn btn-xs" onclick="applyMarketPreset('all')">Zurücksetzen</button>
-            </div>
-            <div class="grid-2" style="margin-bottom:6px;">
-              <select onchange="buySource=this.value; buyPage=1; renderCurrentTab();" style="font-size:11px;">
+function findMarketRow(key) {
+  const i = key.indexOf(':'), j = key.indexOf(':', i + 1), kind = key.slice(0, i), cid = key.slice(i + 1, j), pid = key.slice(j + 1), uc = getUC();
+  if (kind === 'b') return getBosmanRows('ALL').find(x => x.cid === cid && x.p.id === pid) || null;
+  const intl = kind === 'i', c = getBuyContext(intl, cid, pid);
+  if (!c || uc.squad.some(x => x.id === pid)) return null;
+  return { p:c.p, intl, cid, cl:c.seller, fl: c.club ? (c.euro ? c.euro.country : getPlayableClubCountry(c.club)) : c.p.fl, cat: c.euro ? 'euroclub' : c.cat, fee: getBuyTotalPrice(c.p, intl && c.cat === 'intl', c.club) };
+}
+function renderMarketDetail() {
+  const uc = getUC(), x = mkSel ? findMarketRow(mkSel) : collectMarketRows()[0];
+  if (!x) return '';
+  const p = x.p, role = getRole(p), rv = getMarketRival(uc, ROLES[buyPos] && !buySearch && p.pos === ROLES[buyPos].g ? buyPos : role), d = rv ? p.str - rv.e : 0;
+  const int = getMarketInterest(x), [iTxt, iCol] = getInterestLabel(int.v), noWay = int.v < MIN_TRANSFER_INTEREST, free = x.cat === 'free';
+  const tw = getTransferWindowStatus(), shut = !tw.open && !free && !x.bos, full = uc.squad.length >= 30, args = `${!!x.intl},'${mkQ(x.cid || '')}','${mkQ(p.id)}'`;
+  const line = (a, b, c = '', st = '') => `<div class="mk-line"><span>${a}</span><strong class="${c}" ${st ? `style="${st}"` : ''}>${b}</strong></div>`;
+  const stop = noWay ? 'Er will nicht zu dir' : shut ? `Fenster zu, öffnet ${fmtDateShortDe(tw.nextOpenIso)}` : full && !x.bos ? 'Dein Kader ist voll' : '';
+  const lt = calcLoanTerms(p), canLoan = !free && !x.bos;
+  return `<div class="mk-box mk-card"><h3>${escHtml(p.name)}<button type="button" class="mk-x" aria-label="Zurück zur Liste" onclick="closeMarketPlayer()">✕</button></h3>
+    <small>${free ? 'Ohne Verein' : `${x.fl || ''} ${escHtml(x.cl || '')}`}, ${p.age} Jahre, ${ROLES[role] ? ROLES[role].n : role}</small>
+    ${rv ? `<div class="mk-cmp"><div><b class="y">${p.str}</b><small>${escHtml(p.name)}</small></div><strong class="${d > 0 ? 'g' : d < 0 ? 'r' : ''}">${mkDelta(d)}</strong><div><b>${rv.e}</b><small>${escHtml(rv.p.name)}</small></div></div>` : `<p class="mk-note">Stärke <strong class="y">${p.str}</strong>. Auf dieser Position hast du noch niemanden.</p>`}
+    ${x.bos ? line('Handgeld für ihn', fmtShort(x.fee), 'y') : line(x.cat === 'deadline' || x.cat === 'bargain' ? 'Forderung, im Angebot' : 'Forderung', free ? 'ablösefrei' : fmtShort(x.fee), free ? 'g' : 'y')}
+    ${!x.bos && p.releaseClause > 0 && !free ? line('Ausstiegsklausel', fmtShort(p.releaseClause)) : ''}
+    ${free ? '' : line('Marktwert', fmtShort(p.val))}
+    ${line('Gehalt pro Woche, etwa', fmtShort(x.bos ? calcSalary(p.str, uc.lg) : getTransferDesiredSalary(p, uc.lg, int.v)))}
+    ${p.fo ? line('Formnote', fmtFormGrade(p), '', `color:${getFormColor(p)}`) : ''}
+    ${free ? '' : line('Kasse danach', fmtShort(uc.budget - x.fee), uc.budget < x.fee ? 'r' : '')}
+    <details class="mk-why"><summary><span>Lust auf deinen Verein</span><strong style="color:${iCol}">${iTxt} ▾</strong></summary><ul>${int.why.map(w => `<li><span class="${w.n > 0 ? 'g' : 'r'}">${w.n > 0 ? '▲' : '▼'}</span> ${w.t}</li>`).join('') || '<li>Keine Besonderheiten</li>'}</ul></details>
+    ${x.bos ? `<button type="button" class="mk-btn" ${noWay || uc.budget < x.fee ? 'disabled' : ''} onclick="signBosmanPreContract('${mkQ(x.cid)}','${mkQ(p.id)}')">${noWay ? 'Er will nicht zu dir' : uc.budget < x.fee ? `Es fehlen ${fmtShort(x.fee - uc.budget)}` : 'Für den Sommer verpflichten'}</button><p class="mk-note">Sein Vertrag läuft aus. Er kommt nach der Saison ohne Ablöse.</p>`
+      : `<button type="button" class="mk-btn" ${stop ? 'disabled' : ''} onclick="openBuyDialog(${args})">${stop || (free ? 'Mit ihm sprechen' : 'Verhandeln')}</button>`}
+    ${canLoan && !stop ? `<button type="button" class="mk-btn b" ${uc.budget < lt.fee ? 'disabled' : ''} onclick="askLoanIn(${args})">Für eine Saison leihen: ${fmtShort(lt.fee)}</button>` : ''}</div>`;
+}
+function askLoanIn(intl, cid, pid) {
+  const c = getBuyContext(intl, cid, pid);
+  if (!c) return;
+  const lt = calcLoanTerms(c.p);
+  openConfirm(`${c.p.name} ausleihen?`, `Die Leihe kostet ${fmtShort(lt.fee)} und gilt bis zum Saisonende. Danach kannst du den Spieler für ${fmtShort(lt.buyOption)} kaufen.`, () => execLoanIn(intl, cid, pid));
+}
+
+function mkCustom() { mkChip = null; buySearch = ''; mkShown = 10; mkSel = null; }
+function renderMarketFilter() {
+  const opt = (fn, cur, list) => `<div class="mk-chips">${list.map(([v, t]) => `<button type="button" class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}" onclick="mkCustom(); ${fn}='${v}'; renderCurrentTab();">${t}</button>`).join('')}</div>`;
+  const tog = (v, on, t) => `<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}" onclick="mkCustom(); ${v}=!${v}; renderCurrentTab();">${on ? '✓ ' : ''}${t}</button>`;
+  const grp = ROLES[buyPos] && !ROLE_GROUPS[buyPos] ? ROLES[buyPos].g : buyPos, n = collectMarketRows().length;
+  return `<div class="mk-box mk-filter"><h3>Filter<button type="button" class="mk-x" aria-label="Filter schließen" onclick="buyFilterOpen=false; renderCurrentTab();">✕</button></h3>
+    <div class="mk-lbl">Position</div>${opt('buyPos', grp, [['ALL','Alle'],['TW','Tor'],['ABW','Abwehr'],['MF','Mitte'],['ST','Sturm']])}
+    ${ROLE_GROUPS[grp] && ROLE_GROUPS[grp].length > 1 ? opt('buyPos', buyPos, ROLE_GROUPS[grp].map(k => [k, k])) : ''}
+    <div class="mk-lbl">Stärke <small>ab <span id="mk-lo">${buyMinStr}</span> bis <span id="mk-hi">${buyMaxStr}</span></small></div>
+    <input type="range" aria-label="Mindeststärke" min="45" max="${MAX_STR}" value="${buyMinStr}" oninput="document.getElementById('mk-lo').textContent=this.value;" onchange="mkCustom(); buyMinStr=Number(this.value); buyMaxStr=Math.max(buyMaxStr,buyMinStr); renderCurrentTab();">
+    <input type="range" aria-label="Höchststärke" min="45" max="${MAX_STR}" value="${buyMaxStr}" oninput="document.getElementById('mk-hi').textContent=this.value;" onchange="mkCustom(); buyMaxStr=Number(this.value); buyMinStr=Math.min(buyMaxStr,buyMinStr); renderCurrentTab();">
+    <div class="mk-lbl">Alter</div>${opt('buyAge', buyAge, [['ALL','Alle'],['u22','bis 22'],['mid','23 bis 28'],['vet','ab 29']])}
+    <div class="mk-lbl">Woher?</div><select aria-label="Woher" onchange="mkCustom(); buySource=this.value; renderCurrentTab();">
                 <option value="ALL" ${buySource==='ALL'?'selected':''}>Alle Ligen &amp; Märkte</option>
-                <option value="DEADLINE" ${buySource==='DEADLINE'?'selected':''}>Deadline-Day-Deals (-30%)</option>
-                <option value="FREE" ${buySource==='FREE'?'selected':''}>Ablösefrei (Vereinslos)</option>
-                <option value="BARGAIN" ${buySource==='BARGAIN'?'selected':''}>Transferliste (-20%)</option>
+                <option value="DEADLINE" ${buySource==='DEADLINE'?'selected':''}>Deadline-Day-Angebote</option>
+                <option value="FREE" ${buySource==='FREE'?'selected':''}>Ohne Verein</option>
+                <option value="BARGAIN" ${buySource==='BARGAIN'?'selected':''}>Auf der Transferliste</option>
                 <optgroup label="Deutschland (384 Klubs)">
                   <option value="DE" ${buySource==='DE'?'selected':''}>Alle 23 deutschen Ligen</option>
                   <option value="DE1" ${buySource==='DE1'?'selected':''}>1. Bundesliga</option>
@@ -26179,39 +26016,52 @@ function renderBuyView() {
                   <option value="SA" ${buySource==='SA'?'selected':''}>🇧🇷 Südamerika</option>
                 </optgroup>
               </select>
-              <select onchange="buySort=this.value; buyPage=1; renderCurrentTab();" style="font-size:11px;">
-                <option value="str_desc" ${buySort==='str_desc'?'selected':''}>Sort: Stärke ↓</option>
-                <option value="str_asc" ${buySort==='str_asc'?'selected':''}>Sort: Stärke ↑</option>
-                <option value="fee_asc" ${buySort==='fee_asc'?'selected':''}>Sort: Preis ↑</option>
-                <option value="fee_desc" ${buySort==='fee_desc'?'selected':''}>Sort: Preis ↓</option>
-                <option value="age_asc" ${buySort==='age_asc'?'selected':''}>Sort: Alter ↑</option>
-              </select>
-            </div>
-            <div class="grid-4">
-              <select onchange="buyMinStr=Number(this.value); buyPage=1; renderCurrentTab();" style="font-size:10.5px;">
-                ${minOpts.map(v => `<option value="${v}" ${buyMinStr===v?'selected':''}>Ab ${v}</option>`).join('')}
-              </select>
-              <select onchange="buyMaxStr=Number(this.value); buyPage=1; renderCurrentTab();" style="font-size:10.5px;">
-                ${maxOpts.map(v => `<option value="${v}" ${buyMaxStr===v?'selected':''}>Bis ${v}</option>`).join('')}
-              </select>
-              <select onchange="buyAge=this.value; buyPage=1; renderCurrentTab();" style="font-size:10.5px;">
-                <option value="ALL" ${buyAge==='ALL'?'selected':''}>Alle Alter</option>
-                <option value="u22" ${buyAge==='u22'?'selected':''}>≤ 22 J</option>
-                <option value="mid" ${buyAge==='mid'?'selected':''}>23–28 J</option>
-                <option value="vet" ${buyAge==='vet'?'selected':''}>≥ 29 J</option>
-              </select>
-              <button type="button" class="btn btn-xs ${buyAffordable?'btn-green':''}" onclick="buyAffordable=!buyAffordable; buyPage=1; renderCurrentTab();">${buyAffordable?'✓ Bezahlbar':'Alle Preise'}</button>
-            </div>
-          </div>
-        ` : ''}
-      </div>
-    </div>
-
-    <div class="desktop-market-grid">
-      <div id="transfer-results-box" class="panel">${renderTransferResultsInner()}</div>
-      <div id="market-detail-col" class="market-detail-col">${renderMarketDetailPanel()}</div>
-    </div>`;
+    <div class="mk-lbl">Zeige nur Spieler, die</div><div class="mk-chips">${tog('buyAffordable', buyAffordable, 'ich bezahlen kann')}${tog('mkWilling', mkWilling, 'zu mir wollen')}</div>
+    <div class="mk-lbl">Sortieren nach</div>${opt('buySort', buySort, [['str_desc','Stärke'],['fee_asc','Preis'],['age_asc','Alter']])}
+    <div class="mk-two"><button type="button" class="mk-btn b" onclick="buyPos='ALL'; mkCustom(); buySource='ALL'; buyAge='ALL'; buyMinStr=45; buyMaxStr=MAX_STR; buyAffordable=false; mkWilling=false; buySort='str_desc'; renderCurrentTab();">Zurücksetzen</button><button type="button" class="mk-btn" onclick="buyFilterOpen=false; renderCurrentTab(); window.scrollTo(0,0);">${n === 1 ? '1 Spieler' : `${n.toLocaleString('de-DE')} Spieler`} zeigen</button></div></div>`;
 }
+
+/* ---------- VERKAUFEN ---------- */
+function toggleSell(k) { sellOpen = sellOpen === k ? null : k; renderCurrentTab(); }
+function renderSellView() {
+  const uc = getUC(), tw = getTransferWindowStatus(), cb = state.clauseBid && state.clauseBid.bid, outs = ensureClubLoans(uc), offers = state.offers || [], min = uc.squad.length <= 14;
+  const years = n => n === 1 ? '1 Jahr' : `${n} Jahre`;
+  const day = state.valueDay && state.valueDay.y === state.year ? new Map((state.valueDay.own[uc.id] || []).map(x => [x.id, x])) : new Map();
+  const val = p => p.val || 0, sorts = { val:(a, b) => val(b) - val(a), str:(a, b) => b.str - a.str, age:(a, b) => b.age - a.age, con:(a, b) => (a.contract || 1) - (b.contract || 1) || val(b) - val(a) };
+  const offer = (o, i) => {
+    const k = `o${o.pid}_${o.buyer}`, on = sellOpen === k, p = uc.squad.find(x => x.id === o.pid), part = Math.round((o.price * 0.92) / 1000) * 1000;
+    return `<button type="button" class="mk-row ${on ? 'sel' : ''}" aria-expanded="${on}" onclick="toggleSell('${mkQ(k)}')"><span class="mk-str">${o.pStr}</span><span class="mk-who"><strong>${escHtml(o.pName)}</strong><small>${escHtml(o.buyer)}</small></span><em class="${p && o.price < p.val ? 'y' : 'g'}">${fmtValueShort(o.price)}<small>${p ? `Wert ${fmtValueShort(p.val)}` : ''}</small></em></button>
+      ${on ? `<div class="mk-open"><div class="mk-chips"><button type="button" class="go" onclick="acceptOffer(${i},0)">Annehmen</button><button type="button" ${o.neg ? 'disabled' : ''} onclick="negOffer(${i})">${o.neg ? 'Schon verhandelt' : 'Mehr fordern'}</button></div><div class="mk-chips"><button type="button" onclick="acceptOffer(${i},15)">Mit Beteiligung</button><button type="button" onclick="rejectOffer(${i})">Ablehnen</button></div>
+        <p class="mk-note">Mehr fordern klappt etwa in 6 von 10 Fällen, sonst ist das Angebot weg. Mit Beteiligung bekommst du jetzt ${fmtValueShort(part)} und später 15 % vom nächsten Verkauf.</p></div>` : ''}`;
+  };
+  const row = p => {
+    const on = sellOpen === 'p' + p.id, m = day.get(p.id), diff = m ? m.b - m.a : 0, stuck = p.retiring ? 'Er hört nach der Saison auf.' : min ? 'Du brauchst mindestens 14 Spieler.' : '';
+    const info = p.loanIn ? `geliehen von ${escHtml(p.loanIn.fromClubName)}` : p.retiring ? 'hört auf' : `Vertrag ${years(p.contract || 1)}`;
+    const tag = p.listed ? `<small class="y">auf der Liste</small>` : diff ? `<small class="${diff > 0 ? 'g' : 'r'}">${diff > 0 ? '▲' : '▼'} ${fmtValueShort(Math.abs(diff))}</small>` : `<small>${uc.squad.indexOf(p) < 11 ? 'Startelf' : 'Bank'}</small>`;
+    const btn = (t, fn, dis) => `<button type="button" ${dis ? 'disabled' : ''} onclick="${fn}('${mkQ(p.id)}')">${t}</button>`;
+    return `<button type="button" class="mk-row ${on ? 'sel' : ''}" aria-expanded="${on}" onclick="toggleSell('p${mkQ(p.id)}')"><span class="mk-str">${p.str}</span><span class="mk-who"><strong>${escHtml(p.name)}</strong><small>${getRole(p)}, ${p.age} Jahre, ${info}</small></span><em>${fmtValueShort(p.val)}${tag}</em></button>
+      ${on ? `<div class="mk-open"><div class="mk-chips">${p.loanIn ? btn(`Kaufen für ${fmtValueShort(p.loanIn.buyOption)}`, 'exerciseLoanBuyOption', uc.budget < p.loanIn.buyOption) : btn('Angebote holen', 'genOffers', !tw.open || !!stuck || isResaleLocked(p)) + btn(p.listed ? 'Liste ändern' : 'Auf die Liste', 'openListDialog', !!stuck)}</div><div class="mk-chips">${p.loanIn ? '' : btn('Verleihen', 'openLoanOutModal', !tw.open || !!stuck)}${btn('Spielerkarte', 'openPlayerModal')}</div>
+        <p class="mk-note">${p.fo ? `Formnote <strong style="color:${getFormColor(p)}">${fmtFormGrade(p)}</strong>, ` : ''}Gehalt ${fmtShort(p.sal)} pro Woche${p.releaseClause ? `, Klausel ${fmtShort(p.releaseClause)}` : ''}.${stuck ? ` ${stuck}` : isResaleLocked(p) ? ' Er ist neu hier, Angebote gibt es erst im nächsten Fenster.' : ''}</p></div>` : ''}`;
+  };
+  return `<div class="mk-sell"><div>
+    ${cb ? `<div class="mk-box mk-alarm"><h3>Klausel gezogen</h3><p class="mk-note">${escHtml(cb.buyer)} zahlt ${fmtShort(cb.price)} für ${escHtml(cb.name)}.</p><button type="button" class="mk-btn" onclick="openClauseDialog()">Entscheiden</button></div>` : ''}
+    <div class="mk-box"><h3>${offers.length === 1 ? '1 Angebot' : offers.length ? `${offers.length} Angebote` : 'Keine Angebote'}</h3>${offers.length ? offers.map(offer).join('') : `<p class="mk-note">${tw.open ? 'Tippe unten auf einen Spieler, um Angebote für ihn zu holen.' : `Das Fenster ist zu und öffnet am ${fmtDateShortDe(tw.nextOpenIso)}. Auf die Liste setzen kannst du Spieler schon jetzt.`}</p>`}</div>
+    ${outs.length ? `<div class="mk-box"><h3>Verliehen <small>zurück im Sommer</small></h3>${outs.map((e, i) => `<div class="mk-row"><span class="mk-str">${e.player.str}</span><span class="mk-who"><strong>${escHtml(e.player.name)}${e.strGain > 0 ? ` <span class="g">+${e.strGain}</span>` : ''}</strong><small>${escHtml(e.toClubName)}, ${e.apps} Spiele, ${e.goals} ${e.goals === 1 ? 'Tor' : 'Tore'}</small></span><button type="button" class="mk-mini" onclick="recallLoanedOutPlayer(${i})">Zurückholen</button></div>`).join('')}</div>` : ''}
+    </div><div class="mk-box"><h3>Dein Kader <small>${uc.squad.length} von 30</small></h3><div class="mk-chips">${[['val','Wert'],['str','Stärke'],['age','Alter'],['con','Vertrag']].map(([k, t]) => `<button type="button" class="${sellSort === k ? 'on' : ''}" aria-pressed="${sellSort === k}" onclick="sellSort='${k}'; renderCurrentTab();">${t}</button>`).join('')}</div><div class="mk-list">${[...uc.squad].sort(sorts[sellSort]).map(row).join('')}</div></div></div>`;
+}
+
+/* ---------- NEUES ---------- */
+function renderMarketNews() {
+  const uc = getUC(), lid = getClubLid(uc), lo = state.leagues.bl1, d = state.valueDay && state.valueDay.y === state.year ? state.valueDay : null, L = d && d.perL[lid];
+  const next = getValueDayRounds(lo).find(x => x > lo.md), list = ensureAiTransfers(), tw = getTransferWindowStatus();
+  const mv = (t, a) => a.length ? `<h4>${t}</h4>${a.map(x => `<div class="mk-line"><span>${escHtml(x.n)} <small>${escHtml(x.c)}, ${fmtValueShort(x.b)}</small></span><strong class="${x.b > x.a ? 'g' : 'r'}">${x.b > x.a ? '▲' : '▼'} ${fmtValueShort(Math.abs(x.b - x.a))}</strong></div>`).join('')}` : '';
+  return `<div class="mk-sell"><div class="mk-box"><h3>Wechsel anderer Vereine</h3><div class="mk-list">${list.slice(0, newsShown).map(t => `<div class="mk-row"><span class="mk-str">${t.str}</span><span class="mk-who"><strong>${escHtml(t.pName)}</strong><small>${escHtml(t.fromShort || t.fromName)} ➔ ${escHtml(t.toName)}</small></span><em>${fmtValueShort(t.fee)}<small>${fmtDateShortDe(t.dateIso)}</small></em></div>`).join('') || '<p class="mk-note">In dieser Saison hat noch kein Verein zugeschlagen. Gehandelt wird, solange das Fenster offen ist.</p>'}</div>
+      ${list.length > newsShown ? `<button type="button" class="mk-btn b" onclick="newsShown+=20; renderCurrentTab();">Mehr zeigen</button>` : ''}
+      ${tw.open ? `<button type="button" class="mk-btn b" onclick="const n=runAiTransferTicker(2,true); saveGame(); showToast(n.length ? (n.length===1 ? 'Ein neuer Wechsel!' : n.length+' neue Wechsel!') : 'Gerade tut sich nichts.'); renderCurrentTab();">Bei den Vereinen umhören</button>` : ''}</div>
+    <div class="mk-box"><h3>Marktwert-Tag</h3><p class="mk-note">Gute Spiele und Tore heben den Marktwert, ein Formtief senkt ihn. ${next ? `Das nächste Mal nach dem ${next}. Spieltag der Bundesliga.` : 'In dieser Saison wird nicht mehr neu bewertet.'}</p>${L ? mv('Gewinner der Liga', L.up) + mv('Verlierer der Liga', L.down) : ''}</div></div>`;
+}
+
+
 
 /* ---------- TRANSFERPOKER: ERST DER VEREIN, DANN DER SPIELER ---------- */
 let buyDraft = null; // offener Dialog: { intl, cid, pid, bid }, der Verhandlungsstand selbst steht in state.buyTalks
@@ -26597,32 +26447,6 @@ function execBuy(intl, cid, pid, total, deal = null) {
   renderCurrentTab();
 }
 
-function renderSellView() {
-  const uc = getUC(), twOpen = getTransferWindowStatus().open;
-  return `<div class="panel"><div class="retro-title text-gold" style="font-size:11.5px; margin-bottom:6px;">💰 Eigener Kader (${uc.squad.length} • min. 14)</div>
-    ${uc.squad.map(p => {
-      const blocked = p.retiring || !!p.loanIn || uc.squad.length <= 14;
-      return `<div class="player-row" style="cursor:default; flex-direction:column; align-items:stretch; gap:5px;">
-        <div class="flex-between">
-          <div class="flex-center" style="gap:6px; min-width:0; flex:1;">
-            <span class="pos-badge pos-${p.pos}">${getRole(p)}</span>
-            <div style="min-width:0;">
-              <div style="font-weight:700; font-size:12px;">${p.name} (⚡${p.str}) ${p.loanIn?`<span class="pill pill-loan">🔄 Leihe</span>`:p.retiring?`<span class="pill lp-4">🏁 Karriereende</span>`:p.listed?`<span class="pill lp-2">${p.listed}</span>`:''}</div>
-              <div class="mono text-muted" style="font-size:9.5px;">${p.age}J • MW: ${fmtShort(p.val)} • ${fmtShort(p.sal)}/W</div>
-            </div>
-          </div>
-          <button type="button" class="info-dot-btn" title="Spieler-Akte" onclick="openPlayerModal('${p.id}')">ℹ️</button>
-        </div>
-        ${p.loanIn
-          ? `<div class="flex-between mono" style="font-size:10px;"><span class="text-blue">Ausgeliehen von ${p.loanIn.fromClubName}</span><button class="btn btn-xs btn-green" onclick="exerciseLoanBuyOption('${p.id}')">💰 KO ziehen (${fmtShort(p.loanIn.buyOption)})</button></div>`
-          : `<div class="grid-3">
-              <button class="btn btn-xs btn-blue" ${blocked?'disabled':''} onclick="openListDialog('${p.id}')">📋 Liste</button>
-              <button class="btn btn-xs btn-gold" ${!twOpen||blocked?'disabled':''} onclick="genOffers('${p.id}')">${twOpen?'⚡ Angebote':'🔒 Zu'}</button>
-              <button class="btn btn-xs btn-green" ${!twOpen||blocked?'disabled':''} onclick="openLoanOutModal('${p.id}')">${twOpen?'🔄 Verleihen':'🔒 Zu'}</button>
-            </div>`}
-      </div>`;
-    }).join('')}</div>`;
-}
 
 /* ==========================================================================
    SPIELER-AKTE (DETAIL-MODAL), SPIELER-LEIHEN & KI-TRANSFER-TICKER
@@ -26877,74 +26701,6 @@ function progressLoanedOutPlayersAfterMatch(uc) {
   });
 }
 
-function renderLoansTabView() {
-  const uc = getUC();
-  const loanIns = uc.squad.filter(p => p.loanIn);
-  const loanOuts = ensureClubLoans(uc);
-  const twOpen = getTransferWindowStatus().open;
-  const youngCands = uc.squad.slice(11).filter(p => !p.loanIn && !p.retiring && p.age <= 24).slice(0, 6);
-
-  return `
-    <div class="desktop-2col">
-      <div class="panel" style="border-color:var(--blue);">
-        <div class="flex-between" style="margin-bottom:6px;">
-          <span class="retro-title text-blue" style="font-size:11.5px;">📥 Ausgeliehene Spieler (${loanIns.length})</span>
-          <span class="mono text-muted" style="font-size:9.5px;">In deinem Kader</span>
-        </div>
-        ${loanIns.length ? loanIns.map(p => `
-          <div class="stat-box" style="margin-bottom:6px; border-color:var(--blue);">
-            <div class="flex-between" style="margin-bottom:4px;">
-              <div class="flex-center" style="gap:6px;">
-                <span class="pos-badge pos-${p.pos}">${getRole(p)}</span>
-                <div>
-                  <div style="font-weight:800; font-size:12px;">${p.name} <span class="text-gold">(⚡${p.str})</span></div>
-                  <div class="mono text-muted" style="font-size:9.5px;">Von ${p.loanIn.fromClubName} • ${p.age}J • ⚽${p.lgGoals+p.euGoals} • 🅰️${p.assists}</div>
-                </div>
-              </div>
-              <button type="button" class="info-dot-btn" onclick="openPlayerModal('${p.id}')">ℹ️</button>
-            </div>
-            <div class="flex-between mono" style="font-size:10px;">
-              <span>Kaufoption: <strong class="text-gold">${fmtShort(p.loanIn.buyOption)}</strong></span>
-              <button class="btn btn-xs btn-green" ${uc.budget < p.loanIn.buyOption ? 'disabled' : ''} onclick="exerciseLoanBuyOption('${p.id}')">💰 KO ziehen</button>
-            </div>
-          </div>
-        `).join('') : '<div class="mono text-muted" style="font-size:11px; padding:10px; text-align:center;">Keine Leihspieler im Kader. Wähle auf dem 🌍 Markt einen Spieler und tippe auf <strong>🔄 1 Saison ausleihen</strong>!</div>'}
-      </div>
-
-      <div class="panel" style="border-color:var(--green);">
-        <div class="flex-between" style="margin-bottom:6px;">
-          <span class="retro-title text-green" style="font-size:11.5px;">📤 Verliehene Spieler (${loanOuts.length})</span>
-          <span class="mono text-muted" style="font-size:9.5px;">Rückkehr im Sommer</span>
-        </div>
-        ${loanOuts.length ? loanOuts.map((e, idx) => `
-          <div class="stat-box" style="margin-bottom:6px; border-color:var(--green);">
-            <div class="flex-between" style="margin-bottom:4px;">
-              <div class="flex-center" style="gap:6px;">
-                <span class="pos-badge pos-${e.player.pos}">${getRole(e.player)}</span>
-                <div>
-                  <div style="font-weight:800; font-size:12px;">${e.player.name} <span class="text-gold">(⚡${e.player.str}${e.strGain>0?` <span class="text-green">+${e.strGain}</span>`:''})</span></div>
-                  <div class="mono text-muted" style="font-size:9.5px;">Bei ${e.toClubName} (${e.toLeagueShort}) • ${e.apps} Sp • ⚽${e.goals}</div>
-                </div>
-              </div>
-              <button class="btn btn-xs btn-blue" onclick="recallLoanedOutPlayer(${idx})">↩️ Zurück</button>
-            </div>
-          </div>
-        `).join('') : '<div class="mono text-muted" style="font-size:11px; padding:10px; text-align:center;">Aktuell ist kein Spieler verliehen.</div>'}
-
-        ${youngCands.length ? `
-          <div style="margin-top:8px; padding-top:7px; border-top:1px dashed rgba(255,255,255,0.12);">
-            <div class="stat-label" style="margin-bottom:5px;">🌱 Leih-Kandidaten von deiner Bank (≤24J)</div>
-            ${youngCands.map(p => `
-              <div class="flex-between" style="padding:4px 0; border-bottom:1px dashed rgba(255,255,255,0.06); font-size:11px;">
-                <span><span class="pos-badge pos-${p.pos}" style="width:28px;">${getRole(p)}</span> <strong>${p.name}</strong> (${p.age}J, ⚡${p.str})</span>
-                <button class="btn btn-xs btn-green" ${!twOpen||uc.squad.length<=14?'disabled':''} onclick="openLoanOutModal('${p.id}')">${twOpen?'🔄 Verleihen':'🔒'}</button>
-              </div>
-            `).join('')}
-          </div>
-        ` : ''}
-      </div>
-    </div>`;
-}
 
 function runAiTransferTicker(maxMoves = 2, forceRun = false) {
   if (!state || !state.clubs) return [];
@@ -27072,35 +26828,6 @@ function runAiTransferTicker(maxMoves = 2, forceRun = false) {
   return created;
 }
 
-function renderAiTransfersTickerView() {
-  const list = ensureAiTransfers();
-  const tw = getTransferWindowStatus();
-  return `
-    <div class="panel" style="border-color:var(--blue);">
-      <div class="flex-between" style="margin-bottom:7px; flex-wrap:wrap; gap:5px;">
-        <div>
-          <div class="retro-title text-blue" style="font-size:12px;">📰 KI-Transfer-Ticker (Liga-Bewegungen)</div>
-          <div class="mono text-muted" style="font-size:10px;">Echte Transfers zwischen KI-Vereinen in offenen Transferfenstern</div>
-        </div>
-        ${tw.open ? `<button class="btn btn-xs btn-gold" onclick="const n=runAiTransferTicker(2,true); saveGame(); showToast(n.length?n.length+' neue KI-Transfers gemeldet!':'Gerade keine neuen Abschlüsse.'); renderCurrentTab();">🔄 Markt prüfen</button>` : '<span class="pill lp-1">🔒 Fenster zu</span>'}
-      </div>
-      ${list.length ? list.map(t => `
-        <div class="ai-tr-row ${t.fee >= 10000000 ? 'big' : ''}">
-          <div class="flex-center" style="gap:7px; min-width:0; flex:1;">
-            ${t.toId ? renderClubLogo(t.toId, 24) : ''}
-            <span class="pos-badge pos-${t.pos}">${getRole(t)}</span>
-            <div style="min-width:0;">
-              <div style="font-weight:800; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                ${t.pName} <span class="text-gold">(⚡${t.str})</span> <span class="text-muted" style="font-size:10px;">${t.age}J</span>
-              </div>
-              <div class="mono text-muted" style="font-size:9.5px;">${t.fromName} ➔ <strong style="color:#f8fafc;">${t.toName}</strong> • ${fmtDateShortDe(t.dateIso)}</div>
-            </div>
-          </div>
-          <div class="mono text-gold" style="font-weight:900; font-size:11.5px; flex-shrink:0;">${fmtShort(t.fee)}</div>
-        </div>
-      `).join('') : '<div class="mono text-muted" style="text-align:center; padding:16px; font-size:11px;">Noch keine KI-Transfers in dieser Saison. Während der Transferfenster handeln die KI-Klubs automatisch nach Spieltagen!</div>'}
-    </div>`;
-}
 
 function setPlayerModalTab(pid, tab) {
   playerModalTab = tab || 'overview';
@@ -27371,44 +27098,6 @@ function signBosmanPreContract(fromId, pid) {
   renderCurrentTab();
 }
 
-let bosmanSearch = '';
-let bosmanPos = 'ALL';
-function renderBosmanView() {
-  const uc = getUC();
-  const pending = Array.isArray(uc.preContractsIn) ? uc.preContractsIn : [];
-  const q = bosmanSearch.trim().toLowerCase();
-  const allTargets = getExpiringBosmanTargets(120);
-  const targets = allTargets.filter(t => {
-    if (!matchesPosFilter(t.p, bosmanPos)) return false;
-    if (q && !t.p.name.toLowerCase().includes(q) && !t.fromName.toLowerCase().includes(q) && !t.fromShort.toLowerCase().includes(q)) return false;
-    return true;
-  }).slice(0, 40);
-  return `
-    ${pending.length ? `<div class="panel" style="border-color:var(--green); margin-bottom:8px;">
-      <div class="panel-hdr"><span class="panel-title text-green">✅ Deine Vorverträge (Wechsel zum Saisonwechsel)</span></div>
-      ${pending.map(x => `<div class="stat-box mono" style="font-size:10.5px; margin-bottom:4px;">📋 <strong>${escHtml(x.playerSnap.name)}</strong> (${getRole(x.playerSnap)}, ⚡${x.playerSnap.str}, ${x.playerSnap.age}J) ← ${escHtml(x.fromShort)} • <strong class="text-green">0 € Ablöse</strong></div>`).join('')}
-    </div>` : ''}
-    <div class="panel">
-      <div class="panel-hdr"><span class="panel-title">📋 Bosman-Jagd: Auslaufende Verträge (0 € Ablöse)</span><span class="mono text-muted" style="font-size:10px;">${targets.length} Treffer</span></div>
-      <div class="mono text-muted" style="font-size:10px; margin-bottom:7px;">Spieler im letzten Vertragsjahr — gegen ein Handgeld (je nach Marktwert) schon jetzt für den Sommer sichern!</div>
-      <div style="display:flex; gap:5px; margin-bottom:6px; flex-wrap:wrap; align-items:center;">
-        <input type="text" placeholder="Name oder Verein..." value="${escHtml(bosmanSearch)}" oninput="bosmanSearch=this.value; renderCurrentTab();" style="flex:1; min-width:140px;">
-        <div style="display:flex; gap:3px; flex-wrap:wrap;">
-          ${renderPosChips('bosmanPos', bosmanPos)}
-        </div>
-      </div>
-      ${targets.length ? targets.map(t => {
-        const fee = getBosmanFee(t.p, uc.lg), noWay = getTransferInterest(t.p, state.clubs[t.fromId], 'free').v < MIN_TRANSFER_INTEREST;
-        return `<div class="stat-box flex-between" style="margin-bottom:5px; gap:6px;">
-          <div style="min-width:0; flex:1;">
-            <div style="font-size:11.5px; font-weight:700;"><span class="pos-badge pos-${escHtml(t.p.pos)}">${getRole(t.p)}</span> ${escHtml(t.p.name)} <span class="text-gold mono">⚡${t.p.str}</span></div>
-            <div class="mono text-muted" style="font-size:9.5px;">${t.p.age}J • ${escHtml(t.fromShort)} (${LEAGUE_SHORT[t.lg]||''}) • Handgeld: <strong>${fmtShort(fee)}</strong></div>
-          </div>
-          <button type="button" class="btn btn-xs btn-green" ${noWay||uc.budget<fee?'disabled':''} onclick="signBosmanPreContract('${t.fromId}','${escHtml(t.p.id)}')">${noWay?'Kein Interesse':uc.budget<fee?`Fehlt ${fmtShort(fee-uc.budget)}`:'Vorvertrag'}</button>
-        </div>`;
-      }).join('') : `<div class="mono text-muted" style="text-align:center; padding:12px;">Aktuell keine auslaufenden Verträge gefunden.</div>`}
-    </div>`;
-}
 
 function rejectOffer(i) {
   const o = state.offers[i];
@@ -39346,9 +39035,9 @@ const HELP_TOPICS = {
         <li><strong>Ablöse:</strong> Du hast drei Gebote. Freche Gebote kosten Geduld, und ist sie aufgebraucht, platzen die Gespräche für drei Spieltage. Leistungsträger kosten mehr, auslaufende Verträge weniger.</li>
         <li><strong>Spieler überzeugen:</strong> Danach entscheidet der Spieler. Gehalt, Laufzeit und Handgeld zählen, aber auch wie gut dein Team ist. Tippe auf „Wechsellust“ für die Gründe.</li>
         <li><strong>Ausstiegsklausel:</strong> Zahlst du die Klausel, muss der Verein den Spieler ziehen lassen. Das gilt auch umgekehrt: Gibst du selbst eine Klausel, kann ein starker Verein sie im Transferfenster ziehen. Dann hast du ein Gespräch, um den Spieler zu halten.</li>
-        <li><strong>Marktwert-Tag:</strong> Zweimal pro Saison werden alle Spieler nach ihrer Form neu bewertet. Die Formnoten stehen im Markt unter „Werte“.</li>
+        <li><strong>Marktwert-Tag:</strong> Zweimal pro Saison werden alle Spieler nach ihrer Form neu bewertet. Die Formnoten stehen im Markt unter „Verkaufen“, wenn du einen Spieler antippst.</li>
         <li><strong>Deadline Day:</strong> In den letzten Tagen vor Fensterschluss erscheinen exklusive -30%-Schnäppchen und erhöhte Kaufangebote.</li>
-        <li><strong>Desktop-Scouting:</strong> Klicke auf eine Spielerzeile für den direkten Positionsvergleich mit deinem Kader rechts daneben.</li>
+        <li><strong>Kaufen:</strong> Tippe auf dem Spielfeld auf eine Position. Ein roter Ring zeigt deine Schwachstelle. „Passend“ sind nur Spieler, die besser sind als deiner, zu dir wollen und in deine Kasse passen. Mit „Filter“ siehst du alle.</li>
       </ul>`
   },
   uefa: {
