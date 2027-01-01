@@ -5564,8 +5564,8 @@ const STAFF_ROLES = [
   { key:'phys', title:'Physiotherapeut', icon:'💆', desc:'Massage, Tapen & +4%/★ Frische-Erholung nach Spielen', boost:8 },
   { key:'doc',  title:'Vereinsarzt', icon:'🩺', desc:'-10%/★ Verletzungsrisiko in Spiel & Training', boost:9 },
   { key:'surg', title:'Sportchirurg (Klinik)', icon:'🏥', desc:'-15%/★ Ausfalldauer bei neuen Verletzungen', boost:9 },
-  { key:'fin',  title:'Finanzdirektor', icon:'💼', desc:'+2,5%/★ Sponsoren-/Transfer-Optimierung & Zinsrabatt', boost:8 },
-  { key:'ment', title:'Mentalcoach', icon:'🧠', desc:'+1,5%/★ Moral-Stabilität & Nervenstärke in K.-o.-Spielen', boost:7 },
+  { key:'fin',  title:'Finanzdirektor', icon:'💼', desc:'+2,5%/★ Sponsorenangebote & Verkaufspreise, -2,5%/★ Kreditzins', boost:8 },
+  { key:'ment', title:'Mentalcoach', icon:'🧠', desc:'-10%/★ Moralverlust nach Niederlagen, +1,5%/★ Treffer im Elfmeterschießen', boost:7 },
   { key:'scout',title:'Chefscout', icon:'🔭', desc:'Bessere Schnäppchen-Treffer & Marktwert-Einblick', boost:7 }
 ];
 const STAFF_CANDS = {
@@ -6285,7 +6285,7 @@ function getSponsorOffersForSlot(slotKey, lg) {
 }
 function getSponsorPopFactor() {
   if (!state || !state.mkt) return 1;
-  return Math.max(0.85, Math.min(1.28, 1 + ((state.mkt.popularity ?? 65) - 65) * 0.004 + (state.mkt.prLvl || 0) * 0.035)) + getInfraLevel('press') * 0.01;
+  return Math.max(0.85, Math.min(1.28, 1 + ((state.mkt.popularity ?? 65) - 65) * 0.004 + (state.mkt.prLvl || 0) * 0.035)) + getInfraLevel('press') * 0.01 + getStaffEffects().finBoostPct / 100;
 }
 function sponPay(v) { return Math.round(v * getDiffCfg().finMult); }
 
@@ -10735,7 +10735,8 @@ function getStaffEffects() {
     docInjRiskRed: Math.min(0.50, (st.doc?st.doc.stars*0.10:0)),
     surgHealMult: Math.max(0.25, 1 - (st.surg?st.surg.stars*0.15:0)),
     finBoostPct: (st.fin?st.fin.stars*2.5:0),
-    mentMoraleBonus: (st.ment?st.ment.stars*1.5:0),
+    mentLossRed: (st.ment?st.ment.stars*0.10:0),      // Mentalcoach: weniger Moralverlust nach Niederlagen
+    mentPenBonus: (st.ment?st.ment.stars*0.015:0),    // und sicherere Schützen im Elfmeterschießen
     scoutActive: scoutBonus > 0,
     talkActive: talkBonus > 0
   };
@@ -14652,6 +14653,7 @@ function applyCalendarFitnessRecovery(club, restDays, playedMatch = true, nextDa
   }
   const isUser = !!(state && club.id === state.userClubId);
   const athStars = isUser ? getStaffEffects().athStars : 0;
+  const phys = isUser && playedMatch ? 1 + getStaffEffects().physRegenPct / 100 : 1; // Physiotherapeut: 4 % je Stern
   const reha = isUser && days >= 1 ? getInfraLevel('reha') : 0; // Reha-Zentrum: 1 Frische je Stufe
 
   let stSum = 0, stCnt = 0, bnSum = 0, bnCnt = 0, allSum = 0, allCnt = 0;
@@ -14684,7 +14686,7 @@ function applyCalendarFitnessRecovery(club, restDays, playedMatch = true, nextDa
       gain = Math.round(days * perDay * ageFactor);
     }
 
-    const after = Math.min(100, Math.round(before + gain + reha));
+    const after = Math.min(100, Math.round(before + gain * phys + reha));
     const actualGain = Math.max(0, after - before);
     p.fit = after;
 
@@ -14701,6 +14703,8 @@ function applyCalendarFitnessRecovery(club, restDays, playedMatch = true, nextDa
     avgAllGain: allCnt ? Math.round(allSum / allCnt) : 0
   };
 }
+// Moralverlust nach einer Niederlage, vom Mentalcoach gedämpft (Nachkommateil per Zufall)
+function getMoraleLoss(v) { return Math.floor(v * (1 - getStaffEffects().mentLossRed) + Math.random()); }
 function getStaffBoostPct() { let p = 0; STAFF_ROLES.forEach(r => { if (state.staff[r.key]) p += state.staff[r.key].stars * r.boost; }); return p; }
 function getStaffWeeklySalary() { let s = 0; STAFF_ROLES.forEach(r => { if (state.staff[r.key]) s += state.staff[r.key].sal; }); return s; }
 
@@ -16364,7 +16368,7 @@ function settleOtherHotseatManagersAfterLeagueMatchday() {
       const hsRestDays = Math.max(0, Math.min(28, diffDaysIso(hsPlayedIso, hsNextIso)));
       applyCalendarFitnessRecovery(uc, hsRestDays, true, hsNextIso);
       uc.squad.forEach(p => { if ((p.inj||0)>0) { p.inj--; if (p.inj<=0) { p.injName=''; p.injIcon=''; } } if ((p.ban||0)>0) p.ban--; });
-      uc.morale = Math.max(20, Math.min(100, uc.morale + (won?5:draw?1:-5) + (getActiveMatchFocus().mor || 0)));
+      uc.morale = Math.max(20, Math.min(100, uc.morale + (won?5:draw?1:-getMoraleLoss(5)) + (getActiveMatchFocus().mor || 0)));
       state.trainedThisWeek = false;
       if (state.autoTraining) applyDetailedTrainingPlan();
       const morBeforeOther = uc.morale - (won?5:draw?1:-5) - (getActiveMatchFocus().mor || 0);
@@ -19004,7 +19008,7 @@ function getLoanOffers() {
   const uc = getUC(), rating = getBankRating();
   const m = {1:1, 2:0.40, 3:0.15, 4:0.06, 5:0.025}[uc.lg] || 0.2;
   const r = v => Math.max(50000, Math.round((v * m) / 50000) * 50000);
-  const rt = base => +(base * rating.rateMult).toFixed(4);
+  const rt = base => +(base * rating.rateMult * (1 - getStaffEffects().finBoostPct / 100)).toFixed(5);
   return [
     { id:'short', name:'Kurzzeit-Kredit', amount:r(2500000), weeks:12, rate:rt(0.0024), desc:'Schnelle Liquidität, kurze Laufzeit' },
     { id:'inv',   name:'Investitions-Kredit', amount:r(6000000), weeks:24, rate:rt(0.0030), desc:'Für Transfers & Kader-Ausbau' },
@@ -21371,7 +21375,7 @@ function renderFinBankSub() {
                 <span class="mono text-red" style="font-weight:900;">-${fmtShort(l.amount)}</span>
               </div>
               <div class="mono text-muted" style="font-size:9.5px; margin:3px 0 5px 0;">
-                Restlaufzeit: ${l.weeksLeft} SpT • Zins: ${(l.rate*100).toFixed(2)}%/SpT • Rate: ${fmtShort(l.weeklyPay)}/SpT
+                Restlaufzeit: ${l.weeksLeft} SpT • Zins: ${(l.rate*100).toFixed(3)}%/SpT • Rate: ${fmtShort(l.weeklyPay)}/SpT
               </div>
               <div class="grid-2">
                 <button class="btn btn-xs btn-blue" onclick="repayBankLoan('${l.id}', 0.25)">25% tilgen</button>
@@ -21386,7 +21390,7 @@ function renderFinBankSub() {
               <div class="flex-between" style="background:rgba(0,0,0,0.28); padding:6px 7px; border-radius:4px; border:1px solid rgba(255,255,255,0.08);">
                 <div style="min-width:0;">
                   <div style="font-weight:700; font-size:11.5px;">${o.name} <span class="mono text-gold">${fmtShort(o.amount)}</span></div>
-                  <div class="mono text-muted" style="font-size:9.5px;">${o.weeks} SpT • ${(o.rate*100).toFixed(2)}%/SpT Zins • ${o.desc}</div>
+                  <div class="mono text-muted" style="font-size:9.5px;">${o.weeks} SpT • ${(o.rate*100).toFixed(3)}%/SpT Zins • ${o.desc}</div>
                 </div>
                 <button class="btn btn-xs btn-blue" ${totalDebt+o.amount>rating.creditLimit?'disabled':''} onclick="takeBankLoan('${o.id}')">Aufnehmen</button>
               </div>
@@ -21832,7 +21836,7 @@ function renderSponsorsView() {
         ${SPONSOR_SLOTS.map(sl => { const c = sp[sl.key], last = c && (c.yearsLeft || 1) <= 1; return `<button type="button" class="sp-slot ${sl.key === slot.key ? 'on' : ''}" aria-pressed="${sl.key === slot.key}" onclick="pickSponsorSlot('${sl.key}')">${c ? renderBrandMark(c.name) : `<span class="sp-mark none">${sl.icon}</span>`}<span><strong>${sl.short}</strong><small class="${!c ? 'free' : last ? 'last' : ''}">${c ? `${escHtml(c.name)}, ${last ? 'letzte Saison' : `noch ${c.yearsLeft} Saisonen`}` : 'Platz ist frei'}</small></span></button>`; }).join('')}
       </div>
     </div>
-    <div class="sp-head"><h2>${slot.title}</h2><p>${why}${cur ? '' : ` Beliebtheit ${m.popularity}% und PR sowie das Medienzentrum ändern die Angebote um ${pct >= 0 ? '+' : ''}${pct}%.`}</p></div>
+    <div class="sp-head"><h2>${slot.title}</h2><p>${why}${cur ? '' : ` Beliebtheit ${m.popularity}%, PR, Medienzentrum und Finanzdirektor ändern die Angebote um ${pct >= 0 ? '+' : ''}${pct}%.`}</p></div>
     <div class="sp-offers ${cur ? 'one' : ''}">${cur ? renderSponsorContract(slot, cur) : getSlotOffers(slot.key).map((o, i) => renderSponsorOfferCard(slot, o, i)).join('')}</div>`;
 }
 
@@ -24307,7 +24311,7 @@ function renderTrainingCampsView() {
         <div class="effect-chip ${eff.twStars||eff.offStars?'active':''}">🎯 Tor &amp; TW: <strong class="text-green">+${Math.round(eff.offGoalBoost*100)}%</strong> / <strong class="text-blue">-${Math.round(eff.gkConcedeReduction*100)}%</strong><br><span class="text-muted">Abschluss / Paraden</span></div>
         <div class="effect-chip ${eff.athStars||eff.physStars?'active':''}">🏃 Fitness: <strong class="text-green">+${eff.regenBonus+eff.physRegenPct}%</strong><br><span class="text-muted">Verlust -${eff.matchFitDrain}%/10'</span></div>
         <div class="effect-chip ${eff.docStars||eff.surgStars?'active':''}">🏥 Medizin: <strong class="text-blue">-${Math.round(eff.docInjRiskRed*100)}% Risiko</strong><br><span class="text-muted">Ausfallzeit ${Math.round(eff.surgHealMult*100)}%</span></div>
-        <div class="effect-chip ${eff.finStars||eff.mentStars?'active':''}">💼 Klub: <strong class="text-gold">+${eff.finBoostPct}% Fin.</strong><br><span class="text-muted">Mental +${eff.mentMoraleBonus}%</span></div>
+        <div class="effect-chip ${eff.finStars||eff.mentStars?'active':''}">💼 Klub: <strong class="text-gold">+${eff.finBoostPct}% Fin.</strong><br><span class="text-muted">Moralverlust -${Math.round(eff.mentLossRed*100)}%</span></div>
         <div class="effect-chip ${eff.jugStars||eff.scoutStars?'active':''}">🌱 Nachwuchs: <strong class="text-purple">×${eff.youthDevMult.toFixed(1)}</strong><br><span class="text-muted">Scout ${eff.scoutStars?'★'.repeat(eff.scoutStars):'—'}</span></div>
       </div>
     </div>
@@ -26830,7 +26834,7 @@ function genOffers(pid) {
   const usedIds = new Set(state.offers.filter(o => o.pid === p.id && o.buyerClubId).map(o => o.buyerClubId));
   let created = 0;
   for (let i = 0; i < n; i++) {
-    const rawP = Math.min(getResaleCap(p), p.val * mult * (0.88 + Math.random() * 0.24));
+    const rawP = Math.min(getResaleCap(p), p.val * mult * (0.88 + Math.random() * 0.24) * (1 + getStaffEffects().finBoostPct / 100));
     const price = Math.max(10000, Math.round(rawP / step) * step);
     const pick = pickRealisticBuyerForPlayer(p, price, uc, usedIds, false);
     if (!pick) continue;
@@ -32119,7 +32123,8 @@ function rollPenaltyKickData(ps) {
   const taker = takers[idx % takers.length];
   const oppId = isHomeTurn ? matchCtx.ac.id : matchCtx.hc.id;
   const oppGkBonus = (oppId === state.userClubId) ? getStaffEffects().gkConcedeReduction : 0;
-  const prob = Math.max(0.58, Math.min(0.88, 0.72 + (taker.str - 72) * 0.004 - oppGkBonus));
+  const nerve = (isHomeTurn ? matchCtx.hc.id : matchCtx.ac.id) === state.userClubId ? getStaffEffects().mentPenBonus : 0;
+  const prob = Math.max(0.58, Math.min(0.88, 0.72 + (taker.str - 72) * 0.004 - oppGkBonus)) + nerve;
   const scored = Math.random() < prob;
   const ballDir = Math.random() < 0.5 ? -1 : 1; // -1 = oben, +1 = unten
   const missType = scored ? null : (Math.random() < 0.72 ? 'saved' : 'wide');
@@ -33143,7 +33148,7 @@ function concludeMatch() {
     }
     if (!fin.bonuses.keepWinBonus) fin.bonuses.nextWinTier = 0;
   }
-  uc.morale = Math.max(20, Math.min(100, moraleBefore + (won?5:draw?1:-5) + winBonusMorale + (getActiveMatchFocus().mor || 0)));
+  uc.morale = Math.max(20, Math.min(100, moraleBefore + (won?5:draw?1:-getMoraleLoss(5)) + winBonusMorale + (getActiveMatchFocus().mor || 0)));
   const nextDateIso = getCurrentGameDateIso();
   const restDays = matchCtx.mode === 'friendly'
     ? 0
@@ -37924,7 +37929,7 @@ function settleOtherManagersAfterCupNight(mode, ck) {
         uc.budget += inc;
         fin.season.prizes += prize; fin.season.tickets += tickShare; fin.season.inc += inc;
         addLedgerEntry(`🏆 DFB-Pokal (${POKAL_ROUND_NAMES[rIdx]})`, inc);
-        uc.morale = Math.max(20, Math.min(100, uc.morale + (won ? 7 : -4)));
+        uc.morale = Math.max(20, Math.min(100, uc.morale + (won ? 7 : -getMoraleLoss(4))));
         if (pm.isFinal && won) awardUserTrophy('dfb_pokal', 'DFB-POKALSIEGER!', 'Olympiastadion Berlin');
         state.lastReport = {
           mode:'pokal', ck:null, lid:getClubLid(uc), roundIdx:rIdx,
@@ -37973,7 +37978,7 @@ function settleOtherManagersAfterCupNight(mode, ck) {
           uc.budget += inc;
           fin.season.prizes += bonus; fin.season.tickets += euTick; fin.season.inc += inc;
           addLedgerEntry(`🌍 ${uefa.short} Einnahmen`, inc);
-          uc.morale = Math.max(20, Math.min(100, uc.morale + (won ? 5 : draw ? 1 : -4)));
+          uc.morale = Math.max(20, Math.min(100, uc.morale + (won ? 5 : draw ? 1 : -getMoraleLoss(4))));
           state.lastReport = {
             mode:'euro', ck:gCk, lid:getClubLid(uc), roundIdx:st,
             label:`${uefa.short} • ${emStageLbl}`,
