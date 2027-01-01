@@ -23155,7 +23155,7 @@ function playIndoorCup() {
    ========================================================================== */
 
 /* ==========================================================================
-   JUGENDAKADEMIE / U19-MANNSCHAFT (NLZ & DFB-NACHWUCHSLIGA)
+   JUGENDAKADEMIE / U19-MANNSCHAFT (NLZ & U19-LIGA DES JEWEILIGEN LANDES)
    ========================================================================== */
 const YOUTH_BUDGET_TIERS = [
   { lvl:0, label:'Minimal',   cost1:0,      growth:0.75, potBonus:0 },
@@ -23182,6 +23182,26 @@ const U19_RIVALS = [
   { id:'u19_koe', name:'1. FC Köln U19', short:'KOE U19', str:70 },
   { id:'u19_scf', name:'SC Freiburg U19', short:'SCF U19', str:71 }
 ];
+
+// U19-Liga je Land (Schlüssel = getPlayableCountryCode). rivals: 8 Vereine [id, Stärke], der eigene fällt heraus.
+const U19_LEAGUES = {
+  de:  { flag:'🇩🇪', name:'U19-DFB-Nachwuchsliga', champ:'Deutscher U19-Meister' },
+  eng: { flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', name:'U19 Premier League', champ:'Englischer U19-Meister',
+         rivals:[['pl_che',75],['pl_mci',74],['pl_ars',73],['pl_mun',72],['pl_liv',72],['pl_tot',71],['pl_avl',71],['pl_eve',70]] },
+  esp: { flag:'🇪🇸', name:'U19 División de Honor', champ:'Spanischer U19-Meister',
+         rivals:[['eu_ucl_0',75],['eu_ucl_4',74],['eu_ucl_7',73],['eu_uel_7',72],['eu_uel_6',72],['es_val',71],['eu_uel_8',71],['eu_uel_9',70]] },
+  ita: { flag:'🇮🇹', name:'U19 Campionato Primavera', champ:'Italienischer U19-Meister',
+         rivals:[['eu_ucl_6',75],['eu_uel_2',74],['eu_ucl_12',73],['eu_ucl_9',72],['eu_ucl_8',72],['eu_uecl_0',71],['eu_uel_3',71],['it_tor',70]] }
+};
+function getU19LeagueCfg(uc) { return U19_LEAGUES[getPlayableCountryCode(uc)] || U19_LEAGUES.de; }
+function getU19Rivals(uc) {
+  const cfg = getU19LeagueCfg(uc);
+  if (!cfg.rivals) return U19_RIVALS.filter(r => !r.short.startsWith(uc.short)).slice(0, 7);
+  return cfg.rivals.filter(([id]) => id !== uc.id).slice(0, 7).map(([id, str]) => {
+    const c = getClubInfo(id);
+    return { id:`u19_${id}`, name:`${c.name} U19`, short:`${c.short} U19`, str };
+  });
+}
 
 function getYouthBudgetCost(lvl, lg) {
   const cfg = YOUTH_BUDGET_TIERS[lvl] || YOUTH_BUDGET_TIERS[0];
@@ -23239,14 +23259,31 @@ function buildU19League(uc) {
   const rivalScale = { 1:0, 2:-4, 3:-9, 4:-13, 5:-17 }[uc.lg] || -6;
   const teams = [
     { id:'user_u19', name:`${uc.short} U19`, short:`${uc.short} U19`, isUser:true, str:62, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 },
-    ...U19_RIVALS.filter(r => !r.short.startsWith(uc.short)).slice(0, 7).map(r => ({
+    ...getU19Rivals(uc).map(r => ({
       ...r, isUser:false, str: Math.max(46, r.str + rivalScale), p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0
     }))
   ];
   while (teams.length < 8) {
     teams.push({ id:`u19_x_${teams.length}`, name:'RB Leipzig U19', short:'RBL U19', isUser:false, str:Math.max(48, 72 + rivalScale), p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 });
   }
-  return { md: 0, max: 14, teams, lastMatch: null, champAwarded: false };
+  return { country: getPlayableCountryCode(uc), md: 0, max: 14, teams, lastMatch: null, champAwarded: false };
+}
+
+// Ältere Spielstände: Auslandsvereine steckten in der deutschen U19-Liga. Gegner tauschen, Tabelle und Spieltag behalten.
+function fixU19LeagueCountry(lg, uc) {
+  const cc = getPlayableCountryCode(uc);
+  if (lg.country === cc) return;
+  if (lg.country || cc !== 'de') {
+    const fresh = buildU19League(uc).teams.filter(t => !t.isUser), renamed = {};
+    lg.teams.filter(t => !t.isUser).forEach((t, i) => {
+      if (!fresh[i]) return;
+      renamed[t.short] = fresh[i].short;
+      t.id = fresh[i].id; t.name = fresh[i].name; t.short = fresh[i].short; t.str = fresh[i].str;
+    });
+    const lm = lg.lastMatch;
+    if (lm) { lm.h = renamed[lm.h] || lm.h; lm.a = renamed[lm.a] || lm.a; }
+  }
+  lg.country = cc;
 }
 
 function ensureYouthAcademy() {
@@ -23270,6 +23307,7 @@ function ensureYouthAcademy() {
   if (!Array.isArray(y.players)) y.players = [];
   if (!Array.isArray(y.trials)) y.trials = [];
   if (!y.league || !Array.isArray(y.league.teams)) y.league = buildU19League(uc);
+  fixU19LeagueCountry(y.league, uc);
   return y;
 }
 
@@ -23320,7 +23358,7 @@ function tickWeeklyYouthAcademy(mdNow) {
     }
   });
 
-  // 2. U19-DFB-Nachwuchsliga: Alle 2 Liga-Spieltage eine Runde (14 Runden total)
+  // 2. U19-Liga des Landes: Alle 2 Liga-Spieltage eine Runde (14 Runden total)
   let u19Msg = '';
   const ulg = y.league;
   if (ulg && ulg.md < ulg.max && mdNow % 2 === 0) {
@@ -23360,13 +23398,14 @@ function tickWeeklyYouthAcademy(mdNow) {
       ulg.champAwarded = true;
       const st = getU19Standings(y);
       if (st[0] && st[0].isUser) {
+        const u19Cfg = getU19LeagueCfg(uc);
         const bonus = Math.max(25000, Math.round(350000 * getLgMoneyMult(uc.lg) / 5000) * 5000);
         uc.budget += bonus;
         fin.season.prizes += bonus; fin.season.inc += bonus;
-        addLedgerEntry('🌱 Deutscher U19-Meister Prämie', bonus);
+        addLedgerEntry(`🌱 ${u19Cfg.champ} Prämie`, bonus);
         y.players.forEach(p => { if (p.str < p.pot) p.str = Math.min(p.pot, p.str + 1); });
-        addNews('squad', '🌱', `DEUTSCHER U19-MEISTER! ${uc.short} U19 holt den Titel!`, `Deine A-Jugend gewinnt die DFB-Nachwuchsliga! Alle U19-Talente erhalten +1 Stärke & der Verein ${fmtShort(bonus)} Prämie!`);
-        showToast(`🌱 DEUTSCHER U19-MEISTER! +1 Stärke für alle Talente & +${fmtShort(bonus)}!`);
+        addNews('squad', '🌱', `${u19Cfg.champ.toUpperCase()}! ${uc.short} U19 holt den Titel!`, `Deine A-Jugend gewinnt die Liga „${u19Cfg.name}“! Alle U19-Talente erhalten +1 Stärke & der Verein ${fmtShort(bonus)} Prämie!`);
+        showToast(`🌱 ${u19Cfg.champ.toUpperCase()}! +1 Stärke für alle Talente & +${fmtShort(bonus)}!`);
       }
     }
   }
@@ -23631,7 +23670,7 @@ function renderYouthAcademyView() {
         })()}
         <div class="panel">
           <div class="flex-between" style="margin-bottom:5px;">
-            <span class="retro-title text-blue" style="font-size:11.5px;">🏆 U19-DFB-Nachwuchsliga (SpT ${y.league.md}/${y.league.max})</span>
+            <span class="retro-title text-blue" style="font-size:11.5px;">${getU19LeagueCfg(uc).flag} ${getU19LeagueCfg(uc).name} (SpT ${y.league.md}/${y.league.max})</span>
             <span class="mono text-muted" style="font-size:9.5px;">alle 2 Liga-SpT</span>
           </div>
           ${y.league.lastMatch ? `<div class="stat-box mono" style="font-size:10.5px; margin-bottom:6px; border-color:${y.league.lastMatch.won?'var(--green)':y.league.lastMatch.draw?'var(--gold)':'var(--red)'};">Letztes U19-Spiel: <strong>${y.league.lastMatch.h} ${y.league.lastMatch.hg}:${y.league.lastMatch.ag} ${y.league.lastMatch.a}</strong></div>` : ''}
@@ -23648,7 +23687,7 @@ function renderYouthAcademyView() {
               </tr>
             `).join('')}</tbody>
           </table>
-          <div class="mono text-muted" style="font-size:9.5px; margin-top:6px;">🥇 Platz 1 nach SpT 14 = <strong>Deutscher U19-Meister</strong> (+1 Stärke für alle U19-Talente + Prämie!).</div>
+          <div class="mono text-muted" style="font-size:9.5px; margin-top:6px;">🥇 Platz 1 nach SpT 14 = <strong>${getU19LeagueCfg(uc).champ}</strong> (+1 Stärke für alle U19-Talente + Prämie!).</div>
         </div>
       </div>
     </div>`;
