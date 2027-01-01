@@ -1057,9 +1057,10 @@
     .lu { --ph: max(420px, calc(100dvh - 237px)); display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 14px; align-items: start; }
     .lu-side { display: flex; flex-direction: column; gap: 8px; height: calc(var(--ph) + 99px); min-height: 0; } .lu-side .panel { margin: 0; } .lu-bench { display: none; }
     .lu-list { flex: 1; min-height: 0; display: flex; flex-direction: column; } .lu-rows { flex: 1; min-height: 0; overflow-y: auto; padding-right: 3px; }
-    .lu-tac { display: grid; grid-template-columns: 1.35fr 1fr; gap: 0 10px; } .lu-tac h3:nth-of-type(1) { grid-column: 1; grid-row: 1; } .lu-tac h3:nth-of-type(2) { grid-column: 2; grid-row: 1; } .lu-tac .lu-seg { grid-row: 2; flex-wrap: nowrap; } .lu-tac .lu-seg button { padding: 4px 5px; font-size: 12.5px; min-height: 36px; } .lu-tac .lu-focus { grid-column: 1 / -1; grid-row: 3; margin-top: 6px; } .lu-tac .lu-roles { grid-column: 1 / -1; margin-top: 7px; } .lu-tac .lu-roles select { min-height: 34px; margin-top: 2px; }
+    .lu-tac { display: grid; grid-template-columns: 1.35fr 1fr; gap: 0 10px; } .lu-tac h3:nth-of-type(1) { grid-column: 1; grid-row: 1; } .lu-tac h3:nth-of-type(2) { grid-column: 2; grid-row: 1; } .lu-tac .lu-seg { grid-row: 2; flex-wrap: nowrap; } .lu-tac .lu-seg button { padding: 4px 5px; font-size: 12.5px; min-height: 36px; } .lu-tac > .lu-eff { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; } .lu-tac .lu-focus { grid-column: 1 / -1; grid-row: 4; margin-top: 6px; } .lu-tac .lu-roles { grid-column: 1 / -1; margin-top: 7px; } .lu-tac .lu-roles select { min-height: 34px; margin-top: 2px; }
     .lu .pitch-jersey { width: 42px; height: 42px; font-size: 17px; } .lu .pitch-node { width: 120px; } .lu .pitch-name { font-size: 13px; max-width: 120px; }
   }
+  .lu-eff { margin: 5px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--muted); } .lu-seg button small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; opacity: .85; } #lineup-sheet-body h3 + .lu-seg:has(small) button { flex: 1 1 44%; }
   /* Vorbericht: Spielplakat, Siegchance, stärkste Gegner, drei Werte, ein Rat */
   #modal-briefing { padding: 0; align-items: center; overflow: hidden; }
   #modal-briefing .modal-box { max-width: 560px; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0; background: #07140d; overflow: hidden; }
@@ -15906,10 +15907,10 @@ function settleOtherHotseatManagersAfterLeagueMatchday() {
       const hsRestDays = Math.max(0, Math.min(28, diffDaysIso(hsPlayedIso, hsNextIso)));
       applyCalendarFitnessRecovery(uc, hsRestDays, true, hsNextIso);
       uc.squad.forEach(p => { if ((p.inj||0)>0) { p.inj--; if (p.inj<=0) { p.injName=''; p.injIcon=''; } } if ((p.ban||0)>0) p.ban--; });
-      uc.morale = Math.max(20, Math.min(100, uc.morale + (won?5:draw?1:-5)));
+      uc.morale = Math.max(20, Math.min(100, uc.morale + (won?5:draw?1:-5) + (getActiveMatchFocus().mor || 0)));
       state.trainedThisWeek = false;
       if (state.autoTraining) applyDetailedTrainingPlan();
-      const morBeforeOther = uc.morale - (won?5:draw?1:-5);
+      const morBeforeOther = uc.morale - (won?5:draw?1:-5) - (getActiveMatchFocus().mor || 0);
       const det = m.details || { htH: Math.floor(m.hg/2), htA: Math.floor(m.ag/2), goals: [], att, stats: { possH:50, shotsH:8+m.hg*2, shotsA:7+m.ag*2, onTargetH:3+m.hg, onTargetA:3+m.ag, xgH:0.8+m.hg*0.55, xgA:0.7+m.ag*0.55, cornersH:4, cornersA:4, foulsH:9, foulsA:9 } };
       const gradesOther = uc.squad.slice(0, 11).map(p => {
         const base = won ? 2.3 : draw ? 3.0 : 3.8;
@@ -22540,12 +22541,28 @@ function ensureSquadContracts() {
   });
 }
 
+// Taktik: Faktoren auf eigene Tore (atk) und Gegentore (def). Jede Stufe hat einen Preis.
+const TACTIC_DEFS = {
+  def:    { n:'Defensiv',    atk:0.78, def:0.75, s:'weniger Tore auf beiden Seiten', t:'Weniger eigene Tore, noch weniger Gegentore. Gut als Außenseiter oder mit Führung.' },
+  bal:    { n:'Ausgewogen',  atk:1.00, def:1.00, s:'ohne Risiko',                     t:'Keine Vor- und Nachteile. Gut, wenn beide gleich stark sind.' },
+  off:    { n:'Offensiv',    atk:1.18, def:1.17, s:'mehr Tore auf beiden Seiten',    t:'Mehr eigene Tore, aber auch mehr Gegentore. Gut als Favorit.' },
+  allout: { n:'Brechstange', atk:1.38, def:1.62, s:'alles oder nichts',               t:'Viel mehr eigene Tore, noch viel mehr Gegentore. Für späte Rückstände.' }
+};
+function getTacticDef(c) { return TACTIC_DEFS[c && c.tactic] || TACTIC_DEFS.bal; }
+// Angriff und Abwehr des eigenen Teams im Spiel, ohne Zurufe und Halbzeitansprache
+function getTacticMods(uc) {
+  const t = getTacticDef(uc), f = getActiveMatchFocus(), st = getStaffEffects();
+  return { atk: t.atk * (uc.effort === 'high' ? 1.06 : uc.effort === 'low' ? 0.94 : 1) * (1 + st.offGoalBoost) * (f.atk || 1), def: t.def * (1 - st.gkConcedeReduction) * (f.def || 1) };
+}
+const clampAtk = v => Math.max(0.55, Math.min(1.75, v)), clampDef = v => Math.max(0.55, Math.min(1.90, v));
+
 const MATCH_FOCUS_DEFS = [
-  { id:'none',   icon:'⚖️', title:'Standard',          short:'Standard',  desc:'Ausgewogene Vorbereitung ohne Nebenwirkungen', atk:1.00, def:1.00, str:0.0, sp:0.00 },
-  { id:'setp',   icon:'🎯', title:'Standards & Schuss', short:'Standards', desc:'+5% Torchance & +5% Freistoß/Elfer-Quote',     atk:1.05, def:1.00, str:0.0, sp:0.05 },
-  { id:'defend', icon:'🛡️', title:'Abwehrriegel',      short:'Abwehr',    desc:'−6% Gegentor-Gefahr durch Videoanalyse',       atk:0.99, def:0.94, str:0.0, sp:0.00 },
-  { id:'press',  icon:'🔥', title:'Gegenpressing',     short:'Pressing',  desc:'+0,7 Teamstärke • leicht höherer Krafteinsatz', atk:1.03, def:0.98, str:0.7, sp:0.00 },
-  { id:'spirit', icon:'🤝', title:'Teamgeist-Abend',   short:'Teamgeist', desc:'+0,4 Teamstärke & ruhigere Nerven im Spiel',   atk:1.01, def:0.98, str:0.4, sp:0.02 }
+  // fit: zusätzliche Kraft je Spiel (Prozentpunkte), mor: Moral nach dem Spiel
+  { id:'none',   icon:'⚖️', title:'Standard',          short:'Standard',  desc:'Spart Kraft: 3 % mehr Fitness nach dem Spiel',      atk:1.00, def:1.00, str:0.0, sp:0.00, fit:-3, mor:0 },
+  { id:'setp',   icon:'🎯', title:'Standards & Schuss', short:'Standards', desc:'5 % mehr eigene Tore, bessere Freistöße und Elfmeter, 4 % mehr Gegentore', atk:1.05, def:1.04, str:0.0, sp:0.05, fit:0, mor:0 },
+  { id:'defend', icon:'🛡️', title:'Abwehrriegel',      short:'Abwehr',    desc:'10 % weniger Gegentore, 7 % weniger eigene Tore',  atk:0.93, def:0.90, str:0.0, sp:0.00, fit:0, mor:0 },
+  { id:'press',  icon:'🔥', title:'Gegenpressing',     short:'Pressing',  desc:'10 % mehr eigene Tore, 5 % mehr Gegentore, kostet 6 % Fitness', atk:1.10, def:1.05, str:0.0, sp:0.00, fit:6, mor:0 },
+  { id:'spirit', icon:'🤝', title:'Teamgeist-Abend',   short:'Teamgeist', desc:'2 Moral nach dem Spiel, sicherere Elfmeter, sonst kein Vorteil', atk:1.00, def:1.00, str:0.0, sp:0.02, fit:0, mor:2 }
 ];
 
 const TRAIN_PRESETS = {
@@ -24211,9 +24228,10 @@ function renderLineupTactic(uc, full) {
   const roles = ensureClubRoles(uc), pill = (cur, set, opts) => `<div class="lu-seg">${opts.map(([v, n]) => `<button type="button" aria-pressed="${cur === v}" onclick="${set.replace('$', v)}">${n}</button>`).join('')}</div>`;
   const sel = (k, n, field) => `<label>${n}<select onchange="setClubRole('${k}', this.value)">${uc.squad.filter(p => k === 'captainId' || p.pos !== 'TW').map(p => `<option value="${p.id}" ${roles[k] === p.id ? 'selected' : ''}>${escHtml(p.name.split(' ').pop())} (${field === 'role' ? getRole(p) : p.str})</option>`).join('')}</select></label>`;
   return `${full ? `<h3>Formation</h3><div class="lu-six">${pill(uc.formation, "setLineupFormation('$')", Object.keys(FORMATIONS).map(f => [f, f]))}</div>` : ''}
-    <h3>Taktik</h3>${pill(uc.tactic, "getUC().tactic='$'; saveGame(); renderCurrentTab();", [['def', 'Defensiv'], ['bal', 'Ausgewogen'], ['off', 'Offensiv'], ['allout', 'Brechstange']])}
+    <h3>Taktik</h3>${pill(uc.tactic, "getUC().tactic='$'; saveGame(); renderCurrentTab();", Object.entries(TACTIC_DEFS).map(([k, d]) => [k, full ? `${d.n}<small>${d.s}</small>` : d.n]))}
+    <p class="lu-eff">${getTacticDef(uc).t}</p>
     <h3>Einsatz</h3>${pill(uc.effort, "getUC().effort='$'; saveGame(); renderCurrentTab();", [['low', 'Locker'], ['norm', 'Normal'], ['high', 'Vollgas']])}
-    <div class="lu-focus"><h3>Match-Fokus</h3>${pill(getActiveMatchFocus().id, "setMatchFocus('$')", MATCH_FOCUS_DEFS.map(f => [f.id, f.short]))}</div>
+    <div class="lu-focus"><h3>Match-Fokus</h3>${pill(getActiveMatchFocus().id, "setMatchFocus('$')", MATCH_FOCUS_DEFS.map(f => [f.id, f.short]))}<p class="lu-eff">${getActiveMatchFocus().desc}</p></div>
     <div class="lu-roles">${sel('captainId', 'Kapitän', 'role')}${sel('penId', 'Elfmeter')}${sel('fkId', 'Freistoß')}</div>`;
 }
 function renderLineupMore(uc) {
@@ -24288,7 +24306,7 @@ function renderLineupView() {
   const head = sel ? `<div class="lu-head on"><strong>${last(sel)} ${S ? 'tauschen' : 'aufs Feld'}</strong><span>
       <button type="button" onclick="openPlayerModal('${sel.id}')">Akte</button>${S ? `<button type="button" aria-pressed="${roles.captainId === sel.id}" aria-label="Zum Kapitän machen" title="Kapitän" onclick="setClubRole('captainId','${sel.id}')">©</button>${sel.pos !== 'TW' ? `<button type="button" aria-pressed="${roles.penId === sel.id}" aria-label="Elfmeterschütze" title="Elfmeterschütze" onclick="setClubRole('penId','${sel.id}')">🎯</button><button type="button" aria-pressed="${roles.fkId === sel.id}" aria-label="Freistoßschütze" title="Freistoßschütze" onclick="setClubRole('fkId','${sel.id}')">⚡</button>` : ''}` : ''}<button type="button" aria-label="Auswahl aufheben" onclick="selSwapIdx=null; renderCurrentTab();">✕</button></span></div>`
     : `<div class="lu-head"><strong>Bank (${B.length})</strong><span><button type="button" onclick="lineupListTab='bench'; openLineupSheet('all');">Alle Spieler ›</button></span></div>`;
-  const tac = { def:'Defensiv', bal:'Ausgewogen', off:'Offensiv', allout:'Brechstange' }[uc.tactic] || '';
+  const tac = getTacticDef(uc).n;
 
   return `<div class="lu">
     <div class="lu-main">
@@ -29802,10 +29820,8 @@ function calcBriefingLambdas(cfg, uc) {
   const isHome = cfg.um.h === uc.id, iso = cfg.um.dateIso || getCurrentGameDateIso();
   const wx = rollMatchWeather(iso, cfg.um.h), ref = rollMatchReferee(cfg.um.h, cfg.um.a, iso), pk = getBriefingPk(cfg);
   // Die eigene Elf ermüdet im Spiel etwas stärker als der Gegner, dazu rund 6 Minuten Nachspielzeit (an je 1.500 simulierten Spielen geprüft)
-  const tired = 0.35 * (getStaffEffects().matchFitDrain + (uc.effort === 'high' ? 1 : uc.effort === 'low' ? -1 : 0)), pu = (pk ? pk.userStrMod || 0 : 0) - tired, po = pk ? pk.oppStrMod || 0 : 0, x = calcMatchExpectedGoals(cfg.um.h, cfg.um.a, !!cfg.um.isFinal, isHome ? pu : po, isHome ? po : pu);
-  const st = getStaffEffects(), f = getActiveMatchFocus(), t = uc.tactic;
-  const tac = t === 'allout' ? 1.28 : t === 'off' ? 1.14 : t === 'def' ? 0.85 : 1, eff = uc.effort === 'high' ? 1.06 : uc.effort === 'low' ? 0.94 : 1;
-  const me = Math.max(0.72, Math.min(1.42, tac * eff * (1 + st.offGoalBoost) * (f.atk || 1))), op = Math.max(0.62, Math.min(1.42, (t === 'def' ? 0.88 : t === 'allout' ? 1.16 : 1) * (1 - st.gkConcedeReduction) * (f.def || 1)));
+  const tired = 0.35 * (getStaffEffects().matchFitDrain + (uc.effort === 'high' ? 1 : uc.effort === 'low' ? -1 : 0) + (getActiveMatchFocus().fit || 0) / 9), pu = (pk ? pk.userStrMod || 0 : 0) - tired, po = pk ? pk.oppStrMod || 0 : 0, x = calcMatchExpectedGoals(cfg.um.h, cfg.um.a, !!cfg.um.isFinal, isHome ? pu : po, isHome ? po : pu);
+  const m = getTacticMods(uc), me = clampAtk(m.atk), op = clampDef(m.def);
   const w = (wx.atkMult || 1) * 1.06;
   return { lamH: x.lamH * (isHome ? me : op) * w * (ref.homeAtk || 1), lamA: x.lamA * (isHome ? op : me) * w };
 }
@@ -29832,15 +29848,30 @@ function getBriefingTip(uc, cfg, mySec, oppSec) {
     }
     if (gain >= 1) return { t: `Mit der besten Elf bist du um ${gain.toFixed(1).replace('.', ',')} stärker.`, b: 'Beste 11', k: 'best' };
   }
-  if (mySec && oppSec && getActiveMatchFocus().id === 'none') {
-    if (oppSec.att - mySec.def >= 4) return { t: 'Ihr Sturm ist stärker als unsere Abwehr.', b: 'Abwehrriegel', k: 'defend' };
-    if (mySec.att - oppSec.def >= 4) return { t: 'Unser Sturm ist stärker als ihre Abwehr.', b: 'Pressing', k: 'press' };
+  // Taktik: erwartete Punkte vergleichen, die Brechstange bleibt dem Spiel selbst vorbehalten
+  const isHome = cfg.um.h === uc.id, tr = ensureTrainingData(), pts = (tac, foc) => {
+    const ot = uc.tactic, of = tr.matchFocus; uc.tactic = tac; tr.matchFocus = foc;
+    const l = calcBriefingLambdas(cfg, uc), p = calcWinProbsFromXg(l.lamH, l.lamA);
+    uc.tactic = ot; tr.matchFocus = of;
+    return ((isHome ? p.h : p.a) * (cfg.isKoDecider ? 2 : 3) + p.d) / 100;
+  };
+  const foc = getActiveMatchFocus().id, now = pts(uc.tactic, foc), top = ['bal', 'def', 'off'].map(k => [k, pts(k, foc)]).sort((a, b) => b[1] - a[1])[0];
+  if (top[0] !== uc.tactic && top[1] - now >= 0.05) return { t: { def: 'Der Gegner ist stärker. Hinten dicht zu stehen lohnt sich heute.', bal: 'So viel Risiko lohnt sich heute nicht.', off: 'Wir sind Favorit. Mit mehr Druck holen wir mehr.' }[top[0]], b: TACTIC_DEFS[top[0]].n, k: 't-' + top[0] };
+  if (mySec && oppSec && foc === 'none') {
+    if (oppSec.att - mySec.def >= 4 && pts(uc.tactic, 'defend') - now >= 0.02) return { t: 'Ihr Sturm ist stärker als unsere Abwehr.', b: 'Abwehrriegel', k: 'defend' };
+    if (mySec.att - oppSec.def >= 4 && pts(uc.tactic, 'press') - now >= 0.02) return { t: 'Unser Sturm ist stärker als ihre Abwehr. Pressing kostet aber Kraft.', b: 'Pressing', k: 'press' };
   }
   return briefingTipUsed ? { t: '✓ Erledigt, Chef. Wir sind bereit.' } : null;
 }
 function briefingUseTip(k) {
   if (k === 'edit') { briefingEditLineup(); return; }
   if (k === 'best' || k === 'fresh') { briefingTipUsed = 'elf'; briefingAutoPick(k); return; }
+  if (k.startsWith('t-')) {
+    const uc = getUC(), was = uc.tactic;
+    briefingTipUsed = briefingTipUsed || 'focus'; briefingSetTactic(k.slice(2));
+    showToast(`Taktik: ${getTacticDef(uc).n}`, { undo: () => { uc.tactic = was; saveGame(); if (pendingBriefingLaunchCfg) renderMatchBriefingModal(); } });
+    return;
+  }
   const old = getActiveMatchFocus().id;
   briefingTipUsed = briefingTipUsed || 'focus'; briefingSetFocus(k);
   showToast(`${getActiveMatchFocus().title} ist eingestellt.`, { undo: () => { setMatchFocus(old); if (pendingBriefingLaunchCfg) renderMatchBriefingModal(); } });
@@ -29973,7 +30004,7 @@ function renderMatchBriefingModal() {
   const lam = calcBriefingLambdas(cfg, uc), pr = calcWinProbsFromXg(lam.lamH, lam.lamA), win = isHome ? pr.h : pr.a;
   const full = c => Array.isArray(c.squad) && c.squad.length >= 11, sec = full(H) && full(A) ? [getTeamSectorStats(H), getTeamSectorStats(A)] : null;
   const derby = comp ? getDerbyName(um.h, um.a) : '', final = !!um.isFinal && !/halbfinale|viertelfinale|gruppe/i.test(cfg.label || ''), iso = um.dateIso || getCurrentGameDateIso(), wx = rollMatchWeather(iso, um.h), ref = rollMatchReferee(um.h, um.a, iso);
-  const last = n => escHtml(String(n || '?').split(' ').pop());
+  const last = n => { const m = / ((?:van|de|der|den|ter|ten|von|di|da|dos|el|le) .+)$/i.exec(String(n || '')); return escHtml(m ? m[1] : String(n || '?').split(' ').pop()); };
 
   // Vereinsfarben: bei zu ähnlichen Farben weicht der Gast auf seine Zweitfarbe oder Grau aus
   const hex = (c, d) => { c = String(c || ''); return /^#[0-9a-f]{3}$/i.test(c) ? '#' + [...c.slice(1)].map(z => z + z).join('') : paperHex(c, d); };
@@ -30008,7 +30039,7 @@ function renderMatchBriefingModal() {
 
   const label = String(cfg.label || 'Spieltag').replace(/^.* • SPT (\d+)\/\d+$/, '$1. Spieltag');
   const title = derby ? `🔥 ${derby} · ${label}` : `${label}${um.isFinal ? '' : isHome ? ' · Heim' : ' · Auswärts'}`, role = win >= 50 ? 'Favorit' : win >= (isHome ? pr.a : pr.h) - 6 ? 'Augenhöhe' : 'Außenseiter';
-  const tac = { def: 'Defensiv', bal: 'Ausgewogen', off: 'Offensiv', allout: 'Brechstange' }[uc.tactic] || '', wasMore = !!document.querySelector('#modal-briefing.open #vb-more:not([hidden])');
+  const tac = getTacticDef(uc).n, wasMore = !!document.querySelector('#modal-briefing.open #vb-more:not([hidden])');
   body.innerHTML = `<div class="vb ${final ? 'final' : derby ? 'derby' : ''} ${tip ? '' : 'roomy'}">
     <div class="vb-top"><span>${escHtml(title)}</span><button type="button" aria-label="Schließen" onclick="cancelMatchBriefing()">✕</button></div>
     <div class="vb-po"><svg viewBox="0 0 400 246" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="vb-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity=".05"/><stop offset="1" stop-opacity=".6"/></linearGradient></defs><path d="M0 0h400v246H0z" fill="${cA}"/><path d="M0 0h232l-64 246H0z" fill="${cH}"/><path d="M30 0-60 246h180zM370 0l-90 246h180z" fill="#fff" opacity=".13"/><path d="M0 0h400v246H0z" fill="url(#vb-sh)"/>${fall}<path d="M232 0l-64 246" stroke="#fff" stroke-width="4"/></svg>
@@ -30204,7 +30235,7 @@ function changeLiveTactic(v) {
     addTicker(`${matchCtx.min}' Deine Taktik live umgestellt (${v.toUpperCase()}).`, false);
     return;
   }
-  addTicker(`${matchCtx.min}' Taktik umgestellt.`);
+  addTicker(`${matchCtx.min}' Taktik umgestellt: ${TACTIC_DEFS[v] ? `${TACTIC_DEFS[v].n}, ${TACTIC_DEFS[v].s}` : v}.`);
 }
 function initLivePlayerGrades(uc) {
   if (!matchCtx || !uc || !Array.isArray(uc.squad)) return;
@@ -31167,7 +31198,10 @@ function tickMinute(instant = false) {
   if (matchCtx.min % 10 === 0) {
     const effMod = uc.effort==='high'?1:uc.effort==='low'?-1:0;
     const wxFit = (matchCtx.weather && matchCtx.weather.fitDrain) ? matchCtx.weather.fitDrain : 0;
-    const dr = Math.max(1, getStaffEffects().matchFitDrain + effMod + wxFit + (getActiveShoutMods().fitDrain || 0));
+    // Kraftpreis des Match-Fokus, verteilt auf die neun Zehn-Minuten-Schritte der regulären Spielzeit
+    const fcFit = matchCtx.stopMin || matchCtx.min > 90 ? 0 : (getActiveMatchFocus().fit || 0), fcN = matchCtx.min / 10;
+    const fcDr = Math.sign(fcFit) * (Math.floor(Math.abs(fcFit) * fcN / 9 + 1e-9) - Math.floor(Math.abs(fcFit) * (fcN - 1) / 9 + 1e-9));
+    const dr = Math.max(1, getStaffEffects().matchFitDrain + effMod + wxFit + (getActiveShoutMods().fitDrain || 0)) + fcDr;
     uc.squad.slice(0,11).forEach(p => {
       if (matchCtx.userRedIds && matchCtx.userRedIds.has(p.id)) return;
       const knockExtra = (matchCtx.knockIds && matchCtx.knockIds.has(p.id)) ? 4 : 0;
@@ -31356,14 +31390,12 @@ function tickMinute(instant = false) {
 
   // Tor-Prüfung (einheitliches exponentielles xG-Modell + Taktik, Einsatz & Trainerstab)
   const stEff = getStaffEffects();
-  const tac = uc.tactic==='allout'?1.28:uc.tactic==='off'?1.14:uc.tactic==='def'?0.85:1.0;
-  const effBoost = uc.effort==='high'?1.06:uc.effort==='low'?0.94:1.0;
+  const tacM = getTacticMods(uc);
   const htAtk = matchCtx.min > 45 ? (matchCtx.htAtkMult || 1.0) : 1.0;
   const htDef = matchCtx.min > 45 ? (matchCtx.htDefMult || 1.0) : 1.0;
-  const mfDef = getActiveMatchFocus();
   const koAi = evaluateKoAiMode(isHome, instant);
-  const userAtkMult = Math.max(0.72, Math.min(1.42, tac * effBoost * (1 + stEff.offGoalBoost) * htAtk * (mfDef.atk || 1.0) * (koAi.userAtk || 1.0) * shoutM.atk));
-  const oppAtkMult = Math.max(0.62, Math.min(1.42, (uc.tactic==='def'?0.88:uc.tactic==='allout'?1.16:1.0) * (1 - stEff.gkConcedeReduction) * htDef * (mfDef.def || 1.0) * (koAi.oppAtk || 1.0) * shoutM.oppAtk));
+  const userAtkMult = clampAtk(tacM.atk * htAtk * (koAi.userAtk || 1.0) * shoutM.atk);
+  const oppAtkMult = clampDef(tacM.def * htDef * (koAi.oppAtk || 1.0) * shoutM.oppAtk);
   updateLiveShoutBar();
   const momNow = typeof matchCtx.momentum === 'number' ? matchCtx.momentum : 0;
   const momHomeBoost = momNow >= 65 ? 1.10 : momNow >= 25 ? 1.04 : 1.0;
@@ -32565,7 +32597,7 @@ function concludeMatch() {
     }
     if (!fin.bonuses.keepWinBonus) fin.bonuses.nextWinTier = 0;
   }
-  uc.morale = Math.max(20, Math.min(100, moraleBefore + (won?5:draw?1:-5) + winBonusMorale));
+  uc.morale = Math.max(20, Math.min(100, moraleBefore + (won?5:draw?1:-5) + winBonusMorale + (getActiveMatchFocus().mor || 0)));
   const nextDateIso = getCurrentGameDateIso();
   const restDays = matchCtx.mode === 'friendly'
     ? 0
