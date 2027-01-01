@@ -12548,7 +12548,9 @@ function openClubGoalsModal(context = 'start') {
   const seasonLbl = `${state.year}/${(state.year + 1) % 100}`;
   const spMap = ensureSponsors();
   const freeSpons = SPONSOR_SLOTS.filter(sl => !spMap[sl.key]).length;
-  const isStart = context === 'start' || context === 'new_club';
+  // Saisonstart, Neustart und Vereinswechsel: bleibt offen, bis die Ziele bestätigt sind (auch nach dem Neuladen)
+  if (context !== 'view' && b.goalsPending !== context) { b.goalsPending = context; saveGame(); }
+  const mustConfirm = !!b.goalsPending;
   const heading = context === 'season'
     ? `🎯 NEUE SAISONZIELE ${seasonLbl}`
     : context === 'new_club'
@@ -12566,7 +12568,7 @@ function openClubGoalsModal(context = 'start') {
   document.getElementById('club-goals-body').innerHTML = `
     <div class="flex-between" style="margin-bottom:8px;">
       <span class="mono text-gold" style="font-size:10px; font-weight:800;">👔 VORSTANDS-BRIEFING • ${seasonLbl}</span>
-      <button type="button" class="btn btn-xs" onclick="closeModal('modal-club-goals')">✕</button>
+      ${mustConfirm ? '' : `<button type="button" class="btn btn-xs" aria-label="Briefing schließen" onclick="closeModal('modal-club-goals')">✕</button>`}
     </div>
 
     <div class="stat-box" style="text-align:center; border-color:var(--gold-d); margin-bottom:9px; background:linear-gradient(135deg, rgba(16,38,27,0.9), rgba(15,23,42,0.9));">
@@ -12619,16 +12621,34 @@ function openClubGoalsModal(context = 'start') {
       </div>
     </div>
 
-    ${freeSpons > 0 ? `
-      <div class="grid-2" style="gap:7px;">
-        <button type="button" class="btn btn-blue btn-sm" onclick="closeModal('modal-club-goals'); officeSub='sponsors'; switchTab('office');">💼 Zum Sponsoring</button>
-        <button type="button" class="btn btn-gold retro-title" style="padding:10px;" onclick="closeModal('modal-club-goals');">${isStart ? '✅ LOS GEHT’S — INS BÜRO ▶' : '✅ ZIELE BESTÄTIGEN ▶'}</button>
-      </div>
+    ${mustConfirm ? `
+      <button type="button" class="btn btn-gold btn-block retro-title" style="padding:10px;" onclick="confirmClubGoals()">✅ ZIELE BESTÄTIGEN ▶</button>
     ` : `
-      <button type="button" class="btn btn-gold btn-block retro-title" style="padding:10px;" onclick="closeModal('modal-club-goals');">${isStart ? '✅ LOS GEHT’S — INS BÜRO ▶' : '✅ ZIELE BESTÄTIGEN ▶'}</button>
+      <div class="${freeSpons > 0 ? 'grid-2' : ''}" style="gap:7px;">
+        ${freeSpons > 0 ? `<button type="button" class="btn btn-blue btn-sm" onclick="closeModal('modal-club-goals'); officeSub='sponsors'; switchTab('office');">💼 Zum Sponsoring</button>` : ''}
+        <button type="button" class="btn btn-gold btn-block retro-title" style="padding:10px;" onclick="closeModal('modal-club-goals')">SCHLIESSEN</button>
+      </div>
     `}
   `;
   document.getElementById('modal-club-goals').classList.add('open');
+}
+
+function confirmClubGoals() {
+  const b = ensureBoard();
+  if (b) delete b.goalsPending;
+  // Online-Gast: Der Host kennt die Bestätigung erst nach dem nächsten „Bereit“
+  if (onlineCtx.active && onlineCtx.role === 'guest') onlineCtx.goalsOk = `${state.userClubId}:${state.year}`;
+  saveGame();
+  closeModal('modal-club-goals');
+}
+
+// Öffnet das Briefing erneut, solange der aktive Manager seine Ziele nicht bestätigt hat
+function remindClubGoals() {
+  const b = state && state.board;
+  if (!b || !b.goalsPending || b.sacked || b.clubId !== state.userClubId) return false;
+  if (onlineCtx.active && onlineCtx.role === 'guest' && onlineCtx.goalsOk === `${state.userClubId}:${state.year}`) { delete b.goalsPending; return false; }
+  openClubGoalsModal(b.goalsPending);
+  return true;
 }
 
 /* ==========================================================================
@@ -16051,11 +16071,12 @@ function switchActiveManager(idx, showHandover = false, summaryHtml = '') {
       <h2 class="retro-title text-gold" style="margin:4px 0;">🔄 ${state.managerName} IST AM ZUG!</h2>
       <div class="mono" style="font-size:12px; margin-bottom:8px;"><strong>${uc.name}</strong> (${getLeagueShort(getClubLid(uc))} • Platz ${getUserRank()} • ${fmtShort(uc.budget)})</div>
       ${summaryHtml ? `<div class="stat-box" style="text-align:left; margin-bottom:9px; font-size:10.5px;">${summaryHtml}</div>` : ''}
-      <button class="btn btn-gold btn-block retro-title" style="padding:11px;" onclick="closeModal('modal-hotseat-turn'); officeSub='overview'; switchTab('office');">✅ BEREIT — INS BÜRO ▶</button>
+      <button class="btn btn-gold btn-block retro-title" style="padding:11px;" onclick="closeModal('modal-hotseat-turn'); officeSub='overview'; switchTab('office'); remindClubGoals();">✅ BEREIT — INS BÜRO ▶</button>
     `;
     document.getElementById('modal-hotseat-turn').classList.add('open');
   } else {
     renderCurrentTab();
+    remindClubGoals();
   }
 }
 
@@ -16084,7 +16105,7 @@ function buildFreshManagerProfile(name, clubId) {
   state.fin = null; state.mkt = null; state.training = null; state.friendlies = null;
   state.trophies = []; state.autoCfg = null; state.news = null;
   ensureFinances(); ensureMarketing(); ensureTrainingData(); ensureFriendliesData(); ensureAutoCfg(); ensureNews();
-  ensureCareerStats(); ensureClubAllTime(); ensureYouthAcademy(); ensureBoard(true); ensureStadiumData(c);
+  ensureCareerStats(); ensureClubAllTime(); ensureYouthAcademy(); ensureBoard(true).goalsPending = 'start'; ensureStadiumData(c);
   const newSnap = extractCurrentManagerSnapshot();
   applyManagerSnapshotToState(prevSnap);
   state.activeMgrIdx = prevIdx;
@@ -16632,6 +16653,7 @@ function enterGame() {
   document.getElementById('screen-game').classList.remove('hidden');
   switchTab('office');
   if (state && state.board && state.board.sacked) openSackedModal();
+  else remindClubGoals();
 }
 
 /* ==========================================================================
@@ -36506,7 +36528,7 @@ function _startNextSeasonImpl() {
       resetYouthForNewSeason();
       const prevTrI = ensureBoard().trust;
       ensureBoard(true);
-      if (state.board) { state.board.year = state.year; state.board.goal = calcBoardGoalForClub(getUC()); state.board.ultimatum = null; if (Number.isFinite(prevTrI)) state.board.trust = Math.max(60, Math.min(88, Math.round((prevTrI + 75) / 2))); state.board.lastNote = `Neue Saison ${state.year}/${(state.year+1)%100}: Das Saisonziel lautet „${state.board.goal.label}“.`; }
+      if (state.board) { state.board.goalsPending = 'season'; state.board.year = state.year; state.board.goal = calcBoardGoalForClub(getUC()); state.board.ultimatum = null; if (Number.isFinite(prevTrI)) state.board.trust = Math.max(60, Math.min(88, Math.round((prevTrI + 75) / 2))); state.board.lastNote = `Neue Saison ${state.year}/${(state.year+1)%100}: Das Saisonziel lautet „${state.board.goal.label}“.`; }
       addNews('club', '🆕', `Neue Saison ${state.year}/${(state.year+1)%100}!`, 'Neuer Spielplan, neue Auslosung – auf gehts!');
       syncActiveManagerToSlot();
     }
@@ -36516,6 +36538,7 @@ function _startNextSeasonImpl() {
   addNews('club', '🆕', `Neue Saison ${state.year}/${(state.year+1)%100}!`, 'Neuer Spielplan, neue UEFA-Auslosung & frische Ziele!');
   {
     const bNx = ensureBoard();
+    bNx.goalsPending = 'season';
     bNx.year = state.year;
     bNx.goal = calcBoardGoalForClub(getUC());
     bNx.ultimatum = null;
@@ -38907,7 +38930,7 @@ function initGlobalUxHandlers() {
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && String(e.key || '').toLowerCase() === 'k') {
       e.preventDefault();
-      if (state && typeof openCmdPalette === 'function') openCmdPalette();
+      if (state && typeof openCmdPalette === 'function' && !remindClubGoals()) openCmdPalette();
       return;
     }
     const tag = (e.target && e.target.tagName || '').toLowerCase();
