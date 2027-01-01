@@ -7461,13 +7461,12 @@ function refreshEuroClubsOffseason(compMap = null) {
         kept.push(p);
       });
       retiredPos.forEach(pos => {
-        const fn = REGEN_FNAMES[Math.floor(Math.random() * REGEN_FNAMES.length)];
-        const ln = REGEN_LNAMES[Math.floor(Math.random() * REGEN_LNAMES.length)];
+        const nm = genYouthName(ec);
         const rStr = Math.max(60, Math.min(89, (ec.str || 78) - 2 + Math.floor(Math.random() * 4)));
         const rAge = 18 + Math.floor(Math.random() * 4);
         kept.push({
           id: `${ec.id}_rg_${state.year}_${Math.floor(Math.random() * 99999)}`,
-          name: `${fn} ${ln}`, pos, str: rStr, age: rAge,
+          name: nm, pos, str: rStr, age: rAge,
           fit: 96, morale: 76, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0,
           val: calcValue(rStr, rAge)
         });
@@ -9807,6 +9806,17 @@ const TIER_STR_BOUNDS = {
 const REGEN_FNAMES = [...FNAMES, 'Kilian','Matteo','Jannik','Marius','Nils','Tarik','Emir','Luka','Henrik','Linus','Oskar','Jakob','Elias','Emil','Anton','Jannis','Fynn','Malte','Mika','Yusuf','Enzo','Timo'];
 const REGEN_LNAMES = [...LNAMES, 'Keller','Brandt','Krämer','Vogel','Stein','Jäger','Seidel','Heinrich','Böhm','Haas','Bergmann','Sommer','Winter','Baumann','Albrecht','Franke','Schuster','Ludwig','Köhler','König','Winkler','Hahn','Roth','Beck','Lorenz','Arnold','Kühn','Pohl','Horn','Busch'];
 
+// Name für Nachwuchs- und Ersatzspieler, passend zum Land des Vereins (ENG, ESP, ITA, sonst deutsch)
+function genYouthName(club) {
+  const cc = getPlayableCountryCode(club);
+  const fns = cc === 'eng' ? ENG_FNAMES : cc === 'esp' ? ESP_FNAMES : cc === 'ita' ? ITA_FNAMES : REGEN_FNAMES;
+  const lns = cc === 'eng' ? ENG_LNAMES : cc === 'esp' ? ESP_LNAMES : cc === 'ita' ? ITA_LNAMES : REGEN_LNAMES;
+  const fn = fns[Math.floor(Math.random() * fns.length)];
+  let ln = lns[Math.floor(Math.random() * lns.length)];
+  if (ln === fn) ln = lns[(lns.indexOf(ln) + 1) % lns.length];
+  return `${fn} ${ln}`;
+}
+
 function getClubTargetStr(c) {
   if (!c) return 60;
   if (typeof c.targetStr === 'number' && !isNaN(c.targetStr)) return c.targetStr;
@@ -9842,7 +9852,7 @@ function makeAiReplacementPlayer(club, pos, targetStr, isYouth = true) {
   const used = new Set((club.squad || []).map(p => p.name));
   let nm = '';
   for (let t = 0; t < 12; t++) {
-    nm = `${REGEN_FNAMES[Math.floor(Math.random() * REGEN_FNAMES.length)]} ${REGEN_LNAMES[Math.floor(Math.random() * REGEN_LNAMES.length)]}`;
+    nm = genYouthName(club);
     if (!used.has(nm)) break;
   }
   const age = isYouth ? (18 + Math.floor(Math.random() * 4)) : (21 + Math.floor(Math.random() * 6));
@@ -23260,7 +23270,7 @@ function createYouthProspect(uc, posOpt = null, bonusQuality = 0) {
   if (state && state.youth && Array.isArray(state.youth.players)) state.youth.players.forEach(p => used.add(p.name));
   let nm = '';
   for (let t = 0; t < 12; t++) {
-    nm = `${REGEN_FNAMES[Math.floor(Math.random() * REGEN_FNAMES.length)]} ${REGEN_LNAMES[Math.floor(Math.random() * REGEN_LNAMES.length)]}`;
+    nm = genYouthName(uc);
     if (!used.has(nm)) break;
   }
 
@@ -23303,6 +23313,23 @@ function fixU19LeagueCountry(lg, uc) {
   lg.country = cc;
 }
 
+// Ältere Spielstände: U19-Talente ausländischer Vereine mit deutschen Zufallsnamen einmalig umbenennen.
+function fixYouthNames(y, uc) {
+  const cc = getPlayableCountryCode(uc);
+  if (y.namesFor === cc) return;
+  y.namesFor = cc;
+  if (cc === 'de') return;
+  const used = new Set([...(uc.squad || []), ...y.players, ...y.trials].map(p => p.name));
+  [...y.players, ...y.trials].forEach(p => {
+    const i = p.name.indexOf(' ');
+    if (!REGEN_FNAMES.includes(p.name.slice(0, i)) || !REGEN_LNAMES.includes(p.name.slice(i + 1))) return;
+    let nm = genYouthName(uc);
+    for (let t = 0; t < 12 && used.has(nm); t++) nm = genYouthName(uc);
+    used.add(nm);
+    p.name = nm;
+  });
+}
+
 function ensureYouthAcademy() {
   if (!state) return null;
   const uc = getUC();
@@ -23325,6 +23352,7 @@ function ensureYouthAcademy() {
   if (!Array.isArray(y.trials)) y.trials = [];
   if (!y.league || !Array.isArray(y.league.teams)) y.league = buildU19League(uc);
   fixU19LeagueCountry(y.league, uc);
+  fixYouthNames(y, uc);
   return y;
 }
 
@@ -24649,10 +24677,8 @@ function runYouthScout() {
   const baseByLg = {1:68, 2:62, 3:56, 4:52, 5:48}[uc.lg] || 55;
   const str = Math.min(82, baseByLg + state.staff.jug.stars * 2 + uc.infra.jugend + Math.floor(Math.random()*4));
   const age = 17 + Math.floor(Math.random() * 3);
-  const fn = FNAMES[Math.floor(Math.random() * FNAMES.length)];
-  const ln = LNAMES[Math.floor(Math.random() * LNAMES.length)];
   const talent = {
-    id: `${uc.id}_y_${Date.now()}`, name: `${fn} ${ln}`, pos, str, age,
+    id: `${uc.id}_y_${Date.now()}`, name: genYouthName(uc), pos, str, age,
     fit: 100, morale: 85, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0, listed: null,
     contract: 3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
     val: calcValue(str, age), sal: calcSalary(str, uc.lg)
@@ -25337,13 +25363,11 @@ function execBuy(intl, cid, pid, total) {
     if (idx < 0) return;
     p = fromEuroClub.squad.splice(idx, 1)[0];
     if (p.str >= (fromEuroClub.str || 78) + 2 && fromEuroClub.str > 68) fromEuroClub.str--;
-    const fn = REGEN_FNAMES[Math.floor(Math.random() * REGEN_FNAMES.length)];
-    const ln = REGEN_LNAMES[Math.floor(Math.random() * REGEN_LNAMES.length)];
     const rStr = Math.max(58, Math.min(88, (fromEuroClub.str || 76) - 3 + Math.floor(Math.random() * 4)));
     const rAge = 18 + Math.floor(Math.random() * 4);
     fromEuroClub.squad.push({
       id: `${fromEuroClub.id}_r_${Date.now()}_${Math.floor(Math.random() * 999)}`,
-      name: `${fn} ${ln}`, pos: p.pos, str: rStr, age: rAge,
+      name: genYouthName(fromEuroClub), pos: p.pos, str: rStr, age: rAge,
       fit: 96, morale: 76, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0,
       val: calcValue(rStr, rAge)
     });
@@ -25364,13 +25388,12 @@ function execBuy(intl, cid, pid, total) {
     const needGk = !fc.squad.some(x => x.pos === 'TW');
     if (fc.squad.length < minAi || needGk) {
       const rPos = needGk ? 'TW' : p.pos;
-      const fn = FNAMES[Math.floor(Math.random() * FNAMES.length)], ln = LNAMES[Math.floor(Math.random() * LNAMES.length)];
       const rawClub = DE_CLUBS_RAW.find(r => r[0] === fc.id);
       const baseStr = rawClub ? rawClub[10] : 55;
       const rStr = Math.max(44, Math.min(86, baseStr - 2 + Math.floor(Math.random() * 3)));
       const rAge = 18 + Math.floor(Math.random() * 4);
       fc.squad.push({
-        id:`${fc.id}_r_${Date.now()}_${Math.floor(Math.random()*999)}`, name:`${fn} ${ln}`, pos:rPos, str:rStr, age:rAge,
+        id:`${fc.id}_r_${Date.now()}_${Math.floor(Math.random()*999)}`, name:genYouthName(fc), pos:rPos, str:rStr, age:rAge,
         fit:96, morale:75, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
         val:calcValue(rStr, rAge), sal:calcSalary(rStr, fc.lg)
       });
@@ -35783,9 +35806,8 @@ function _startNextSeasonImpl() {
       const baseY = {1:66, 2:60, 3:55, 4:51, 5:47}[c.lg] || 55;
       while (c.squad.length < 14 || !c.squad.some(x => x.pos === 'TW')) {
         const rPos = !c.squad.some(x => x.pos === 'TW') ? 'TW' : ['ABW','MF','ST'][Math.floor(Math.random()*3)];
-        const fn = REGEN_FNAMES[Math.floor(Math.random()*REGEN_FNAMES.length)], ln = REGEN_LNAMES[Math.floor(Math.random()*REGEN_LNAMES.length)];
         c.squad.push({
-          id:`${c.id}_em_${Date.now()}_${Math.floor(Math.random()*999)}`, name:`${fn} ${ln}`, pos:rPos, str:baseY, age:18,
+          id:`${c.id}_em_${Date.now()}_${Math.floor(Math.random()*999)}`, name:genYouthName(c), pos:rPos, str:baseY, age:18,
           fit:98, morale:78, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
           contract:3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10, retiring:false,
           val:calcValue(baseY, 18), sal:calcSalary(baseY, c.lg)
@@ -37059,13 +37081,12 @@ function onlineApplyPendingGuestSync() {
         const needGk = !fc.squad.some(x => x.pos === 'TW');
         if (fc.squad.length < minAi || needGk) {
           const rPos = needGk ? 'TW' : bought.pos;
-          const fn = FNAMES[Math.floor(Math.random() * FNAMES.length)], ln = LNAMES[Math.floor(Math.random() * LNAMES.length)];
           const rawClub = DE_CLUBS_RAW.find(r => r[0] === fc.id);
           const baseStr = rawClub ? rawClub[10] : 55;
           const rStr = Math.max(44, Math.min(86, baseStr - 2 + Math.floor(Math.random() * 3)));
           const rAge = 18 + Math.floor(Math.random() * 4);
           fc.squad.push({
-            id:`${fc.id}_r_${Date.now()}_${Math.floor(Math.random()*999)}`, name:`${fn} ${ln}`, pos:rPos, str:rStr, age:rAge,
+            id:`${fc.id}_r_${Date.now()}_${Math.floor(Math.random()*999)}`, name:genYouthName(fc), pos:rPos, str:rStr, age:rAge,
             fit:96, morale:75, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
             val:calcValue(rStr, rAge), sal:calcSalary(rStr, fc.lg)
           });
