@@ -940,6 +940,55 @@
     box-shadow: inset 0 0 28px rgba(120, 95, 50, 0.16), 0 12px 32px rgba(0,0,0,0.92);
     font-family: Georgia, "Times New Roman", serif;
   }
+  /* Der Fußball-Bote: Titelseite, deren Größe und Farbe die Lage zeigen */
+  .pp { container-type: inline-size; color: #15181d; font-family: Georgia, "Times New Roman", serif; max-width: 980px; margin: 0 auto; }
+  .pp-mast { text-align: center; border-top: 3px double #15181d; border-bottom: 3px double #15181d; padding: 5px 0 4px; font-weight: 900; font-size: clamp(21px, 7cqw, 40px); letter-spacing: 1px; line-height: 1.1; }
+  .pp-meta { display: flex; justify-content: space-between; gap: 10px; font: 700 12px/1.4 "Courier New", monospace; padding: 5px 0; color: #30353c; }
+  .pp-band { background: #15181d; color: #fff; text-align: center; font: 800 13px/1.3 Arial, sans-serif; letter-spacing: 1.5px; text-transform: uppercase; padding: 5px 8px; margin-bottom: 10px; }
+  .pp-feier .pp-band, .pp-gold .pp-band { background: var(--pc); color: var(--pt); outline: 1.5px solid #15181d; font-size: clamp(14px, 4cqw, 20px); padding: 8px; }
+  .pp-gold .pp-band { background: #e3b94a; color: #15181d; }
+  .pp-silber .pp-band { background: #aeb5bb; color: #15181d; }
+  .paper-sheet:has(.pp-trauer) { border: 9px solid #0b0d10; }
+  .pp-pic { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1.5px solid #15181d; }
+  .pp-l1 .pp-pic { aspect-ratio: 16 / 7; }
+  .pp-trauer .pp-pic { filter: grayscale(1); }
+  .pp-story { padding-top: 9px; min-width: 0; }
+  .pp-h { font-family: "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif; font-weight: 900; line-height: 1.02; letter-spacing: -0.01em; margin: 8px 0 7px; color: #15181d; overflow-wrap: break-word; hyphens: manual; text-wrap: balance; }
+  .pp-h-s { font-size: clamp(25px, 7.6cqw, 36px); } .pp-h-m { font-size: clamp(29px, 9.4cqw, 48px); }
+  .pp-h-l { font-size: clamp(34px, 11.6cqw, 66px); } .pp-h-xl { font-size: clamp(40px, 15cqw, 104px); }
+  .pp-sub { font: 700 15px/1.35 Georgia, serif; font-style: italic; margin: 0 0 7px; color: #30353c; }
+  .pp-lead { font-size: 15.5px; line-height: 1.48; margin: 0 0 10px; color: #15181d; }
+  .pp-score { display: inline-block; background: #15181d; color: #fff; font: 800 13.5px/1.3 "Courier New", monospace; padding: 5px 9px; }
+  .pp-rank { display: flex; gap: 2px; margin-top: 2px; align-items: flex-end; }
+  .pp-rank i { flex: 1; height: 14px; background: #d3c9ae; font: 900 12px/19px Arial, sans-serif; color: #fff; text-align: center; min-width: 0; }
+  .pp-rank .za { background: #8fb79a; } .pp-rank .zb { background: #9db7c9; } .pp-rank .zc { background: #b9aed0; } .pp-rank .zr { background: #dfb684; } .pp-rank .zd { background: #d39a92; }
+  .pp-rank .old { box-shadow: inset 0 0 0 2px #15181d; }
+  .pp-rank .me { background: #15181d; height: 20px; flex: 0 0 22px; }
+  .pp-bar-txt { font: 700 12.5px/1.4 "Courier New", monospace; margin-top: 4px; color: #30353c; }
+  .pp-path { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pp-path span { font: 700 12px/1.3 Arial, sans-serif; padding: 3px 6px; background: #ddd4bb; color: #4a4f57; }
+  .pp-path .ok { background: #cfe0cf; color: #1f4a2a; } .pp-path .now { box-shadow: inset 0 0 0 2px #15181d; color: #15181d; background: #e3b94a; } .pp-path .out { background: #15181d; color: #fff; }
+  .pp-quote { margin: 14px 0; padding: 9px 12px; border-left: 5px solid #15181d; background: #e9e1cc; }
+  .pp-quote p { margin: 0; font-size: 16px; font-style: italic; line-height: 1.4; }
+  .pp-quote cite { display: block; margin-top: 4px; font: 700 12px/1.4 Arial, sans-serif; color: #4a4f57; }
+  .pp-sec { font: 900 14px/1.2 Arial, sans-serif; border-bottom: 2px solid #15181d; padding-bottom: 3px; margin: 14px 0 7px; }
+  .pp-note { font-size: 14.5px; line-height: 1.45; margin: 0 0 7px; } .pp-fact { font-size: 14px; line-height: 1.45; margin-bottom: 4px; }
+  .pp-r { display: flex; width: 100%; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 4px; min-height: 32px; border: 0; border-bottom: 1px dotted #8c8571; background: none; color: #15181d; font: 700 13px/1.3 "Courier New", monospace; text-align: left; }
+  button.pp-r { cursor: pointer; } button.pp-r:hover { background: rgba(21,24,29,0.08); }
+  .pp-r.me { background: rgba(227,185,74,0.42); } .pp-res { max-height: 420px; overflow-y: auto; }
+  .pp .paper-totw-grid { font-size: 13px; } .pp .paper-grade-chip { font-size: 12px; } .pp .paper-section-hdr { background: none; color: #15181d; font: 900 14px/1.2 Arial, sans-serif; letter-spacing: 0; text-transform: none; border-bottom: 2px solid #15181d; padding: 0 0 3px; }
+  @container (min-width: 680px) {
+    .pp-front { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; align-items: start; } .pp-l1 .pp-pic { aspect-ratio: 16 / 9; } .pp-story { padding-top: 0; }
+    .pp-l3 .pp-front { display: block; } .pp-l3 .pp-pic { aspect-ratio: 16 / 6.4; } .pp-l3 .pp-story { padding-top: 12px; text-align: center; } .pp-l3 .pp-lead { max-width: 660px; margin-inline: auto; } .pp-l3 .pp-path { justify-content: center; }
+    .pp-front .pp-h-s { font-size: 34px; } .pp-l2 .pp-front .pp-h-m { font-size: 42px; }
+    .pp-cols { display: grid; grid-template-columns: 1.15fr .85fr; gap: 22px; align-items: start; }
+  }
+  @keyframes ppIn { from { transform: translateY(14px); opacity: 0; } }
+  @keyframes ppSpin { from { transform: rotate(-200deg) scale(.15); opacity: 0; } }
+  @keyframes ppFade { from { opacity: 0; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .pp-new { animation: ppIn .28s ease-out; } .pp-new.pp-l3 { animation: ppSpin .65s cubic-bezier(.2,.8,.3,1); } .pp-new.pp-trauer, .pp-new.pp-silber { animation: ppFade .9s ease-out; }
+  }
   .paper-masthead {
     border-top: 3px double #111827; border-bottom: 3px double #111827;
     padding: 6px 0; text-align: center; margin-bottom: 8px;
@@ -11784,6 +11833,7 @@ function updateBoardAfterMatch(mode, isHome, won, draw, hg, ag, oppStr) {
   const myStr = getTeamStr(uc.id);
   const myG = isHome ? hg : ag, opG = isHome ? ag : hg, diff = myG - opG;
   let delta = 0;
+  b.paperEvt = null;
 
   if (mode === 'league') {
     if (won) {
@@ -11812,6 +11862,7 @@ function updateBoardAfterMatch(mode, isHome, won, draw, hg, ag, oppStr) {
       b.ultimatum.ptsEarned += won ? 3 : draw ? 1 : 0;
       if (b.ultimatum.ptsEarned >= b.ultimatum.minPts) {
         b.trust = Math.max(b.trust, 38);
+        b.paperEvt = 'ok';
         b.lastNote = `Ultimatum bestanden (${b.ultimatum.ptsEarned}/${b.ultimatum.minPts} Pkt)! Der Vorstand gibt dir wieder Rückendeckung.`;
         addNews('club', '✅', `Vorstand atmet auf: Ultimatum bestanden!`, `Mit ${b.ultimatum.ptsEarned} Punkten hast du deinen Job bei ${uc.name} gerettet (Vertrauen: ${b.trust}%).`);
         b.ultimatum = null;
@@ -13276,7 +13327,7 @@ function buildPkQuestions(info) {
   const starName = topStar ? topStar.name : 'die Mannschaft';
   return [
     {
-      reporter: 'Kicker-Reporter',
+      reporter: 'Der Fußball-Bote',
       q: (info.storyline && info.storyline.pkQuestion) ? info.storyline.pkQuestion : `Herr ${mgr}, ${info.reason} gegen ${opp} steht an! Wie schätzen Sie die Chancen Ihrer Mannschaft ein?`,
       opts: [
         {
@@ -14048,7 +14099,7 @@ const MANAGER_STATE_FIELDS = [
   'userClubId','managerName','sponsor','sponsors','staff','staffMeta',
   'autoTraining','trainedThisWeek','lastTrainReport','subCfg',
   'uefaEarnings','offers','lastReport','fin','mkt','training',
-  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState','bmhDyn','priv','story'
+  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState','bmhDyn','priv','story','paperLog','paperLast','paperDuel'
 ];
 
 const AUTO_MODULES_DEF = [
@@ -15520,6 +15571,7 @@ function switchActiveManager(idx, showHandover = false, summaryHtml = '') {
   syncActiveManagerToSlot();
   state.activeMgrIdx = idx;
   applyManagerSnapshotToState(mgrs[idx]);
+  printDuelPaper();
   buyPresetInit = false;
   statsFilter = getClubLid(getUC());
   euroComp = getUserUefaComp() || 'ucl';
@@ -15561,7 +15613,7 @@ function buildFreshManagerProfile(name, clubId) {
   state.autoTraining = false; state.trainedThisWeek = false; state.lastTrainReport = null;
   state.subCfg = { mode:'assist', startMin:60, fitThresh:65, subYellow:true, reactScore:true, maxSubs:5 };
   state.uefaEarnings = 0; state.offers = []; state.lastReport = null;
-  state.lastNewspaper = null; state.careerStats = null; state.clubAllTime = null;
+  state.lastNewspaper = null; state.paperLog = []; state.paperLast = null; state.paperDuel = null; state.careerStats = null; state.clubAllTime = null;
   state.youth = null; state.board = null; state.pkState = null; state.bmhDyn = null; state.priv = null; state.story = null;
   state.fin = null; state.mkt = null; state.training = null; state.friendlies = null;
   state.trophies = []; state.autoCfg = null; state.news = null;
@@ -20278,8 +20330,16 @@ function buildTeamOfTheWeek(lid, roundIdx, userReport) {
     userReport.grades.forEach(g => { userGradeMap[g.name] = parseFloat(g.grade) || 3.0; });
   }
 
+  const otherGrades = {};
+  (Array.isArray(state.managers) ? state.managers : []).forEach(mg => {
+    const lr = mg && mg.userClubId !== uid && mg.lastReport;
+    if (lr && lr.mode === 'league' && lr.lid === lid && lr.roundIdx === roundIdx && Array.isArray(lr.grades)) lr.grades.forEach(g => { otherGrades[mg.userClubId + '|' + g.name] = parseFloat(g.grade) || 3; });
+  });
+
   const buckets = { TW:[], ABW:[], MF:[], ST:[] };
   round.forEach((m, mi) => {
+    const goalsBy = {};
+    ((m.details && m.details.goals) || []).forEach(g => { const n = `${g.team || g.side}|${g.name || g.scorer}`; goalsBy[n] = (goalsBy[n] || 0) + 1; });
     if (m.hg === null || m.ag === null) return;
     [[m.h, m.hg, m.ag], [m.a, m.ag, m.hg]].forEach(([cid, gf, ga]) => {
       const c = state.clubs[cid];
@@ -20291,6 +20351,8 @@ function buildTeamOfTheWeek(lid, roundIdx, userReport) {
         let grade;
         if (cid === uid && typeof userGradeMap[p.name] === 'number') {
           grade = userGradeMap[p.name];
+        } else if (typeof otherGrades[cid + '|' + p.name] === 'number') {
+          grade = otherGrades[cid + '|' + p.name];
         } else {
           // Deterministische, realistische Spieltags-Note basierend auf Ergebnis, Position & Stärke
           const h = hashStr(`${state.year}_${lid}_${roundIdx}_${p.id}_${mi}`);
@@ -20299,6 +20361,7 @@ function buildTeamOfTheWeek(lid, roundIdx, userReport) {
           if ((p.pos === 'TW' || p.pos === 'ABW') && cs) base -= 0.75;
           if ((p.pos === 'ST' || p.pos === 'MF') && gf >= 2) base -= Math.min(1.1, gf * 0.28);
           base -= (p.str - 65) * 0.014;
+          base -= 0.45 * (goalsBy[`${cid === m.h ? 'h' : 'a'}|${p.name}`] || 0);
           base += (rnd - 0.5) * 1.15;
           grade = Math.max(1.0, Math.min(5.5, Math.round(base * 2) / 2));
         }
@@ -20334,7 +20397,10 @@ function buildTeamOfTheWeek(lid, roundIdx, userReport) {
   if (xi.length < 11) return null;
 
   // Nominierungen im Spieler-Objekt mitzählen (für Saison-Awards!)
-  xi.forEach(item => {
+  if (!state.totwSeen || typeof state.totwSeen !== 'object') state.totwSeen = {};
+  const totwKey = `${state.year}_${roundIdx}`, totwNew = state.totwSeen[lid] !== totwKey;
+  state.totwSeen[lid] = totwKey;
+  if (totwNew) xi.forEach(item => {
     const c = state.clubs[item.clubId];
     const p = c && c.squad.find(x => x.id === item.pid);
     if (p) p.totwCount = (p.totwCount || 0) + 1;
@@ -31929,6 +31995,7 @@ function concludeMatch() {
     state.lastReport = {
       mode: 'nat', ck: null, lid: null, roundIdx: natInfo.step || 0,
       dateIso: natInfo.dateIso || getCurrentGameDateIso(),
+      natKind: natInfo.kind, natStep: natInfo.step || 0,
       natTeamId: nt.id, natFlag: nt.flag, natName: nt.name, natCompLabel: natInfo.label,
       label: matchCtx.label,
       hId: matchCtx.hc.id, aId: matchCtx.ac.id,
@@ -32370,6 +32437,7 @@ function concludeMatch() {
       const _oppMgrIdx = _hsMgrs.findIndex((m, idx) => idx !== state.activeMgrIdx && m.userClubId === _oppClubId);
       if (_oppMgrIdx >= 0 && !state._hotseatRoundPlayed.includes(_oppMgrIdx)) {
         state._hotseatRoundPlayed.push(_oppMgrIdx);
+        { const _om = ensureManagers()[_oppMgrIdx], _dl = getClubLid(uc), _ok = state.leagues[_dl].sched.findIndex(rd => rd.includes(matchCtx.um)); if (_om && _ok >= 0) _om.paperDuel = { lid: _dl, ri: _ok, y: state.year }; }
       }
       _hsStillPending = getHotseatNextUnplayedIdx() !== -1;
     }
@@ -32455,7 +32523,7 @@ function concludeMatch() {
     const totoRes = settleTotoForMatchday(uLid, ulg.md - 1);
     if (totoRes) {
       if (totoRes.payout > 0) {
-        matchCtx.events.push({ min:90, type:'goal', text:`🎰 Toto-Gewinn: ${totoRes.hits}/${totoRes.total} Richtige (+${fmtShort(totoRes.payout)})!` });
+        matchCtx.events.push({ min:90, type:'sub', text:`🎰 Toto-Gewinn: ${totoRes.hits}/${totoRes.total} Richtige (+${fmtShort(totoRes.payout)})!` });
         showToast(`🎰 TOTO-GEWINN: ${totoRes.hits}/6 Richtige → +${fmtShort(totoRes.payout)}!`);
       } else {
         matchCtx.events.push({ min:90, type:'sub', text:`🎰 Toto-Schein: ${totoRes.hits}/${totoRes.total} Richtige (kein Gewinn)` });
@@ -32604,7 +32672,6 @@ function concludeMatch() {
     updateBoardAfterMatch(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, oppClubStr);
     if (matchCtx.mode === 'league') {
       progressLoanedOutPlayersAfterMatch(uc);
-      runAiTransferTicker(2);
     }
     generatePostMatchNews(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, oppDisp, getUserRank(), uLgPost ? uLgPost.md : 0, uLgPost ? uLgPost.max : 34);
     runModularAutoAssistants('post');
@@ -32631,7 +32698,7 @@ function concludeMatch() {
 
   const uLidRep = getClubLid(uc);
   const playedRoundIdx = matchCtx.mode === 'league'
-    ? Math.max(0, (state.leagues[uLidRep] ? state.leagues[uLidRep].md : 1) - 1)
+    ? (() => { const lo = state.leagues[uLidRep], md = lo ? lo.md : 1, k = lo ? lo.sched.findIndex(rd => rd.some(m => m === matchCtx.um)) : -1; return k >= 0 ? k : Math.max(0, md - 1); })()
     : matchCtx.mode === 'pokal'
       ? (typeof matchCtx._playedPokalRound === 'number' ? matchCtx._playedPokalRound : Math.max(0, ensurePokal().round - 1))
       : matchCtx.mode === 'fa_cup'
@@ -32663,8 +32730,9 @@ function concludeMatch() {
     _paperShown: false
   };
   if (matchCtx.mode !== 'friendly') {
-    state.lastNewspaper = buildNewspaperEdition(state.lastReport);
+    try { state.lastNewspaper = buildNewspaperEdition(state.lastReport); } catch (e) { console.error('Zeitung:', e); state.lastNewspaper = null; }
   }
+  if (matchCtx.mode === 'league') runAiTransferTicker(2);
 
   if (matchCtx.preMatchSquadOrder) restorePreMatchSquadOrder(uc, matchCtx.preMatchSquadOrder);
   recordMatchCareerStats(matchCtx.mode, isHome, won, draw, matchCtx.hg, matchCtx.ag, isHome ? matchCtx.ac.name : matchCtx.hc.name);
@@ -33765,7 +33833,7 @@ function renderPostMatchModalContent() {
   if (!contentEl) return;
 
   if (postMatchTab === 'paper' && hasPaper) {
-    contentEl.innerHTML = `<div class="paper-sheet embedded">${buildNewspaperBodyHtml(state.lastNewspaper)}</div>`;
+    contentEl.innerHTML = `<div class="paper-sheet embedded">${buildNewspaperBodyHtml(getNewspaper())}</div>`;
     return;
   }
 
@@ -33795,7 +33863,7 @@ function renderPostMatchModalContent() {
     <div class="panel-navy" style="padding:10px;">
       <div class="panel-hdr">
         <span class="panel-title">Spieler des Spiels</span>
-        <span class="grade-pill g-top">${r.motm.name} (${r.motm.grade.toFixed(1).replace('.',',')})</span>
+        ${r.motm ? `<span class="grade-pill g-top">${r.motm.name} (${r.motm.grade.toFixed(1).replace('.',',')})</span>` : '<span class="text-muted" style="font-size:12px;">keine Noten</span>'}
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:4px;">
         ${r.grades.map(g => `<span style="background:rgba(255,255,255,0.06); padding:2px 5px; border-radius:4px; font-size:10px;">${g.name.split(' ').pop()} <span class="grade-pill ${gCls(g.grade)}">${g.grade.toFixed(1).replace('.',',')}</span></span>`).join('')}
@@ -33890,362 +33958,681 @@ function openMatchReport(initialTab = null) {
   }
 }
 
-/* ---------- RETRO-SPORTZEITUNG NACH DEM SPIEL (BMH FUSSBALL-BOTE) ---------- */
-function buildNewspaperEdition(r) {
-  const uc = getUC(), uid = uc.id;
-  const isHome = r.hId === uid;
-  const myG = isHome ? r.hg : r.ag, opG = isHome ? r.ag : r.hg;
-  const penWon = r.pen && r.penScore ? ((isHome && r.penScore[0] > r.penScore[1]) || (!isHome && r.penScore[1] > r.penScore[0])) : false;
-  const won = r.pen ? penWon : (myG > opG);
-  const draw = !r.pen && myG === opG;
-  const diff = myG - opG;
-  const oppName = isHome ? r.aName : r.hName;
-  const lid = r.lid || getClubLid(uc);
-  const roundIdx = typeof r.roundIdx === 'number' ? r.roundIdx : 0;
+/* ---------- DER FUSSBALL-BOTE: TEXTE JE LAGE ----------
+   h = Schlagzeile, l = Einstieg, u = Unterzeile (wenn die Lage nur Nebenthema ist). Platzhalter {x} füllt fillPaper(). */
+const PAPER_TEXT = {
+  sacked: { h:['{c} trennt sich von {t}','Aus für {t}','Der Trainerstuhl ist leer'], l:['{c} und {t} gehen getrennte Wege. Nach dem {s} gegen {o} sah der Vorstand keinen anderen Ausweg mehr.','Der Vorstand zieht die Reißleine: {t} ist nicht mehr Trainer von {c}. Platz {rank} war am Ende zu wenig.'] },
+  title_early: { h:['MEISTER!','Meister!','{c} ist Meister!'], l:['{Rem} vor Schluss ist es amtlich: {c} ist Meister. {Gap} Vorsprung auf {two} sind nicht mehr aufzuholen.','Der Sekt kann raus. {c} holt den Titel, und das {rem} vor dem Ende der Saison.'] },
+  title_last: { h:['MEISTER!','Meister am letzten Tag!','Die Schale gehört {c}!'], l:['Am letzten Spieltag fällt die Entscheidung: {c} ist Meister. {two} bleibt nur Platz zwei.','Bis zum Schluss wurde gezittert, jetzt wird gefeiert. {c} beendet die Saison auf Platz 1.'] },
+  title_follow: { h:['Der Meister feiert weiter','Ein Meister zum Anfassen','Als Meister spielt es sich leicht'], h_d:['Meister im Schongang','Ein Punkt für die gute Laune'], h_l:['Meister mit Kater','Die Niederlage stört den Meister nicht'], l:['Der Titel ist längst sicher, gespielt wird trotzdem noch. Für {c} geht es nur noch um die Kür.'], u:['{c} steht schon als Meister fest'] },
+  title_hand: { h:['Die Schale ist da!','Meisterfeier in voller Länge'], h_l:['Verloren und trotzdem gefeiert','Die Schale ist da!'], l:['Der Titel stand schon fest, jetzt wird richtig gefeiert. {c} beendet die Saison mit {pts} Punkten auf Platz 1.'] },
+  title_lost: { h:['Der Titel ist weg','Der Traum von der Meisterschaft ist aus','Auf der Zielgeraden gestolpert'], l:['Rechnerisch ist nichts mehr zu machen: {c} kann nicht mehr Meister werden. {lead} ist enteilt.','{c} hat lange gehofft, jetzt ist der Abstand auf {lead} zu groß.'] },
+  vize: { h:['So nah dran','Am Ende nur Platz zwei'], l:['{c} beendet die Saison als Zweiter. Zum Titel {fehl} {gapT}, Meister ist {lead}.'] },
+  promoted: { h:['AUFGESTIEGEN!','Aufstieg!','{c} ist oben!'], l:['{Rem} vor Schluss ist der Aufstieg perfekt: {c} spielt nächste Saison in der {up}.','{c} hat es geschafft. Der Aufstieg in die {up} ist nicht mehr zu nehmen.'], l_last:['Am letzten Spieltag ist es geschafft: {c} steigt in die {up} auf.'] },
+  promoted_title: { h:['MEISTER!','Meister und Aufsteiger!'], l:['{c} holt die Meisterschaft und steigt in die {up} auf. {two} hat das Nachsehen.'] },
+  promoted_follow: { h:['Der Aufsteiger hat noch Lust','Vorfreude auf die {up}'], h_l:['Aufsteiger mit müden Beinen','Der Aufsteiger lässt Punkte liegen'], l:['Der Aufstieg ist längst sicher. Bei {c} denkt man schon an die {up}.'], u:['Der Aufstieg steht schon fest'] },
+  playoff_up: { h:['Noch zwei Spiele bis zum Aufstieg','Jetzt entscheidet die Relegation'], l:['Platz {rank} zum Abschluss: {c} bekommt in der Relegation die Chance auf die {up}.'] },
+  playoff_en: { h:['Ab in die Playoffs!','Die Playoffs rufen'], l:['Platz {rank} reicht für die Aufstiegs-Playoffs. {c} darf weiter von der {up} träumen.'] },
+  up_lost: { h:['Der Aufstieg ist verpasst','Kein Aufstieg in diesem Jahr'], l:['{c} kann den Aufstieg nicht mehr schaffen. Der Rückstand ist zu groß geworden.','Das war es mit dem Aufstieg. {c} muss ein weiteres Jahr Anlauf nehmen.'] },
+  down: { h:['Abgestiegen','Der bittere Gang nach unten','{c} steigt ab'], h_w:['Gewonnen und trotzdem abgestiegen'], l:['{Rem} vor Schluss ist es Gewissheit: {c} steigt ab. Der Rückstand ist nicht mehr aufzuholen.','Alles Rechnen hat ein Ende. {c} ist abgestiegen.'], l_last:['Nach dem letzten Spieltag steht es fest: {c} steigt auf Platz {rank} ab.'] },
+  down_green: { h:['Sportlich abgestiegen','Platz {rank}: Das reicht nicht'], l:['{c} beendet den sportlichen Wettbewerb unter dem Strich. Ob es doch noch weitergeht, entscheidet sich am Grünen Tisch.'] },
+  down_follow: { l_last:['Das war das letzte Spiel in dieser Liga. {c} steigt auf Platz {rank} ab, jetzt beginnt der Neuaufbau.'], h:['Abschiedstour mit Anstand','Ein Sieg, der nichts mehr ändert'], h_d:['Ein Punkt zum Abschied','Der Absteiger zeigt Haltung'], h_l:['Die Luft ist raus','Der Absteiger quält sich ins Ziel'], l:['Der Abstieg steht längst fest. {c} spielt nur noch um die Ehre.'], u:['Der Abstieg steht schon fest'] },
+  relegation: { h:['Nachsitzen!','Die Saison geht in die Verlängerung','Alles auf die Relegation'], l:['Platz {rank} bedeutet Relegation. {c} muss in zwei Spielen um die Liga kämpfen.'] },
+  safe: { h:['GERETTET!','Durchatmen bei {c}','{c} bleibt drin!'], l:['{Rem} vor Schluss ist der Klassenerhalt perfekt. {c} kann nicht mehr absteigen.','Die Angst hat ein Ende: {c} spielt auch nächste Saison in dieser Liga.'], l_last:['Am letzten Spieltag fällt die Last ab: {c} bleibt in der Liga.'], u:['Der Klassenerhalt ist sicher'] },
+  cl: { h:['Die Königsklasse ruft!','{c} spielt Champions League!'], l:['{c} ist ein Platz unter den ersten vier nicht mehr zu nehmen. Nächste Saison kommt die Champions League.'], u:['Die Champions League ist gebucht'] },
+  eu: { h:['Europa, wir kommen!','Koffer packen für Europa'], l:['{c} hat das Europapokal-Ticket sicher. Nur welcher Wettbewerb es wird, ist noch offen.'], u:['Der Europapokal ist gebucht'] },
+  eu_maybe: { h:['Zittern um Europa','Jetzt heißt es rechnen'], l:['Platz {rank} ist ein Platz zum Hoffen. Ob {c} im Europapokal spielt, hängt auch davon ab, wer den Pokal holt.'] },
+  end_good: { h:['Ziel erreicht, Saison gerettet','Ein Abschluss zum Zufriedensein','Mehr als ordentlich'], l:['{c} beendet die Saison auf Platz {rank} mit {pts} Punkten. Das Ziel des Vorstands ist erfüllt.'] },
+  end_ok: { h:['Eine Saison ohne großes Drama','Platz {rank}: Da war mehr drin'], l:['{c} schließt die Saison auf Platz {rank} ab. {pts} Punkte sind ordentlich, aber weniger als erhofft.'] },
+  end_bad: { h:['Endlich vorbei','Eine Saison zum Vergessen'], l:['{c} beendet eine enttäuschende Saison auf Platz {rank}. {pts} Punkte sind deutlich weniger als erhofft.'] },
+  ulti_new: { h:['Noch drei Spiele Frist','Der Vorstand stellt ein Ultimatum','Vier Punkte oder das Aus'], l:['Der Vorstand verliert die Geduld. {t} braucht vier Punkte aus den nächsten drei Ligaspielen, sonst ist Schluss.'] },
+  ulti_run: { h:['Die Uhr läuft','{t} unter Druck','Jeder Punkt zählt doppelt'], l:['Das Ultimatum läuft weiter. {t} braucht noch {uP} aus {uG}.'], u:['Ultimatum: noch {uP} aus {uG}'] },
+  ulti_ok: { h:['{t} darf bleiben','Kopf aus der Schlinge','Ultimatum bestanden'], l:['Die Punkte sind da, der Vorstand atmet auf. {t} bleibt Trainer von {c}.'] },
+  gala: { h:['Ein Spiel für das Poesiealbum','{c} im Torrausch','Was für eine Gala!'], l:['{c} schlägt {o} mit {s} und lässt dabei keine Fragen offen.','{s} gegen {o}: An diesem Tag gelang {c} einfach alles.'] },
+  debakel: { h:['Untergang gegen {o}','Ein Tag zum Vergessen','{c} geht baden'], l:['{s} gegen {o}: {c} war in allen Belangen unterlegen.','So darf man sich nicht präsentieren. {c} verliert {s} gegen {o}.'] },
+  relief: { h:['Endlich!','Der Knoten ist geplatzt','Die lange Durststrecke ist vorbei'], l:['Nach {nS} ohne Sieg darf {c} wieder jubeln. Das {s} gegen {o} ist eine Befreiung.'] },
+  snapped: { h:['Die Serie ist gerissen','Nach {nS}: Es hat {c} erwischt'], l:['{nS} war {c} ungeschlagen, jetzt war {o} die Endstation.'] },
+  crisis1: { h:['Sorgen bei {c}','{c} wartet auf den Sieg','Es hakt bei {c}'], l:['{NS} ohne Sieg: Bei {c} werden die Gesichter länger.'], u:['{NS} ohne Sieg'] },
+  crisis2: { h:['{c} steckt in der Krise','Wie lange noch?','Die Krise wird zum Dauerzustand'], l:['{NS} ohne Sieg. {drop}Aus einer Delle ist eine ausgewachsene Krise geworden.'], u:['{NS} ohne Sieg'] },
+  crisis3: { h:['{NS} ohne Sieg: Wer stoppt den Absturz?','{c} im freien Fall','Schicksalswochen für {c}'], l:['{NS} ohne Sieg. {drop}Jetzt wird offen über den Trainer gesprochen.'], u:['{NS} ohne Sieg'] },
+  losing: { h:['Die nächste Pleite','Wieder nichts'], l:['Die {nO} Niederlage in Folge: {c} findet den Weg aus dem Tief nicht.'], u:['{nO} Niederlage in Folge'] },
+  derby_w: { h:['Derbysieger!','Das Derby gehört {c}!','Dieser Sieg zählt doppelt'], l:['{derby}: {c} gewinnt {s} gegen {o}. Davon erzählt man sich noch lange.'], u:['{derby} gewonnen'] },
+  derby_d: { h:['Das Derby kennt keinen Sieger','Ein Derby ohne Gewinner'], l:['{derby}: {c} und {o} trennen sich {s}. Zufrieden ist damit niemand so richtig.'], u:['{derby} endet remis'] },
+  derby_l: { h:['Derby verloren, Woche verdorben','Ausgerechnet gegen {o}'], l:['{derby}: {c} verliert {s} gegen {o}. Das tut mehr weh als eine gewöhnliche Niederlage.'], u:['{derby} verloren'] },
+  top_new: { h:['Neuer Spitzenreiter: {c}','{c} grüßt von ganz oben','Platz an der Sonne'], l:['{c} steht wieder ganz oben. {two} ist mit {gapT} Rückstand der erste Verfolger.'], l_eq:['{c} steht wieder ganz oben, aber nur dank des besseren Torverhältnisses. {two} hat genauso viele Punkte.'], u:['{c} übernimmt Platz 1'] },
+  top_lost: { h:['Die Spitze ist futsch','{lead} zieht vorbei'], l:['{c} verliert Platz 1. Neuer Tabellenführer ist {lead}.'], u:['{lead} übernimmt Platz 1'] },
+  herbst: { h:['Herbstmeister!','Halbzeit: Alle jagen {c}'], h_l:['Herbstmeister mit Schönheitsfehler'], l:['{c} geht als Tabellenführer in die Rückrunde. Kaufen kann man sich davon nichts, aber es fühlt sich gut an.'] },
+  drop_in: { h:['Absturz auf Platz {rank}','{c} rutscht unter den Strich'], l:['{c} steht jetzt auf Platz {rank} und damit auf einem Rang, auf dem niemand stehen will.'], u:['{c} rutscht auf Platz {rank}'] },
+  drop_out: { h:['Raus aus dem Keller','Licht im Tabellenkeller'], l:['{c} verlässt die Abstiegszone und steht nun auf Platz {rank}.'], u:['{c} verlässt die Abstiegszone'] },
+  win_run: { h:['{c} ist nicht zu stoppen','{NSi} in Folge!','Der Lauf geht weiter'], l:['Der {nO} Sieg in Folge: {c} spielt gerade wie im Rausch.'], u:['{NSi} in Folge'] },
+  unbeaten: { h:['Seit {nS} ungeschlagen','Wer soll {c} schlagen?'], l:['{NS} ohne Niederlage: {c} hat sich das Verlieren abgewöhnt.'], u:['Seit {nS} ungeschlagen'] },
+  race_w: { h:['Die Meisterschaft lebt!','Titelrennen: {c} hält Wort'], l:['{RemN} noch, und {c} ist mittendrin im Kampf um den Titel. {raceT}'], u:['{raceT}'] },
+  race_d: { h:['Ein Punkt im Titelrennen','Titelrennen: Zwei Punkte verschenkt?'], l:['{RemN} noch, und jeder Punkt kann entscheiden. {raceT}'], u:['{raceT}'] },
+  race_l: { h:['Rückschlag im Titelrennen','Ausgerechnet jetzt!'], l:['{RemN} noch, und {c} patzt zum ungünstigsten Zeitpunkt. {raceT}'], u:['{raceT}'] },
+  uprace_w: { h:['Der Aufstieg ist zum Greifen nah','Kurs auf die {up}'], l:['{RemN} noch: {c} kämpft auf Platz {rank} um den Aufstieg.'], u:['{RemN} noch im Aufstiegsrennen'] },
+  uprace_d: { h:['Aufstiegsrennen: Nur ein Punkt','Im Aufstiegskampf bleibt es eng'], l:['{RemN} noch: {c} kämpft auf Platz {rank} um den Aufstieg.'], u:['{RemN} noch im Aufstiegsrennen'] },
+  uprace_l: { h:['Dämpfer im Aufstiegsrennen','Der Aufstieg wackelt'], l:['{RemN} noch: {c} lässt auf Platz {rank} im Aufstiegskampf Punkte liegen.'], u:['{RemN} noch im Aufstiegsrennen'] },
+  fight_w: { h:['Lebenszeichen im Abstiegskampf','Big Points gegen den Abstieg'], l:['{RemN} noch, und {c} lebt. Drei Punkte im Abstiegskampf, die Gold wert sind.'], u:['{RemN} noch im Abstiegskampf'] },
+  fight_d: { h:['Ein Punkt im Abstiegskampf','Zu wenig zum Aufatmen'], l:['{RemN} noch, und {c} tritt im Abstiegskampf auf der Stelle.'], u:['{RemN} noch im Abstiegskampf'] },
+  fight_l: { h:['Die Luft wird dünn','{RemN} noch, und es wird eng'], l:['{RemN} noch, und die Lage wird ernst. {c} steht auf Platz {rank}.'], u:['{RemN} noch im Abstiegskampf'] },
+  start_w: { h:['Ein Auftakt nach Maß','Gleich im ersten Spiel drei Punkte'], l:['So darf eine Saison beginnen: {c} gewinnt zum Auftakt {s} gegen {o}.'] },
+  start_d: { h:['Ein Anfang, mehr nicht','Auftakt ohne Sieger'], l:['{c} startet mit einem {s} gegen {o} in die neue Saison.'] },
+  start_l: { h:['Fehlstart für {c}','Der Auftakt geht daneben'], l:['Die Saison beginnt mit einem Dämpfer: {c} verliert {s} gegen {o}.'] },
+  late_w: { h:['Spätes Glück für {c}','{hero} trifft ganz spät','Erlösung in Minute {min}'], l:['Viele hatten sich schon mit dem Remis abgefunden, da schlug {hero} in der {min}. Minute zu: {c} gewinnt {s} gegen {o}.'] },
+  late_l: { h:['Ganz spät geschlagen','Bitteres Ende gegen {o}'], l:['Ein Punkt schien sicher, doch in der {min}. Minute traf {hero} für {o}. {c} verliert {s}.'] },
+  come_w: { h:['{c} dreht das Spiel','Rückstand? Na und!'], l:['Erst zurückgelegen, dann aufgedreht: {c} gewinnt noch {s} gegen {o}.'] },
+  blown_l: { h:['Führung verspielt, Punkte weg','Geführt und doch verloren'], l:['{c} führte gegen {o} und stand am Ende trotzdem ohne Punkte da: {s}.'] },
+  blown_d: { h:['Aus drei Punkten wird einer','Die Führung reicht nicht'], l:['{c} führte gegen {o}, musste sich am Ende aber mit einem {s} begnügen.'] },
+  hat_w: { h:['Die große Show von {hat}','{hat} trifft und trifft'], l:['{hatN} Tore in einem Spiel: {hat} führt {c} zum {s} gegen {o}.'] },
+  hat_l: { h:['{hatN} Tore und trotzdem verloren','{hat} trifft, {c} verliert'], l:['{hatN} Tore von {hat} waren nicht genug. {c} verliert {s} gegen {o}.'] },
+  clear_w: { h:['Klare Sache gegen {o}','Souverän!','{c} macht kurzen Prozess'], l:['{c} gewinnt {s} gegen {o} und war dabei nie in Gefahr.','Am {s} gegen {o} gab es nichts zu deuteln.'] },
+  clear_l: { h:['Zu wenig gegen {o}','{o} war eine Nummer zu groß','Deutliche Abfuhr für {c}'], l:['{c} verliert {s} gegen {o}. Das Ergebnis geht in Ordnung.'] },
+  goals_d: { h:['Viele Tore, kein Sieger','Spektakel gegen {o}'], l:['{s} gegen {o}: Die Zuschauer kamen auf ihre Kosten, die Trainer eher nicht.'] },
+  nil_d: { h:['Nullnummer gegen {o}','Tore? Fehlanzeige'], l:['{c} und {o} trennen sich torlos.'] },
+  win_h: { h:['Die Punkte bleiben zu Hause','Heimsieg gegen {o}','{c} erledigt die Hausaufgaben','Drei Punkte vor eigenem Publikum'], l:['{c} schlägt {o} im eigenen Stadion mit {s}.','Vor eigenem Publikum gewinnt {c} {s} gegen {o}.'] },
+  win_a: { h:['Drei Punkte im Gepäck','{c} siegt in der Fremde','Auswärtssieg bei {o}','Gute Heimreise!'], l:['{c} gewinnt auswärts {s} gegen {o}.','Bei {o} holt {c} mit einem {s} drei Punkte.'] },
+  draw: { h:['Punkteteilung gegen {o}','Ein Punkt, zwei Meinungen','Remis gegen {o}'], l:['{c} und {o} trennen sich {s}.','{s} gegen {o}: {c} holt einen Punkt.'] },
+  loss: { h:['Knapp vorbei gegen {o}','{c} geht leer aus','Ein Tor zu wenig'], l:['{c} verliert {s} gegen {o}.','Gegen {o} fehlte {c} am Ende ein Tor: {s}.'] },
+  loss2: { h:['{c} geht leer aus','Keine Punkte gegen {o}','Ein Rückschlag für {c}'], l:['{c} verliert {s} gegen {o}.'] },
 
-  let banner = `${getLeagueName(lid).toUpperCase()} • SONNTAGS-AUSGABE`;
-  const repDates = r.mode === 'pokal' ? getPokalDates(state.year) : r.mode === 'euro' ? getUefaDates(state.year, r.ck || 'ucl') : getLeagueDatesForClub(uc.lg, (state.leagues[lid] ? state.leagues[lid].max : 34), state.year, lid);
-  const repDateStr = repDates[roundIdx] ? fmtDateShortDe(repDates[roundIdx]) : '';
-  let issueLbl = `${repDateStr ? repDateStr + ' • ' : ''}SpT ${roundIdx + 1}`;
-  if (r.mode === 'nat') { banner = `LÄNDERSPIEL-EXTRA • ${(r.natCompLabel||'NATIONALTEAM').toUpperCase()}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}Länderspiel`; }
-  else if (r.mode === 'uefa_supercup') { banner = `UEFA SUPER CUP EXTRA • EUROPA-AUFTAKT ${state.year}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}UEFA Super Cup`; }
-  else if (r.mode === 'club_wc') { banner = `FIFA KLUB-WM SONDERAUSGABE • WELTPOKAL ${state.year+1}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}FIFA Klub-WM`; }
-  else if (r.mode === 'community_shield') { banner = `FA COMMUNITY SHIELD • WEMBLEY-AUFTAKT ${state.year}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}Wembley`; }
-  else if (r.mode === 'fa_cup') { banner = `🏴󠁧󠁢󠁥󠁮󠁧󠁿 FA CUP EXTRA • ENGLANDS TRADITIONSPOKAL`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}FA Cup`; }
-  else if (r.mode === 'copa_rey') { banner = `🇪🇸 COPA DEL REY EXTRA • SPANIENS KÖNIGSPOKAL`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}Copa del Rey`; }
-  else if (r.mode === 'coppa_it') { banner = `🇮🇹 COPPA ITALIA EXTRA • ITALIENS POKALSCHLACHT`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}Coppa Italia`; }
-  else if (r.mode === 'supercopa_es') { banner = `🇪🇸 SUPERCOPA DE ESPAÑA • SAISONAUFTAKT ${state.year}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}Supercopa`; }
-  else if (r.mode === 'supercoppa_it') { banner = `🇮🇹 SUPERCOPPA ITALIANA • SAISONAUFTAKT ${state.year}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}Supercoppa`; }
-  else if (r.mode === 'supercup') { banner = `DFL-SUPERCUP SONDERAUSGABE • SAISONAUFTAKT ${state.year}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}DFL-Supercup`; }
-  else if (r.mode === 'relegation') { banner = `RELEGATIONS-EXTRA • ${r.relLeg===2?'ENTSCHEIDUNG IM RÜCKSPIEL':'HINSPIEL-THRILLER'}`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}Relegation ${r.relLeg===2?'Rückspiel':'Hinspiel'}`; }
-  else if (r.mode === 'pokal') { banner = `DFB-POKAL SONDERAUSGABE • ${(POKAL_ROUND_NAMES[roundIdx]||'POKAL').toUpperCase()}`; issueLbl = `${repDateStr ? repDateStr + ' • ' : ''}${POKAL_ROUND_NAMES[roundIdx] || 'Pokal'}`; }
-  else if (r.mode === 'uecl_po') { banner = `UECL QUALI-PLAYOFF • EUROPA-ENDSPIEL`; issueLbl = `${r.dateIso ? fmtDateShortDe(r.dateIso) + ' • ' : ''}Quali-Playoff`; }
-  else if (r.mode === 'euro') { banner = r.storyline ? `${UEFA_CFG[r.ck].short} • ${r.storyline.tag}` : `${UEFA_CFG[r.ck].name.toUpperCase()} • FLUTLICHT-EXTRA`; issueLbl = `${UEFA_CFG[r.ck].short} Abend`; }
+  cup_w: { h:['Eine Runde weiter!','{c} zieht weiter','{round}: {c} steht drin'], l:['{comp}, {roundNow}: {c} setzt sich {s} gegen {o} durch und steht {inRound}.'] },
+  cup_first: { h:['Pflicht erfüllt','Keine Blamage, kein Problem','Erste Hürde genommen'], l:['{comp}, {roundNow}: {c} gewinnt {s} gegen {o} und ist weiter dabei.'] },
+  cup_up_w: { h:['Pokalsensation!','Der Außenseiter schlägt zu','David schlägt Goliath'], l:['{c} wirft den Favoriten {o} aus dem Wettbewerb. Das {s} wird man so schnell nicht vergessen.'] },
+  cup_final_in: { h:['Finale!','Noch ein Sieg bis zum Pokal','{c} steht im Endspiel'], l:['{c} gewinnt das Halbfinale {s} gegen {o} und steht im Endspiel: {comp}, ein Spiel noch.'] },
+  cup_l: { h:['Das Aus im Pokal','Der Pokaltraum ist geplatzt','Endstation {roundNow}'], l:['{comp}, {roundNow}: {c} verliert {s} gegen {o} und ist ausgeschieden.'] },
+  cup_up_l: { h:['Blamage im Pokal','Gegen einen Kleinen gestolpert','Der Favorit fliegt raus'], l:['{c} scheitert an {o}. Ausgerechnet der Außenseiter beendet mit {s} alle Pokalträume.'] },
+  cup_semi_l: { h:['Einen Schritt vor dem Finale','So nah am Endspiel'], l:['Im Halbfinale ist Schluss: {c} verliert {s} gegen {o}. Das Endspiel findet ohne {c} statt.'] },
+  cup_win: { h:['POKALSIEGER!','Der Pokal gehört {c}!','{c} holt den Pokal!'], l:['{c} gewinnt das Endspiel {s} gegen {o}. {comp}: Der Sieger heißt {c}!'] },
+  cup_double: { h:['DAS DOUBLE!','Meister und Pokalsieger!'], l:['Erst die Meisterschaft, jetzt der Pokal: {c} gewinnt das Endspiel {s} gegen {o} und macht das Double perfekt.'] },
+  cup_lost: { h:['So nah dran','Der Pokal geht an {o}','Nur ein Spiel hat gefehlt'], l:['{c} verliert das Endspiel {s} gegen {o}. Eine große Pokalreise endet ohne Pokal.'] },
 
-  const rank = getUserRank();
-  let headline = '', lead = '';
-  const goalTexts = (r.events || []).filter(e => e.type === 'goal').slice(0, 3).map(e => `${e.min}' ${e.text.replace(/^⚽\s*TOR!\s*/,'')}`);
-  const scorerNote = goalTexts.length ? ` Für die Highlights sorgten: ${goalTexts.join(', ')}.` : '';
+  eul_w: { h:['Europa-Abend zum Genießen','Drei Punkte in Europa','{c} überzeugt international'], l:['{comp}, Ligaphase: {c} gewinnt {s} gegen {o} und steht auf Platz {erank} von 36.'] },
+  eul_d: { h:['Ein Punkt in Europa','Kein Sieger unter Flutlicht'], l:['{comp}, Ligaphase: {c} und {o} trennen sich {s}. In der Tabelle bedeutet das Platz {erank} von 36.'] },
+  eul_l: { h:['Lehrgeld in Europa','Dämpfer unter Flutlicht','{o} zeigt {c} die Grenzen'], l:['{comp}, Ligaphase: {c} verliert {s} gegen {o} und steht auf Platz {erank} von 36.'] },
+  eul_top: { h:['Direkt ins Achtelfinale!','Unter den besten Acht Europas'], l:['{comp}: Platz {erank} nach der Ligaphase. {c} überspringt die Playoffs und steht direkt im Achtelfinale.'] },
+  eul_po: { h:['Europa geht weiter!','Ab in die Playoffs'], l:['{comp}: {c} beendet die Ligaphase auf Platz {erank}. In den Playoffs geht es nun um das Achtelfinale.'] },
+  eul_out: { h:['Europa ohne {c}','Die Europareise ist zu Ende'], l:['{comp}: Platz {erank} nach der Ligaphase ist zu wenig. {c} ist ausgeschieden.'] },
+  leg1_w: { h:['Gute Karten für das Rückspiel','Hinspiel gewonnen, noch 90 Minuten'], l:['{comp}, {roundNow}: {c} gewinnt das Hinspiel {s} gegen {o}. Entschieden ist noch nichts.'] },
+  leg1_d: { h:['Alles offen vor dem Rückspiel','Das Rückspiel muss entscheiden'], l:['{comp}, {roundNow}: {c} und {o} trennen sich im Hinspiel {s}.'] },
+  leg1_l: { h:['{s}, aber noch 90 Minuten','Jetzt hilft nur ein Kraftakt'], l:['{comp}, {roundNow}: {c} verliert das Hinspiel {s} gegen {o} und muss im Rückspiel aufholen.'] },
+  ko_w: { h:['Weiter in Europa!','{c} steht {inRound}!','Die Reise geht weiter'], l:['{comp}, {roundNow}: Mit insgesamt {agg} setzt sich {c} gegen {o} durch und steht {inRound}.'] },
+  ko_w_l: { h:['Verloren und trotzdem weiter','Gezittert, gelitten, weiter'], l:['Das Rückspiel geht {s} verloren, doch insgesamt reicht es: Mit {agg} steht {c} {inRound}.'] },
+  ko_fin: { h:['FINALE!','{c} steht im Europapokal-Finale'], l:['{comp}: {c} schaltet {o} mit insgesamt {agg} aus und steht im Endspiel.'] },
+  ko_l: { h:['Aus in Europa','Die Europareise ist vorbei','Endstation {roundNow}'], l:['{comp}, {roundNow}: {c} scheitert mit insgesamt {agg} an {o}.'] },
+  ko_l_w: { h:['Gewonnen und doch ausgeschieden','Ein Sieg, der nicht reicht'], l:['Das Rückspiel gewinnt {c} zwar {s}, insgesamt ist {o} aber mit {aggR} weiter.'] },
+  eu_win: { h:['EUROPAPOKALSIEGER!','Europas Krone für {c}'], l:['{comp}: {c} gewinnt das Endspiel {s} gegen {o}. Diesen Abend vergisst der Verein nie.'] },
+  eu_lost: { h:['Das Finale verloren','Tränen nach dem Endspiel'], l:['{comp}: {c} verliert das Endspiel {s} gegen {o}. Nach dieser Reise ein bitterer Schlusspunkt.'] },
 
-  if (r.mode === 'nat') {
-    const ntHome = r.hId === r.natTeamId;
-    const ntPenW = r.pen && r.penScore ? ((ntHome && r.penScore[0] > r.penScore[1]) || (!ntHome && r.penScore[1] > r.penScore[0])) : false;
-    const ntWon = r.pen ? ntPenW : (ntHome ? r.hg > r.ag : r.ag > r.hg);
-    const ntDraw = !r.pen && r.hg === r.ag;
-    const ntOpp = ntHome ? r.aName : r.hName;
-    headline = ntWon
-      ? `LÄNDERSPIEL-JUBEL! ${(r.natName||'NATIONALTEAM').toUpperCase()} SCHLÄGT ${ntOpp.toUpperCase()} (${r.hg}:${r.ag})`
-      : ntDraw
-        ? `REMIS AUF INTERNATIONALER BÜHNE: ${(r.natName||'TEAM').toUpperCase()} ${r.hg}:${r.ag} ${ntOpp.toUpperCase()}`
-        : `DÄMPFER FÜR ${(r.natName||'NATIONALTEAM').toUpperCase()}: ${r.hg}:${r.ag} GEGEN ${ntOpp.toUpperCase()}`;
-    lead = `Vor ${r.att.toLocaleString('de-DE')} Fans zeigte die Auswahl von Nationaltrainer ${state.managerName} ein intensives Länderspiel. Bester Mann auf dem Platz: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
-  } else if (r.mode === 'uefa_supercup') {
-    headline = won ? `EUROPAS NR. 1! ${uc.name.toUpperCase()} HOLT DEN UEFA SUPER CUP!` : `UEFA SUPER CUP: ${uc.name.toUpperCase()} UNTERLIEGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
-    lead = won ? `Triumph zum europäischen Saisonauftakt! ${uc.name} bezwingt ${oppName}${r.pen?' im Elfmeterschießen':''} und sichert sich den UEFA Super Cup.` : `Knapp am europäischen Auftakttitel vorbei gegen ${oppName}.`;
-  } else if (r.mode === 'club_wc') {
-    headline = won ? `WELTKLASSE! ${uc.name.toUpperCase()} TRIUMPHIERT BEI DER FIFA KLUB-WM!` : `KLUB-WM: ${uc.name.toUpperCase()} SCHEITERT AN ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
-    lead = won ? `Auf der ganz großen Weltbühne setzt sich ${uc.name} gegen ${oppName} durch! Matchwinner: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).` : `Gegen den internationalen Kontinentalmeister ${oppName} reichte es knapp nicht.`;
-  } else if (r.mode === 'community_shield') {
-    headline = won ? `WEMBLEY BEBT! ${uc.name.toUpperCase()} GEWINNT DEN COMMUNITY SHIELD!` : `COMMUNITY SHIELD: ${uc.name.toUpperCase()} UNTERLIEGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
-    lead = `Packender englischer Saisonauftakt in Wembley vor ${r.att.toLocaleString('de-DE')} Fans! Matchwinner: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
-  } else if (r.mode === 'copa_rey' || r.mode === 'coppa_it' || r.mode === 'supercopa_es' || r.mode === 'supercoppa_it') {
-    const cTitle = r.mode === 'copa_rey' ? 'COPA DEL REY' : r.mode === 'coppa_it' ? 'COPPA ITALIA' : r.mode === 'supercopa_es' ? 'SUPERCOPA' : 'SUPERCOPPA';
-    headline = won ? `${cTitle}-TRIUMPH! ${uc.name.toUpperCase()} BEZWINGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})!` : `${cTitle}: ${uc.name.toUpperCase()} UNTERLIEGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
-    lead = `Mitreißende Pokalnacht vor ${r.att.toLocaleString('de-DE')} Fans! Bester Spieler bei ${uc.short}: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
-  } else if (r.mode === 'fa_cup') {
-    headline = won ? `FA-CUP-MAGIE! ${uc.name.toUpperCase()} SCHALTET ${oppName.toUpperCase()} AUS (${r.hg}:${r.ag})!` : `FA-CUP-AUS: ${uc.name.toUpperCase()} SCHEITERT AN ${oppName.toUpperCase()}`;
-    lead = `Englischer Pokalkampf pur vor ${r.att.toLocaleString('de-DE')} Zuschauern! Bester Mann bei ${uc.short}: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
-  } else if (r.mode === 'supercup') {
-    headline = won
-      ? `ERSTER TITEL DER SAISON! ${uc.name.toUpperCase()} GEWINNT DEN DFL-SUPERCUP!`
-      : `SUPERCUP-DRAMA: ${uc.name.toUpperCase()} UNTERLIEGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
-    lead = won
-      ? `Perfekter Start ins neue Fußballjahr! Vor ${r.att.toLocaleString('de-DE')} Fans bezwingt ${uc.name} den Rivalen ${oppName}${r.pen?' im packenden Elfmeterschießen':''}. Matchwinner: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`
-      : `Packender Saisonauftakt vor ${r.att.toLocaleString('de-DE')} Zuschauern, doch am Ende jubelt ${oppName}${r.pen?' nach dem Elfmeterschießen':''}. Jetzt gilt die volle Konzentration dem Ligastart!${scorerNote}`;
-  } else if (r.mode === 'relegation') {
-    if (r.relLeg === 2 && r.relSummary) {
-      const rs = r.relSummary;
-      headline = rs.userWonTie
-        ? (rs.isHigher ? `GERETTET! ${uc.name.toUpperCase()} BLEIBT IN DER LIGA!` : `AUFSTIEGS-WAHNSINN! ${uc.name.toUpperCase()} PACKT ES IN DER RELEGATION!`)
-        : (rs.isHigher ? `TRÄNEN NACH DEM RELEGATIONS-DRAMA: ${uc.name.toUpperCase()} STEIGT AB!` : `HERZSCHLAG-FINALE VERLOREN: ${uc.name.toUpperCase()} VERPASST DEN AUFSTIEG!`);
-      lead = `Nervenkrieg pur vor ${r.att.toLocaleString('de-DE')} Fans! Nach dem ${r.hg}:${r.ag}${rs.penTxt} im Rückspiel gegen ${oppName} fällt die endgültige Entscheidung.${scorerNote}`;
-    } else {
-      headline = won
-        ? `VORLAGE IM RELEGATIONS-HINSPIEL! ${uc.name.toUpperCase()} SCHLÄGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})`
-        : draw
-          ? `ALLES OFFEN! ${uc.short} UND ${oppName.toUpperCase()} TRENNEN SICH ${r.hg}:${r.ag}`
-          : `RÜCKSCHLAG IM HINSPIEL: ${uc.name.toUpperCase()} UNTERLIEGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
-      lead = `Knisternde Spannung vor ${r.att.toLocaleString('de-DE')} Zuschauern! Im Hinspiel der Relegation liefert ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}) eine starke Partie — das Rückspiel wird zum Endspiel!${scorerNote}`;
-    }
-  } else if (r.mode === 'pokal') {
-    headline = won
-      ? `POKAL-EKSTASE! ${uc.name.toUpperCase()} WIRFT ${oppName.toUpperCase()} RAUS (${r.hg}:${r.ag})`
-      : `POKAL-TRAUM GEPLATZT: ${uc.name.toUpperCase()} SCHEITERT AN ${oppName.toUpperCase()}`;
-    lead = won
-      ? `Vor ${r.att.toLocaleString('de-DE')} Zuschauern liefert die Elf von ${state.managerName} eine packende Pokalschlacht.${r.pen?' Im dramatischen Elfmeterschießen behalten die Nerven stand!':''} Matchwinner war ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`
-      : `Bitterer Abend für ${uc.name}: Gegen ${oppName} reicht es am Ende nicht zum Weiterkommen.${r.pen?' Erst vom Punkt fiel die Entscheidung.':''} Nun gilt der volle Fokus wieder dem Liga-Alltag.`;
-  } else if (r.mode === 'uecl_po') {
-    headline = won
-      ? `EUROPA-TICKET IM VISIER! ${uc.name.toUpperCase()} SCHLÄGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})!`
-      : draw
-        ? `ALLES OFFEN IN DER UECL-QUALI: ${uc.short} ${r.hg}:${r.ag} ${oppName.toUpperCase()}`
-        : `RÜCKSCHLAG IN DER EUROPA-QUALI: ${uc.short} VERLIERT GEGEN ${oppName.toUpperCase()}`;
-    lead = `Hochspannung im August-Playoff um die Conference League vor ${r.att.toLocaleString('de-DE')} Fans! Bester Mann auf dem Platz: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
-  } else if (r.mode === 'euro') {
-    if (r.storyline && r.storyline.kind === 'revenge') {
-      headline = won
-        ? `SÜSSE REVANCHE! ${uc.name.toUpperCase()} BEGLEICHT RECHNUNG MIT ${oppName.toUpperCase()}!`
-        : draw
-          ? `HITZIGES REVANCHE-DUELL: ${uc.short} UND ${oppName.toUpperCase()} TRENNEN SICH ${r.hg}:${r.ag}`
-          : `WIEDER GEGEN ${oppName.toUpperCase()}! ${uc.short} VERPASST DIE REVANCHE (${r.hg}:${r.ag})`;
-      lead = `Die offene Rechnung aus ${r.storyline.yearLbl} (${r.storyline.stageLabel}) elektrisierte das ganze Stadion (${r.att.toLocaleString('de-DE')} Fans)! Matchwinner: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
-    } else if (r.storyline && (r.storyline.kind === 'ex_bought' || r.storyline.kind === 'ex_sold')) {
-      headline = won
-        ? `WIEDERSEHEN GEGLÜCKT! ${uc.name.toUpperCase()} BEZWINGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})!`
-        : draw
-          ? `EMOTIONALES WIEDERSEHEN: ${uc.short} ${r.hg}:${r.ag} GEGEN ${oppName.toUpperCase()}`
-          : `BITTERES WIEDERSEHEN MIT ${r.storyline.playerName.toUpperCase()}: ${uc.short} UNTERLIEGT ${oppName.toUpperCase()}`;
-      lead = `Alle Augen richteten sich vor ${r.att.toLocaleString('de-DE')} Fans auf ${r.storyline.playerName} (${r.storyline.short}). Überragend bei ${uc.short}: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
-    } else {
-      headline = won
-        ? `EUROPA-MAGIE! ${uc.name.toUpperCase()} TRIUMPHIERT GEGEN ${oppName.toUpperCase()}!`
-        : draw
-          ? `HARTER KAMPF IN EUROPA: ${uc.short} HOLT ${r.hg}:${r.ag} GEGEN ${oppName.toUpperCase()}`
-          : `DÄMPFER AUF INTERNATIONALER BÜHNE: ${uc.short} UNTERLIEGT ${oppName.toUpperCase()}`;
-      lead = `Magischer Europapokal-Abend vor ${r.att.toLocaleString('de-DE')} Fans. ${uc.name} zeigte eine engagierte Vorstellung gegen ${oppName}, angeführt von ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
-    }
-  } else {
-    if (diff >= 3) {
-      headline = `TORFESTIVAL! ${uc.name.toUpperCase()} ÜBERROLLT ${oppName.toUpperCase()} MIT ${r.hg}:${r.ag}!`;
-      lead = `Eine Machtdemonstration der Mannschaft von ${state.managerName}! Vor ${r.att.toLocaleString('de-DE')} begeisterten Zuschauern ließ ${uc.name} dem Gegner keine Chance und springt auf Tabellenplatz ${rank}. Überragender Mann auf dem Platz: ${r.motm.name} (Note ${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
-    } else if (won && !isHome) {
-      headline = `AUSWÄRTSCOUP! ${uc.name.toUpperCase()} ENTFÜHRT DREI PUNKTE BEI ${oppName.toUpperCase()}`;
-      lead = `Abgezockt und eiskalt: ${uc.name} siegt in fremdem Stadion mit ${r.hg}:${r.ag} und klettert auf Rang ${rank}. ${r.motm.name} verdiente sich mit Note ${r.motm.grade.toFixed(1).replace('.',',')} die Bestnote.${scorerNote}`;
-    } else if (won) {
-      headline = `HEIMSIEG! ${uc.name.toUpperCase()} BEZWINGT ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
-      lead = `Wichtiger Dreier für ${state.managerName} und ${uc.name}! Vor ${r.att.toLocaleString('de-DE')} Fans sicherte sich die Mannschaft dank starker Moral (${r.moraleNow}%) den verdienten Erfolg und belegt nun Platz ${rank}.${scorerNote}`;
-    } else if (draw) {
-      headline = `PUNKTETEILUNG: ${uc.short} UND ${oppName.toUpperCase()} TRENNEN SICH ${r.hg}:${r.ag}`;
-      lead = `Kein Sieger in einer umkämpften Partie vor ${r.att.toLocaleString('de-DE')} Zuschauern. ${uc.name} bleibt damit auf Rang ${rank} in der Tabelle. Bester Akteur: ${r.motm.name} (${r.motm.grade.toFixed(1).replace('.',',')}).${scorerNote}`;
-    } else if (diff <= -3) {
-      headline = `DEBAKEL! ${uc.name.toUpperCase()} GEHT GEGEN ${oppName.toUpperCase()} UNTER (${r.hg}:${r.ag})`;
-      lead = `Schwere Kost für die Anhänger von ${uc.name}: Gegen ${oppName} setzte es eine herbe Klatsche. In der Tabelle steht der Klub auf Platz ${rank} – Trainer ${state.managerName} muss im Training sofort reagieren!${scorerNote}`;
-    } else {
-      headline = `RÜCKSCHLAG FÜR ${uc.short}: KNAPPE PLEITE GEGEN ${oppName.toUpperCase()} (${r.hg}:${r.ag})`;
-      lead = `Trotz vollem Einsatz steht ${uc.name} am Ende mit leeren Händen da. Nach dem ${r.hg}:${r.ag} rangiert das Team auf Platz ${rank} – am nächsten Spieltag soll die Wiedergutmachung folgen.${scorerNote}`;
-    }
-  }
+  poq_w: { h:['{c} ist für Europa qualifiziert!','Das Ticket ist gelöst'], l:['{comp}: Mit insgesamt {agg} setzt sich {c} gegen {o} durch und spielt in der Ligaphase.'] },
+  poq_l: { h:['Europa findet ohne {c} statt','Kurz vor Europa gestrandet'], l:['{comp}: {c} scheitert mit insgesamt {agg} an {o} und verpasst die Ligaphase.'] },
+  rel_safe: { h:['GERETTET!','Klassenerhalt in letzter Minute'], l:['Die Relegation ist gewonnen: Mit insgesamt {agg} gegen {o} bleibt {c} in der Liga.'] },
+  rel_down: { h:['Abgestiegen','Zwei Spiele, ein Albtraum'], l:['{c} verliert die Relegation mit insgesamt {agg} gegen {o} und steigt ab.'] },
+  rel_up: { h:['AUFGESTIEGEN!','Aufstieg im Nachsitzen!'], l:['{c} gewinnt die Relegation mit insgesamt {agg} gegen {o} und steigt auf.'] },
+  rel_miss: { h:['Einen Schritt zu kurz','Der Aufstieg war so nah'], l:['{c} verliert die Relegation mit insgesamt {agg} gegen {o} und verpasst den Aufstieg.'] },
 
-  // 2. Statement & Analyse zu den aktuellen Ergebnissen der ANDEREN Mannschaften
-  const statements = [];
-  let roundMatches = [];
-  if (r.mode === 'league' && state.leagues[lid] && state.leagues[lid].sched[roundIdx]) {
-    roundMatches = state.leagues[lid].sched[roundIdx];
-  } else if (r.mode === 'pokal' && ensurePokal().rounds[roundIdx]) {
-    roundMatches = ensurePokal().rounds[roundIdx];
-  } else if (r.mode === 'euro' && r.ck && roundIdx < 8 && state.europa[r.ck].leagueRounds[roundIdx]) {
-    roundMatches = state.europa[r.ck].leagueRounds[roundIdx];
-  }
-
-  const otherPlayed = roundMatches.filter(m => m.hg !== null && m.ag !== null && !(m.h === r.hId && m.a === r.aId));
-  if (otherPlayed.length) {
-    const goalFest = [...otherPlayed].sort((a, b) => (b.hg + b.ag) - (a.hg + a.ag))[0];
-    if (goalFest && (goalFest.hg + goalFest.ag) >= 4) {
-      statements.push(`<strong>Torfestival der Konkurrenz:</strong> Beim spektakulären <strong>${getClubInfo(goalFest.h).name} ${goalFest.hg}:${goalFest.ag} ${getClubInfo(goalFest.a).name}</strong> fielen gleich ${goalFest.hg + goalFest.ag} Treffer – die Zuschauer kamen voll auf ihre Kosten.`);
-    }
-    let bestUpset = null, bestUpsetVal = 0;
-    otherPlayed.forEach(m => {
-      if (m.hg === m.ag) return;
-      const wId = m.hg > m.ag ? m.h : m.a, lId = m.hg > m.ag ? m.a : m.h;
-      const wC = getClubInfo(wId), lC = getClubInfo(lId);
-      const wStr = getTeamStr(wId), lStr = getTeamStr(lId);
-      const wLg = wC && typeof wC.lg === 'number' ? wC.lg : 1;
-      const lLg = lC && typeof lC.lg === 'number' ? lC.lg : 1;
-      if (wLg < lLg) return;
-      const isLowerTierWin = wLg > lLg;
-      const strGap = lStr - wStr;
-      if (isLowerTierWin || strGap >= 5) {
-        const scoreVal = (isLowerTierWin ? (wLg - lLg) * 10 : 0) + Math.max(0, strGap);
-        if (scoreVal > bestUpsetVal) {
-          bestUpsetVal = scoreVal;
-          bestUpset = { w: wC, l: lC, sc: `${m.hg}:${m.ag}` };
-        }
-      }
-    });
-    if (bestUpset) {
-      statements.push(`<strong>Überraschung des Spieltags:</strong> Außenseiter <strong>${bestUpset.w.name}</strong> schockt Favorit ${bestUpset.l.name} (${bestUpset.sc}) und sorgt für mächtig Wirbel in den Sportredaktionen!`);
-    } else {
-      const bigWin = [...otherPlayed].sort((a, b) => Math.abs(b.hg - b.ag) - Math.abs(a.hg - a.ag))[0];
-      if (bigWin && Math.abs(bigWin.hg - bigWin.ag) >= 2) {
-        const wClub = bigWin.hg > bigWin.ag ? getClubInfo(bigWin.h) : getClubInfo(bigWin.a);
-        const lClub = bigWin.hg > bigWin.ag ? getClubInfo(bigWin.a) : getClubInfo(bigWin.h);
-        statements.push(`<strong>Ausrufezeichen der Konkurrenz:</strong> ${wClub.name} setzte sich souverän gegen ${lClub.name} (${bigWin.hg}:${bigWin.ag}) durch und untermauerte seine Ambitionen.`);
-      }
-    }
-  }
-
-  let quoteText = '', quoteAuthor = 'Experten-Kommentar • Der Fußball-Bote';
-  const facts = [];
-  if (r.mode === 'league') {
-    const stAll = getStandingsByMode(lid, 'all');
-    const stHome = getStandingsByMode(lid, 'home');
-    const stAway = getStandingsByMode(lid, 'away');
-    const leader = stAll[0], second = stAll[1], bottom = stAll[stAll.length - 1];
-    const gap = leader && second ? (leader.pts - second.pts) : 0;
-
-    if (leader) {
-      const leadMatch = roundMatches.find(m => m.h === leader.club.id || m.a === leader.club.id);
-      const leadRes = leadMatch && leadMatch.hg !== null ? ` (${getClubInfo(leadMatch.h).short} ${leadMatch.hg}:${leadMatch.ag} ${getClubInfo(leadMatch.a).short})` : '';
-      statements.push(`<strong>Blick auf die Spitze:</strong> <strong>${leader.club.name}</strong> führt die ${getLeagueShort(lid)} mit <strong>${leader.pts} Punkten</strong> an${leadRes} – ${gap === 0 ? `punktgleich vor Verfolger ${second.club.name}!` : `${gap} Zähler vor ${second.club.name}.`}`);
-    }
-    if (bottom) {
-      facts.push(`👑 Tabellenführer: <strong>${leader.club.short}</strong> (${leader.pts} Pkt)`);
-      if (stHome[0] && stHome[0].p > 0) facts.push(`🏠 Heimstärkstes Team: <strong>${stHome[0].club.short}</strong> (${stHome[0].pts} Pkt)`);
-      if (stAway[0] && stAway[0].p > 0) facts.push(`🚌 Auswärts-Macht: <strong>${stAway[0].club.short}</strong> (${stAway[0].pts} Pkt)`);
-      facts.push(`🚨 Schlusslicht: <strong>${bottom.club.short}</strong> (${bottom.pts} Pkt)`);
-    }
-
-    let topSc = null;
-    Object.values(state.clubs).filter(c => getClubLid(c) === lid).forEach(c => {
-      c.squad.forEach(p => { if (p.lgGoals > 0 && (!topSc || p.lgGoals > topSc.g)) topSc = { name: p.name, cl: c.short, g: p.lgGoals }; });
-    });
-    if (topSc) facts.push(`⚽ Torjäger-Spitze: <strong>${topSc.name}</strong> (${topSc.cl}, ${topSc.g} Tore)`);
-
-    if (won && rank <= 2) {
-      quoteText = `„Bei den heutigen Ergebnissen der Konkurrenz war dieser Sieg Gold wert! ${uc.name} sendet ein klares Signal an die gesamte ${getLeagueShort(lid)}.“`;
-      quoteAuthor = `🎙️ ${state.managerName} (Pressekonferenz nach dem Spiel)`;
-    } else if (won) {
-      quoteText = `„Die Ergebnisse auf den anderen Plätzen zeigen, wie eng die Liga ist. Umso wichtiger, dass wir unsere Hausaufgaben gemacht und die drei Punkte eingefahren haben!“`;
-      quoteAuthor = `🎙️ ${state.managerName} im Interview mit dem Fußball-Boten`;
-    } else if (draw) {
-      quoteText = `„Mit Blick auf die anderen Endergebnisse ist dieser Punkt durchaus etwas wert – jetzt müssen wir im nächsten Spiel aber wieder dreifach nachlegen.“`;
-      quoteAuthor = `🎙️ ${state.managerName} nach Abpfiff`;
-    } else {
-      quoteText = `„Die Konkurrenz hat heute teilweise gepunktet – solche Aussetzer dürfen wir uns nicht noch einmal leisten. In der Trainingswoche wird Tacheles geredet!“`;
-      quoteAuthor = `🎙️ ${state.managerName} (deutlich bedient nach der Partie)`;
-    }
-  } else if (r.mode === 'pokal') {
-    quoteText = won
-      ? `„Der Pokal schreibt seine eigenen Gesetze – und heute haben wir ein ganz dickes Kapitel hinzugefügt! Die anderen Ergebnisse zeigen, dass hier jeder jeden schlagen kann.“`
-      : `„Im Pokal gibt es keine zweite Chance. Glückwunsch an ${oppName}, wir richten den Blick ab morgen sofort wieder auf die Liga.“`;
-    quoteAuthor = `🎙️ ${state.managerName} in der Pokal-Mixed-Zone`;
-  } else {
-    quoteText = won
-      ? `„Solche Europapokal-Abende vergisst man nie! Bei den engen Resultaten in der 36er-Liga ist jeder Sieg ein Riesenschritt Richtung Achtelfinale.“`
-      : `„International wird jeder kleine Fehler sofort bestraft. In der 36er-Ligaphase bleibt aber noch alles drin!“`;
-    quoteAuthor = `🎙️ ${state.managerName} nach dem Flutlicht-Abend`;
-  }
-
-  if (r.pkSnap && r.pkSnap.quoteText) {
-    const pkReaction = won
-      ? `<strong>Rückblick auf die Pressekonferenz:</strong> Vor dem Spiel sagte ${state.managerName}: ${r.pkSnap.quoteText} — und auf dem Platz lieferte die Mannschaft genau das ab!`
-      : draw
-        ? `<strong>Rückblick auf die Pressekonferenz:</strong> ${state.managerName} hatte vorab erklärt: ${r.pkSnap.quoteText} — am Ende reichte es immerhin zu einem Punkt.`
-        : `<strong>Nachgefragt zur Pressekonferenz:</strong> Vor dem Anpfiff kündigte ${state.managerName} noch an: ${r.pkSnap.quoteText} — nach dem ${r.hg}:${r.ag} dürften diese Worte noch nachhallen.`;
-    statements.unshift(pkReaction);
-    if (r.pkSnap.isProvoke) {
-      quoteText = r.pkSnap.quoteText;
-      quoteAuthor = won
-        ? `🎙️ ${state.managerName} (hatte vor dem Spiel Recht behalten!)`
-        : `🎙️ ${state.managerName} (Zitat aus der Vorab-PK — jetzt in der Kritik)`;
-    }
-  }
-
-  // Klatschspalte: private Ereignisse des Trainers stehen in der nächsten Ausgabe
-  if (state.priv && state.priv.gossip) {
-    statements.unshift(`<strong>Klatsch &amp; Tratsch:</strong> ${state.priv.gossip}`);
-    state.priv.gossip = null;
-  }
-
-  const totw = r.mode === 'league' ? buildTeamOfTheWeek(lid, roundIdx, r) : null;
+  sc_w: { h:['Der erste Titel ist da!','{c} holt den {title}!'], l:['{c} gewinnt den {title} {s} gegen {o}. So darf eine Saison beginnen.'] },
+  sc_l: { h:['Kein Titel zum Auftakt','Der {titleN} geht an {o}'], l:['{c} verliert das Spiel um den {title} {s} gegen {o}. Lange ärgern gilt nicht, die Saison fängt erst an.'] },
+  wc_g_w: { h:['Guter Auftritt bei der Klub-WM','Die Welt schaut auf {c}'], l:['Klub-WM, Gruppenphase: {c} gewinnt {s} gegen {o}.'] },
+  wc_g_d: { h:['Klub-WM: Ein Punkt gegen {o}'], l:['Klub-WM, Gruppenphase: {c} und {o} trennen sich {s}.'] },
+  wc_g_l: { h:['Klub-WM: Niederlage gegen {o}'], l:['Klub-WM, Gruppenphase: {c} verliert {s} gegen {o}.'] },
+  wc_g_in: { h:['Halbfinale bei der Klub-WM!'], l:['Die Gruppenphase ist überstanden: {c} steht im Halbfinale der Klub-WM.'] },
+  wc_g_out: { h:['Klub-WM: Aus in der Gruppe'], l:['Für {c} ist die Klub-WM nach der Gruppenphase vorbei.'] },
+  wc_sf_w: { h:['Finale bei der Klub-WM!'], l:['{c} gewinnt das Halbfinale {s} gegen {o} und spielt um den Titel des Klub-Weltmeisters.'] },
+  wc_sf_l: { h:['Klub-WM: Aus im Halbfinale'], l:['{c} verliert das Halbfinale der Klub-WM {s} gegen {o}.'] },
+  wc_win: { h:['KLUB-WELTMEISTER!','{c} ist Weltmeister!'], l:['{c} gewinnt das Endspiel der Klub-WM {s} gegen {o} und darf sich beste Mannschaft der Welt nennen.'] },
+  wc_lost: { h:['Klub-WM: Im Finale geschlagen'], l:['{c} verliert das Endspiel der Klub-WM {s} gegen {o}.'] },
+  nat_w: { h:['Länderspielsieg gegen {o}','{c} überzeugt gegen {o}'], l:['{ncomp}: {c} schlägt {o} mit {s}.'] },
+  nat_d: { h:['Remis gegen {o}','Kein Sieger im Länderspiel'], l:['{ncomp}: {c} und {o} trennen sich {s}.'] },
+  nat_l: { h:['Niederlage gegen {o}','Dämpfer für {c}'], l:['{ncomp}: {c} verliert {s} gegen {o}.'] },
+  nat_in: { h:['Die nächste Runde ist erreicht!','{c} bleibt im Turnier!'], l:['{ncomp}: Nach dem {s} gegen {o} ist {c} eine Runde weiter.'] },
+  nat_out: { h:['Das Turnier ist vorbei','{c} fährt nach Hause'], l:['{ncomp}: Nach dem {s} gegen {o} ist {c} ausgeschieden.'] },
+  nat_win: { h:['TITEL FÜR {C}!','{c} holt den Titel!'], l:['{ncomp}: {c} gewinnt das Endspiel {s} gegen {o}.'] },
+  nat_lost: { h:['Im Finale geschlagen','So nah am Titel'], l:['{ncomp}: {c} verliert das Endspiel {s} gegen {o}.'] },
+  pending: { h:['Erste Meldung: {c} {s}'], l:['{c} hat gespielt: {s} gegen {o}. Die übrigen Partien des Spieltags laufen noch, die fertige Ausgabe erscheint danach.'] }
+};
+/* Zitate: erst nach Art der Lage, sonst nach Ergebnis, Stimmung in der Kabine und Rückhalt im Vorstand */
+const PAPER_QUOTES = {
+  feier: ['Heute rede ich nicht über Taktik. Heute wird gefeiert.','Das haben sich die Jungs über Monate verdient.','Fragen Sie mich morgen wieder. Heute tanzt sogar der Zeugwart.'],
+  trauer: ['Das tut weh, und das darf es auch. Die Verantwortung trage ich.','Ich habe heute keine Ausreden. Wir waren nicht gut genug.','Ich denke gerade an alle, die für diesen Verein arbeiten.'],
+  rettung: ['Mir ist ein Stein vom Herzen gefallen. Den hat man bis in die Geschäftsstelle gehört.','Das ist kein Titel, aber es fühlt sich so an.'],
+  aus: ['Heute waren die anderen besser. So einfach ist das, und so bitter.','Wir hatten uns viel vorgenommen. Jetzt müssen wir das schlucken.','Glückwunsch an den Gegner. Mehr habe ich heute nicht.'],
+  weiter: ['Weiter ist weiter. Den Gegner nehmen wir, wie er kommt.','Ein schöner Abend, mehr nicht. Gewonnen ist noch nichts.','Die Mannschaft wollte das heute mehr.'],
+  hinspiel: ['Halbzeit, mehr ist das nicht. Entschieden wird es im Rückspiel.','Wir wissen, was uns erwartet. Die anderen aber auch.'],
+  entlassen: ['Ich wünsche dem Verein alles Gute. Mehr sage ich heute nicht.'],
+  ende: ['Jetzt machen wir zwei Wochen gar nichts. Danach reden wir über die neue Saison.','Am Ende lügt die Tabelle nicht.'],
+  w_gut: ['Heute zahlt der Zeugwart. Er weiß es noch nicht.','So macht mir der Beruf Spaß.','Die Kabine ist laut, die Musik ist schlecht. Alles ist gut.'],
+  w_mau: ['Das war ein Anfang. Mehr nicht, aber auch nicht weniger.','Die Jungs haben gezeigt, dass sie noch da sind.','Ein Sieg heilt nicht alles. Aber er hilft.'],
+  w_druck: ['Ich lese keine Zeitung. Auch Ihre nicht.','Heute schlafe ich besser. Nur heute.','Die Mannschaft hat die Antwort gegeben, nicht ich.'],
+  w: ['Drei Punkte, sauber gearbeitet, weiter geht es.','Das war ordentlich. Wir können es noch besser.','Ich bin zufrieden. Das sage ich nicht oft.'],
+  d_druck: ['Ein Punkt ist ein Punkt. Was Sie daraus machen, ist Ihre Sache.','Wir hätten mehr gebraucht, das weiß jeder in der Kabine.'],
+  d: ['Mit dem Punkt kann ich leben, mit der Chancenverwertung nicht.','Das war gerecht, auch wenn es mir nicht gefällt.','Einen Punkt nehmen wir mit, zwei haben wir liegen lassen.'],
+  l_gut: ['Das passiert. Die Stimmung lasse ich mir davon nicht verderben.','Heute war nicht unser Tag. Am Montag geht es weiter.'],
+  l_schutz: ['Ich stelle mich vor die Jungs. Kritik bitte an mich.','Die Mannschaft ist verunsichert. Da helfen keine lauten Worte.'],
+  l_druck: ['Nächste Frage.','Über meine Zukunft entscheiden andere. Ich bereite das Training vor.','Die Kabine steht. Fragen Sie die.'],
+  l: ['Wir haben die einfachen Dinge nicht gut gemacht.','Das müssen wir uns ankreiden lassen.','Darüber werden wir am Montag sprechen. Ausführlich.'],
+  nat_w: ['Mit dieser Gruppe zu arbeiten, ist eine Freude.','Das Trikot ist schwer, heute haben es alle getragen.'],
+  nat_d: ['Ein Länderspiel mit Licht und Schatten.'],
+  nat_l: ['Auf diesem Niveau wird jeder Fehler bestraft.']
+};
+/* ---------- DER FUSSBALL-BOTE: LAGE ERKENNEN UND AUSGABE BAUEN ---------- */
+const PAPER_NUM = ['null','ein','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'];
+function paperNum(n) { return PAPER_NUM[n] || String(n); }
+function paperCnt(n, one, many) { return n === 1 ? one : `${paperNum(n)} ${many}`; }
+function paperCap(s) { s = String(s); return s.charAt(0).toUpperCase() + s.slice(1); }
+function paperName(c) {
+  if (!c) return 'der Gegner';
+  const fix = { fcb:'Bayern', bvb:'Dortmund', svw:'Werder', hsv:'Hamburg', bsc:'Hertha', h96:'Hannover', f95:'Düsseldorf', sgf:'Fürth', m60:'1860 München', rbl:'Leipzig', fcu:'Union Berlin', lev:'Leverkusen', tsg:'Hoffenheim', stp:'St. Pauli', bmg:'Gladbach', prm:'Münster', sgd:'Dresden', dsc:'Bielefeld', ebs:'Braunschweig', hro:'Rostock', rwe:'Essen', msv:'Duisburg', wma:'Mannheim', aac:'Aachen', ksv:'Kiel', ksc:'Karlsruhe', d98:'Darmstadt', svww:'Wiesbaden', fce:'Cottbus', aue:'Aue', ssv:'Regensburg', vik:'Viktoria Köln', sge:'Frankfurt' };
+  const raw = typeof DE_CLUBS_RAW !== 'undefined' ? DE_CLUBS_RAW.find(x => x[0] === c.id) : null;
+  if (fix[c.id] && raw && raw[2] === c.name) return fix[c.id];
+  const s = String(c.name || '').replace(/^(1\. )?(FC|SV|VfB|VfL|SC|FSV|SSV|RB|TSV|AFC|SSC|UD|CA|RCD) (?=\S)/, '').replace(/ (0\d|1846)$/, '').trim();
+  return s.length > 2 && !/^(II|\d+)/.test(s) ? s : String(c.name || '');
+}
+// Tabelle nach Spieltag upTo, direkt aus dem Spielplan gerechnet (gleiche Reihenfolge wie getStandings)
+function getPaperTable(lid, upTo) {
+  const lo = state.leagues[lid], map = {};
+  Object.values(state.clubs).forEach(c => { if (getClubLid(c) === lid) map[c.id] = { id: c.id, u23: !!c.u23, p:0, gf:0, ga:0, pts:0 }; });
+  (lo && lo.sched || []).slice(0, upTo + 1).forEach(rd => rd.forEach(m => {
+    const h = map[m.h], a = map[m.a];
+    if (m.hg === null || m.ag === null || !h || !a) return;
+    h.p++; a.p++; h.gf += m.hg; h.ga += m.ag; a.gf += m.ag; a.ga += m.hg;
+    if (m.hg > m.ag) h.pts += 3; else if (m.hg < m.ag) a.pts += 3; else { h.pts++; a.pts++; }
+  }));
+  return Object.values(map).sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+}
+// Was in welcher Liga vergeben wird. cl und eu nennen nur Plätze, die unabhängig vom Pokalsieger sicher reichen.
+function getPaperZones(lid, n) {
+  if (lid === 'pl1') return { cl:4, eu:8, euMax:9, down:18 };
+  if (lid === 'eng_ch') return { up:2, play:6, upL:'pl1', down:99 };
+  if (lid === 'es1') return { cl:4, eu:9, euMax:10, down:18, green:true };
+  if (lid === 'it1') return { cl:4, eu:8, euMax:9, down:18, green:true };
+  const t = getLeagueTier(lid);
+  if (t === 1) return { cl:4, eu:6, euMax:7, rel:16, down:17 };
+  if (t === 2) return { up:2, play:3, upL:'bl1', rel:16, down:17 };
+  if (t === 3) return { up:2, play:3, upL:'bl2', down:17, noU23:true };
+  const par = LEAGUE_MAP[lid] && LEAGUE_MAP[lid].parent;
+  return { up:1, upL: t === 4 ? 'bl3' : par, down: t === 4 ? n - 3 : 99 };
+}
+// Rechnerisch sichere Aussagen: "sicher" erst, wenn niemand mehr vorbeikommt, "verpasst" erst, wenn genug Teams uneinholbar sind
+function getPaperFlags(rows, uid, z, max) {
+  const me = rows.find(x => x.id === uid); if (!me) return null;
+  const done = rows.every(x => x.p >= max), rk = rows.indexOf(me) + 1;
+  const list = z.noU23 ? rows.filter(x => !x.u23 || x.id === uid) : rows, rkUp = list.indexOf(me) + 1;
+  const myMax = me.pts + 3 * (max - me.p);
+  const sure = (arr, k) => done ? arr.indexOf(me) < k : arr.filter(x => x !== me && x.pts + 3 * (max - x.p) >= me.pts).length < k;
+  const gone = (arr, k) => done ? arr.indexOf(me) >= k : arr.filter(x => x !== me && x.pts > myMax).length >= k;
+  const mayUp = z.up && !(z.noU23 && me.u23);
+  const lastSafe = (z.rel || z.down) - 1, lastRel = z.down - 1;
   return {
-    type: r.mode,
-    lidOrComp: r.mode === 'euro' ? r.ck : r.mode === 'pokal' ? 'pokal' : lid,
-    roundIdx,
-    season: `${state.year}/${(state.year + 1) % 100}`,
-    banner, issueLbl, headline, lead, statements, quoteText, quoteAuthor, facts, totw,
-    userClubId: uid
+    rk, rkUp, pts: me.pts, p: me.p, rem: max - me.p, done, mayUp,
+    title: sure(rows, 1), titleLost: gone(rows, 1),
+    up: !!mayUp && sure(list, z.up), upLost: !!mayUp && gone(list, z.play || z.up),
+    cl: !!z.cl && sure(rows, z.cl), eu: !!z.eu && sure(rows, z.eu),
+    safe: z.down < 99 && sure(rows, lastSafe), down: z.down < 99 && gone(rows, lastRel)
   };
 }
+function getPaperSeries(lid, uid, upTo) {
+  const res = [];
+  (state.leagues[lid].sched || []).slice(0, upTo + 1).forEach(rd => {
+    const m = rd.find(x => x.h === uid || x.a === uid);
+    if (m && m.hg !== null) { const d = m.h === uid ? m.hg - m.ag : m.ag - m.hg; res.push(d > 0 ? 'w' : d < 0 ? 'l' : 'd'); }
+  });
+  const run = (arr, ok) => { let n = 0; for (let i = arr.length - 1; i >= 0 && ok(arr[i]); i--) n++; return n; };
+  const prev = res.slice(0, -1);
+  return { wins: run(res, x => x === 'w'), unb: run(res, x => x !== 'l'), less: run(res, x => x !== 'w'), loss: run(res, x => x === 'l'),
+    prevUnb: run(prev, x => x !== 'l'), prevLess: run(prev, x => x !== 'w') };
+}
+// Tore des Spiels mit Zwischenständen, ohne Elfmeterschießen und Toto
+function getPaperGoals(r, isHome) {
+  const list = (r.events || []).filter(e => e.type === 'goal' && String(e.text).startsWith('⚽')).map(e => {
+    const t = String(e.text).replace(/^⚽\s*(TOR!\s*)?/, ''), i = t.lastIndexOf(' (');
+    return { min: e.min, mine: (e.team === 'h') === isHome, name: (i > 0 ? t.slice(0, i) : t).trim() };
+  }).sort((a, b) => a.min - b.min);
+  const my = list.filter(g => g.mine).length, op = list.length - my, myG = isHome ? r.hg : r.ag, opG = isHome ? r.ag : r.hg;
+  if (my !== myG || op !== opG) return null;
+  let a = 0, b = 0, led = 0, behind = 0;
+  const top = {};
+  list.forEach(g => { if (g.mine) { a++; top[g.name] = (top[g.name] || 0) + 1; } else b++; g.diff = a - b; led = Math.max(led, a - b); behind = Math.max(behind, b - a); });
+  let key = null;
+  const sign = Math.sign(my - op);
+  if (sign) for (let i = list.length - 1; i >= 0; i--) { if (Math.sign(list[i].diff) !== sign) break; key = list[i]; }
+  const hat = Object.entries(top).filter(([, n]) => n >= 3).sort((x, y) => y[1] - x[1])[0] || null;
+  return { list, led, behind, key, hat };
+}
+function pickPaperText(code, part, arr) {
+  if (!arr || !arr.length) return '';
+  if (!Array.isArray(state.paperLog)) state.paperLog = [];
+  const log = state.paperLog, keyOf = i => `${code}.${part}.${i}`;
+  const fresh = arr.map((_, i) => i).filter(i => !log.includes(keyOf(i)));
+  const i = fresh.length ? fresh[Math.floor(Math.random() * fresh.length)] : arr.map((_, j) => j).sort((x, y) => log.lastIndexOf(keyOf(x)) - log.lastIndexOf(keyOf(y)))[0];
+  log.push(keyOf(i));
+  if (log.length > 90) log.splice(0, log.length - 90);
+  return arr[i];
+}
+function fillPaper(t, v) { return String(t || '').replace(/\{(\w+)\}/g, (_, k) => v[k] === undefined || v[k] === null ? '' : String(v[k])).replace(/(gegen|und|schlägt|mit) (Schweiz|Türkei|Niederlande|USA|Ukraine|Slowakei|Elfenbeinküste|Tschechische Republik)(?=[\s.,:!]|$)/g, '$1 die $2').replace('mit die Nie', 'mit den Nie').replace('mit die ', 'mit der ').replace(/\s+([.,:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim(); }
 
-function buildNewspaperBodyHtml(np) {
-  if (!np) return '';
-  let roundMatches = [];
-  if (np.type === 'league' && state.leagues[np.lidOrComp] && state.leagues[np.lidOrComp].sched[np.roundIdx]) {
-    roundMatches = state.leagues[np.lidOrComp].sched[np.roundIdx];
-  } else if (np.type === 'pokal' && ensurePokal().rounds[np.roundIdx]) {
-    roundMatches = ensurePokal().rounds[np.roundIdx].slice(0, 16);
-  } else if (np.type === 'euro' && np.roundIdx < 8 && state.europa[np.lidOrComp] && state.europa[np.lidOrComp].leagueRounds[np.roundIdx]) {
-    roundMatches = state.europa[np.lidOrComp].leagueRounds[np.roundIdx].slice(0, 12);
+// Liefert alle zutreffenden Lagen mit Gewicht. Die schwerste wird Schlagzeile.
+function getPaperLeagueSituation(r, x, v) {
+  const lid = r.lid, lo = state.leagues[lid], max = lo.max, ri = r.roundIdx, out = [], add = (w, code, fam) => out.push({ w, code, fam: fam || code });
+  const rows = getPaperTable(lid, ri), before = getPaperTable(lid, ri - 1), n = rows.length, z = getPaperZones(lid, n);
+  const now = getPaperFlags(rows, x.uid, z, max), old = getPaperFlags(before, x.uid, z, max);
+  const ser = getPaperSeries(lid, x.uid, ri), b = state.board && state.board.clubId === x.uid ? state.board : null, goal = b && b.goal;
+  const res = x.res, last = now.rem === 0, prevRk = ri > 0 ? old.rk : null;
+  const nameAt = i => rows[i] ? paperName(getClubInfo(rows[i].id)) : '', pt = k => paperCnt(k, 'ein Punkt', 'Punkte'), ptD = k => paperCnt(k, 'einem Punkt', 'Punkten');
+  const gapTop = rows[0].pts - now.pts, gapSec = rows[1] ? now.pts - rows[1].pts : 0;
+  const ranks = []; for (let k = Math.max(0, ri - 9); k <= ri; k++) ranks.push(getPaperTable(lid, k).findIndex(c => c.id === x.uid) + 1);
+  const bestBefore = Math.min(...ranks.slice(0, -1).concat(99));
+  const spt = k => paperCnt(k, 'einen Spieltag', 'Spieltage');
+  Object.assign(v, {
+    rank: now.rk, pts: now.pts, two: nameAt(1), lead: nameAt(0), rem: spt(now.rem), Rem: paperCap(spt(now.rem)), RemN: paperCap(paperCnt(now.rem, 'ein Spieltag', 'Spieltage')),
+    gapT: ptD(gapSec), Gap: paperCap(pt(gapSec)), up: z.upL ? getLeagueName(z.upL) : '', nS: paperCnt(ser.less, 'einem Spiel', 'Spielen'), NS: paperCap(paperCnt(ser.less, 'ein Spiel', 'Spiele')),
+    drop: bestBefore <= now.rk - 5 ? `Vor Wochen noch Platz ${bestBefore}, jetzt Platz ${now.rk}. ` : ''
+  });
+  v.raceT = gapTop === 0 ? (now.rk === 1 ? (gapSec === 0 ? `Punktgleich mit ${nameAt(1)}, nur die Tore entscheiden.` : `${paperCap(pt(gapSec))} Vorsprung auf ${nameAt(1)}.`) : `Punktgleich mit ${nameAt(0)}, nur die Tore entscheiden.`) : `${paperCap(pt(gapTop))} Rückstand auf ${nameAt(0)}.`;
+  const zone = z.down < 99 ? (z.rel || z.down) : 99, inZone = now.rk >= zone, wasZone = prevRk !== null && prevRk >= zone;
+  const danger = ranks.slice(-8).some(k => k >= zone - 1) || (goal && goal.targetRank >= n - 4);
+  const follow = (w, code) => add(w, code);
+
+  if (b && b.sacked) add(100, 'sacked');
+  if (now.title && !old.title) {
+    if (now.mayUp && !old.up) add(96, 'promoted_title', 'title'); else add(96, last ? 'title_last' : 'title_early', 'title');
+  } else if (now.title) { if (last) add(88, 'title_hand', 'title'); else follow(76, 'title_follow'); }
+  if (now.up && !old.up && !(now.title && !old.title)) add(92, 'promoted', 'up');
+  else if (now.up && !now.title && !last) follow(74, 'promoted_follow');
+  if (now.down && !old.down) { if (!z.green) add(94, 'down', 'down'); else if (last) add(94, 'down_green', 'down'); }
+  else if (now.down && !z.green) follow(77, 'down_follow');
+  if (last) {
+    if (z.rel && now.rk === z.rel) add(90, 'relegation', 'end');
+    if (now.mayUp && z.play && !now.up && now.rkUp <= z.play) add(90, lid === 'eng_ch' ? 'playoff_en' : 'playoff_up', 'end');
+    if (!now.title && now.rk === 2 && gapTop <= 4 && !now.mayUp) { v.fehl = gapTop === 0 ? 'fehlten nur' : gapTop === 1 ? 'fehlte' : 'fehlten'; v.gapT = gapTop === 0 ? 'ein paar Tore' : pt(gapTop); add(86, 'vize', 'end'); }
+    if (z.euMax && now.rk > z.eu && now.rk <= z.euMax) add(78, 'eu_maybe', 'eu');
+    if (!goal || now.rk <= goal.targetRank) add(70, 'end_good', 'end'); else if (now.rk <= goal.minRank) add(70, 'end_ok', 'end'); else if (!now.down) add(70, 'end_bad', 'end');
+  }
+  if (now.titleLost && !old.titleLost && ri >= max * 0.6 && !(last && now.rk === 2 && gapTop <= 4) && before[0] && before[0].pts - old.pts <= 7) add(84, 'title_lost', 'race');
+  if (now.upLost && !old.upLost && ri >= max * 0.6 && old.rkUp <= (z.play || z.up) + 3) add(83, 'up_lost', 'race');
+  if (now.safe && !old.safe && danger) add(82, 'safe', 'fight');
+  if (now.cl && !old.cl && !now.title) add(goal && goal.targetRank <= 2 ? 44 : 80, 'cl', 'eu');
+  else if (now.eu && !old.eu && !now.cl) add(goal && goal.targetRank < 6 ? 43 : 79, 'eu', 'eu');
+  if (b && b.paperEvt === 'ok') add(75, 'ulti_ok', 'board');
+  else if (b && b.ultimatum && b.ultimatum.ptsEarned === 0 && b.ultimatum.gamesLeft === 3) add(75, 'ulti_new', 'board');
+  else if (b && b.ultimatum) { v.uP = pt(Math.max(1, b.ultimatum.minPts - b.ultimatum.ptsEarned)); v.uG = b.ultimatum.gamesLeft === 1 ? 'dem nächsten Spiel' : `${paperNum(b.ultimatum.gamesLeft)} Spielen`; add(67, 'ulti_run', 'board'); }
+  if (ser.prevLess >= 5 && res === 'w') { v.nS = paperCnt(ser.prevLess, 'einem Spiel', 'Spielen'); add(68, 'relief', 'run'); }
+  if (ser.prevUnb >= 8 && res === 'l') { v.nS = paperCnt(ser.prevUnb, 'ein Spiel', 'Spiele') ; add(68, 'snapped', 'run'); }
+  if (ser.less >= 5) add(66, ser.less >= 11 ? 'crisis3' : ser.less >= 8 ? 'crisis2' : 'crisis1', 'run');
+  else if (ser.loss >= 3) { v.nO = ({3:'dritte',4:'vierte'})[ser.loss]; add(56, 'losing', 'run'); }
+  if (ri === Math.floor(max / 2) - 1 && now.rk === 1) add(69, 'herbst', 'top');
+  if (x.derby && ri >= 0) add(64, 'derby_' + res, 'match');
+  if (ri >= 3 && !last && !now.title) {
+    if (now.rk === 1 && prevRk > 1) add(63, 'top_new', 'top');
+    if (prevRk === 1 && now.rk > 1) add(58, 'top_lost', 'top');
+  }
+  if (ri >= 5 && !last && !now.down) {
+    if (inZone && !wasZone) add(62, 'drop_in', 'fight');
+    if (!inZone && wasZone && !now.safe) add(61, 'drop_out', 'fight');
+  }
+  if (ri === 0) add(60, 'start_' + res, 'match');
+  if (ser.wins >= 4) { v.nO = ser.wins <= 12 ? ['','','','','vierte','fünfte','sechste','siebte','achte','neunte','zehnte','elfte','zwölfte'][ser.wins] : ser.wins + '.'; v.NSi = paperCap(paperCnt(ser.wins, 'ein Sieg', 'Siege')); add(57, 'win_run', 'run'); }
+  else if (ser.unb >= 8) { v.nS = paperCnt(ser.unb, 'einem Spiel', 'Spielen'); v.NS = paperCap(paperCnt(ser.unb, 'ein Spiel', 'Spiele')); add(55, 'unbeaten', 'run'); }
+  if (now.rem > 0 && now.rem <= 7) {
+    if (!now.title && !now.titleLost && !z.up && (now.rk === 1 ? gapSec <= 6 : gapTop <= Math.min(6, now.rem * 2))) add(59, 'race_' + res, 'race');
+    if (now.mayUp && !now.up && !now.upLost && now.rkUp <= (z.play || z.up) + 2) add(59, 'uprace_' + res, 'race');
+    const safeRow = rows[zone - 1];
+    if (zone < 99 && !now.safe && !now.down && (inZone || (safeRow && now.pts - safeRow.pts <= 4))) add(60, 'fight_' + res, 'fight');
+  }
+  // Abstand und Leiste
+  const safeIdx = zone - 2;
+  let info;
+  if (last) info = 'Abschlusstabelle';
+  else if (now.title) info = 'Titel sicher'; else if (now.down) info = z.green ? 'unter dem Strich' : 'Abstieg steht fest';
+  else if (inZone && rows[safeIdx]) info = `${rows[safeIdx].pts - now.pts === 0 ? 'punktgleich mit' : pt(rows[safeIdx].pts - now.pts) + ' bis'} Platz ${zone - 1}`;
+  else if (now.rk === 1) info = gapSec === 0 ? 'punktgleich vorn' : `${pt(gapSec)} Vorsprung`;
+  else if (z.eu && ri >= 10 && now.rk <= z.eu + 4 && (now.titleLost || gapTop > 9)) { const k = now.rk <= z.cl ? z.cl : z.eu, d = now.rk <= k ? now.pts - rows[k].pts : rows[k - 1].pts - now.pts; info = now.rk <= k ? `${d === 0 ? 'punktgleich mit' : pt(d) + ' vor'} Platz ${k + 1}` : `${d === 0 ? 'punktgleich mit' : pt(d) + ' bis'} Platz ${k}`; }
+  else if (now.rk <= 6) info = gapTop === 0 ? 'punktgleich mit Platz 1' : `${pt(gapTop)} bis Platz 1`;
+  else info = zone < 99 && rows[zone - 1] ? `${now.pts === rows[zone - 1].pts ? 'punktgleich mit' : pt(now.pts - rows[zone - 1].pts) + ' vor'} Platz ${zone}` : paperCap(pt(now.pts));
+  const bar = { t:'rank', n, rank: now.rk, prev: prevRk && prevRk !== now.rk ? prevRk : null, zones: rows.map((_, i) => ({ 'zone-cl':'a', 'zone-po':'b', 'zone-uecl':'c', 'zone-rel':'r', 'zone-down':'d' }[getZoneClass(lid, i + 1)] || '')).join(',').split(','), txt: `Platz ${now.rk}${last ? '' : `, noch ${now.rem} ${now.rem === 1 ? 'Spiel' : 'Spiele'}`}, ${info}` };
+  return { out, bar, now, ser, rows, z, ranks, last, goal };
+}
+
+function getPaperCupSituation(r, x, v) {
+  const out = [], add = (w, code) => out.push({ w, code, fam: 'cup' }), ri = r.roundIdx;
+  const C = {
+    pokal: { comp:'DFB-Pokal', short:['1. Runde','2. Runde','Achtelf.','Viertelf.','Halbf.','Finale'], full:['1. Runde','2. Runde','Achtelfinale','Viertelfinale','Halbfinale','Finale'] },
+    fa_cup: { comp:'FA Cup', short:['3. Runde','Achtelf.','Viertelf.','Halbf.','Finale'], full:['3. Runde','Achtelfinale','Viertelfinale','Halbfinale','Finale'] },
+    copa_rey: { comp:'Copa del Rey', short:['1/16','Achtelf.','Viertelf.','Halbf.','Finale'], full:['Sechzehntelfinale','Achtelfinale','Viertelfinale','Halbfinale','Finale'] },
+    coppa_it: { comp:'Coppa Italia', short:['1/16','Achtelf.','Viertelf.','Halbf.','Finale'], full:['Sechzehntelfinale','Achtelfinale','Viertelfinale','Halbfinale','Finale'] }
+  }[r.mode];
+  const fin = C.full.length - 1, won = x.res === 'w', gap = (x.opp.lg || 1) - (x.uc.lg || 1);
+  const lg = state.leagues[r.lid], champ = lg && lg.md >= lg.max && getUserRank() === 1 && getLeagueTier(r.lid) === 1;
+  v.comp = C.comp; v.roundNow = C.full[ri] || 'Pokal';
+  v.round = C.full[ri + 1] || ''; v.inRound = ri + 1 === fin ? 'im Finale' : /Runde/.test(v.round) ? `in der ${v.round.replace('.', '.')}` : `im ${v.round}`;
+  if (ri === fin) add(97, won ? (champ ? 'cup_double' : 'cup_win') : 'cup_lost');
+  else if (won) { add(60, ri === fin - 1 ? 'cup_final_in' : gap < 0 ? 'cup_up_w' : ri === 0 && gap > 0 ? 'cup_first' : 'cup_w'); if (ri === fin - 1) out[0].w = 85; }
+  else add(70, gap > 0 ? 'cup_up_l' : ri === fin - 1 ? 'cup_semi_l' : 'cup_l');
+  return { out, bar: { t:'path', steps: C.short, at: ri, won } };
+}
+
+function getPaperEuroSituation(r, x, v) {
+  const out = [], add = (w, code) => out.push({ w, code, fam: 'eu' }), ri = r.roundIdx, comp = state.europa[r.ck], res = x.res;
+  v.comp = UEFA_CFG[r.ck].name;
+  const short = ['Ligaphase','Playoffs','Achtelf.','Viertelf.','Halbf.','Finale'], full = ['Ligaphase','Playoffs','Achtelfinale','Viertelfinale','Halbfinale','Finale'];
+  if (ri < 8) {
+    const st = getUefaStandings(r.ck), rk = st.findIndex(t => t.id === x.uid) + 1;
+    v.erank = rk;
+    if (ri === 7) { add(rk <= 8 ? 84 : 78, rk <= 8 ? 'eul_top' : rk <= 24 ? 'eul_po' : 'eul_out'); return { out, bar: { t:'path', steps: short, at: 0, won: rk <= 24 } }; }
+    add(50, 'eul_' + res);
+    return { out, bar: { t:'note', txt: `Platz ${rk} von 36, noch ${7 - ri} ${ri === 6 ? 'Spiel' : 'Spiele'} in der Ligaphase, ${rk <= 8 ? 'direkt im Achtelfinale' : rk <= 24 ? 'auf einem Playoff-Platz' : 'im Moment ausgeschieden'}` } };
+  }
+  if (ri >= 16) { add(98, res === 'w' ? 'eu_win' : 'eu_lost'); return { out, bar: { t:'path', steps: short, at: 5, won: res === 'w' } }; }
+  const stg = Math.floor((ri - 8) / 2) + 1, ties = [null, comp.ko.po, comp.ko.r16, comp.ko.qf, comp.ko.sf][stg] || [];
+  v.roundNow = stg === 1 ? 'Playoffs' : full[stg]; v.inRound = `im ${full[stg + 1]}`;
+  const leg = getPaperTwoLeg(ties.find(t => t && (t.a === x.uid || t.b === x.uid)), x, v, ri % 2 === 0, (w, c) => add(w, c), ['ko_w','ko_l'], stg === 4);
+  return { out, bar: { t:'path', steps: short, at: stg, won: leg } };
+}
+// Hin- und Rückspiel gemeinsam bewerten. Rückgabe: true weiter, false raus, null noch offen
+function getPaperTwoLeg(tie, x, v, first, add, codes, semi) {
+  if (first || !tie || !Array.isArray(tie.l1) || !Array.isArray(tie.l2)) { add(72, 'leg1_' + x.resGame); return null; }
+  const A = tie.l1[0] + tie.l2[1], B = tie.l1[1] + tie.l2[0], mine = tie.a === x.uid, my = mine ? A : B, op = mine ? B : A, ok = tie.winner === x.uid;
+  const pen = tie.pen ? ' nach Elfmeterschießen' : '';
+  v.agg = `${my}:${op}${pen}`; v.aggR = `${op}:${my}${pen}`;
+  const gl = x.myG - x.opG;
+  if (ok) add(semi ? 90 : 82, semi ? 'ko_fin' : codes[0] === 'ko_w' && gl < 0 ? 'ko_w_l' : codes[0]);
+  else add(82, codes[1] === 'ko_l' && gl > 0 ? 'ko_l_w' : codes[1]);
+  return ok;
+}
+
+function getPaperScene(code, x) {
+  const t = state.board && state.board.trust;
+  if (/^(title_(early|last|hand)|promoted_title)$/.test(code)) return 'schale';
+  if (/^(cup_win|cup_double|eu_win|wc_win|sc_w|nat_win)$/.test(code)) return 'pokal';
+  if (/^(cup_lost|eu_lost|wc_lost|sc_l|nat_lost|vize)$/.test(code)) return 'silber';
+  if (/^(promoted|rel_up)$/.test(code)) return 'bus';
+  if (/^(down|down_green|down_follow|rel_down)$/.test(code)) return 'leer';
+  if (code === 'sacked') return 'stuhl';
+  if (/^(crisis|ulti_(new|run)|losing|end_bad)/.test(code)) return 'bank';
+  if (code === 'cup_first' || code === 'cup_up_l') return 'dorf';
+  if (code === 'pending' || x.res === 'd') return 'remis';
+  return x.res === 'w' ? 'jubel' : 'tunnel';
+}
+
+function buildNewspaperEdition(r) {
+  const isNat = r.mode === 'nat', uc = getUC(), uid = isNat ? r.natTeamId : uc.id, isHome = r.hId === uid;
+  const myG = isHome ? r.hg : r.ag, opG = isHome ? r.ag : r.hg, pen = !!(r.pen && r.penScore);
+  const resGame = myG > opG ? 'w' : myG < opG ? 'l' : 'd';
+  const res = pen ? ((isHome ? r.penScore[0] > r.penScore[1] : r.penScore[1] > r.penScore[0]) ? 'w' : 'l') : resGame;
+  const opp = getClubInfo(isHome ? r.aId : r.hId) || { name: isHome ? r.aName : r.hName };
+  let cN = isNat ? (r.natName || 'Die Auswahl') : paperName(uc), oN = isNat ? String(opp.name || '') : paperName(opp);
+  if (cN === oN) { cN = uc.name; oN = opp.name; }
+  const ri = typeof r.roundIdx === 'number' ? r.roundIdx : 0, lid = r.lid || getClubLid(uc), lo = state.leagues[lid];
+  const x = { uid, uc, opp, res, resGame, myG, opG, isHome, derby: isNat ? '' : getDerbyName(r.hId, r.aId) };
+  const suf = pen ? ' im Elfmeterschießen' : r.et ? ' nach Verlängerung' : '';
+  const v = { c: cN, C: cN.toUpperCase(), o: oN, s: (pen ? `${isHome ? r.penScore[0] : r.penScore[1]}:${isHome ? r.penScore[1] : r.penScore[0]}` : `${myG}:${opG}`) + suf, t: state.managerName || 'Der Trainer', derby: x.derby === 'Klassiker-Derby' ? 'Das Derby' : x.derby };
+  if (v.derby) v.derby = paperCap(v.derby);
+  let out = [], bar = null, L = null, band = '', issue = '', pending = false;
+  const isoOf = arr => r.dateIso || (arr && arr[ri]) || '';
+  let iso = r.dateIso || '';
+
+  if (r.mode === 'league') {
+    const rd = lo && lo.sched[ri] || [];
+    pending = rd.some(m => m.hg === null);
+    iso = isoOf(getLeagueDatesForClub(uc.lg, lo ? lo.max : 34, state.year, lid));
+    band = getLeagueName(lid); issue = `${ri + 1}. Spieltag`;
+    if (pending) out = [{ w: 1, code: 'pending', fam: 'match' }];
+    else { L = getPaperLeagueSituation({ ...r, lid, roundIdx: ri }, x, v); out = L.out; bar = L.bar; }
+  } else if (['pokal','fa_cup','copa_rey','coppa_it'].includes(r.mode)) {
+    const S = getPaperCupSituation({ ...r, lid, roundIdx: ri }, x, v); out = S.out; bar = S.bar;
+    if (r.mode === 'pokal') iso = isoOf(getPokalDates(state.year));
+    band = v.comp; issue = v.roundNow;
+  } else if (r.mode === 'euro') {
+    const S = getPaperEuroSituation({ ...r, roundIdx: ri }, x, v); out = S.out; bar = S.bar;
+    iso = isoOf(getUefaDates(state.year, r.ck)); band = v.comp; issue = ri < 8 ? `Ligaphase, Spiel ${ri + 1} von 8` : ri >= 16 ? 'Finale' : `${v.roundNow}, ${ri % 2 ? 'Rückspiel' : 'Hinspiel'}`;
+  } else if (r.mode === 'uecl_po') {
+    const po = ensureUeclPlayoff(); v.comp = 'Playoff zur Conference League'; v.roundNow = 'Qualifikation';
+    getPaperTwoLeg(po && po.tie, x, v, r.ueclPoLeg !== 2, (w, code) => out.push({ w, code, fam:'eu' }), ['poq_w','poq_l'], false);
+    band = 'Conference League'; issue = `Playoff, ${r.ueclPoLeg === 2 ? 'Rückspiel' : 'Hinspiel'}`;
+  } else if (r.mode === 'relegation') {
+    v.comp = 'Relegation'; v.roundNow = 'Hinspiel'; band = 'Relegation'; issue = r.relLeg === 2 ? 'Rückspiel' : 'Hinspiel';
+    if (r.relLeg === 2 && r.relSummary) {
+      const q = r.relSummary, my = q.isHigher ? q.aggA : q.aggB, op = q.isHigher ? q.aggB : q.aggA;
+      v.agg = `${my}:${op}${pen ? ' nach Elfmeterschießen' : ''}`;
+      out = [{ w: 99, code: q.userWonTie ? (q.isHigher ? 'rel_safe' : 'rel_up') : (q.isHigher ? 'rel_down' : 'rel_miss'), fam:'rel' }];
+    } else out = [{ w: 80, code: 'leg1_' + resGame, fam:'rel' }];
+  } else if (r.mode === 'club_wc') {
+    band = 'Klub-WM'; const g = r.clubWcStage, cwc = ensureClubWc();
+    issue = g === 'grp' ? `Gruppenphase, Spiel ${ri + 1}` : g === 'sf' ? 'Halbfinale' : 'Finale';
+    const inSf = cwc && (cwc.sf || []).some(m => m.h === uid || m.a === uid);
+    out = [{ w: 90, code: g === 'final' ? (res === 'w' ? 'wc_win' : 'wc_lost') : g === 'sf' ? 'wc_sf_' + (res === 'w' ? 'w' : 'l') : ri >= 2 ? (inSf ? 'wc_g_in' : 'wc_g_out') : 'wc_g_' + res, fam:'wc' }];
+  } else if (isNat) {
+    v.ncomp = String(r.natCompLabel || 'Länderspiel').replace(/^[^\p{L}\d]+/u, '').replace(/\s*•\s*/g, ', ').replace('SpT', 'Spiel').replace('FINALE', 'Finale'); band = 'Länderspiel'; issue = v.ncomp;
+    const k = r.natKind || '', sum = state.nat && state.nat.season && state.nat.season.summer;
+    const code = k === 'summer_final' ? (res === 'w' ? 'nat_win' : 'nat_lost') : k === 'summer_grp' ? (r.natStep >= 2 ? (sum && sum.eliminated ? 'nat_out' : 'nat_in') : 'nat_' + res) : /^summer_/.test(k) ? (res === 'w' ? 'nat_in' : 'nat_out') : 'nat_' + res;
+    out = [{ w: 80, code, fam:'nat' }];
+  } else {
+    v.title = { supercup:'DFL-Supercup', uefa_supercup:'UEFA Super Cup', community_shield:'Community Shield', supercopa_es:'Spanischer Supercup', supercoppa_it:'Italienischer Supercup' }[r.mode] || 'Supercup';
+    v.titleN = v.title;
+    if (/^(Span|Ital)/.test(v.title)) v.title = r.mode === 'supercopa_es' ? 'spanischen Supercup' : 'italienischen Supercup';
+    band = v.titleN; issue = 'Endspiel';
+    out = [{ w: 90, code: res === 'w' ? 'sc_w' : 'sc_l', fam:'sc' }];
   }
 
-  const resListHtml = roundMatches.map((m, idx) => {
-    const h = getClubInfo(m.h), a = getClubInfo(m.a);
-    const isU = m.h === np.userClubId || m.a === np.userClubId;
-    const sc = m.hg !== null ? `${m.hg}:${m.ag}${m.pen?' n.E.':m.et?' n.V.':''}` : '-:-';
-    return `<div class="paper-res-item ${isU?'is-user':''}" onclick="openMatchStatsModal('${np.type}','${np.lidOrComp}',${np.roundIdx},${idx})" title="Klick für Spielstatistik">
-      <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${h.short} – ${a.short}</span>
-      <span class="paper-res-score">${sc}</span>
-      <span style="font-size:10px; color:#1d4ed8;">📊</span>
-    </div>`;
-  }).join('');
+  // Der Spielverlauf ist immer auch eine Lage, oft die leichteste
+  const G = pending ? null : getPaperGoals(r, isHome), diff = Math.abs(myG - opG);
+  if (r.mode === 'league' && !pending) {
+    const add = (w, code) => out.push({ w, code, fam:'match' });
+    if (diff >= 4) add(71, res === 'w' ? 'gala' : 'debakel');
+    if (G && G.hat && res !== 'd') { v.hat = G.hat[0]; v.hatN = paperCap(paperNum(G.hat[1])); add(53, 'hat_' + res); }
+    if (G && G.key && G.key.min >= 85 && diff === 1) { v.hero = G.key.name; v.min = G.key.min; add(52, 'late_' + res); }
+    if (G && res === 'w' && G.behind >= 1) add(51, 'come_w');
+    if (G && res === 'l' && G.led >= 1) add(50, 'blown_l');
+    if (G && res === 'd' && G.led >= 2) add(50, 'blown_d');
+    if (diff === 3) add(48, res === 'w' ? 'clear_w' : 'clear_l');
+    if (res === 'd') add(20, myG >= 2 ? 'goals_d' : myG === 0 ? 'nil_d' : 'draw');
+    else add(20, res === 'w' ? (isHome ? 'win_h' : 'win_a') : diff === 1 ? 'loss' : 'loss2');
+  }
+  // Dauerthemen (Krise, Serie, Titelrennen) nur jede zweite Ausgabe als Aufmacher, sonst als Unterzeile
+  const lastFam = state.paperLast && state.paperLast.y === state.year ? state.paperLast.fam : '';
+  out.forEach(s => { if (/^(crisis|win_run|unbeaten|losing|race_|uprace_|fight_|ulti_run|title_follow|promoted_follow|down_follow)/.test(s.code) && lastFam === s.fam && !(L && L.last)) s.w = Math.min(s.w, 45); });
+  out.sort((a, b) => b.w - a.w);
+  const S = out[0], T = PAPER_TEXT[S.code], lastDay = !!(L && L.last), pick = (part, arr) => fillPaper(pickPaperText(S.code, part, arr), v);
+  const noSchale = a => lid === 'bl1' ? a : a.filter(s => !/Schale/.test(s));
+  let lA = lastDay && T.l_last ? T.l_last : T.l;
+  if (S.code === 'top_new' && L && L.rows[0].pts === L.rows[1].pts) lA = T.l_eq;
+  let hs = noSchale(T['h_' + res] || T.h);
+  if (lA && lA.some(t => t.includes('{RemN}')) && hs.some(t => !t.includes('{RemN}'))) hs = hs.filter(t => !t.includes('{RemN}'));
+  const prevNp = state.lastNewspaper;
+  let headline = pick('h', hs);
+  for (let k = 0; k < hs.length && prevNp && prevNp.headline === headline && hs.length > 1; k++) headline = pick('h', hs);
+  const sub2 = out.find(s => s.fam !== S.fam && s.w >= 40 && PAPER_TEXT[s.code].u);
+  const scoreTxt = `${paperName(getClubInfo(r.hId))} ${r.hg}:${r.ag} ${paperName(getClubInfo(r.aId))}${pen ? ` (${r.penScore[0]}:${r.penScore[1]} n. E.)` : r.et ? ' n. V.' : ''}`;
+  const sub = sub2 ? paperCap(fillPaper(pickPaperText(sub2.code, 'u', PAPER_TEXT[sub2.code].u), v).replace(/\.$/, '')) : '';
+  let lead = pick('l', lA);
+  // Spielszene, wenn der Aufmacher das Spiel nicht ohnehin erzählt
+  const told = S.code === 'nil_d' || /\{s\}/.test(lA.join(''));
+  const scene = [];
+  if (!pending && !told) scene.push(res === 'w' ? `Beim Sieg gegen ${oN} hieß es am Ende ${v.s}.` : res === 'd' ? `Gegen ${oN} gab es ein ${v.s}.` : `Gegen ${oN} verlor ${cN} ${v.s}.`);
+  if (G && G.list.length && !/^(late|hat)_/.test(S.code)) {
+    const mine = G.list.filter(g => g.mine);
+    if (G.hat) scene.push(`${G.hat[0]} traf ${G.hat[1] === 3 ? 'dreimal' : paperNum(G.hat[1]) + 'mal'}.`);
+    else if (res === 'w' && G.key) scene.push(`Den Siegtreffer erzielte ${G.key.name} in der ${G.key.min}. Minute.`);
+    else if (!mine.length) { if (!told && myG + opG > 0) scene.push('Ein eigenes Tor gelang nicht.'); }
+    else if (mine.length > 1 && mine.every(g => g.name === mine[0].name)) scene.push(`${mine.length === 2 ? 'Beide' : 'Alle'} Tore für ${cN} schoss ${mine[0].name}.`);
+    else if (mine.length === 1) scene.push(`Das Tor für ${cN} schoss ${mine[0].name} (${mine[0].min}.).`);
+    else scene.push(`Für ${cN} trafen ${[...new Set(mine.map(g => g.name))].slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' und $1')}.`);
+  }
+  lead = [lead, ...scene].join(' ');
 
-  return `
-    <div class="paper-masthead">
-      <div class="paper-title">DER FUSSBALL-BOTE</div>
-      <div class="paper-meta-bar">
-        <span>${np.issueLbl}</span>
-        <span>SAISON ${np.season}</span>
-        <span>UNABHÄNGIG • KRITISCH • 1,50 €</span>
+  // Zitat: Lage vor Ergebnis, Stimmung und Rückhalt bestimmen den Ton
+  const mor = Number.isFinite(r.moraleNow) ? r.moraleNow : uc.morale, tr = state.board && Number.isFinite(state.board.trust) ? state.board.trust : 60;
+  const cd = S.code;
+  const qk = cd === 'sacked' ? 'entlassen' : /^(title_(early|last|hand)|promoted|promoted_title|cup_win|cup_double|eu_win|wc_win|nat_win|rel_up|sc_w)$/.test(cd) ? 'feier'
+    : /^(down|down_green|rel_down|rel_miss|cup_lost|eu_lost|nat_lost|wc_lost)$/.test(cd) ? 'trauer' : /^(safe|rel_safe|ulti_ok)$/.test(cd) ? 'rettung'
+    : /^(cup_.*l|ko_l|ko_l_w|eul_out|poq_l|wc_sf_l|wc_g_out|nat_out)$/.test(cd) ? 'aus' : /^(cup_|ko_|eul_top|eul_po|poq_w|wc_g_in|wc_sf_w|nat_in)/.test(cd) ? 'weiter'
+    : /^leg1_/.test(cd) ? 'hinspiel' : isNat ? 'nat_' + res : lastDay ? 'ende'
+    : res === 'w' ? (tr < 38 ? 'w_druck' : mor < 45 ? 'w_mau' : mor >= 70 && tr >= 60 ? 'w_gut' : 'w') : res === 'd' ? (tr < 38 ? 'd_druck' : 'd')
+    : (cd === 'down_follow' ? 'l_schutz' : tr < 38 ? 'l_druck' : mor < 45 ? 'l_schutz' : mor >= 70 && tr >= 60 ? 'l_gut' : 'l');
+  let quoteText = pending ? '' : `„${pickPaperText(qk, 'q', qk === 'weiter' && res !== 'w' ? PAPER_QUOTES.weiter.filter(t => !/wollte/.test(t)) : PAPER_QUOTES[qk])}“`, quoteAuthor = `${v.t}, ${qk === 'entlassen' ? 'bisheriger Trainer' : isNat ? 'Nationaltrainer' : 'Trainer'}`;
+
+  const E = escHtml, notes = [], B = (t, s) => notes.push(`<strong>${t}</strong> ${s}`);
+  const gossip = r._gossip || (state.priv && state.priv.gossip) || null;
+  if (state.priv && state.priv.gossip) state.priv.gossip = null;
+  r._gossip = gossip;
+  if (r.pkSnap && r.pkSnap.quoteText && !pending) {
+    const q = E(String(r.pkSnap.quoteText).replace(/<[^>]+>/g, '')).replace(/—/g, ', ').replace(/ ,/g, ',');
+    B('Wort gehalten?', `Vor dem Spiel sagte ${E(v.t)}: ${q} ${res === 'w' ? 'Die Mannschaft hat geliefert.' : res === 'd' ? 'Herausgekommen ist ein Unentschieden.' : 'Nach diesem Ergebnis muss man das nicht noch einmal vorlesen.'}`);
+  }
+  if (!isNat && !pending) {
+    const festlich = qk === 'feier';
+    if (festlich) B('Aus der Kabine:', 'Hier wird heute nicht mehr trainiert, hier wird gesungen.');
+    else if (cd === 'sacked') B('Aus der Kabine:', 'Nach der Nachricht war es lange still. Ein paar Spieler haben sich persönlich verabschiedet.');
+    else if (/^(down|rel_down)/.test(cd)) B('Aus der Kabine:', 'Es ist still. Manche sitzen noch lange nach Abpfiff im Trikot da.');
+    else if (res === 'l' && mor >= 65) B('Aus der Kabine:', 'Die Niederlage ärgert alle, aber die Mannschaft hält zusammen.');
+    else B('Aus der Kabine:', mor >= 85 ? 'Die Stimmung ist prächtig, im Training wird gelacht.' : mor >= 65 ? 'Die Mannschaft wirkt gefestigt, die Stimmung ist gut.' : mor >= 45 ? 'Die Stimmung ist gedrückt, aber noch nicht im Keller.' : mor >= 30 ? 'Es wird wenig gesprochen. Die Mannschaft ist verunsichert.' : 'Die Stimmung ist am Tiefpunkt. Jeder geht jedem aus dem Weg.');
+    const bd = state.board;
+    if (bd && !bd.sacked && cd !== 'ulti_new' && cd !== 'ulti_ok') B('Aus dem Vorstand:', bd.ultimatum ? `Das Ultimatum steht: ${Math.max(1, bd.ultimatum.minPts - bd.ultimatum.ptsEarned)} ${bd.ultimatum.minPts - bd.ultimatum.ptsEarned === 1 ? 'Punkt' : 'Punkte'} aus ${bd.ultimatum.gamesLeft === 1 ? 'einem Ligaspiel' : bd.ultimatum.gamesLeft + ' Ligaspielen'} müssen her.`
+      : tr >= 80 ? `Rückendeckung ohne Wenn und Aber für ${E(v.t)}.` : tr >= 55 ? 'Man ist zufrieden und lässt den Trainer arbeiten.' : tr >= 38 ? 'Erste kritische Stimmen sind zu hören.' : 'Hinter verschlossenen Türen wird über den Trainer gesprochen.');
+  }
+  let facts = [], totw = null;
+  const allM = r.mode === 'league' ? (lo.sched[ri] || []) : r.mode === 'pokal' ? (ensurePokal().rounds[ri] || []) : r.mode === 'euro' && ri < 8 ? (state.europa[r.ck].leagueRounds[ri] || []) : [];
+  if (!pending) {
+    if (L && !L.last && L.now.rem <= Math.floor(lo.max / 2)) {
+      const f = L.now, zz = L.z, rw = L.rows, goalRk = f.title || f.up || f.down ? null : zz.up ? (f.rkUp > zz.up && !f.upLost ? zz.up : null) : f.rk > zz.eu && f.rk <= zz.eu + 5 ? zz.eu : f.rk > 1 && !f.titleLost ? 1 : null;
+      let near = zz.down < 99 && f.rk >= (zz.rel || zz.down) ? (zz.rel || zz.down) - 1 : goalRk;
+      if (zz.rel && near === zz.rel - 1 && f.rk > zz.rel && rw[near - 1].pts - f.pts > 3 * f.rem) near = zz.rel;
+      if (near && rw[near - 1] && !f.down) { const d = rw[near - 1].pts - f.pts; if (d >= 0) B('Rechenecke:', `Bis Platz ${near} ${d === 0 ? 'fehlen nur ein paar Tore' : d === 1 ? 'fehlt ein Punkt' : `fehlen ${d} Punkte`}, zu vergeben sind noch ${3 * f.rem}.`); }
+      else if (f.rk === 1 && !f.title) { const s2 = rw[1]; const need = s2.pts + 3 * (lo.max - s2.p) - f.pts + 1; B('Rechenecke:', `Noch ${need} ${need === 1 ? 'Punkt' : 'Punkte'}, eigene Siege und Patzer von ${E(v.two)} zusammengerechnet, dann ist ${E(cN)} Meister.`); }
+    }
+    const others = allM.filter(m => m.hg !== null && m.h !== uid && m.a !== uid), used = new Set();
+    let up = null, upV = 0;
+    others.forEach(m => { const d = m.hg - m.ag; if (!d) return; const w = d > 0 ? m.h : m.a, l = d > 0 ? m.a : m.h, cw = getClubInfo(w), cl = getClubInfo(l); if (!cw || !cl) return; const val = ((cw.lg || 1) - (cl.lg || 1)) * 10 + (getTeamStr(l) - getTeamStr(w)); if ((cw.lg || 1) >= (cl.lg || 1) && val >= 5 && val > upV) { upV = val; up = { m, w: cw, l: cl }; } });
+    const say = m => `${E(paperName(getClubInfo(m.h)))} ${m.hg}:${m.ag} ${E(paperName(getClubInfo(m.a)))}`;
+    if (up) { used.add(up.m); B('Überraschung:', `${E(paperName(up.w))} ärgert den Favoriten ${E(paperName(up.l))} (${say(up.m)}).`); }
+    const fest = others.filter(m => !used.has(m) && m.hg + m.ag >= 5).sort((a, b) => b.hg + b.ag - a.hg - a.ag)[0];
+    if (fest) B('Torreichstes Spiel:', `${say(fest)}.`);
+    if (L) {
+      const ld = L.rows[0];
+      if (ld.id !== uid && cd !== 'top_lost' && cd !== 'vize') B('An der Spitze:', `${E(paperName(getClubInfo(ld.id)))} ${L.last ? 'ist Meister' : 'führt'} mit ${ld.pts} Punkten.`);
+      const h = getStandingsByMode(lid, 'home')[0], a = getStandingsByMode(lid, 'away')[0];
+      if (h && h.p) facts.push(`Bestes Heimteam: <strong>${E(h.club.short)}</strong>, ${h.pts} Punkte`);
+      if (a && a.p) facts.push(`Bestes Auswärtsteam: <strong>${E(a.club.short)}</strong>, ${a.pts} Punkte`);
+      let ts = null;
+      L.rows.forEach(rw => state.clubs[rw.id].squad.forEach(p => { if (p.lgGoals > 0 && (!ts || p.lgGoals > ts.g)) ts = { n: p.name, c: state.clubs[rw.id].short, g: p.lgGoals }; }));
+      if (ts) facts.push(`Bester Torschütze: <strong>${E(ts.n)}</strong> (${E(ts.c)}), ${ts.g} ${ts.g === 1 ? 'Tor' : 'Tore'}`);
+      const nx = lo.sched[ri + 1] && lo.sched[ri + 1].find(m => m.h === uid || m.a === uid), pk = state.pokal;
+      if (nx && !(state.board && state.board.sacked)) {
+        const oid = nx.h === uid ? nx.a : nx.h, dn = getDerbyName(uid, oid), ban = uc.squad.filter(p => (p.ban || 0) > 0).slice(0, 2).map(p => E(p.name));
+        B('Ausblick:', `Am ${ri + 2}. Spieltag ${nx.h === uid ? 'kommt' : 'geht es zu'} ${E(paperName(getClubInfo(oid)))}${dn ? ', und das ist ein Derby' : ''}.${ban.length ? ` Gesperrt ${ban.length === 1 ? 'fehlt' : 'fehlen'} ${ban.join(' und ')}.` : ''}`);
+      } else if (L.last && pk && pk.round === 5 && (pk.rounds[5] || []).some(m => m.hg === null && (m.h === uid || m.a === uid))) B('Ausblick:', 'Die Liga ist vorbei, aber das Pokalfinale in Berlin kommt noch.');
+      totw = buildTeamOfTheWeek(lid, ri, r);
+    } else if (/^(cup_w|cup_first|cup_up_w)$/.test(cd)) B('Ausblick:', 'Die nächste Runde wird ausgelost. Wunschgegner nennt in der Kabine niemand laut.');
+  }
+  if (gossip) B('Klatsch und Tratsch:', gossip);
+  const results = allM.map((m, i) => ({ i, h: getClubInfo(m.h).short, a: getClubInfo(m.a).short, s: m.hg !== null ? `${m.hg}:${m.ag}${m.pen ? ' n.E.' : m.et ? ' n.V.' : ''}` : 'offen', u: m.h === uid || m.a === uid ? 1 : 0 })).sort((a, b) => b.u - a.u || a.i - b.i);
+
+  const ticker = pending || !['league'].includes(r.mode) ? [] : ensureAiTransfers().filter(t => t.toLg === uc.lg && t.dateIso && Math.abs(diffDaysIso(t.dateIso, getCurrentGameDateIso())) <= 14).slice(0, 3).map(t => ({ to: t.toShort, from: t.fromShort, n: t.pName, r: getRole({ name: t.pName, pos: t.pos }), f: t.fee }));
+  const lvl = S.w >= 90 && !/^(wc_|sc_|relegation|playoff|cup_final_in)/.test(cd) || cd === 'wc_win' || cd === 'safe' || cd === 'nat_win' ? 3 : S.w >= 57 && !/^(start_|cup_first|cup_w)/.test(cd) ? 2 : 1;
+  const theme = qk === 'feier' ? (/^(title|promoted|rel_up)/.test(cd) ? 'feier' : 'gold') : /^(down|rel_down|sacked)/.test(cd) && cd !== 'down_follow' ? 'trauer' : /^(cup_lost|eu_lost|nat_lost|wc_lost|vize)$/.test(cd) ? 'silber' : '';
+  if (!pending) state.paperLast = { y: state.year, fam: S.fam, code: cd };
+  const c1 = isNat ? (state.nat && state.nat.team && state.nat.team.c1) : uc.c1, c2 = isNat ? (state.nat && state.nat.team && state.nat.team.c2) : uc.c2;
+  return {
+    v: 2, type: r.mode, lidOrComp: r.mode === 'euro' ? r.ck : r.mode === 'pokal' ? 'pokal' : lid, roundIdx: ri, y: state.year, season: `${state.year}/${(state.year + 1) % 100}`,
+    code: cd, lvl, theme, band: theme === 'feier' && /^title/.test(cd) ? `Meister ${state.year}/${(state.year + 1) % 100}` : theme === 'feier' ? `Aufsteiger ${state.year}/${(state.year + 1) % 100}` : theme === 'gold' ? (v.comp || v.titleN || v.ncomp || 'Klub-WM') : band,
+    date: iso ? fmtDateShortDe(iso) : '', issue, extra: lvl === 3, headline, sub, lead, score: scoreTxt, bar,
+    scene: { k: getPaperScene(cd, x), c1: c1 || '#1e293b', c2: c2 || '#ffffff', o1: opp.c1 || '#64748b', n: r.mode === 'euro' || r.mode === 'uecl_po' ? 1 : 0, bag: tr < 25 ? 1 : 0, rain: L && L.ser.less >= 5 ? 1 : 0, h: isHome ? 1 : 0, t: `${r.hg}:${r.ag}` },
+    statements: notes, quoteText, quoteAuthor, facts, totw, results, ticker, pending, userClubId: uid
+  };
+}
+// Duell zweier Mitspieler: Auch wer das Spiel nicht selbst bedient hat, bekommt seine Ausgabe
+function printDuelPaper() {
+  const d = state && state.paperDuel; if (!d) return;
+  const rd = d.y === state.year && state.leagues[d.lid] && state.leagues[d.lid].sched[d.ri], m = rd && rd.find(x => x.h === state.userClubId || x.a === state.userClubId);
+  if (!m || m.hg === null) { state.paperDuel = null; return; }
+  const ev = ((m.details && m.details.goals) || []).map(g => ({ min: g.min, type:'goal', team: g.team, text: `⚽ ${g.name}` }));
+  try { state.lastNewspaper = buildNewspaperEdition({ mode:'league', lid: d.lid, roundIdx: d.ri, hId: m.h, aId: m.a, hName: getClubInfo(m.h).name, aName: getClubInfo(m.a).name, hg: m.hg, ag: m.ag, moraleNow: getUC().morale, events: ev, grades: [], motm: null }); } catch (e) { console.error('Zeitung:', e); }
+  if (rd.every(x => x.hg !== null)) state.paperDuel = null;
+}
+// Aktuelle Ausgabe. Eine Vorabmeldung (mehrere Manager) wird fertig gedruckt, sobald alle Partien gespielt sind.
+function getNewspaper() {
+  printDuelPaper();
+  const np = state && state.lastNewspaper, r = state && state.lastReport;
+  if (np && np.pending && r && r.mode === 'league' && r.roundIdx === np.roundIdx && np.y === state.year) {
+    const rd = state.leagues[r.lid] && state.leagues[r.lid].sched[np.roundIdx];
+    if (rd && rd.every(m => m.hg !== null)) { try { state.lastNewspaper = buildNewspaperEdition(r); } catch (e) { console.error('Zeitung:', e); } }
+  }
+  return state && state.lastNewspaper;
+}
+
+function paperLum(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return 0.2; const n = parseInt(m[1], 16), f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); }
+function paperHex(h, d) { return /^#[0-9a-f]{6}$/i.test(String(h || '')) ? h : d; }
+// Titelbild: wenige Bausteine, Trikots und Fahnen in Vereinsfarben, Gesichter bewusst leer
+function renderPaperScene(s) {
+  const c1 = paperHex(s.c1, '#1e293b'), c2 = paperHex(s.c2, '#ffffff'), o1 = paperHex(s.o1, '#64748b'), I = '#15181d', uid = 'pp' + Math.floor(Math.random() * 1e9);
+  const skins = ['#f1c9a5','#a86b42','#e0ac7e','#6f4529','#f1c9a5'];
+  const fig = (x, y, k, pose, col, i = 0, trim = c2) => {
+    const arm = pose === 'up' ? ['M-11-66L-25-97','M11-66L25-97'] : pose === 'hold' ? ['M-11-66L-17-104','M11-66L17-104'] : pose === 'shake' ? ['M-11-66L-15-40','M11-66L31-56'] : ['M-11-66L-16-38','M11-66L16-38'];
+    const hd = pose === 'sad' ? [4, -78] : [0, -84];
+    return `<g transform="translate(${x} ${y}) scale(${k})"><g stroke="${I}" stroke-width="11" stroke-linecap="round"><path d="M-6-32L-8-3M6-32L8-3"/></g><path d="M-14-42h28l1 16h-13l-2-5-2 5h-13z" fill="${trim}" stroke="${I}" stroke-width="2.5"/><g fill="none" stroke-linecap="round">${arm.map(a => `<path d="${a}" stroke="${I}" stroke-width="12"/><path d="${a}" stroke="${col}" stroke-width="7.5"/>`).join('')}</g><path d="M-15-70q15-7 30 0l-1 32h-28z" fill="${col}" stroke="${I}" stroke-width="2.5"/><circle cx="${hd[0]}" cy="${hd[1]}" r="9.5" fill="${skins[i % 5]}" stroke="${I}" stroke-width="2.5"/></g>`;
+  };
+  const sky = s.n ? '#22304a' : /^(bank|leer|tunnel|stuhl|silber)$/.test(s.k) ? '#b9bec1' : '#cfe0e6', grass = s.k === 'leer' || s.k === 'bank' ? '#6d8467' : '#4f8050';
+  const stand = (full, a = c1, b = c2) => `<path d="M0 46h320v66H0z" fill="${s.n ? '#33445f' : '#8d979e'}"/>${full ? `<path d="M0 50h320v58H0z" fill="url(#${uid}c)"/>` : '<g stroke="#737d84" stroke-width="2"><path d="M0 58h320M0 72h320M0 86h320M0 100h320"/></g>'}<path d="M0 46h320M0 112h320" stroke="${I}" stroke-width="2"/>`;
+  const lights = s.n ? '<g fill="#fdf6d8"><circle cx="22" cy="14" r="5"/><circle cx="36" cy="14" r="5"/><circle cx="284" cy="14" r="5"/><circle cx="298" cy="14" r="5"/></g><g stroke="#15181d" stroke-width="3"><path d="M29 20v28M291 20v28"/></g>' : '';
+  const conf = () => { let o = ''; for (let i = 0; i < 46; i++) { const h = hashStr('k' + i); o += `<rect x="${h % 316}" y="${(h >> 9) % 108}" width="5" height="7" transform="rotate(${h % 90} ${h % 316} ${(h >> 9) % 108})" fill="${[c1, c2, '#e3b94a'][i % 3]}"/>`; } return o; };
+  const ground = `<path d="M0 112h320v68H0z" fill="${grass}"/><path d="M0 140h320" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>`;
+  const cup = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="${I}" stroke-width="2.5"><path d="M-13-38h26v15q0 15-10 18v8h9v7h-24v-7h9v-8q-10-3-10-18z" fill="#e3b94a"/><path d="M-13-33h-8q0 15 10 17M13-33h8q0 15-10 17" fill="none"/></g>`;
+  let o = '';
+  if (s.k === 'schale') o = stand(1) + ground + conf() + fig(48, 166, .95, 'up', c1, 1) + fig(104, 170, 1.02, 'up', c1, 0) + fig(216, 170, 1.02, 'up', c1, 3) + fig(272, 166, .95, 'up', c1, 2) + fig(160, 172, 1.12, 'hold', c1, 4) + `<ellipse cx="160" cy="48" rx="35" ry="13" fill="#d9dde1" stroke="${I}" stroke-width="3"/><ellipse cx="160" cy="48" rx="20" ry="7" fill="#b3bac1" stroke="${I}" stroke-width="1.5"/>`;
+  else if (s.k === 'pokal') o = stand(1) + ground + conf() + fig(62, 168, 1, 'up', c1, 2) + fig(258, 168, 1, 'up', c1, 1) + fig(112, 172, 1, 'up', c1, 0) + fig(208, 172, 1, 'up', c1, 4) + fig(160, 174, 1.1, 'hold', c1, 3) + cup(160, 52, 1.05);
+  else if (s.k === 'bus') o = `<path d="M0 60h60v60H0zM66 44h50v76H66zM206 52h46v68h-46zM258 38h62v82h-62z" fill="#b8a98d" stroke="${I}" stroke-width="2"/><path d="M0 120h320v60H0z" fill="#7b7f83"/>` + conf() + fig(92, 112, .72, 'up', c1, 1) + fig(132, 112, .72, 'up', c1, 0) + fig(172, 112, .72, 'hold', c1, 3) + fig(212, 112, .72, 'up', c1, 2) + `<path d="M58 92h204q8 0 8 8v54H50v-54q0-8 8-8z" fill="${paperLum(c1) > .8 ? c2 : c1}" stroke="${I}" stroke-width="3"/><path d="M62 102h196v20H62z" fill="#f4efe1" stroke="${I}" stroke-width="2"/><text x="160" y="117" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="14" letter-spacing="3" fill="${I}">AUFSTIEG</text><g fill="${I}"><circle cx="92" cy="156" r="14"/><circle cx="228" cy="156" r="14"/></g><g fill="#cfd4d8"><circle cx="92" cy="156" r="6"/><circle cx="228" cy="156" r="6"/></g>`;
+  else if (s.k === 'leer') o = stand(0) + `<path d="M116 8h88v34h-88z" fill="${I}"/><text x="160" y="32" text-anchor="middle" font-family="Courier New,monospace" font-weight="900" font-size="22" fill="#e9d9a0">${escHtml(s.t || '')}</text>` + ground + `<path d="M0 128h320M0 158h320" stroke="#3e474e" stroke-width="4"/><g stroke="#3e474e" stroke-width="4"><path d="M20 120v60M100 120v60M180 120v60M260 120v60"/></g><path d="M128 124h22v44h-22z" fill="${c1}" stroke="${I}" stroke-width="2.5"/><path d="M128 134h22v8h-22zM128 150h22v8h-22z" fill="${c2}"/><path d="M130 168v8M136 168v8M142 168v8M148 168v8" stroke="${I}" stroke-width="2"/>`;
+  else if (s.k === 'stuhl') o = `<path d="M0 0h320v180H0z" fill="#cbbf9f"/><path d="M0 138h320v42H0z" fill="#7d6242"/><path d="M34 22h62v116H34z" fill="#8a5a34" stroke="${I}" stroke-width="3"/><circle cx="86" cy="84" r="4" fill="#e3b94a" stroke="${I}"/><path d="M196 24h78v46h-78z" fill="#4f8050" stroke="${I}" stroke-width="3"/><path d="M235 24v46" stroke="#fff" stroke-width="2"/><path d="M140 64h42v46h-42z" fill="#2b3138" stroke="${I}" stroke-width="3"/><path d="M134 110h54v12h-54z" fill="#2b3138" stroke="${I}" stroke-width="3"/><path d="M161 122v28M138 160l23-10 23 10" stroke="${I}" stroke-width="5" fill="none"/><path d="M212 128h60v36h-60z" fill="#c79a62" stroke="${I}" stroke-width="3"/><path d="M222 128v-14h12v14M244 128l5-20 9 3-4 17" fill="${c1}" stroke="${I}" stroke-width="2"/>`;
+  else if (s.k === 'bank') o = stand(0) + ground + (s.rain ? `<g stroke="#5f6b74" stroke-width="2">${Array.from({ length: 44 }, (_, i) => { const h = hashStr('r' + i); return `<path d="M${h % 320} ${(h >> 8) % 160}l-4 12"/>`; }).join('')}</g>` : '') + `<path d="M58 62h204v8H58z" fill="#3c4650" stroke="${I}" stroke-width="2"/><path d="M64 70v82M256 70v82" stroke="#3c4650" stroke-width="6"/><path d="M66 72h188v56H66z" fill="#dfe8ec" fill-opacity=".45"/><path d="M78 130h164v9H78z" fill="#7a5532" stroke="${I}" stroke-width="2.5"/><path d="M92 139v15M228 139v15" stroke="${I}" stroke-width="5"/><g transform="translate(160 0)"><path d="M-10 130l-6 30h-10M10 130l6 30h10" stroke="${I}" stroke-width="10" fill="none" stroke-linejoin="round"/><path d="M-17 132v-32q17-10 34 0v32z" fill="#2b3a4c" stroke="${I}" stroke-width="2.5"/><path d="M-3 96h6l3 20-6 7-6-7z" fill="${c1}" stroke="${I}" stroke-width="1.5"/><path d="M-15 104l-2 20 14 4M15 104l2 20-14 4" stroke="${I}" stroke-width="5" fill="none"/><circle cy="88" r="11" fill="#f1c9a5" stroke="${I}" stroke-width="2.5"/><path d="M-11 86q2-11 11-11t11 11z" fill="#8b8f93" stroke="${I}" stroke-width="2"/></g>` + (s.bag ? `<path d="M204 138h34v24h-34z" fill="#8a5a34" stroke="${I}" stroke-width="2.5"/><path d="M214 138v-6h14v6" fill="none" stroke="${I}" stroke-width="3"/>` : '');
+  else if (s.k === 'dorf') o = `<path d="M0 96q70-34 150-10t170-8v40H0z" fill="#7fa277"/><path d="M214 92V52l11-22 11 22v40zM236 92V68h34v24z" fill="#e8dcc0" stroke="${I}" stroke-width="2.5"/><path d="M40 96V72l20-15 20 15v24zM92 96V76l16-12 16 12v20z" fill="#e8dcc0" stroke="${I}" stroke-width="2.5"/><path d="M36 73l24-18 24 18M88 77l20-15 20 15M234 68h40" stroke="#9a4b35" stroke-width="5" fill="none"/>` + ground + `<path d="M0 114h320" stroke="#e9e3d2" stroke-width="5"/><g stroke="#e9e3d2" stroke-width="4"><path d="M20 106v20M70 106v20M120 106v20M170 106v20M220 106v20M270 106v20"/></g>` + fig(118, 172, .92, s.w === 0 ? 'sad' : 'up', c1, 1) + fig(172, 174, .96, 'up', c1, 0) + fig(246, 170, .88, 'sad', o1, 2, '#ffffff');
+  else if (s.k === 'remis') o = stand(1) + lights + ground + fig(126, 172, 1.12, 'shake', c1, 0) + `<g transform="translate(320 0) scale(-1 1)">${fig(126, 172, 1.12, 'shake', o1, 3, '#ffffff')}</g>` + `<circle cx="160" cy="166" r="8" fill="#fff" stroke="${I}" stroke-width="2.5"/>`;
+  else if (s.k === 'silber') o = stand(1) + lights + ground + `<g opacity=".8">${fig(222, 142, .62, 'up', o1, 1, '#ffffff')}${fig(252, 142, .66, 'hold', o1, 0, '#ffffff')}${fig(282, 142, .62, 'up', o1, 3, '#ffffff')}${cup(252, 72, .6)}</g>` + fig(74, 174, 1.14, 'sad', c1, 0) + fig(130, 172, 1.04, 'sad', c1, 3);
+  else if (s.k === 'tunnel') o = stand(1) + lights + ground + `<path d="M18 180v-78q0-30 46-30t46 30v78z" fill="#1b2026" stroke="${I}" stroke-width="5"/>` + fig(82, 174, .98, 'sad', c1, 0) + fig(134, 174, 1.06, 'sad', c1, 3) + fig(186, 172, 1, 'sad', c1, 1) + `<g opacity=".85">${fig(262, 146, .6, 'up', o1, 2, '#ffffff')}${fig(290, 146, .6, 'up', o1, 4, '#ffffff')}</g>`;
+  else o = stand(1) + lights + ground + `<path d="M232 156V76h80M232 76l16 12h72" stroke="#fff" stroke-width="5" fill="none"/>` + fig(62, 170, .98, 'up', c1, 2) + fig(106, 174, 1.06, 'up', c1, 0) + fig(152, 172, 1.02, 'up', c1, 3) + fig(198, 170, .96, 'up', c1, 1);
+  return `<svg class="pp-pic" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="${uid}c" width="16" height="12" patternUnits="userSpaceOnUse"><g stroke="#15181d" stroke-width=".8"><circle cx="4" cy="4" r="3" fill="${c1}"/><circle cx="12" cy="4" r="3" fill="${c2}"/><circle cx="8" cy="10" r="3" fill="${c1}"/><circle cx="0" cy="10" r="3" fill="${c2}"/><circle cx="16" cy="10" r="3" fill="${c2}"/></g></pattern><pattern id="${uid}d" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="2" cy="2" r=".8" fill="#15181d"/></pattern></defs><path d="M0 0h320v180H0z" fill="${sky}"/>${o}<path d="M0 0h320v180H0z" fill="url(#${uid}d)" opacity=".16"/></svg>`;
+}
+function renderPaperBar(b) {
+  if (!b) return '';
+  if (b.t === 'note') return `<div class="pp-bar-txt">${escHtml(b.txt)}</div>`;
+  if (b.t === 'path') return `<div class="pp-path">${b.steps.map((s, i) => `<span class="${i < b.at ? 'ok' : i === b.at ? (b.won === false ? 'out' : b.won === null ? 'now' : 'ok now') : ''}">${i < b.at || (i === b.at && b.won === true) ? '✓ ' : i === b.at && b.won === false ? '✕ ' : ''}${s}</span>`).join('')}</div>`;
+  return `<div class="pp-rank" aria-hidden="true">${b.zones.map((z, i) => `<i class="z${z}${i + 1 === b.rank ? ' me' : ''}${i + 1 === b.prev ? ' old' : ''}">${i + 1 === b.rank ? b.rank : ''}</i>`).join('')}</div><div class="pp-bar-txt">${escHtml(b.txt)}${b.prev ? ` <strong>${b.prev > b.rank ? '▲' : '▼'} vorher ${b.prev}</strong>` : ''}</div>`;
+}
+function buildNewspaperBodyHtml(np) {
+  if (!np) return '';
+  const E = escHtml, v2 = np.v === 2, sc = np.scene || {}, lvl = np.lvl || 1;
+  // Kopfbalken in Vereinsfarbe, Schrift hell oder dunkel, je nachdem was darauf besser lesbar ist
+  const clubCol = paperHex(sc.c1, '#15181d'), clubTxt = paperLum(clubCol) > 0.18 ? '#15181d' : '#ffffff';
+  const head = v2 ? E(np.headline) : np.headline, len = String(np.headline || '').length, size = lvl === 3 ? (len <= 11 ? 'xl' : len <= 20 ? 'l' : 'm') : lvl === 2 && len <= 30 ? 'm' : 's';
+  const fresh = v2 && !np.seen; if (fresh) np.seen = true;
+  const live = np.y === state.year && ['league','pokal','euro'].includes(np.type);
+  const sec = (t, h) => h ? `<section><div class="pp-sec">${t}</div>${h}</section>` : '';
+  return `<article class="pp pp-${np.theme || 'normal'} pp-l${lvl}${fresh ? ' pp-new' : ''}" lang="de" style="--pc:${clubCol};--pt:${clubTxt}">
+    <div class="pp-mast">DER FUSSBALL-BOTE</div>
+    <div class="pp-meta"><span>${v2 ? E([np.date, np.issue].filter(Boolean).join(', ')) : np.issueLbl}</span><span>${np.extra ? 'EXTRABLATT' : `Saison ${np.season}`}</span></div>
+    <div class="pp-band">${v2 ? E(np.band) : np.banner}</div>
+    <div class="pp-front">
+      ${np.scene ? `<div class="pp-fig">${renderPaperScene(np.scene)}</div>` : ''}
+      <div class="pp-story">
+        ${renderPaperBar(np.bar)}
+        <h2 class="pp-h pp-h-${size}">${head}</h2>
+        ${np.sub ? `<div class="pp-sub">${E(np.sub)}</div>` : ''}
+        <p class="pp-lead">${v2 ? E(np.lead) : np.lead}</p>
+        ${np.score ? `<div class="pp-score">${E(np.score)}</div>` : ''}
       </div>
     </div>
-    <div class="paper-red-banner">${np.banner}</div>
-
-    <h2 class="paper-headline">${np.headline}</h2>
-    <p class="paper-lead">${np.lead}</p>
-
-    <div class="paper-quote-box">
-      <div class="paper-quote-txt">${np.quoteText}</div>
-      <div class="paper-quote-author">${np.quoteAuthor}</div>
-    </div>
-
-    <div class="paper-grid">
-      <div>
-        <div class="paper-section-hdr">Statement &amp; Analyse der aktuellen Ergebnisse</div>
-        <div class="paper-box" style="font-size:12px; line-height:1.45;">
-          ${np.statements.length ? np.statements.map(s => `<p style="margin:0 0 6px 0;">▸ ${s}</p>`).join('') : '<p style="margin:0;">Spannender Spieltag auf allen Plätzen der Liga.</p>'}
-        </div>
-
-        ${np.facts && np.facts.length ? `
-          <div class="paper-section-hdr">Zahlen &amp; Fakten der Woche</div>
-          <div class="paper-box" style="font-family:var(--font-mono); font-size:10.5px; line-height:1.55;">
-            ${np.facts.map(f => `<div>${f}</div>`).join('')}
-          </div>
-        ` : ''}
-        ${(() => {
-          const recentAi = ensureAiTransfers().slice(0, 3);
-          if (!recentAi.length) return '';
-          return `
-            <div class="paper-section-hdr">Transfer-Ticker der Liga</div>
-            <div class="paper-box" style="font-family:var(--font-mono); font-size:10px; line-height:1.55;">
-              ${recentAi.map(t => `<div>▸ <strong>${t.toShort}</strong> holt ${t.pName} (${getRole(t)}, ${t.str}) von ${t.fromShort} — <strong>${fmtShort(t.fee)}</strong></div>`).join('')}
-            </div>`;
-        })()}
-      </div>
-
-      <div>
-        <div class="paper-section-hdr">Ergebnisse im Überblick (Klick = Statistik)</div>
-        <div class="paper-box" style="padding:4px 6px; max-height:270px; overflow-y:auto;">
-          ${resListHtml || '<div style="font-size:11px; color:#4b5563; padding:6px;">Keine weiteren Begegnungen.</div>'}
-        </div>
-      </div>
-    </div>
+    ${np.quoteText ? `<blockquote class="pp-quote"><p>${v2 ? E(np.quoteText) : np.quoteText}</p><cite>${v2 ? E(np.quoteAuthor) : np.quoteAuthor}</cite></blockquote>` : ''}
+    <div class="pp-cols"><div>
+      ${sec('Rund um das Spiel', np.statements && np.statements.length ? np.statements.map(s => `<p class="pp-note">${s}</p>`).join('') : '')}
+      ${sec('Zahlen der Woche', np.facts && np.facts.length ? np.facts.map(f => `<div class="pp-fact">${f}</div>`).join('') : '')}
+      ${sec('Neue Gesichter in der Liga', np.ticker && np.ticker.length ? np.ticker.map(t => `<div class="pp-fact"><strong>${E(t.to)}</strong> holt ${E(t.n)} (${E(t.r)}) von ${E(t.from)}, ${fmtShort(t.f)}</div>`).join('') : '')}
+    </div><div>
+      ${sec('Ergebnisse', np.results && np.results.length ? `<div class="pp-res">${np.results.map(m => `<${live && m.s !== 'offen' ? `button type="button" onclick="openMatchStatsModal('${np.type}','${np.lidOrComp}',${np.roundIdx},${m.i})"` : 'div'} class="pp-r${m.u ? ' me' : ''}"><span>${E(m.h)} – ${E(m.a)}</span><strong>${m.s}</strong></${live && m.s !== 'offen' ? 'button' : 'div'}>`).join('')}</div>` : '')}
+    </div></div>
     ${renderTotwPaperHtml(np.totw)}
-  `;
+  </article>`;
 }
 
 function openNewspaperModal(fromMatchFlow = false) {
-  const np = state && state.lastNewspaper;
+  const np = getNewspaper();
   if (!np) { showToast('Noch keine Zeitungsausgabe erschienen.'); return; }
   if (state.lastReport && state.lastReport.mode !== 'friendly') {
     openMatchReport('paper');
@@ -36377,6 +36764,7 @@ function settleOtherManagersAfterCupNight(mode, ck) {
   const origIdx = state.activeMgrIdx;
   syncActiveManagerToSlot();
 
+  try {
   for (let i = 0; i < mgrs.length; i++) {
     if (i === origIdx) continue;
     state.activeMgrIdx = i;
@@ -36464,8 +36852,10 @@ function settleOtherManagersAfterCupNight(mode, ck) {
     syncActiveManagerToSlot();
   }
 
+  } finally {
   state.activeMgrIdx = origIdx;
   applyManagerSnapshotToState(mgrs[origIdx]);
+  }
 }
 
 function onlineHostAfterCupQuickSim(mode) {
