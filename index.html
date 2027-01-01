@@ -3483,6 +3483,18 @@
   .priv-item.is-owned { border-color: var(--green); }
   .priv-icon { flex: 0 0 34px; font-size: 25px; text-align: center; line-height: 1; }
   .priv-item .btn { flex: 0 0 auto; min-width: 74px; }
+  .priv-txt { flex: 1; min-width: 0; font-size: 12px; line-height: 1.4; }
+  .priv-txt b { font-size: 13px; }
+  .priv-item.is-full { align-items: flex-start; flex-wrap: wrap; }
+  .priv-item.is-full .priv-txt { flex: 1 1 200px; }
+  .priv-home { display: block; width: 100%; max-width: 760px; height: auto; border-radius: 6px; margin: 0 auto 8px; }
+  .priv-wrap .seg-pill, .priv-wrap .priv-item .btn { font-size: 12px; }
+  .priv-tabs { margin-bottom: 8px; }
+  .priv-set { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 5px; }
+  .priv-set span.miss { opacity: 0.6; }
+  .priv-bar { height: 7px; margin-top: 5px; border-radius: 4px; background: rgba(127,127,127,0.25); overflow: hidden; }
+  .priv-bar i { display: block; height: 100%; background: var(--gold); }
+  .priv-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.6; }
   .priv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 7px; }
   .priv-chip { font-size: 22px; line-height: 1; padding: 7px; border-radius: 6px; background: rgba(250,204,21,0.08); border: 1px solid var(--gold-d); }
   body.theme-light .priv-item { background: rgba(15,23,42,0.04); border-color: rgba(15,23,42,0.2); }
@@ -15771,6 +15783,8 @@ const ROOM_STYLES = {
 
 // Gegenstände aus dem Privatbereich, gezeichnet mit Fußpunkt bei 0/0
 const ROOM_ITEMS = {
+  dackel: '<path d="M-24 0q-2-13 8-13h32q10 0 8 13z" fill="#7c2d12"/><ellipse cy="-11" rx="19" ry="5" fill="#fde68a"/><path d="M-14-11q0-10 11-10h13q7 0 7 10z" fill="#8a4b1f"/><ellipse cx="-13" cy="-20" rx="8" ry="6" fill="#8a4b1f"/><path d="M-9-25q7 1 5 12-5 0-7-7z" fill="#5b2f11"/><circle cx="-20.500" cy="-19" r="1.800" fill="#111"/><circle cx="-14.500" cy="-22" r="1.200" fill="#111"/>',
+  papagei: '<path d="M0 0v-40M-12 0h24M-13-40h26" stroke="#7c4a1e" stroke-width="3.500"/><path d="M-2-40l-5 22 9-7z" fill="#1d4ed8"/><ellipse cx="0" cy="-51" rx="8" ry="13" fill="#dc2626"/><path d="M3-58q7 8 1 17-7-6-1-17z" fill="#facc15"/><circle cx="-2" cy="-65" r="7" fill="#dc2626"/><path d="M-8-67q-7 2-4 8l5-3z" fill="#f8fafc"/><circle cx="-4" cy="-66" r="1.500" fill="#111"/>',
   statue: '<path d="M-15 0h30v-10h-30z" fill="#6b7280"/><path d="M-7-10l2-22h10l2 22z" fill="#a8b0ba"/><circle cy="-39" r="7" fill="#a8b0ba"/><path d="M5-31l12-14" stroke="#a8b0ba" stroke-width="5" stroke-linecap="round"/><circle cx="18" cy="-49" r="4.5" fill="#c3c9d1"/>',
   flipper: '<path d="M-13 0v-22M13 0v-22" stroke="#9ca3af" stroke-width="3"/><path d="M-17-20h34l-4-16h-26z" fill="#b91c1c"/><path d="M-13-24h26l-3-10h-20z" fill="#0ea5e9"/><circle cx="-4" cy="-29" r="2" fill="#fde047"/><circle cx="5" cy="-28" r="2" fill="#f472b6"/><rect x="-14" y="-62" width="28" height="26" rx="2" fill="#7c2d12"/><rect x="-11" y="-59" width="22" height="15" fill="#fbbf24"/><path d="M0-58l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#b91c1c"/>',
   gitarre: '<rect x="-20" y="-24" width="19" height="24" rx="2" fill="#1f2937"/><circle cx="-10.500" cy="-11" r="6.500" fill="#4b5563"/><g transform="rotate(12 8 0)"><path d="M8-26v-30" stroke="#5b3a1e" stroke-width="4"/><path d="M4-63h8v8h-8z" fill="#3b2412"/><ellipse cx="8" cy="-9" rx="10" ry="9" fill="#dc2626"/><ellipse cx="8" cy="-21" rx="7.500" ry="7" fill="#dc2626"/><circle cx="8" cy="-16" r="3" fill="#111827"/></g>',
@@ -15779,7 +15793,7 @@ const ROOM_ITEMS = {
   angel: '<path d="M-6 0L8-66" stroke="#92400e" stroke-width="2.500"/><path d="M8-66q14 16 8 34" stroke="#cbd5e1" stroke-width="0.800" fill="none"/><circle cx="-2" cy="-17" r="4" fill="#64748b"/><rect x="2" y="-11" width="18" height="11" rx="2" fill="#15803d"/>',
   stuhl: '<path d="M-9 0L7-20M9 0L-7-20M-8-20v-20" stroke="#cbd5e1" stroke-width="2.500"/><path d="M-10-22h20v4h-20z" fill="#2563eb"/><path d="M-10-41h4v13h-4z" fill="#2563eb"/>'
 };
-const ROOM_PHOTOS = ['jet', 'finca', 'seehaus', 'wohnung', 'boot', 'garten'];
+const ROOM_PHOTOS = ['jet', 'finca', 'seehaus', 'wohnung', 'boot', 'garten', 'schloss', 'insel'];
 const ROOM_CARS = { sportwagen: '#dc2626', oldtimer: '#0f766e', camper: '#e5e7eb', kombi: '#64748b', roller: '#f59e0b' };
 
 function roomCar(id, x, y) {
@@ -15908,9 +15922,9 @@ function renderCoachRoom() {
   // Fotos von Häusern, Boot und Flugzeug
   ROOM_PHOTOS.filter(id => own.includes(id)).forEach((id, i) => { const x = i < 3 ? 352 + i * 34 : 480 + (i - 3) * 34; priv += `<g transform="rotate(${i % 2 ? 3 : -3} ${x + 14} 110)"><rect x="${x}" y="97" width="28" height="26" fill="#fff"/><rect x="${x + 2.500}" y="99.500" width="23" height="17" fill="#bae6fd"/><text x="${x + 14}" y="113.500" font-size="14" text-anchor="middle">${PRIV_ITEMS.find(it => it.id === id).icon}</text></g>`; });
   // Möbel und Hobbys: die teuersten zuerst in den sichtbaren Kern
-  const slots = [[440, 180], [42, 178], [92, 178], [530, 178], [600, 178], [-60, 178], [-130, 178]];
+  const slots = [[440, 180], [42, 178], [92, 178], [530, 178], [600, 178], [-60, 178], [-130, 178], [-200, 178], [-265, 178], [-330, 178]];
   Object.keys(ROOM_ITEMS).filter(id => own.includes(id)).sort((a, b) => PRIV_ITEMS.find(x => x.id === b).pts - PRIV_ITEMS.find(x => x.id === a).pts)
-    .forEach((id, i) => { const [x, y] = slots[i]; priv += `<ellipse cx="${x}" cy="${y}" rx="24" ry="4" fill="rgba(0,0,0,0.3)"/><g transform="translate(${x} ${y})">${ROOM_ITEMS[id]}</g>`; });
+    .slice(0, slots.length).forEach((id, i) => { const [x, y] = slots[i]; priv += `<ellipse cx="${x}" cy="${y}" rx="24" ry="4" fill="rgba(0,0,0,0.3)"/><g transform="translate(${x} ${y})">${ROOM_ITEMS[id]}</g>`; });
   if (priv) o += hot('Deine privaten Sachen, zum Privatbereich', "officeSub='private'; renderCurrentTab();", [0, 0, 0, 0], priv);
   // Flügel auf breiten Bildschirmen
   if (lg >= 3) o += `<rect x="-150" y="24" width="70" height="128" fill="${st.deskF}" stroke="rgba(0,0,0,0.35)" stroke-width="3"/><circle cx="-90" cy="92" r="3.500" fill="#e5e7eb"/>`;
@@ -17177,9 +17191,9 @@ function switchTab(tab) {
    Privatgeld und Vereinskasse sind strikt getrennt: kein Transfer in beide Richtungen, kein Einfluss auf die Spielstärke. */
 const PRIV_CATS = [
   { key:'alltag', label:'🎽 Alltag' }, { key:'hobby', label:'🕹️ Hobby' }, { key:'fahrzeug', label:'🚗 Fahrzeuge' },
-  { key:'wohnen', label:'🏡 Wohnen' }, { key:'luxus', label:'💎 Luxus' }
+  { key:'wohnen', label:'🏡 Wohnen' }, { key:'luxus', label:'💎 Luxus' }, { key:'tiere', label:'🐾 Tiere' }
 ];
-const PRIV_RESALE = { alltag:0.5, hobby:0.6, fahrzeug:0.65, wohnen:0.9, luxus:0.75 };
+const PRIV_RESALE = { alltag:0.5, hobby:0.6, fahrzeug:0.65, wohnen:0.9, luxus:0.75, tiere:0.5 };
 const PRIV_ITEMS = [
   { id:'stuhl',     cat:'alltag',   icon:'🪑', name:'Klappstuhl für den Spielfeldrand', price:150,     pts:1,  desc:'Hält jedem Regionalliga-Regen stand.' },
   { id:'trikot',    cat:'alltag',   icon:'👕', name:'Gerahmtes Retro-Trikot',           price:800,     pts:2,  desc:'Ein Stück Fußballgeschichte für den Flur.' },
@@ -17204,13 +17218,105 @@ const PRIV_ITEMS = [
   { id:'weinkeller',cat:'luxus',    icon:'🍷', name:'Weinkeller',                       price:48000,   pts:8,  desc:'Eine Flasche für jeden Auswärtssieg.' },
   { id:'kunst',     cat:'luxus',    icon:'🖼️', name:'Kunstsammlung',                    price:620000,  pts:22, desc:'Abstrakt wie manche Abwehrkette.' },
   { id:'statue',    cat:'luxus',    icon:'🗿', name:'Eigene Statue im Vorgarten',       price:240000,  pts:15, desc:'Bescheidenheit ist eine Zier.' },
-  { id:'jet',       cat:'luxus',    icon:'🛩️', name:'Privatflugzeug',                   price:6500000, pts:60, desc:'Mit 1.000 Kilometern Anlauf zum Auswärtsspiel.' }
+  { id:'jet',       cat:'luxus',    icon:'🛩️', name:'Privatflugzeug',                   price:6500000, pts:60, desc:'Mit 1.000 Kilometern Anlauf zum Auswärtsspiel.' },
+  { id:'schirm',    cat:'alltag',   icon:'☂️', name:'Golfschirm in Übergröße',          price:100,     pts:1,  desc:'Schützt vor Regen, nicht vor Kritik.' },
+  { id:'pantoffel', cat:'alltag',   icon:'🥿', name:'Filzpantoffeln',                   price:180,     pts:1,  desc:'Die Heimtaktik steht, sie schlurft nur.' },
+  { id:'kopfhoerer',cat:'alltag',   icon:'🎧', name:'Kopfhörer mit Ruhefunktion',       price:350,     pts:1,  desc:'Blendet sogar die Haupttribüne aus.' },
+  { id:'koffer',    cat:'alltag',   icon:'🧳', name:'Lederkoffer',                      price:900,     pts:2,  desc:'Trainer sollten immer einen gepackt haben.' },
+  { id:'fueller',   cat:'alltag',   icon:'🖊️', name:'Goldener Füllfederhalter',         price:2500,    pts:3,  desc:'Für Verträge mit Ausstiegsklausel.' },
+  { id:'sessel',    cat:'alltag',   icon:'🛋️', name:'Massagesessel',                    price:4500,    pts:3,  desc:'Knetet härter als der Physiotherapeut.' },
+  { id:'bett',      cat:'alltag',   icon:'🛏️', name:'Himmelbett',                       price:8000,    pts:4,  desc:'Für Nächte nach einem 0:5.' },
+  { id:'roboter',   cat:'alltag',   icon:'🤖', name:'Haushaltsroboter',                 price:28000,   pts:6,  desc:'Läuft mehr als das ganze Mittelfeld.' },
+  { id:'schach',    cat:'hobby',    icon:'♟️', name:'Schachbrett aus Nussholz',         price:250,     pts:1,  desc:'Endlich Figuren, die auf dich hören.' },
+  { id:'grill',     cat:'hobby',    icon:'🍖', name:'Räuchergrill',                     price:1800,    pts:2,  desc:'Zwölf Stunden Garzeit, null Auswechslungen.' },
+  { id:'sternwarte',cat:'hobby',    icon:'🔭', name:'Sternwarte fürs Dach',             price:12000,   pts:5,  desc:'Sucht Stars, die ablösefrei sind.' },
+  { id:'eisenbahn', cat:'hobby',    icon:'🚂', name:'Modelleisenbahn im Keller',        price:18000,   pts:5,  desc:'Hier kommt wenigstens alles pünktlich.' },
+  { id:'fluegel',   cat:'hobby',    icon:'🎹', name:'Konzertflügel',                    price:95000,   pts:10, desc:'Spielt nur die Vereinshymne, langsam.' },
+  { id:'golfplatz', cat:'hobby',    icon:'⛳', name:'Eigener Golfplatz',                price:3500000, pts:46, desc:'18 Löcher, fast wie in der Abwehr.' },
+  { id:'klapprad',  cat:'fahrzeug', icon:'🚲', name:'Klapprad',                         price:400,     pts:1,  desc:'Klappt öfter als die Abseitsfalle.' },
+  { id:'maeher',    cat:'fahrzeug', icon:'🚜', name:'Aufsitzmäher',                     price:3800,    pts:3,  desc:'Null auf fünfzehn in einer halben Stunde.' },
+  { id:'beiwagen',  cat:'fahrzeug', icon:'🏍️', name:'Motorrad mit Beiwagen',            price:24000,   pts:6,  desc:'Der Co-Trainer sitzt endlich richtig.' },
+  { id:'gelaende',  cat:'fahrzeug', icon:'🛻', name:'Geländewagen',                     price:72000,   pts:9,  desc:'Bezwingt jeden Bordstein am Supermarkt.' },
+  { id:'ballon',    cat:'fahrzeug', icon:'🎈', name:'Heißluftballon',                   price:110000,  pts:11, desc:'Heiße Luft kennst du von Pressekonferenzen.' },
+  { id:'heli',      cat:'fahrzeug', icon:'🚁', name:'Hubschrauber',                     price:2800000, pts:42, desc:'Taktikanalyse direkt von oben.' },
+  { id:'jacht',     cat:'fahrzeug', icon:'🛥️', name:'Hochseejacht',                     price:14000000,pts:90, desc:'Zu lang für jeden Hafen der Liga.' },
+  { id:'zwerge',    cat:'wohnen',   icon:'🧙', name:'Elf Gartenzwerge im 4-4-2',        price:450,     pts:1,  desc:'Stehen kompakt und verschieben nie.' },
+  { id:'sauna',     cat:'wohnen',   icon:'🧖', name:'Gartensauna',                      price:9500,    pts:4,  desc:'Schwitzen ganz ohne Abstiegskampf.' },
+  { id:'pool',      cat:'wohnen',   icon:'🏊', name:'Swimmingpool',                     price:62000,   pts:8,  desc:'Schwimmen kann sonst nur die Abwehr.' },
+  { id:'kino',      cat:'wohnen',   icon:'🎬', name:'Heimkino',                         price:120000,  pts:11, desc:'Zeigt ausschließlich Gegneranalysen.' },
+  { id:'huette',    cat:'wohnen',   icon:'🏔️', name:'Berghütte',                        price:520000,  pts:20, desc:'Höhentrainingslager für eine Person.' },
+  { id:'leuchtturm',cat:'wohnen',   icon:'🗼', name:'Ausgebauter Leuchtturm',           price:1900000, pts:36, desc:'Endlich hat einer den Überblick.' },
+  { id:'schloss',   cat:'wohnen',   icon:'🏰', name:'Schloss mit Burggraben',           price:12000000,pts:84, desc:'Defensiv hervorragend organisiert.' },
+  { id:'pfeife',    cat:'luxus',    icon:'📯', name:'Goldene Trillerpfeife',            price:7500,    pts:4,  desc:'Pfeift genauso schrill, nur teurer.' },
+  { id:'portraet',  cat:'luxus',    icon:'👨‍🎨', name:'Ölporträt in Lebensgröße',         price:35000,   pts:7,  desc:'Das Lächeln musste erfunden werden.' },
+  { id:'taktiktafel',cat:'luxus',   icon:'💎', name:'Taktiktafel mit Diamanten',        price:450000,  pts:19, desc:'Das 4-4-2 hat nie so gefunkelt.' },
+  { id:'dino',      cat:'luxus',    icon:'🦖', name:'Dinosaurierskelett',               price:5200000, pts:54, desc:'Jünger als mancher Libero von früher.' },
+  { id:'insel',     cat:'luxus',    icon:'🏝️', name:'Privatinsel',                      price:18000000,pts:105,desc:'Hier bist du garantiert Tabellenführer.' },
+  { id:'rakete',    cat:'luxus',    icon:'🚀', name:'Eigene Weltraumkapsel',            price:25000000,pts:130,desc:'Dort oben landen sonst nur die Elfmeter.' },
+  { id:'goldfisch', cat:'tiere',    icon:'🐠', name:'Goldfisch',                        price:50,      pts:1,  up:2,    desc:'Vergisst jede Niederlage nach drei Sekunden.' },
+  { id:'katze',     cat:'tiere',    icon:'🐈', name:'Stadionkatze',                     price:300,     pts:1,  up:15,   desc:'Kommt, wann sie will. Wie der Linksaußen.' },
+  { id:'huehner',   cat:'tiere',    icon:'🐔', name:'Hühnerhof',                        price:900,     pts:2,  up:20,   desc:'Elf Hennen, ein Hahn und kein Spielsystem.' },
+  { id:'dackel',    cat:'tiere',    icon:'🐕', name:'Dackel',                           price:1200,    pts:3,  up:25,   desc:'Hört nur auf das Kommando „Abseits!“.' },
+  { id:'papagei',   cat:'tiere',    icon:'🦜', name:'Papagei',                          price:3500,    pts:4,  up:30,   desc:'Kann jede Ausrede nachsprechen.' },
+  { id:'alpaka',    cat:'tiere',    icon:'🦙', name:'Zwei Alpakas',                     price:7000,    pts:5,  up:60,   desc:'Spucken seltener als mancher Verteidiger.' },
+  { id:'pferd',     cat:'tiere',    icon:'🐎', name:'Rennpferd',                        price:180000,  pts:15, up:1500, desc:'Läuft alle vier Wochen ein Rennen: 12 % Sieg (25.000 €), 25 % Platz (6.000 €).' }
 ];
+// Komplette Sammlungen: Ansehen und wöchentlich Geld für Fototermine, solange alle Teile da sind
+const PRIV_SET_PTS = 8, PRIV_SET_PCT = 0.02, PRIV_SOUV_PTS = 2;
+const PRIV_SETS = [
+  { icon:'🥿', name:'Feierabend in Filz',      ids:['stuhl','kaffee','pantoffel','sessel'] },
+  { icon:'🕹️', name:'Spielhölle im Keller',    ids:['konsole','kicker','flipper'] },
+  { icon:'🤵', name:'Welt der feinen Leute',   ids:['anzug','uhr','koffer','fueller'] },
+  { icon:'🌻', name:'Kleingartenkönigreich',   ids:['garten','grill','maeher','zwerge'] },
+  { icon:'🐾', name:'Kleiner Zoo',             ids:['goldfisch','katze','huehner','dackel','papagei','alpaka'] },
+  { icon:'⛽', name:'Benzin im Blut',          ids:['oldtimer','sportwagen','beiwagen'] },
+  { icon:'🎣', name:'Leinen los',              ids:['angel','camper','boot','seehaus'] },
+  { icon:'🎼', name:'Großer Kulturabend',      ids:['fluegel','gitarre','weinkeller','kino'] },
+  { icon:'👑', name:'Schlossleben',            ids:['schloss','kunst','portraet','statue'] },
+  { icon:'🚀', name:'Bodenhaftung verloren',   ids:['ballon','heli','jet','rakete'] }
+];
+// Firmen: Stufe 2 kostet 80 % und Stufe 3 100 % des Kaufpreises, der Ertrag wächst auf das 1,8- und 2,8-Fache
+const PRIV_BIZ_MAX = 3, PRIV_BIZ_RESALE = 0.6, PRIV_BIZ_RISK = 0.03, PRIV_BIZ_DMG = 4;
+const PRIV_BIZ_COST = [1, 0.8, 1], PRIV_BIZ_MULT = [0, 1, 1.8, 2.8];
+const PRIV_BIZ = [
+  { id:'bude',      icon:'🌭', name:'Würstchenbude',   price:12000,   inc:220,   lv:['Ein Wagen, ein Senf','Zweiter Wagen am Bahnhof','Festes Lokal mit Terrasse'], bad:'Der Kühlwagen ist ausgefallen' },
+  { id:'kiosk',     icon:'🗞️', name:'Kiosk',           price:35000,   inc:600,   lv:['Zeitungen und Brausepulver','Mit Paketannahme','Drei Kioske in der Stadt'], bad:'Die Ladentür klemmt seit Tagen' },
+  { id:'fahrschule',icon:'🚦', name:'Fahrschule',      price:90000,   inc:1450,  lv:['Zwei Autos','Sechs Autos und ein Bus','Eigener Übungsplatz'], bad:'Ein Schüler hat rückwärts eingeparkt' },
+  { id:'sportladen',icon:'👟', name:'Sportgeschäft',   price:250000,  inc:3700,  lv:['Laden in der Altstadt','Mit Beflockung','Drei Etagen'], bad:'Ein Wasserrohr ist geplatzt' },
+  { id:'hotel',     icon:'🏨', name:'Familienhotel',   price:900000,  inc:12000, lv:['20 Zimmer','Mit Frühstückssaal','Mit Wellnessbereich'], bad:'Die Heizung ist ausgefallen' },
+  { id:'brauerei',  icon:'🍺', name:'Brauerei',        price:2500000, inc:30000, lv:['Ein Kessel','Mit Abfüllhalle','Mit Biergarten'], bad:'Ein Sud ist übergelaufen' }
+];
+// Reisen: eine je Halbserie. w = Chance in Prozent. Die Texte zu Chancen und Folgen entstehen aus diesen Zahlen.
+const PRIV_TRIPS = [
+  { id:'camping',  icon:'⛺', name:'Campingplatz am Baggersee', price:400,    souv:'🔦', souvN:'Taschenlampe', out:[
+    { w:50, t:'Du grillst für den halben Platz.', pop:1 }, { w:50, t:'Es regnet vier Tage. Das Zelt schwimmt.' }] },
+  { id:'nordsee',  icon:'🏖️', name:'Strandkorb an der Nordsee', price:1500,   souv:'🐚', souvN:'Muschel', out:[
+    { w:60, t:'Autogramme im Sand, bis die Flut kommt.', pop:1, fame:1 }, { w:40, t:'Eine Möwe klaut dir das Fischbrötchen.' }] },
+  { id:'mallorca', icon:'🌴', name:'Eine Woche Mallorca',       price:6000,   souv:'🪭', souvN:'Fächer', out:[
+    { w:50, t:'Erholt, gebräunt und auf drei Fotos gut getroffen.', fame:2 }, { w:30, t:'Du schläfst am Pool ein. Halbseitiger Sonnenbrand.' }, { w:20, t:'Ein Foto von der Karaokebühne macht die Runde.', fame:2, trust:-2 }] },
+  { id:'ski',      icon:'🎿', name:'Skiurlaub in den Alpen',    price:15000,  souv:'🔔', souvN:'Kuhglocke', out:[
+    { w:55, t:'Saubere Schwünge, die Lokalpresse staunt.', fame:3 }, { w:45, t:'Du fährst die blaue Piste in zwei Stunden hinunter.', fame:1 }] },
+  { id:'safari',   icon:'🦁', name:'Safari',                    price:45000,  souv:'🥁', souvN:'Trommel', out:[
+    { w:70, t:'Dein Löwenfoto hängt jetzt in der Geschäftsstelle.', fame:4, pop:1 }, { w:30, t:'Ein Pavian hat dein Taktikbuch.', fame:2 }] },
+  { id:'welt',     icon:'🗺️', name:'Kleine Weltreise',          price:220000, souv:'🗽', souvN:'Freiheitsstatue aus Plastik', out:[
+    { w:60, t:'Fünf Kontinente, und überall kennt man dich.', fame:8 }, { w:30, t:'Der Koffer reist ohne dich weiter.', fame:5 }, { w:10, t:'Rückflug verpasst! Das erste Training leitet der Busfahrer.', fame:5, trust:-3 }] }
+];
+// Spenden: jede einmal pro Saison. Beliebtheit und Vorstand steigen durch Privates höchstens um PRIV_GOOD_CAP Punkte je Saison.
+const PRIV_GOOD_CAP = 6;
+const PRIV_GIFTS = [
+  { id:'tombola',   icon:'🎟️', name:'Tombola im Vereinsheim',      price:500,    pop:1, fame:0, desc:'Hauptpreis: ein Präsentkorb mit Mettwurst.' },
+  { id:'tierheim',  icon:'🐶', name:'Futter für das Tierheim',      price:4000,   pop:1, fame:1, desc:'Ein Mischling heißt jetzt wie du.' },
+  { id:'bolzplatz', icon:'🥅', name:'Neuer Bolzplatz',              price:20000,  pop:2, fame:1, desc:'Mit echten Netzen statt Maschendraht.' },
+  { id:'klinik',    icon:'🏥', name:'Spielzimmer der Kinderklinik', price:100000, pop:3, fame:3, desc:'Mit Tischkicker in Kinderhöhe.' }
+];
+const PRIV_FOUND = { price:500000, up:3000, pop:2, trust:1, fame:3, years:5, medal:25, close:4 };
+
 const PRIV_LEVELS = [
   { min:0, name:'Unbekannt' }, { min:5, name:'Dorfgespräch' }, { min:15, name:'Lokalheld' }, { min:35, name:'Bekanntes Gesicht' },
-  { min:70, name:'TV-Experte' }, { min:130, name:'Trainerstar' }, { min:220, name:'Legende' }
+  { min:70, name:'TV-Experte' }, { min:130, name:'Trainerstar' }, { min:220, name:'Legende' },
+  { min:380, name:'Ikone' }, { min:600, name:'Weltstar' }, { min:900, name:'Unsterblich' }
 ];
-let privCat = 'alltag';
+let privCat = 'alltag', privTab = 'shop';
 
 function getManagerSalary() {
   const uc = getUC();
@@ -17229,12 +17335,16 @@ function ensurePriv() {
   if (!Number.isFinite(p.fame)) p.fame = 0; // Ansehen aus Ereignissen, zusätzlich zur Sammlung
   if (!Array.isArray(p.log)) p.log = [];
   if (!Array.isArray(p.lastEv)) p.lastEv = [];
+  if (!p.biz || typeof p.biz !== 'object') p.biz = {};         // Firmen: Kennung -> Stufe 1-3
+  if (!Array.isArray(p.souv)) p.souv = [];                     // Mitbringsel von Reisen
+  if (!p.gave || typeof p.gave !== 'object') p.gave = {};      // Spenden: Kennung -> Jahr der letzten Spende
+  if (!p.good || p.good.year !== state.year) p.good = { year: state.year, pop: 0, trust: 0 };
   p.owned = Array.isArray(p.owned) ? p.owned.filter(id => PRIV_ITEMS.some(it => it.id === id)) : [];
   return p;
 }
 function getPrivPoints() {
   const p = ensurePriv();
-  return Math.max(0, p.owned.reduce((s, id) => s + PRIV_ITEMS.find(it => it.id === id).pts, p.fame));
+  return Math.max(0, p.owned.reduce((s, id) => s + PRIV_ITEMS.find(it => it.id === id).pts, p.fame) + p.souv.length * PRIV_SOUV_PTS + getPrivDoneSets(p).length * PRIV_SET_PTS);
 }
 function getPrivLevelIdx(pts = getPrivPoints()) {
   let i = 0;
@@ -17243,13 +17353,180 @@ function getPrivLevelIdx(pts = getPrivPoints()) {
 }
 // Bekanntheit bringt private Werbeverträge: +5% des Gehalts pro Ansehens-Stufe
 function getPrivAdIncome() { return Math.round(getManagerSalary() * getPrivLevelIdx() * 0.05); }
+function getPrivDoneSets(p) { return PRIV_SETS.filter(x => x.ids.every(id => p.owned.includes(id))); }
+function getPrivSetIncome(n = getPrivDoneSets(ensurePriv()).length) { return Math.round(getManagerSalary() * PRIV_SET_PCT * n); }
+// Beliebte Trainer haben volle Läden: 50 % Beliebtheit bringen den Grundertrag, 100 % ein Viertel mehr
+function getPrivBizIncome(b, lvl) { return Math.round(b.inc * PRIV_BIZ_MULT[lvl] * (0.75 + ensureMarketing().popularity / 200)); }
+function getPrivBizValue(b, lvl) { return Math.round(b.price * PRIV_BIZ_COST.slice(0, lvl).reduce((a, x) => a + x, 0) * PRIV_BIZ_RESALE); }
+function getPrivUpkeep(p = ensurePriv()) {
+  return p.owned.reduce((s, id) => s + (PRIV_ITEMS.find(it => it.id === id).up || 0), 0) + (p.found ? PRIV_FOUND.up : 0);
+}
+function getPrivWeekPlan() {
+  const p = ensurePriv();
+  const sal = getManagerSalary(), ads = getPrivAdIncome(), sets = getPrivSetIncome(), up = getPrivUpkeep(p);
+  const biz = PRIV_BIZ.reduce((s, b) => s + (p.biz[b.id] ? getPrivBizIncome(b, p.biz[b.id]) : 0), 0);
+  return { sal, ads, sets, biz, up, net: sal + ads + sets + biz - up };
+}
+// Beliebtheit und Vorstand, mit Deckel pro Saison. Gibt zurück, was wirklich angekommen ist.
+function addPrivGoodwill(pop, trust) {
+  const p = ensurePriv(), m = ensureMarketing(), b = ensureBoard(), cut = (v, used) => v > 0 ? Math.min(v, Math.max(0, PRIV_GOOD_CAP - used)) : v;
+  const m0 = m.popularity, b0 = b.trust;
+  m.popularity = Math.max(10, Math.min(100, m0 + cut(pop || 0, p.good.pop)));
+  b.trust = Math.max(5, Math.min(100, b0 + cut(trust || 0, p.good.trust)));
+  const dp = m.popularity - m0, dt = b.trust - b0;
+  if (dp > 0) p.good.pop += dp;
+  if (dt > 0) p.good.trust += dt;
+  return { pop: dp, trust: dt };
+}
+function privFxText(fx) {
+  const o = [], sg = v => (v > 0 ? '+' : '') + String(Math.round(v * 10) / 10).replace('.', ',');
+  if (fx.fame) o.push(`Ansehen ${sg(fx.fame)}`);
+  if (fx.pop) o.push(`Beliebtheit ${sg(fx.pop)}\u00a0%`);
+  if (fx.trust) o.push(`Vorstand ${sg(fx.trust)}\u00a0%`);
+  return o.join(' • ');
+}
+function privLog(icon, title, txt) {
+  const p = ensurePriv();
+  p.log.unshift({ icon, title, txt });
+  if (p.log.length > 10) p.log.length = 10;
+}
 function processWeeklyPrivateTick(won, draw) {
   const p = ensurePriv();
   if (!p) return;
-  const sal = getManagerSalary(), bonus = Math.round(sal * (won ? 0.25 : draw ? 0.08 : 0)), ads = getPrivAdIncome();
-  p.cash += sal + bonus + ads;
-  p.earned += sal + bonus + ads;
-  p.last = { sal, bonus, ads };
+  const w = getPrivWeekPlan(), bonus = Math.round(w.sal * (won ? 0.25 : draw ? 0.08 : 0));
+  let extra = 0, dmg = 0;
+  PRIV_BIZ.forEach(b => {
+    if (!p.biz[b.id] || Math.random() >= PRIV_BIZ_RISK) return;
+    const c = getPrivBizIncome(b, p.biz[b.id]) * PRIV_BIZ_DMG;
+    dmg += c;
+    privLog(b.icon, `${b.name}: ${b.bad}`, `Reparatur: -${fmtEuro(c)}`);
+    addNews('club', b.icon, `${b.name}: ${b.bad}`, `Die Reparatur kostet dich privat ${fmtEuro(c)}.`);
+  });
+  if (p.owned.includes('pferd')) {
+    p.race = (p.race || 0) + 1;
+    if (p.race >= 4) {
+      p.race = 0;
+      const r = Math.random(), win = r < 0.12 ? 25000 : r < 0.37 ? 6000 : 0;
+      extra += win;
+      const txt = win === 25000 ? 'Sieg mit einer Nasenlänge!' : win ? 'Platziert, ordentlich gelaufen.' : 'Im Ziel, als die anderen schon Heu kauten.';
+      privLog('🐎', 'Dein Rennpferd war am Start', txt + (win ? ` +${fmtEuro(win)}` : ''));
+      if (win) addNews('club', '🐎', `Rennpferd von ${state.managerName}: ${win === 25000 ? 'Sieg' : 'Platzierung'}`, `${txt} Preisgeld: ${fmtEuro(win)} auf dein Privatkonto.`);
+    }
+  }
+  const inc = w.sal + bonus + w.ads + w.sets + w.biz + extra, out = w.up + dmg;
+  const open = Math.max(0, out - p.cash - inc);
+  p.cash = Math.max(0, p.cash + inc - out);
+  p.earned += inc;
+  if (open > 0) {
+    p.fame -= 1;
+    privLog('🧾', 'Offene Rechnungen', `${fmtEuro(open)} konntest du nicht bezahlen. Ansehen -1`);
+  }
+  p.last = { sal: w.sal, bonus, ads: w.ads, sets: w.sets, biz: w.biz, extra, out: out - open };
+  // Stiftung: wirkt zu Beginn jeder neuen Saison
+  if (p.found && p.found.year !== state.year) {
+    p.found.year = state.year; p.found.n++;
+    const got = addPrivGoodwill(PRIV_FOUND.pop, PRIV_FOUND.trust);
+    p.fame += PRIV_FOUND.fame;
+    const txt = privFxText({ fame: PRIV_FOUND.fame, ...got });
+    privLog('🎗️', 'Jahresbericht deiner Stiftung', txt);
+    addNews('club', '🎗️', `Stiftung von ${state.managerName} zieht Bilanz`, `Wieder ein gutes Jahr für den Nachwuchs in der Stadt. ${txt}`);
+    if (p.found.n >= PRIV_FOUND.years && !p.medal) {
+      p.medal = true; p.fame += PRIV_FOUND.medal;
+      p.gossip = escHtml(`${state.managerName} bekommt den Verdienstorden der Stadt. Die Rede war kürzer als jede Pressekonferenz.`);
+      privLog('🎖️', 'Verdienstorden der Stadt', `Ansehen +${PRIV_FOUND.medal}`);
+      addNews('club', '🎖️', `Verdienstorden für ${state.managerName}`, `Die Stadt ehrt ${PRIV_FOUND.years} Jahre Stiftungsarbeit. Ansehen +${PRIV_FOUND.medal}.`);
+    }
+  }
+}
+function buyPrivBiz(id) {
+  const p = ensurePriv(), b = PRIV_BIZ.find(x => x.id === id), lvl = b ? p.biz[id] || 0 : 3;
+  if (lvl >= 3) return;
+  if (!lvl && Object.keys(p.biz).length >= PRIV_BIZ_MAX) { showToast(`Mehr als ${PRIV_BIZ_MAX} Firmen schaffst du neben dem Traineramt nicht.`); return; }
+  const cost = Math.round(b.price * PRIV_BIZ_COST[lvl]);
+  if (p.cash < cost) { showToast(`Dafür fehlen dir noch ${fmtEuro(cost - p.cash)}.`); return; }
+  confirmRoutine(`${b.icon} ${b.name} ${lvl ? 'ausbauen' : 'kaufen'}?`, `Preis: ${fmtEuro(cost)}. Danach bringt sie etwa ${fmtEuro(getPrivBizIncome(b, lvl + 1))} pro Woche.`, () => {
+    const pv = ensurePriv();
+    if ((pv.biz[id] || 0) !== lvl || pv.cash < cost) return;
+    pv.cash -= cost; pv.biz[id] = lvl + 1;
+    saveGame(); renderCurrentTab();
+    showToast(`${b.icon} ${b.name}: ${b.lv[lvl]}!`);
+  });
+}
+function sellPrivBiz(id) {
+  const p = ensurePriv(), b = PRIV_BIZ.find(x => x.id === id);
+  if (!b || !p.biz[id]) return;
+  const val = getPrivBizValue(b, p.biz[id]);
+  openConfirm(`${b.icon} ${b.name} verkaufen?`, `Du bekommst ${fmtEuro(val)} auf dein Privatkonto. Die Wocheneinnahmen fallen weg.`, () => {
+    const pv = ensurePriv();
+    if (!pv.biz[id]) return;
+    delete pv.biz[id]; pv.cash += val;
+    saveGame(); renderCurrentTab();
+    showToast(`${b.icon} Verkauft für ${fmtEuro(val)}.`);
+  });
+}
+// Eine Reise je Halbserie
+function getPrivHalf() {
+  const lg = state.leagues[getClubLid(getUC())];
+  return `${state.year}-${lg && lg.md >= lg.max / 2 ? 2 : 1}`;
+}
+function takePrivTrip(id) {
+  const p = ensurePriv(), t = PRIV_TRIPS.find(x => x.id === id);
+  if (!t || p.trip === getPrivHalf()) return;
+  if (p.cash < t.price) { showToast(`Dafür fehlen dir noch ${fmtEuro(t.price - p.cash)}.`); return; }
+  confirmRoutine(`${t.icon} ${t.name}?`, `Die Reise kostet ${fmtEuro(t.price)}. Du kannst in jeder Halbserie einmal verreisen.`, () => {
+    const pv = ensurePriv();
+    if (pv.trip === getPrivHalf() || pv.cash < t.price) return;
+    pv.cash -= t.price; pv.trip = getPrivHalf();
+    let r = Math.random() * 100;
+    const o = t.out.find(x => (r -= x.w) < 0) || t.out[0];
+    const got = addPrivGoodwill(o.pop, o.trust), fresh = !pv.souv.includes(id);
+    pv.fame += o.fame || 0;
+    if (fresh) pv.souv.push(id);
+    const txt = [privFxText({ fame: (o.fame || 0) + (fresh ? PRIV_SOUV_PTS : 0), ...got }), fresh ? `Mitbringsel: ${t.souvN}` : ''].filter(Boolean).join(' • ') || 'Ohne Folgen';
+    privLog(t.icon, `${t.name}: ${o.t}`, txt);
+    addNews('club', t.icon, `${state.managerName} war im Urlaub`, `${o.t} ${txt}`);
+    if (o.trust < 0) pv.gossip = escHtml(`Urlaubspost von ${state.managerName}: ${o.t}`);
+    saveGame(); renderCurrentTab();
+    showToast(`${t.icon} ${o.t} ${txt}`);
+  });
+}
+function givePrivGift(id) {
+  const p = ensurePriv(), g = PRIV_GIFTS.find(x => x.id === id);
+  if (!g || p.gave[id] === state.year) return;
+  if (p.cash < g.price) { showToast(`Dafür fehlen dir noch ${fmtEuro(g.price - p.cash)}.`); return; }
+  confirmRoutine(`${g.icon} ${g.name}?`, `Du spendest ${fmtEuro(g.price)}. Das geht einmal pro Saison.`, () => {
+    const pv = ensurePriv();
+    if (pv.gave[id] === state.year || pv.cash < g.price) return;
+    pv.cash -= g.price; pv.gave[id] = state.year; pv.fame += g.fame;
+    const txt = privFxText({ fame: g.fame, ...addPrivGoodwill(g.pop, 0) }) || 'Ein herzliches Dankeschön';
+    privLog(g.icon, g.name, txt);
+    if (g.price >= 20000) pv.gossip = escHtml(`${state.managerName} spendet privat: ${g.name}. ${g.desc}`);
+    saveGame(); renderCurrentTab();
+    showToast(`${g.icon} Danke! ${txt}`);
+  });
+}
+function togglePrivFoundation() {
+  const p = ensurePriv(), F = PRIV_FOUND;
+  if (p.found) {
+    openConfirm('🎗️ Stiftung schließen?', `Du sparst ${fmtEuro(F.up)} pro Woche, aber die Fans sind enttäuscht: Beliebtheit -${F.close} %. Das Gründungsgeld ist weg.`, () => {
+      const pv = ensurePriv();
+      if (!pv.found) return;
+      pv.found = null; addPrivGoodwill(-F.close, 0);
+      saveGame(); renderCurrentTab();
+      showToast('🎗️ Die Stiftung ist geschlossen.');
+    });
+    return;
+  }
+  if (p.cash < F.price) { showToast(`Dafür fehlen dir noch ${fmtEuro(F.price - p.cash)}.`); return; }
+  openConfirm('🎗️ Eigene Stiftung gründen?', `Die Gründung kostet ${fmtEuro(F.price)}, danach ${fmtEuro(F.up)} pro Woche.`, () => {
+    const pv = ensurePriv();
+    if (pv.found || pv.cash < F.price) return;
+    pv.cash -= F.price; pv.found = { year: state.year, n: 0 };
+    privLog('🎗️', 'Stiftung gegründet', 'Die erste Bilanz kommt zu Beginn der nächsten Saison.');
+    pv.gossip = escHtml(`${state.managerName} gründet eine Stiftung für den Nachwuchs in der Stadt.`);
+    saveGame(); renderCurrentTab();
+    showToast('🎗️ Deine Stiftung ist gegründet!');
+  });
 }
 function addPrivateTitleBonus(title) {
   const p = ensurePriv(), amt = getManagerSalary() * 5;
@@ -17260,22 +17537,25 @@ function buyPrivItem(id) {
   const p = ensurePriv(), it = PRIV_ITEMS.find(x => x.id === id);
   if (!it || p.owned.includes(id)) return;
   if (p.cash < it.price) { showToast(`Dafür fehlen dir noch ${fmtEuro(it.price - p.cash)}.`); return; }
-  confirmRoutine(`${it.icon} ${it.name} kaufen?`, `Preis: ${fmtEuro(it.price)} von deinem Privatkonto. Beim Verkauf bekommst du ${fmtEuro(it.price * PRIV_RESALE[it.cat])} zurück.`, () => {
+  confirmRoutine(`${it.icon} ${it.name} kaufen?`, `Preis: ${fmtEuro(it.price)} von deinem Privatkonto.${it.up ? ` Dazu ${fmtEuro(it.up)} pro Woche für Futter und Pflege.` : ''} Beim Verkauf bekommst du ${fmtEuro(it.price * PRIV_RESALE[it.cat])} zurück.`, () => {
     const pv = ensurePriv();
     if (pv.owned.includes(id) || pv.cash < it.price) return;
     const before = getPrivLevelIdx();
     pv.cash -= it.price; pv.owned.push(id);
-    const after = getPrivLevelIdx();
+    const after = getPrivLevelIdx(), set = PRIV_SETS.find(x => x.ids.includes(id) && x.ids.every(k => pv.owned.includes(k)));
+    if (it.price >= 200000) pv.gossip = escHtml(`${state.managerName} gönnt sich etwas: ${it.name}. ${it.desc}`);
+    if (set) addNews('club', '🧩', `Sammlung komplett: ${set.name}`, `Ansehen +${PRIV_SET_PTS} und ab jetzt ${fmtEuro(getPrivSetIncome(1))} pro Woche für Fototermine.`);
     if (after > before) addNews('club', '🌟', `Neues Ansehen: ${PRIV_LEVELS[after].name}`, `${state.managerName} macht auch privat von sich reden. Private Werbeeinnahmen: ${fmtEuro(getPrivAdIncome())} pro Woche.`);
     saveGame(); renderCurrentTab();
-    showToast(after > before ? `🌟 ${it.name} gekauft — du bist jetzt „${PRIV_LEVELS[after].name}“!` : `${it.icon} ${it.name} gehört jetzt dir!`);
+    showToast(set ? `🧩 Sammlung „${set.name}“ ist komplett!` : after > before ? `🌟 ${it.name} gekauft — du bist jetzt „${PRIV_LEVELS[after].name}“!` : `${it.icon} ${it.name} gehört jetzt dir!`);
   });
 }
 function sellPrivItem(id) {
   const p = ensurePriv(), it = PRIV_ITEMS.find(x => x.id === id);
   if (!it || !p.owned.includes(id)) return;
   const val = Math.round(it.price * PRIV_RESALE[it.cat]);
-  openConfirm(`${it.icon} ${it.name} verkaufen?`, `Du bekommst ${fmtEuro(val)} auf dein Privatkonto. Dein Ansehen sinkt um ${it.pts}.`, () => {
+  const brk = getPrivDoneSets(p).filter(x => x.ids.includes(id));
+  openConfirm(`${it.icon} ${it.name} verkaufen?`, `Du bekommst ${fmtEuro(val)} auf dein Privatkonto. Dein Ansehen sinkt um ${it.pts + brk.length * PRIV_SET_PTS}.${brk.length ? ` Die Sammlung „${brk.map(x => x.name).join('“ und „')}“ ist dann nicht mehr komplett.` : ''}`, () => {
     const pv = ensurePriv();
     if (!pv.owned.includes(id)) return;
     pv.owned = pv.owned.filter(x => x !== id); pv.cash += val;
@@ -17290,10 +17570,10 @@ function buildPrivateEvents() {
   const eu = (k) => { const v = sal * k, st = v < 1000 ? 10 : v < 20000 ? 100 : 1000; return Math.max(20, Math.round(v / st) * st); };
   const own = (...ids) => ids.map(id => PRIV_ITEMS.find(it => it.id === id)).find(it => p.owned.includes(it.id)) || null;
   const plus = (v) => `+${fmtEuro(v)}`, minus = (v) => `-${fmtEuro(v)}`;
-  const car = own('sportwagen', 'oldtimer', 'camper', 'kombi', 'roller');
-  const show = own('jet', 'sportwagen', 'boot', 'oldtimer');
-  const home = own('finca', 'seehaus', 'wohnung', 'garten');
-  const loud = own('gitarre', 'flipper', 'kicker');
+  const car = own('sportwagen', 'oldtimer', 'camper', 'gelaende', 'beiwagen', 'kombi', 'roller');
+  const show = own('jacht', 'jet', 'heli', 'sportwagen', 'boot', 'oldtimer');
+  const home = own('schloss', 'finca', 'leuchtturm', 'seehaus', 'huette', 'wohnung', 'garten');
+  const loud = own('gitarre', 'fluegel', 'flipper', 'kicker');
   const fish = own('boot', 'angel');
   const evs = [
     { id:'dreh', icon:'🎬', tag:'WERBEDREH', title:'Eine Bäckereikette will dich vor die Kamera holen!',
@@ -17390,6 +17670,60 @@ function buildPrivateEvents() {
       { label:'🎙️ Zusagen', desc:`${plus(eu(1.5))} • Ansehen steigt • -2% Vorstand`, fx:{ priv:eu(1.5), fame:3, trust:-2 }, gossip:`${nm} redet sich im TV-Studio in Rage und erklärt Abseits mit Salzstreuern.` },
       { label:'📵 Absagen', desc:'+1% Vorstand', fx:{ trust:1 } }
     ] });
+  if (own('pool')) evs.push({ id:'poolball', icon:'🏊', tag:'NACHBARSCHAFT', title:'Der Ball ist im Pool!',
+    text:'Die Nachbarskinder klingeln zum elften Mal in dieser Woche.',
+    opts:[
+      { label:'🎉 Poolparty für die ganze Straße', desc:`${minus(eu(0.4))} • +2% Beliebtheit • Ansehen steigt`, fx:{ priv:-eu(0.4), pop:2, fame:3 }, gossip:`Poolparty bei ${nm}: Der Nachbar sprang im Anzug.` },
+      { label:'⚽ Zurückwerfen und mitspielen', desc:'+1% Beliebtheit', fx:{ pop:1 } },
+      { label:'😤 Ball behalten', desc:'-1% Beliebtheit • Ansehen sinkt', fx:{ pop:-1, fame:-2 } }
+    ] });
+  if (own('dackel')) evs.push({ id:'dackel', icon:'🐕', tag:'HAUSTIER', title:'Dein Dackel hat die Aufstellung gefressen!',
+    text:'Vom Mittelfeld ist nichts mehr übrig. Der Zeugwart sucht noch den Rest.',
+    opts:[
+      { label:'😅 Ehrlich zugeben', desc:'+2% Beliebtheit • -1% Vorstand', fx:{ pop:2, trust:-1 }, gossip:`Dackel von ${nm} frisst die Aufstellung. Experten loben seinen Geschmack.` },
+      { label:'🎓 Hundeschule buchen', desc:`${minus(eu(0.1))} • +1% Vorstand`, fx:{ priv:-eu(0.1), trust:1 } },
+      { label:'🤫 Nichts sagen', desc:'Keine Folgen', fx:{} }
+    ] });
+  if (own('papagei')) evs.push({ id:'papagei', icon:'🦜', tag:'HAUSTIER', title:'Dein Papagei plaudert beim Interview!',
+    text:'Mitten in der Aufnahme krächzt er: „Das war nie im Leben Elfmeter!“',
+    opts:[
+      { label:'🎙️ Ihn weiterreden lassen', desc:'Risiko: Ansehen steigt oder sinkt', chance:0.6, win:{ fame:4, pop:1 }, lose:{ fame:-2 }, winTxt:'Das halbe Land lacht mit!', loseTxt:'Er kannte auch andere Wörter.' },
+      { label:'🧣 Schal über den Käfig', desc:'Keine Folgen', fx:{} }
+    ] });
+  if (own('zwerge')) evs.push({ id:'zwerge', icon:'🧙', tag:'ENTFÜHRUNG', title:'Dein linker Gartenzwerg ist weg!',
+    text:'Im Briefkasten liegt ein Erpresserbrief. Gefordert werden drei Bratwürste.',
+    opts:[
+      { label:'🌭 Zahlen', desc:`${minus(eu(0.02))} • +1% Beliebtheit`, fx:{ priv:-eu(0.02), pop:1 } },
+      { label:'📜 Suchplakate aufhängen', desc:`${minus(eu(0.1))} • Ansehen steigt`, fx:{ priv:-eu(0.1), fame:2 }, gossip:`${nm} sucht einen Gartenzwerg. Besonderes Kennzeichen: starker linker Fuß.` },
+      { label:'🙅 Nicht verhandeln', desc:'Keine Folgen', fx:{} }
+    ] });
+  if (own('jacht', 'boot')) evs.push({ id:'seekrank', icon:'🌊', tag:'BOOTSAUSFLUG', title:`Der Präsident will mitfahren (${own('jacht', 'boot').name})!`,
+    text:'Leider wird ihm schon auf dem Tretboot schlecht.',
+    opts:[
+      { label:'⚓ Im Hafen bleiben und Kuchen servieren', desc:`${minus(eu(0.1))} • +2% Vorstand`, fx:{ priv:-eu(0.1), trust:2 } },
+      { label:'💨 Volle Fahrt voraus', desc:'Ansehen steigt • -2% Vorstand', fx:{ fame:3, trust:-2 } },
+      { label:'🤧 Eine Erkältung vortäuschen', desc:'Keine Folgen', fx:{} }
+    ] });
+  if (own('jet', 'heli')) evs.push({ id:'kurzflug', icon:'✈️', tag:'PRESSE', title:'Warum fliegt der Trainer 80 Kilometer?',
+    text:`Ein Reporter hat nachgemessen (${own('jet', 'heli').name}). Mit dem Fahrrad wärst du fast genauso schnell.`,
+    opts:[
+      { label:'🌳 Einen Stadtwald pflanzen lassen', desc:`${minus(eu(0.8))} • +3% Beliebtheit • Ansehen steigt`, fx:{ priv:-eu(0.8), pop:3, fame:2 } },
+      { label:'🚌 Künftig Bus fahren', desc:'+1% Beliebtheit • Ansehen sinkt', fx:{ pop:1, fame:-1 } },
+      { label:'🤷 „Der Stau war schuld!“', desc:'Ansehen steigt • -2% Beliebtheit', fx:{ fame:1, pop:-2 }, gossip:`${nm} verteidigt den Kurzflug: „Der Stau war schuld!“` }
+    ] });
+  if (own('pferd')) evs.push({ id:'pferdname', icon:'🐎', tag:'RENNBAHN', title:'Eine Modezeitschrift will dein Rennpferd fotografieren!',
+    text:'Es soll dafür nur eine Minute stillstehen. Das hat es noch nie getan.',
+    opts:[
+      { label:'📷 Fototermin zusagen', desc:`Risiko: ${plus(eu(0.8))} oder ${minus(eu(0.2))}`, chance:0.6, win:{ priv:eu(0.8), fame:2 }, lose:{ priv:-eu(0.2) }, winTxt:'Ein Bild für die Götter!', loseTxt:'Es hat die Kamera gefressen.' },
+      { label:'🥕 Lieber eine Möhre geben', desc:'Keine Folgen', fx:{} }
+    ] });
+  if (p.biz.bude || p.biz.brauerei || p.biz.hotel) evs.push({ id:'speisekarte', icon:'🍽️', tag:'DEINE FIRMA', title:'Dein Koch nennt ein Gericht „Schnitzel Abseits“!',
+    text:'Es liegt immer knapp neben dem Teller. Die Gäste sind begeistert.',
+    opts:[
+      { label:'📋 Auf der Karte lassen', desc:`${plus(eu(0.2))} • -1% Vorstand`, fx:{ priv:eu(0.2), trust:-1 }, gossip:`Neu auf der Karte bei ${nm}: „Schnitzel Abseits“. Der Videobeweis steht noch aus.` },
+      { label:'🍻 Freirunde für alle', desc:`${minus(eu(0.3))} • +2% Beliebtheit • Ansehen steigt`, fx:{ priv:-eu(0.3), pop:2, fame:2 } },
+      { label:'✏️ Umbenennen', desc:'Keine Folgen', fx:{} }
+    ] });
   return evs.map(ev => ({ ...ev, priv:true }));
 }
 function maybeTriggerPrivateEvent(lg, dyn) {
@@ -17420,59 +17754,174 @@ function applyPrivateFx(ev, opt, fx, notes) {
   p.log.unshift({ icon: ev.icon, title: ev.title, txt: notes.join(' • ') || 'Ohne Folgen' });
   if (p.log.length > 10) p.log.length = 10;
 }
-function renderPrivateView() {
-  const p = ensurePriv(), sal = getManagerSalary(), ads = getPrivAdIncome();
-  const pts = getPrivPoints(), li = getPrivLevelIdx(pts), lv = PRIV_LEVELS[li], nx = PRIV_LEVELS[li + 1];
-  const pct = nx ? Math.round((pts - lv.min) / (nx.min - lv.min) * 100) : 100;
-  const items = PRIV_ITEMS.filter(it => it.cat === privCat).sort((a, b) => a.price - b.price);
-  return `
-    <div class="panel" style="border-color:var(--gold);">
-      <div class="panel-hdr">
-        <span class="panel-title">🏡 Privatbereich</span>
-        <span class="mono text-muted" style="font-size:10px;">${escHtml(state.managerName)}</span>
-      </div>
-      <div class="grid-2" style="margin-bottom:7px;">
-        <div class="stat-box"><div class="stat-label">Privatkonto</div><div class="stat-val mono text-gold">${fmtEuro(p.cash)}</div></div>
-        <div class="stat-box"><div class="stat-label">Gehalt pro Woche</div><div class="stat-val mono text-green">${fmtEuro(sal)}</div></div>
-      </div>
-      <div class="stat-box" style="margin-bottom:7px;">
-        <div class="flex-between"><span class="stat-label">Ansehen: <strong class="text-gold">${lv.name}</strong></span><span class="mono text-muted" style="font-size:10px;">${nx ? `${pts}/${nx.min} bis „${nx.name}“` : `${pts} • höchste Stufe`}</span></div>
-        <div style="height:7px; margin-top:5px; border-radius:4px; background:rgba(127,127,127,0.25); overflow:hidden;"><div style="height:100%; width:${pct}%; background:var(--gold);"></div></div>
-        <div class="text-muted" style="font-size:11px; margin-top:5px;">Private Werbung: <strong class="text-green">+${fmtEuro(ads)}</strong> pro Woche. Jede Stufe bringt 5 % deines Gehalts dazu.</div>
-      </div>
-      <div class="text-muted" style="font-size:11px; line-height:1.45;">
-        Gehalt gibt es nach jedem Ligaspiel, dazu 25 % Prämie bei Sieg, 8 % bei Remis und fünf Wochengehälter pro Titel. Es hängt von Liga und Verein ab und zieht bei einem Wechsel mit dir um.
-        ${p.last ? `<br>Zuletzt: <span class="mono text-green">+${fmtEuro(p.last.sal + p.last.bonus + p.last.ads)}</span> (Gehalt ${fmtEuro(p.last.sal)}, Prämie ${fmtEuro(p.last.bonus)}, Werbung ${fmtEuro(p.last.ads)})` : ''}
-      </div>
-    </div>
-    ${p.log.length ? `<div class="panel">
-      <div class="panel-hdr"><span class="panel-title">Zuletzt passiert</span></div>
-      <div class="flex-col" style="gap:7px; font-size:11.5px; line-height:1.4;">${p.log.slice(0, 3).map(l => `<div>${l.icon} <strong>${escHtml(l.title)}</strong><br><span class="text-muted">${escHtml(l.txt)}</span></div>`).join('')}</div>
-    </div>` : ''}
-    <div class="panel">
-      <div class="panel-hdr"><span class="panel-title">Deine Sammlung (${p.owned.length}/${PRIV_ITEMS.length})</span></div>
-      ${p.owned.length ? `<div class="priv-shelf">${p.owned.map(id => { const it = PRIV_ITEMS.find(x => x.id === id); return `<span class="priv-chip" role="img" aria-label="${it.name}" title="${it.name}">${it.icon}</span>`; }).join('')}</div>`
-        : `<div class="text-muted" style="font-size:12px;">Noch leer. Der Klappstuhl wäre ein Anfang.</div>`}
-    </div>
-    <div class="panel">
-      <div class="panel-hdr"><span class="panel-title">Einkaufen</span></div>
+/* Gezeichnetes Zuhause: das teuerste Haus bestimmt das Bild, der übrige Besitz steht auf dem Grundstück */
+const PRIV_HOMES = {
+  garten: { name:'Schrebergarten', bg:'wiese', svg:'<path d="M206 152v-44h64v44z" fill="#a16207"/><path d="M198 110l40-28 40 28z" fill="#7f1d1d"/><path d="M230 152v-30h16v30z" fill="#4a2c10"/><rect x="250" y="118" width="14" height="13" fill="#bae6fd" stroke="#fff" stroke-width="2"/><path d="M212 108v44M222 108v44" stroke="#854d0e" stroke-width="1.500"/><path d="M284 152v-12M290 152v-16M296 152v-10" stroke="#15803d" stroke-width="2"/><circle cx="284" cy="138" r="4" fill="#facc15"/><circle cx="290" cy="134" r="4" fill="#f472b6"/><circle cx="296" cy="140" r="4" fill="#facc15"/>' },
+  wohnung: { name:'Eigentumswohnung', bg:'stadt', svg:'<path d="M196 152V52h88v100z" fill="#e2c9a0"/><path d="M190 52h100v-7H190z" fill="#64748b"/>' + [60, 84, 108].map(y => [204, 231, 258].map(x => `<rect x="${x}" y="${y}" width="18" height="14" fill="${x === 231 && y === 84 ? '#fde68a' : '#7dd3fc'}" stroke="#fff" stroke-width="2"/>`).join('') + `<path d="M228 ${y + 17}h24" stroke="#475569" stroke-width="3"/>`).join('') + '<path d="M231 152v-22h18v22z" fill="#7c2d12"/>' },
+  huette: { name:'Berghütte', bg:'berge', svg:'<path d="M196 152v-40h88v40z" fill="#92400e"/><path d="M196 121h88M196 131h88M196 141h88" stroke="#6b2f0a" stroke-width="1.500"/><path d="M186 114l54-42 54 42z" fill="#451a03"/><path d="M186 114l54-42 54 42-8 0-46-35-46 35z" fill="#f8fafc"/><path d="M232 152v-26h16v26z" fill="#451a03"/><rect x="204" y="122" width="18" height="14" fill="#fde68a" stroke="#fff" stroke-width="2"/><rect x="258" y="122" width="18" height="14" fill="#fde68a" stroke="#fff" stroke-width="2"/><path d="M262 84v-16h9v23z" fill="#78716c"/>' },
+  seehaus: { name:'Haus am See', bg:'see', svg:'<path d="M186 152v-46h108v46z" fill="#f1f5f9"/><path d="M178 108l28-32h68l28 32z" fill="#334155"/><path d="M194 114h40v26h-40z" fill="#7dd3fc" stroke="#64748b" stroke-width="2"/><path d="M214 114v26" stroke="#64748b" stroke-width="2"/><path d="M244 152v-36h16v36z" fill="#b45309"/><rect x="268" y="116" width="18" height="16" fill="#7dd3fc" stroke="#64748b" stroke-width="2"/><path d="M230 76v-9h20v9z" fill="#7dd3fc" stroke="#64748b" stroke-width="2"/>' },
+  leuchtturm: { name:'Leuchtturm', bg:'meer', svg:'<path d="M218 152l7-106h30l7 106z" fill="#f8fafc"/><path d="M222.300 88h35.400l1.600 24h-38.600zM224.300 58h31.400l.8 12h-33zM219.300 132h41.400l1.300 20h-44z" fill="#dc2626"/><path d="M218 46h44v-5h-44z" fill="#1f2937"/><path d="M228 41v-17h24v17z" fill="#fef08a"/><path d="M224 24l16-13 16 13z" fill="#dc2626"/><path d="M252 26l150-16v42l-150-14zM228 26L78 10v42l150-14z" fill="#fef9c3" opacity="0.28"/><path d="M233 152v-16h14v16z" fill="#1f2937"/><path d="M262 152v-26h34v26z" fill="#e2e8f0"/><path d="M258 127l21-14 21 14z" fill="#334155"/>' },
+  finca: { name:'Finca', bg:'meer', svg:'<path d="M182 152v-50h116v50z" fill="#fef3c7"/><path d="M176 104l14-18h100l14 18z" fill="#c2410c"/><path d="M194 152v-22q0-11 10-11t10 11v22zM222 152v-22q0-11 10-11t10 11v22z" fill="#78350f"/><rect x="254" y="116" width="28" height="18" fill="#7dd3fc" stroke="#15803d" stroke-width="3"/><path d="M164 152q4-36-2-62" fill="none" stroke="#7c4a1e" stroke-width="5"/><path d="M162 90q-20-12-28 4 14-4 28-4zM162 90q20-12 28 4-14-4-28-4zM162 90q-8-20-24-16 14 4 24 16zM162 90q8-20 24-16-14 4-24 16z" fill="#15803d"/>' },
+  schloss: { name:'Schloss', bg:'wiese', svg:'<path d="M180 152V84h120v68z" fill="#cbd5e1"/><path d="M166 152V62h28v90zM286 152V62h28v90zM224 152V50h32v102z" fill="#e2e8f0"/><path d="M160 62l20-32 20 32zM280 62l20-32 20 32zM218 50l22-36 22 36z" fill="#1d4ed8"/><path d="M240 14V2l14 5-14 5" fill="#dc2626" stroke="#334155" stroke-width="1"/><path d="M200 84v-6h6v6h6v-6h6v6M262 84v-6h6v6h6v-6h6v6" fill="#cbd5e1" stroke="#cbd5e1" stroke-width="2"/><path d="M230 152v-20q0-10 10-10t10 10v20z" fill="#451a03"/><path d="M176 76h8v13h-8zM296 76h8v13h-8zM236 66h8v14h-8zM204 98h8v14h-8zM268 98h8v14h-8z" fill="#1e3a8a"/><path d="M150 152h180v9H150z" fill="#38bdf8"/><path d="M228 150h24v12h-24z" fill="#92400e"/>' },
+  miete: { name:'Möbliertes Zimmer', bg:'stadt', svg:'<path d="M200 152V82h80v70z" fill="#b9a58a"/><path d="M194 84l46-26 46 26z" fill="#57534e"/><rect x="210" y="94" width="20" height="16" fill="#fde68a" stroke="#e7e5e4" stroke-width="2"/><rect x="250" y="94" width="20" height="16" fill="#64748b" stroke="#e7e5e4" stroke-width="2"/><rect x="250" y="122" width="20" height="16" fill="#64748b" stroke="#e7e5e4" stroke-width="2"/><path d="M212 152v-28h18v28z" fill="#44403c"/>' }
+};
+function renderPrivHome(p) {
+  const own = id => p.owned.includes(id), key = ['schloss', 'finca', 'leuchtturm', 'seehaus', 'huette', 'wohnung', 'garten'].find(own) || 'miete', h = PRIV_HOMES[key];
+  const ico = id => PRIV_ITEMS.find(x => x.id === id).icon;
+  const put = (id, x, y, size) => `<g><title>${escHtml(PRIV_ITEMS.find(it => it.id === id).name)}</title>${y > 100 ? `<ellipse cx="${x}" cy="${y + 1}" rx="${size * 0.5}" ry="${size * 0.1}" fill="rgba(0,0,0,0.28)"/>` : ''}<text x="${x}" y="${y - size * 0.06}" font-size="${size}" text-anchor="middle">${ico(id)}</text></g>`;
+  const water = own('boot') || own('jacht') || h.bg === 'see' || h.bg === 'meer';
+  let o = '<defs><linearGradient id="ph-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82c4"/><stop offset="1" stop-color="#cfe8f7"/></linearGradient></defs><rect width="480" height="200" fill="url(#ph-sky)"/><circle cx="52" cy="34" r="15" fill="#fde68a"/>';
+  o += '<path d="M96 40q4-12 16-9 8-10 18 0 12-2 12 9zM338 74q4-9 13-7 7-8 15 0 9-1 9 7z" fill="#fff" opacity="0.85"/>';
+  if (h.bg === 'berge') o += '<path d="M0 152L70 60l54 62 58-88 72 96 62-76 70 78 46-44 48 64z" fill="#7b8ea3"/><path d="M70 60l-17 22 12-4 8 8 9-9 8 7zM182 34l-20 30 12-5 9 10 9-11 13 7zM316 54l-17 21 11-3 8 8 8-8 9 4z" fill="#f8fafc"/>';
+  else if (h.bg === 'stadt') o += '<path d="M0 152V104h26V86h30v30h22V74h34v52h28v26zM330 152v-44h24V80h32v32h26V92h34v20h34v40z" fill="#8ba0b5"/>';
+  else if (h.bg === 'meer') o += '<path d="M0 118h480v40H0z" fill="#2a86b8"/><path d="M20 128h40M110 124h30M330 126h44M420 134h36" stroke="#a5d8ef" stroke-width="2"/>';
+  else o += '<path d="M0 152v-22q60-36 130-10 70-30 150 0 80-34 200-4v36z" fill="#5f9c6b"/>';
+  o += '<path d="M0 148q240-9 480 0v52H0z" fill="#3f8a3f"/><path d="M0 176h330v24H0z" fill="#8b8f96"/><path d="M10 188h28M62 188h28M114 188h28M166 188h28M218 188h28M270 188h28" stroke="#e5e7eb" stroke-width="2"/>';
+  if (water) o += '<path d="M330 200q-6-26 24-38 60-10 126-6v44z" fill="#2a86b8"/><path d="M364 182h26M420 172h24M440 192h24" stroke="#a5d8ef" stroke-width="2"/>';
+  else o += '<path d="M330 176h150v24H330z" fill="#8b8f96"/><path d="M340 188h28M392 188h28M444 188h28" stroke="#e5e7eb" stroke-width="2"/>';
+  o += h.svg;
+  if (own('pool')) o += '<ellipse cx="118" cy="164" rx="36" ry="9" fill="#e5e7eb"/><ellipse cx="118" cy="164" rx="31" ry="6.500" fill="#22d3ee"/>';
+  if (own('sauna')) o += '<path d="M62 158v-24h32v24z" fill="#a16207"/><path d="M58 136l20-13 20 13z" fill="#57534e"/><path d="M73 158v-16h10v16z" fill="#451a03"/>';
+  if (own('zwerge')) for (let i = 0; i < 5; i++) o += `<path d="M${14 + i * 10} 168l4-13 4 13z" fill="#dc2626"/><circle cx="${18 + i * 10}" cy="167" r="2.600" fill="#f5c9a0"/><path d="M${15 + i * 10} 169h6v5h-6z" fill="#1d4ed8"/>`;
+  if (own('statue')) o += '<path d="M324 156h22v-8h-22z" fill="#6b7280"/><path d="M330 148l2-20h6l2 20z" fill="#a8b0ba"/><circle cx="335" cy="123" r="5" fill="#a8b0ba"/><path d="M339 130l8-9" stroke="#a8b0ba" stroke-width="3.500"/>';
+  [['ballon', 394, 52, 30], ['jet', 330, 40, 26], ['heli', 118, 82, 26], ['rakete', 446, 84, 26]].forEach(a => { if (own(a[0])) o += put(...a); });
+  [['dino', 372, 154, 38], ['pferd', 408, 154, 26], ['alpaka', 438, 154, 22], ['huehner', 462, 155, 14], ['golfplatz', 350, 168, 20], ['grill', 312, 168, 15], ['katze', 176, 170, 14], ['dackel', 268, 172, 16]].forEach(a => { if (own(a[0])) o += put(...a); });
+  ['sportwagen', 'oldtimer', 'camper', 'gelaende', 'beiwagen', 'kombi', 'maeher', 'roller', 'klapprad'].filter(own).slice(0, 6).forEach((id, i) => { o += put(id, 300 - i * 52, 194, 24); });
+  if (own('boot')) o += put('boot', 366, 192, 24);
+  if (own('jacht')) o += put('jacht', 430, 186, 44);
+  return `<svg class="priv-home" viewBox="0 0 480 200" role="img" aria-label="Dein Zuhause: ${h.name}">${o}<path d="M0 0h${h.name.length * 7.2 + 18}v20H0z" fill="rgba(15,23,42,0.75)"/><text x="8" y="14.500" font-size="12" font-weight="700" fill="#fff" font-family="Inter, Arial, sans-serif">${h.name}</text></svg>`;
+}
+function renderPrivShop(p) {
+  const all = PRIV_ITEMS.filter(it => it.cat === privCat), sortP = (a, b) => a.price - b.price;
+  const items = [...all.filter(it => !p.owned.includes(it.id)).sort(sortP), ...all.filter(it => p.owned.includes(it.id)).sort(sortP)];
+  return `<div class="panel">
+      <div class="panel-hdr"><span class="panel-title">Einkaufen (${p.owned.length}/${PRIV_ITEMS.length})</span></div>
       <div class="seg-pills" style="margin-bottom:8px;">${PRIV_CATS.map(c => `<button type="button" class="seg-pill ${c.key === privCat ? 'active' : ''}" onclick="privCat='${c.key}'; renderCurrentTab();">${c.label}</button>`).join('')}</div>
       <div class="priv-grid">
         ${items.map(it => {
           const own = p.owned.includes(it.id), can = p.cash >= it.price;
           return `<div class="priv-item ${own ? 'is-owned' : ''}">
             <span class="priv-icon">${it.icon}</span>
-            <div style="flex:1; min-width:0;">
-              <div style="font-weight:800; font-size:12px;">${it.name}</div>
-              <div class="text-muted" style="font-size:10.5px; line-height:1.35;">${it.desc}</div>
-              <div class="mono" style="font-size:10.5px; margin-top:2px;"><span class="text-gold">${fmtEuro(it.price)}</span> • Ansehen +${it.pts}</div>
-            </div>
+            <div class="priv-txt"><b>${it.name}</b><div class="text-muted">${it.desc}</div>
+              <div class="mono"><span class="text-gold">${fmtEuro(it.price)}</span> • Ansehen +${it.pts}${it.up ? ` • <span class="text-red">${fmtEuro(it.up)} pro Woche</span>` : ''}</div></div>
             ${own ? `<button type="button" class="btn btn-xs" onclick="sellPrivItem('${it.id}')">Verkaufen</button>`
               : `<button type="button" class="btn btn-xs ${can ? 'btn-gold' : ''}" ${can ? '' : 'disabled'} onclick="buyPrivItem('${it.id}')">${can ? 'Kaufen' : 'Zu teuer'}</button>`}
           </div>`;
         }).join('')}
       </div>
     </div>`;
+}
+function renderPrivBiz(p) {
+  const n = Object.keys(p.biz).length;
+  return `<div class="panel">
+      <div class="panel-hdr"><span class="panel-title">Deine Firmen (${n}/${PRIV_BIZ_MAX})</span></div>
+      <div class="text-muted" style="font-size:12px; line-height:1.45; margin-bottom:8px;">Firmen zahlen nach jedem Ligaspiel. Je beliebter du bei den Fans bist, desto mehr (gerade ${ensureMarketing().popularity} %). In jeder Woche droht jeder Firma mit ${PRIV_BIZ_RISK * 100} % Chance ein Schaden von ${PRIV_BIZ_DMG} Wocheneinnahmen. Beim Verkauf gibt es ${PRIV_BIZ_RESALE * 100} % zurück.</div>
+      <div class="priv-grid">
+        ${PRIV_BIZ.map(b => {
+          const l = p.biz[b.id] || 0, cost = Math.round(b.price * (PRIV_BIZ_COST[l] || 0)), full = !l && n >= PRIV_BIZ_MAX, can = p.cash >= cost && !full;
+          return `<div class="priv-item is-full ${l ? 'is-owned' : ''}">
+            <span class="priv-icon">${b.icon}</span>
+            <div class="priv-txt"><b>${b.name}</b>${l ? ` • Stufe ${l} von 3` : ''}
+              <div class="text-muted">${l ? b.lv[l - 1] : b.lv[0]}</div>
+              ${l ? `<div class="mono text-green">+${fmtEuro(getPrivBizIncome(b, l))} pro Woche</div>` : ''}
+              ${l < 3 ? `<div class="mono"><span class="text-gold">${fmtEuro(cost)}</span> • ${l ? `${b.lv[l]}: ` : ''}+${fmtEuro(getPrivBizIncome(b, l + 1))} pro Woche</div>` : '<div class="text-gold">Voll ausgebaut</div>'}</div>
+            ${l < 3 ? `<button type="button" class="btn btn-xs ${can ? 'btn-gold' : ''}" ${can ? '' : 'disabled'} onclick="buyPrivBiz('${b.id}')">${full ? 'Kein Platz' : p.cash < cost ? 'Zu teuer' : l ? 'Ausbauen' : 'Kaufen'}</button>` : ''}
+            ${l ? `<button type="button" class="btn btn-xs" onclick="sellPrivBiz('${b.id}')">Verkaufen</button>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+function renderPrivLife(p) {
+  const away = p.trip === getPrivHalf(), F = PRIV_FOUND, left = Math.max(0, PRIV_GOOD_CAP - p.good.pop);
+  const btn = (ok, label, act) => `<button type="button" class="btn btn-xs ${ok ? 'btn-gold' : ''}" ${ok ? '' : 'disabled'} onclick="${act}">${label}</button>`;
+  return `<div class="panel">
+      <div class="panel-hdr"><span class="panel-title">Verreisen</span></div>
+      <div class="text-muted" style="font-size:12px; line-height:1.45; margin-bottom:8px;">${away ? 'Du warst in dieser Halbserie schon weg. Die nächste Reise geht in der nächsten Halbserie.' : 'In jeder Halbserie ist eine Reise möglich.'} Vom ersten Besuch bringst du etwas mit (Ansehen +${PRIV_SOUV_PTS}).</div>
+      <div class="priv-grid">
+        ${PRIV_TRIPS.map(t => {
+          const can = !away && p.cash >= t.price, had = p.souv.includes(t.id);
+          return `<div class="priv-item ${had ? 'is-owned' : ''}"><span class="priv-icon">${t.icon}</span>
+            <div class="priv-txt"><b>${t.name}</b>${t.out.map(o => `<div class="text-muted">${o.w} %: ${privFxText(o) || 'keine Folgen'}</div>`).join('')}
+              <div>${had ? `${t.souv} ${t.souvN} mitgebracht` : `Mitbringsel: ${t.souvN}`}</div>
+              <div class="mono text-gold">${fmtEuro(t.price)}</div></div>
+            ${btn(can, away ? 'Später' : can ? 'Buchen' : 'Zu teuer', `takePrivTrip('${t.id}')`)}</div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><span class="panel-title">Gutes tun</span></div>
+      <div class="text-muted" style="font-size:12px; line-height:1.45; margin-bottom:8px;">Jede Spende geht einmal pro Saison. Spenden, Reisen und Stiftung können deine Beliebtheit in dieser Saison noch um ${String(Math.round(left * 10) / 10).replace('.', ',')} % steigern.</div>
+      <div class="priv-grid">
+        ${PRIV_GIFTS.map(g => {
+          const done = p.gave[g.id] === state.year, can = !done && p.cash >= g.price;
+          return `<div class="priv-item ${done ? 'is-owned' : ''}"><span class="priv-icon">${g.icon}</span>
+            <div class="priv-txt"><b>${g.name}</b><div class="text-muted">${g.desc}</div><div>${privFxText(g)}</div><div class="mono text-gold">${fmtEuro(g.price)}</div></div>
+            ${btn(can, done ? 'Gespendet' : can ? 'Spenden' : 'Zu teuer', `givePrivGift('${g.id}')`)}</div>`;
+        }).join('')}
+        <div class="priv-item ${p.found ? 'is-owned' : ''}"><span class="priv-icon">🎗️</span>
+          <div class="priv-txt"><b>Eigene Stiftung</b><div class="text-muted">Zu Beginn jeder neuen Saison: ${privFxText(F)}. Nach ${F.years} Saisons gibt es den Verdienstorden der Stadt (Ansehen +${F.medal}).</div>
+            ${p.found ? `<div>${p.medal ? '🎖️ Verdienstorden erhalten' : `${p.found.n} von ${F.years} Saisons`}</div>` : ''}
+            <div class="mono">${p.found ? '' : `<span class="text-gold">${fmtEuro(F.price)}</span> • `}<span class="text-red">${fmtEuro(F.up)} pro Woche</span></div></div>
+          ${p.found ? '<button type="button" class="btn btn-xs" onclick="togglePrivFoundation()">Schließen</button>' : btn(p.cash >= F.price, p.cash >= F.price ? 'Gründen' : 'Zu teuer', 'togglePrivFoundation()')}</div>
+      </div>
+    </div>`;
+}
+function renderPrivSets(p) {
+  const done = getPrivDoneSets(p), it = id => PRIV_ITEMS.find(x => x.id === id);
+  return `<div class="panel">
+      <div class="panel-hdr"><span class="panel-title">Sammlungen (${done.length}/${PRIV_SETS.length})</span></div>
+      <div class="text-muted" style="font-size:12px; line-height:1.45; margin-bottom:8px;">Jede komplette Sammlung bringt Ansehen +${PRIV_SET_PTS} und ${fmtEuro(getPrivSetIncome(1))} pro Woche für Fototermine (${PRIV_SET_PCT * 100} % deines Gehalts).</div>
+      <div class="priv-grid">
+        ${PRIV_SETS.map(x => `<div class="priv-item ${done.includes(x) ? 'is-owned' : ''}" style="align-items:flex-start;"><span class="priv-icon">${x.icon}</span>
+          <div class="priv-txt"><b>${x.name}</b> • ${x.ids.filter(id => p.owned.includes(id)).length} von ${x.ids.length}
+            <div class="priv-set">${x.ids.map(id => p.owned.includes(id) ? `<span class="text-green">✓ ${it(id).name}</span>` : `<span class="miss">${it(id).name} (${fmtEuro(it(id).price)})</span>`).join('')}</div></div></div>`).join('')}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><span class="panel-title">Dein Besitz</span></div>
+      ${p.owned.length || p.souv.length || p.medal ? `<div class="priv-shelf">${[...p.owned.map(id => [it(id).icon, it(id).name]), ...PRIV_TRIPS.filter(t => p.souv.includes(t.id)).map(t => [t.souv, t.souvN]), ...(p.medal ? [['🎖️', 'Verdienstorden der Stadt']] : [])].map(([i, n]) => `<span class="priv-chip" role="img" aria-label="${n}" title="${n}">${i}</span>`).join('')}</div>`
+        : '<div class="text-muted" style="font-size:12px;">Noch leer. Der Golfschirm wäre ein Anfang.</div>'}
+    </div>`;
+}
+function renderPrivateView() {
+  const p = ensurePriv(), w = getPrivWeekPlan(), l = p.last;
+  const pts = getPrivPoints(), li = getPrivLevelIdx(pts), lv = PRIV_LEVELS[li], nx = PRIV_LEVELS[li + 1];
+  const pct = nx ? Math.round((pts - lv.min) / (nx.min - lv.min) * 100) : 100;
+  const goal = PRIV_ITEMS.filter(it => !p.owned.includes(it.id) && it.price > p.cash).sort((a, b) => a.price - b.price)[0];
+  const wk = goal && w.net > 0 ? Math.ceil((goal.price - p.cash) / w.net) : 0;
+  const row = (t, v, c) => v ? `<div class="priv-row"><span>${t}</span><span class="mono ${c}">${c === 'text-red' ? '-' : '+'}${fmtEuro(v)}</span></div>` : '';
+  const tabs = [['shop', 'Einkaufen'], ['biz', 'Firmen'], ['life', 'Erleben'], ['sets', 'Sammlungen']];
+  return `<div class="priv-wrap">
+    <div class="panel" style="border-color:var(--gold);">
+      <div class="panel-hdr">
+        <span class="panel-title">🏡 Privatbereich</span>
+        <span class="text-muted" style="font-size:12px;">${escHtml(state.managerName)}</span>
+      </div>
+      ${renderPrivHome(p)}
+      <div class="grid-2" style="margin-bottom:7px;">
+        <div class="stat-box"><div class="stat-label">Privatkonto</div><div class="stat-val mono text-gold">${fmtEuro(p.cash)}</div></div>
+        <div class="stat-box"><div class="stat-label">Pro Woche</div><div class="stat-val mono ${w.net < 0 ? 'text-red' : 'text-green'}">${fmtEuro(w.net)}</div></div>
+      </div>
+      <div class="stat-box" style="margin-bottom:7px;">
+        <div class="flex-between" style="font-size:12px;"><span>Ansehen: <strong class="text-gold">${lv.name}</strong></span><span class="text-muted">${nx ? `${pts}/${nx.min} bis „${nx.name}“` : `${pts} • höchste Stufe`}</span></div>
+        <div class="priv-bar"><i style="width:${pct}%;"></i></div>
+        ${goal ? `<div class="text-muted" style="font-size:12px; margin-top:6px;">Nächstes Sparziel: ${goal.icon} ${goal.name}, ${fmtEuro(goal.price)}${wk ? ` (noch etwa ${wk === 1 ? 'eine Woche' : `${wk} Wochen`})` : ''}</div>` : ''}
+      </div>
+      <details>
+        <summary style="font-size:12px; cursor:pointer;">Woher das Geld kommt</summary>
+        <div style="margin-top:6px;">
+          ${row('Gehalt', w.sal, 'text-green')}${row('Private Werbung (5 % vom Gehalt je Ansehens-Stufe)', w.ads, 'text-green')}${row('Fototermine für Sammlungen', w.sets, 'text-green')}${row('Firmen', w.biz, 'text-green')}${row('Tiere und Stiftung', w.up, 'text-red')}
+          <div class="text-muted" style="font-size:12px; line-height:1.45; margin-top:5px;">Abgerechnet wird nach jedem Ligaspiel. Ein Sieg bringt 25 % Gehalt extra, ein Remis 8 %, ein Titel fünf Wochengehälter. Das Gehalt hängt von Liga und Verein ab, dein Besitz zieht bei einem Wechsel mit dir um.${l ? ` Zuletzt: ${fmtEuro(l.sal + l.bonus + l.ads + (l.sets || 0) + (l.biz || 0) + (l.extra || 0) - (l.out || 0))}.` : ''}</div>
+        </div>
+      </details>
+    </div>
+    <div class="seg-pills priv-tabs">${tabs.map(([k, t]) => `<button type="button" class="seg-pill ${k === privTab ? 'active' : ''}" onclick="privTab='${k}'; renderCurrentTab();">${t}</button>`).join('')}</div>
+    ${privTab === 'biz' ? renderPrivBiz(p) : privTab === 'life' ? renderPrivLife(p) : privTab === 'sets' ? renderPrivSets(p) : renderPrivShop(p)}
+    ${p.log.length ? `<div class="panel">
+      <div class="panel-hdr"><span class="panel-title">Zuletzt passiert</span></div>
+      <div class="flex-col" style="gap:7px; font-size:12px; line-height:1.4;">${p.log.slice(0, 4).map(x => `<div>${x.icon} <strong>${escHtml(x.title)}</strong><br><span class="text-muted">${escHtml(x.txt)}</span></div>`).join('')}</div>
+    </div>` : ''}</div>`;
 }
 
 /* ---------- EINFÜHRUNG FÜR NEUE MANAGER (ERSTE SCHRITTE) ---------- */
