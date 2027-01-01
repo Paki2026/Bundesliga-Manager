@@ -1503,6 +1503,8 @@
   .vs-slide input { min-height: 34px; margin: 0; }
   .vs-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; font-size: 13px; color: var(--muted); }
   .vs-foot button { min-height: 44px; padding: 0; font: 600 13px var(--font-sans); color: var(--blue); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .vs-quart { margin-bottom: 10px; max-width: 560px; } .vs-quart small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .vs-side { display: grid; gap: 12px; align-content: start; } .vs-card h3 { margin: 0; font-size: 15px; } .vs-card .vs-note { margin: 0 0 12px; } .vs-side .vs-h > strong { font-size: 15px; } .vs-side .vs-line strong { max-width: 58%; }
   @media (max-width: 359px) { .vs-card { padding: 11px; } .vs-pick { gap: 4px; } .vs-pick button { padding: 0; font-size: 12px; } }
   @media (min-width: 1000px) {
     .vs { grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); }
@@ -5566,7 +5568,7 @@ const STAFF_ROLES = [
   { key:'surg', title:'Sportchirurg (Klinik)', icon:'🏥', desc:'-15%/★ Ausfalldauer bei neuen Verletzungen', boost:9 },
   { key:'fin',  title:'Finanzdirektor', icon:'💼', desc:'+2,5%/★ Sponsorenangebote & Verkaufspreise, -2,5%/★ Kreditzins', boost:8 },
   { key:'ment', title:'Mentalcoach', icon:'🧠', desc:'-10%/★ Moralverlust nach Niederlagen, +1,5%/★ Treffer im Elfmeterschießen', boost:7 },
-  { key:'scout',title:'Chefscout', icon:'🔭', desc:'Bessere Schnäppchen-Treffer & Marktwert-Einblick', boost:7 }
+  { key:'scout',title:'Chefscout', icon:'🔭', desc:'Transferlisten-Schnäppchen 2%/★ billiger & Marktwert-Prognose beim Kauf', boost:7 }
 ];
 const STAFF_CANDS = {
   chef:  [{id:'c1',name:'Ede Meyer',stars:1,fee:30000,sal:4000},{id:'c2',name:'Dirk Taktik',stars:3,fee:320000,sal:22000},{id:'c3',name:'Julian Meister',stars:4,fee:950000,sal:48000},{id:'c4',name:'Pepino World',stars:5,fee:2600000,sal:95000}],
@@ -6285,7 +6287,7 @@ function getSponsorOffersForSlot(slotKey, lg) {
 }
 function getSponsorPopFactor() {
   if (!state || !state.mkt) return 1;
-  return Math.max(0.85, Math.min(1.28, 1 + ((state.mkt.popularity ?? 65) - 65) * 0.004 + (state.mkt.prLvl || 0) * 0.035)) + getInfraLevel('press') * 0.01 + getStaffEffects().finBoostPct / 100;
+  return Math.max(0.85, Math.min(1.28, 1 + ((state.mkt.popularity ?? 65) - 65) * 0.004 + (state.mkt.prLvl || 0) * 0.035)) + getInfraPower('press') * 0.01 + (hasCampusCombo('presse') ? 0.02 : 0) + getStaffEffects().finBoostPct / 100;
 }
 function sponPay(v) { return Math.round(v * getDiffCfg().finMult); }
 
@@ -6511,6 +6513,15 @@ function getFormColor(p) { return !p.fo ? 'var(--muted, #94a3b8)' : p.fo <= 2.9 
 const VALUE_DAY_SHARE = [0.5, 0.88]; // Anteil der Saison, nach dem bewertet wird
 function getValueDayRounds(lo) { return VALUE_DAY_SHARE.map(x => Math.ceil(lo.max * x)); }
 function isOnlineGuest() { return typeof onlineCtx !== 'undefined' && onlineCtx.active && onlineCtx.role === 'guest'; }
+function calcFormShift(p, mid, md) {
+  let t = p.fo ? (mid - p.fo) * 0.24 : 0;
+  if (p.age <= 23 && t > 0) t *= 1.35;
+  if ((p.val || playerValue(p)) > 100000000 && t > 0) t *= 0.6; // ganz oben ist die Luft dünn
+  if (p.age >= 31 && t < 0) t *= 1.2;
+  return (p.apps || 0) < md * 0.2 ? Math.min(t, 0) - 0.05 : t;
+}
+function nextFormFactor(p, t) { return Math.round(Math.max(0.7, Math.min(1.4, 1 + ((p.mwF || 1) - 1) * 0.4 + Math.max(-0.25, Math.min(0.32, t)))) * 100) / 100; }
+function getLeagueFormMid(lid) { const g = Object.values(state.clubs).filter(c => Array.isArray(c.squad) && getClubLid(c) === lid).flatMap(c => c.squad.filter(p => p.fo).map(p => p.fo)); return g.length ? g.reduce((a, b) => a + b, 0) / g.length : 3.4; }
 function runValueDayIfDue() {
   const lo = state && state.leagues && state.leagues.bl1;
   if (!lo || isOnlineGuest()) return;
@@ -6528,12 +6539,7 @@ function runValueDayIfDue() {
     const mid = grades.length ? grades.reduce((a, b) => a + b, 0) / grades.length : 3.4, moves = [];
     clubs.forEach(c => c.squad.forEach(p => {
       const old = p.val || playerValue(p);
-      let t = p.fo ? (mid - p.fo) * 0.24 : 0;
-      if (p.age <= 23 && t > 0) t *= 1.35;
-      if (old > 100000000 && t > 0) t *= 0.6; // ganz oben ist die Luft dünn
-      if (p.age >= 31 && t < 0) t *= 1.2;
-      if ((p.apps || 0) < md * 0.2) t = Math.min(t, 0) - 0.05;
-      p.mwF = Math.round(Math.max(0.7, Math.min(1.4, 1 + ((p.mwF || 1) - 1) * 0.4 + Math.max(-0.25, Math.min(0.32, t)))) * 100) / 100;
+      p.mwF = nextFormFactor(p, calcFormShift(p, mid, md));
       p.val = playerValue(p);
       const row = { id:p.id, n:p.name, pos:getRole(p), c:c.short, a:old, b:p.val, f:p.fo || 0 };
       if (humans.has(c.id)) (own[c.id] = own[c.id] || []).push(row);
@@ -14654,7 +14660,7 @@ function applyCalendarFitnessRecovery(club, restDays, playedMatch = true, nextDa
   const isUser = !!(state && club.id === state.userClubId);
   const athStars = isUser ? getStaffEffects().athStars : 0;
   const phys = isUser && playedMatch ? 1 + getStaffEffects().physRegenPct / 100 : 1; // Physiotherapeut: 4 % je Stern
-  const reha = isUser && days >= 1 ? getInfraLevel('reha') : 0; // Reha-Zentrum: 1 Frische je Stufe
+  const reha = isUser && days >= 1 ? getInfraPower('reha', club) + (hasCampusCombo('kur', club) ? 1 : 0) : 0; // Reha-Zentrum: 1 Frische je Stufe
 
   let stSum = 0, stCnt = 0, bnSum = 0, bnCnt = 0, allSum = 0, allCnt = 0;
 
@@ -14704,7 +14710,9 @@ function applyCalendarFitnessRecovery(club, restDays, playedMatch = true, nextDa
   };
 }
 // Moralverlust nach einer Niederlage, vom Mentalcoach gedämpft (Nachkommateil per Zufall)
-function getMoraleLoss(v) { return Math.floor(v * (1 - getStaffEffects().mentLossRed) + Math.random()); }
+function getMoraleLoss(v) { return Math.floor(v * Math.max(0.25, (1 - getStaffEffects().mentLossRed) * (1 - 0.04 * getInfraPower('sauna'))) + Math.random()); }
+// Fanwerkstatt: je Stufe 10 % Chance auf 1 Moral nach einem Heimspiel
+function getHomeMood(isHome) { return isHome && Math.random() < getInfraPower('choreo') * 0.10 ? 1 : 0; }
 function getStaffBoostPct() { let p = 0; STAFF_ROLES.forEach(r => { if (state.staff[r.key]) p += state.staff[r.key].stars * r.boost; }); return p; }
 function getStaffWeeklySalary() { let s = 0; STAFF_ROLES.forEach(r => { if (state.staff[r.key]) s += state.staff[r.key].sal; }); return s; }
 
@@ -16335,13 +16343,12 @@ function settleOtherHotseatManagersAfterLeagueMatchday() {
       ensureStadiumData(uc);
       const att = isHome ? calcExpectedHomeAttendance(uc.id, 'league') : 0;
       const capNow = uc.st + uc.si + uc.vp;
-      const infraLvl = getTotalInfraLevels(uc);
       let tickRaw = 0, sponInc = 0, stadMaint = 0;
       if (isHome) {
         const dkAtt = (mktObj.seasonTickets && mktObj.seasonTickets.sold) ? Math.min(att, mktObj.seasonTickets.totalSold) : 0;
         const dayFans = Math.max(0, att - dkAtt);
-        tickRaw = Math.round(dayFans * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(att * ((uc.infra.imbiss||0)*2.5 + (uc.infra.fanshop||0)*2.0 + (uc.infra.restaurant||0)*3.5));
-        stadMaint = Math.round(capNow * 3.5 + infraLvl * 14000 + getStadiumTechMaint(uc));
+        tickRaw = calcMatchdayGate(uc, dayFans, att, !won && !draw);
+        stadMaint = Math.round(capNow * 3.5 + getInfraUpkeep(uc) + getStadiumTechMaint(uc));
       }
       sponInc = settleSponsorsForMatch({ isHome, won, draw, goals: myG, full: isHome && att >= getActiveStadiumCap(uc).activeTotal * 0.75 });
       const tvRaw = {1:680000,2:215000,3:65000,4:20000,5:7500}[uc.lg] || 20000;
@@ -16368,7 +16375,7 @@ function settleOtherHotseatManagersAfterLeagueMatchday() {
       const hsRestDays = Math.max(0, Math.min(28, diffDaysIso(hsPlayedIso, hsNextIso)));
       applyCalendarFitnessRecovery(uc, hsRestDays, true, hsNextIso);
       uc.squad.forEach(p => { if ((p.inj||0)>0) { p.inj--; if (p.inj<=0) { p.injName=''; p.injIcon=''; } } if ((p.ban||0)>0) p.ban--; });
-      uc.morale = Math.max(20, Math.min(100, uc.morale + (won?5:draw?1:-getMoraleLoss(5)) + (getActiveMatchFocus().mor || 0)));
+      uc.morale = Math.max(20, Math.min(100, uc.morale + (won?5:draw?1:-getMoraleLoss(5)) + getHomeMood(isHome) + (getActiveMatchFocus().mor || 0)));
       state.trainedThisWeek = false;
       if (state.autoTraining) applyDetailedTrainingPlan();
       const morBeforeOther = uc.morale - (won?5:draw?1:-5) - (getActiveMatchFocus().mor || 0);
@@ -18842,12 +18849,11 @@ function calcWeeklyFinanceBreakdown() {
   const estAtt = calcExpectedHomeAttendance(uc.id, 'league');
   const dkAtt = (mkt.seasonTickets && mkt.seasonTickets.sold) ? Math.min(estAtt, mkt.seasonTickets.totalSold) : 0;
   const dayFans = Math.max(0, estAtt - dkAtt);
-  const infraLvl = getTotalInfraLevels(uc);
   const rating = getBankRating();
   const hotelInc = getWeeklyHotelIncome(uc);
 
   const tvRaw = {1:680000, 2:215000, 3:65000, 4:20000, 5:7500}[uc.lg] || 20000;
-  const ticketsRaw = Math.round(dayFans * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(estAtt * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0 + (uc.infra.restaurant||0)*3.5));
+  const ticketsRaw = calcMatchdayGate(uc, dayFans, estAtt);
   const sponAwayRaw = spMap.kit ? spMap.kit.base : 0;
   const sponHomeRaw = sponAwayRaw + (spMap.main ? spMap.main.base : 0) + (spMap.boards ? spMap.boards.base : 0) + (spMap.stadium ? spMap.stadium.base : 0);
 
@@ -18866,7 +18872,7 @@ function calcWeeklyFinanceBreakdown() {
   const loanInterest = Math.round(fin.loans.reduce((s, l) => s + l.amount * l.rate, 0) + (fin.fanBond ? fin.fanBond.amount * fin.fanBond.rate : 0));
   const dispoInterest = uc.budget < 0 ? Math.round(Math.abs(uc.budget) * (Math.abs(uc.budget) > rating.dispoLimit ? 0.0085 : 0.0045)) : 0;
   const loanRepay = Math.round(fin.loans.reduce((s, l) => s + Math.min(l.amount, l.weeklyPay), 0));
-  const maintHome = Math.round(cap * 3.5 + infraLvl * 14000 + getStadiumTechMaint(uc));
+  const maintHome = Math.round(cap * 3.5 + getInfraUpkeep(uc) + getStadiumTechMaint(uc));
 
   const incHome = tv + ticketsHome + sponHome + interestInc + rentInc + merchHome;
   const incAway = tv + sponAway + interestInc + rentInc + merchAway;
@@ -19304,7 +19310,7 @@ function getMktTierCost(lvl, lg) {
 function getMerchWarehouseCap() {
   const uc = getUC();
   const fs = (uc && uc.infra && uc.infra.fanshop) ? uc.infra.fanshop : 1;
-  return [0, 4000, 10000, 22000, 45000, 90000][fs] || 4000;
+  return [0, 4000, 10000, 22000, 45000, 90000, 120000, 155000, 195000, 240000, 300000][fs] || 4000;
 }
 
 function ensureMarketing() {
@@ -19402,6 +19408,8 @@ function executeSeasonTicketSale() {
   renderCurrentTab();
 }
 
+// Mehr Auslastung durch Parkhaus, Bahnhof und Museum, zusammen höchstens 36 %
+function getAccessBonus(uc) { return Math.min(0.36, Math.max(0, getInfraPower('parkhaus', uc) - 1) * 0.022 + getInfraPower('metro', uc) * 0.028 + getInfraPower('museum', uc) * 0.014); }
 function calcExpectedHomeAttendance(clubId, mode = 'league') {
   const hc = getClubInfo(clubId);
   if (!state || clubId !== state.userClubId) {
@@ -19415,7 +19423,7 @@ function calcExpectedHomeAttendance(clubId, mode = 'league') {
   const popMod = (m.popularity - 65) * 0.004;
   const adMod = (m.adLvl || 0) * 0.030;
   const fanMod = (m.fanLvl || 0) * 0.015;
-  const parkMod = ((uc.infra.parkhaus || 1) - 1) * 0.022 + (uc.infra.metro || 0) * 0.028 + (uc.infra.museum || 0) * 0.014;
+  const parkMod = getAccessBonus(uc);
   const roofRatio = getStadiumRoofCount(uc) / 4;
   const roofMod = (roofRatio - 0.5) * 0.08;
   const techMod = ((sd.floodlight - 1) * 0.012) + ((sd.scoreboard - 1) * 0.010) + ((sd.security - 1) * 0.008);
@@ -19443,7 +19451,7 @@ function calcExpectedHomeAttendance(clubId, mode = 'league') {
 function estimateWeeklyMerchSales(isHome = true) {
   const uc = getUC(), m = ensureMarketing();
   const baseFans = ({ 1:26000, 2:13000, 3:6000, 4:2400, 5:1000 }[uc.lg] || 6000);
-  const shopMult = 1 + ((uc.infra.fanshop || 1) - 1) * 0.28;
+  const shopMult = (1 + Math.max(0, getInfraPower('fanshop', uc) - 1) * 0.28) * (1 + getInfraPower('zoo', uc) * 0.025 + (hasCampusCombo('plusch', uc) ? 0.06 : 0));
   const popMult = 0.65 + (m.popularity / 100) * 0.75;
   const adMult = 1 + (m.adLvl || 0) * 0.09 + (m.nextMerchBoost || 0);
   const rank = getUserRank();
@@ -20086,7 +20094,7 @@ function renderMktMerchSub() {
     <div class="panel" style="border-color:var(--green);">
       <div class="flex-between" style="margin-bottom:5px; flex-wrap:wrap; gap:5px;">
         <div>
-          <div class="retro-title text-green" style="font-size:11.5px;">🧣 Fanartikel-Lager (Fanshop St.${uc.infra.fanshop}/5)</div>
+          <div class="retro-title text-green" style="font-size:11.5px;">🧣 Fanartikel-Lager (Fanshop St.${uc.infra.fanshop}/${INFRA_MAX})</div>
           <div class="mono text-muted" style="font-size:10px;">Freier Lagerplatz: <strong>${free.toLocaleString('de-DE')} Stk</strong> • Heimspiel-Prognose: <strong class="text-green">+${fmtShort(est.estRev)}</strong> (${est.estUnits} Stk)</div>
         </div>
         <button class="switch-btn ${m.autoRestock?'switch-on':'switch-off'}" onclick="ensureMarketing().autoRestock=!ensureMarketing().autoRestock; saveGame(); renderCurrentTab();">🤖 Auto-Einkauf: ${m.autoRestock?'AN':'AUS'}</button>
@@ -22980,12 +22988,10 @@ function rollSpecificInjury(hardMode = false) {
   return { name: pick.name, icon: pick.icon, dur };
 }
 
-// Ausbaustufe eines Gebäudes beim eigenen Verein (0 bis 5)
-function getInfraLevel(k) { const uc = state ? getUC() : null; return (uc && uc.infra && uc.infra[k]) || 0; }
 function assignInjuryToPlayer(p, hardMode = false) {
   const inj = rollSpecificInjury(hardMode);
   // Klinik 8 % kürzer je Stufe, Sportchirurg 15 % je Stern, zusammen höchstens 75 %. Nachkommateil per Zufall, mindestens 1 Spieltag
-  const heal = Math.max(0.25, (1 - 0.08 * getInfraLevel('med')) * getStaffEffects().surgHealMult);
+  const heal = Math.max(0.25, (1 - 0.08 * getInfraPower('med')) * getStaffEffects().surgHealMult);
   inj.dur = Math.max(1, Math.floor(inj.dur * heal + Math.random()));
   p.inj = inj.dur;
   p.injName = inj.name;
@@ -23022,7 +23028,7 @@ function getTacticDef(c) { return TACTIC_DEFS[c && c.tactic] || TACTIC_DEFS.bal;
 // Angriff und Abwehr des eigenen Teams im Spiel, ohne Zurufe und Halbzeitansprache
 function getTacticMods(uc) {
   const t = getTacticDef(uc), f = getActiveMatchFocus(), st = getStaffEffects();
-  return { atk: t.atk * (uc.effort === 'high' ? 1.06 : uc.effort === 'low' ? 0.94 : 1) * (1 + st.offGoalBoost) * (f.atk || 1), def: t.def * (1 - st.gkConcedeReduction) * (f.def || 1) };
+  return { atk: t.atk * (uc.effort === 'high' ? 1.06 : uc.effort === 'low' ? 0.94 : 1) * (1 + st.offGoalBoost) * (f.atk || 1), def: t.def * (1 - st.gkConcedeReduction) * (1 - 0.005 * getInfraPower('torwart', uc)) * (f.def || 1) };
 }
 const clampAtk = v => Math.max(0.55, Math.min(1.75, v)), clampDef = v => Math.max(0.55, Math.min(1.90, v));
 
@@ -23200,7 +23206,7 @@ function applyDetailedTrainingPlan() {
     const pl = pool[Math.floor(Math.random() * pool.length)];
     const strFactor = pl.str >= 90 ? getTopStrTrainFactor(pl.str, 0.06) : pl.str >= 85 ? 0.18 : pl.str >= 80 ? 0.38 : pl.str >= 75 ? 0.62 : 1.0;
     const ageFactor = pl.age <= 22 ? eff.youthDevMult : pl.age >= 31 ? 0.15 : pl.age >= 28 ? 0.50 : 1.0;
-    const baseChance = (0.14 + Math.min(0.28, boost / 620) + Math.min(0.14, workUnits * 0.015)) * intMult * (1 + 0.05 * getInfraLevel('trainings'));
+    const baseChance = (0.14 + Math.min(0.28, boost / 620) + Math.min(0.14, workUnits * 0.015)) * intMult * (1 + 0.05 * getInfraPower('trainings') + (hasCampusCombo('rollrasen') ? 0.05 : 0));
     const chance = Math.min(0.68, baseChance * strFactor * ageFactor * diff.trainMult);
     if (Math.random() < chance) {
       pl.str++;
@@ -23704,7 +23710,7 @@ function getYouthMaxSlots(uc) {
 }
 
 function createYouthProspect(uc, posOpt = null, bonusQuality = 0) {
-  const nlz = (uc && uc.infra && uc.infra.jugend) ? uc.infra.jugend : 1;
+  const nlz = Math.max(1, getInfraPower('jugend', uc));
   const jugS = (state && state.staff && state.staff.jug) ? state.staff.jug.stars : 0;
   const budLvl = (state && state.youth) ? (state.youth.budgetLvl || 1) : 1;
   const budCfg = YOUTH_BUDGET_TIERS[budLvl] || YOUTH_BUDGET_TIERS[1];
@@ -23845,7 +23851,7 @@ function tickWeeklyYouthAcademy(mdNow) {
   // 1. Wöchentliche Entwicklung aller U19-Talente
   const ups = [];
   y.players.forEach(p => {
-    let gain = (5 + p.talent * 3.0 + nlz * 1.4 + jugS * 1.6) * budCfg.growth * getDiffCfg().trainMult;
+    let gain = (5 + p.talent * 3.0 + Math.max(1, getInfraPower('jugend', uc)) * 1.4 + jugS * 1.6) * budCfg.growth * getDiffCfg().trainMult * (1 + getInfraPower('internat', uc) * 0.04 + (hasCampusCombo('legende', uc) ? 0.08 : 0));
     if (y.focus === 'attack' && (p.pos === 'ST' || p.pos === 'MF')) gain *= 1.45;
     else if (y.focus === 'defense' && (p.pos === 'ABW' || p.pos === 'TW')) gain *= 1.45;
     else if (y.focus === 'gk' && p.pos === 'TW') gain *= 1.85;
@@ -24062,7 +24068,7 @@ function renderYouthAcademyView() {
     <div class="panel" style="border-color:var(--green);">
       <div class="flex-between" style="margin-bottom:6px; flex-wrap:wrap; gap:4px;">
         <span class="retro-title text-green" style="font-size:12px;">🌱 Nachwuchsleistungszentrum (NLZ) &amp; U19</span>
-        <span class="pill lp-3">NLZ Stufe ${nlz}/5 • ${jug ? `🎓 ${'★'.repeat(jug.stars)}` : 'Kein Jugendtrainer'}</span>
+        <span class="pill lp-3">NLZ Stufe ${nlz}/${INFRA_MAX} • ${jug ? `🎓 ${'★'.repeat(jug.stars)}` : 'Kein Jugendtrainer'}</span>
       </div>
       <div class="grid-4" style="margin-bottom:7px;">
         <div class="stat-box"><div class="stat-label">U19-Kader</div><div class="stat-val mono text-gold">${y.players.length}/${maxSlots}</div></div>
@@ -24075,7 +24081,7 @@ function renderYouthAcademyView() {
         <button class="btn btn-sm btn-green" ${scoutWait>0?'disabled':''} onclick="scoutYouthCandidates()">
           ${scoutWait>0 ? `🔍 Scouts unterwegs (${scoutWait} SpT)` : '🔍 3 Talente sichten (Probetraining)'}
         </button>
-        <button class="btn btn-sm btn-blue" onclick="switchTab('stadium'); stadSub='infra'; renderCurrentTab();">🏗️ NLZ ausbauen (St.${nlz}/5)</button>
+        <button class="btn btn-sm btn-blue" onclick="clubSub='stadium'; stadSub='infra'; campSel='jugend'; switchTab('stadium');">🏗️ NLZ ausbauen (St.${nlz}/${INFRA_MAX})</button>
       </div>
 
       <div class="stat-box" style="margin-bottom:6px;">
@@ -25135,7 +25141,7 @@ function runYouthScout() {
   const posList = ['TW','ABW','MF','ST'];
   const pos = posList[Math.floor(Math.random() * posList.length)];
   const baseByLg = {1:68, 2:62, 3:56, 4:52, 5:48}[uc.lg] || 55;
-  const str = Math.min(82, baseByLg + state.staff.jug.stars * 2 + uc.infra.jugend + Math.floor(Math.random()*4));
+  const str = Math.min(82, baseByLg + state.staff.jug.stars * 2 + Math.floor(getInfraPower('jugend', uc)) + Math.floor(Math.random()*4));
   const age = 17 + Math.floor(Math.random() * 3);
   const talent = {
     id: `${uc.id}_y_${Date.now()}`, name: genYouthName(uc), pos, str, age,
@@ -25200,6 +25206,19 @@ function applyTrain(focus) {
 /* ==========================================================================
    TAB 3: TRANSFERS (KOMPLETT-ÜBERARBEITUNG: 5.700+ SPIELER, AB STÄRKE 48+, ALLE 5 LIGEN)
    ========================================================================== */
+// Rabatt auf Schnäppchen von der Transferliste, der Chefscout handelt je Stern 2 % mehr heraus
+function getBargainPct() { return 20 + 2 * getStaffEffects().scoutStars; }
+// Marktwert-Prognose des Chefscouts: Alter fürs nächste Jahr, bei Ligaspielern auch die Form bis zum nächsten Marktwert-Tag
+function getScoutForecast(p, club) {
+  const stars = getStaffEffects().scoutStars;
+  if (!stars || !p.age) return '';
+  const lo = club && state.clubs[club.id] ? state.leagues[getClubLid(club)] : null, bl = state.leagues.bl1, due = bl && getValueDayRounds(bl).some(x => bl.md < x);
+  const say = (v, wer) => { const q = stars >= 4 ? 1 : 5, r = Math.round(v * 100 / q) * q; return Math.abs(v) < 0.03 || !r ? `bleibt ${wer} etwa gleich` : `${r > 0 ? 'steigt' : 'fällt'} ${wer}${stars >= 2 ? ` um etwa ${Math.abs(r)} %` : ''}`; };
+  const age = calcValue(p.str, p.age + 1, p.pos) / Math.max(1, calcValue(p.str, p.age, p.pos)) - 1, out = [];
+  if (lo && p.fo && due) out.push(`Am nächsten Marktwert-Tag ${say(nextFormFactor(p, calcFormShift(p, getLeagueFormMid(getClubLid(club)), lo.md)) / (p.mwF || 1) - 1, 'der Wert')}.`);
+  out.push(`Zur neuen Saison ${say(age, 'er')} bei gleicher Stärke.`);
+  return out.join(' ');
+}
 function getBuyTotalPrice(p, isIntl, club = null) {
   if (p.cat === 'free' || p.c === 'FREE') return 0;
   if (p.cat === 'deadline') {
@@ -25208,7 +25227,7 @@ function getBuyTotalPrice(p, isIntl, club = null) {
     return Math.max(10000, Math.round(raw / step) * step);
   }
   if (p.cat === 'bargain') {
-    const raw = p.val * 0.80;
+    const raw = p.val * (1 - getBargainPct() / 100);
     const step = raw < 150000 ? 5000 : 25000;
     return Math.max(10000, Math.round(raw / step) * step);
   }
@@ -25424,7 +25443,7 @@ function renderTransferResultsInner() {
         ? '<span class="pill lp-3">FREI</span>'
         : x.cat === 'euroclub'
           ? '<span class="pill lp-2">UEFA</span>'
-          : (x.cat === 'bargain' ? '<span class="pill lp-5">-20%</span>' : x.p.releaseClause && x.fee === x.p.releaseClause ? '<span class="pill lp-5">Klausel</span>' : '');
+          : (x.cat === 'bargain' ? '<span class="pill lp-5">-${getBargainPct()}%</span>' : x.p.releaseClause && x.fee === x.p.releaseClause ? '<span class="pill lp-5">Klausel</span>' : '');
     const btnCls = winBlocked ? '' : (isFree ? 'btn-green' : (x.cat === 'deadline' ? 'btn-red' : canAfford ? 'btn-gold' : ''));
     const btnTxt = winBlocked ? '🔒 Zu' : (isFree ? '0 € (Frei)' : fmtShort(x.fee));
     const pKey = `${x.intl ? 'i' : 'c'}:${x.cid || ''}:${x.p.id}`;
@@ -25874,6 +25893,7 @@ function renderBuyDialog() {
     <div class="stat-box nk-head">
       <div class="nk-name"><span class="pos-badge pos-${p.pos}">${getRole(p)}</span> <strong>${escHtml(p.name)}</strong> <span class="text-gold mono">⚡${p.str}</span></div>
       <div class="nk-sub">${escHtml(from)}, ${p.age} Jahre, Marktwert ${fmtShort(p.val)}</div>
+      ${(f => f ? `<div class="nk-sub">🔭 Chefscout: ${f}</div>` : '')(getScoutForecast(p, club))}
       <details ${buyDraft.why ? 'open' : ''} ontoggle="if(buyDraft) buyDraft.why=this.open"><summary>Wechsellust: <strong style="color:${intCol}">${intTxt}</strong></summary>
         <ul>${int.why.map(w => `<li><span class="${w.n > 0 ? 'text-green' : 'text-red'}">${w.n > 0 ? '▲' : '▼'}</span> ${w.t}</li>`).join('') || '<li>Keine Besonderheiten</li>'}</ul></details>
     </div>
@@ -28014,18 +28034,30 @@ function renderEuropaTab(embedded = false) {
 const STAND_KEYS = ['nord', 'sued', 'ost', 'west'];
 
 const BMH_PERIPHERY_DEF = [
-  { k:'imbiss',     n:'🌭 Würstchenbuden',       d:'+2,50 €/Fan Gastronomie am Heimspiel',       baseCost:320000,  minLvl:1 },
-  { k:'fanshop',    n:'🧣 Fanshop & Lager',      d:'+Merch-Lagerkapazität & Absatz-Multiplik.',  baseCost:480000,  minLvl:1 },
-  { k:'parkhaus',   n:'🅿️ Parkhäuser',           d:'+Zuschauer-Komfort & Anreise-Puffer',        baseCost:550000,  minLvl:1 },
-  { k:'jugend',     n:'🌱 NLZ / Jugendcampus',   d:'Talent-Nachwuchs & bessere U19-Qualität',    baseCost:750000,  minLvl:1 },
-  { k:'restaurant', n:'🍽️ VIP-Restaurant',       d:'+3,50 €/Fan Business-Umsatz am Heimspiel',   baseCost:900000,  minLvl:0 },
-  { k:'trainings',  n:'🏋️ Trainingsplätze 1–3',  d:'+5%/Stufe Trainingschance',  baseCost:850000,  minLvl:0 },
-  { k:'med',        n:'🏥 Krankenhaus & Klinik', d:'-8%/Stufe Ausfallzeit',      baseCost:950000,  minLvl:0 },
-  { k:'reha',       n:'🩺 Reha- & Physio-Zentr.', d:'+1 Frische/Stufe bei jeder Erholung',      baseCost:780000,  minLvl:0 },
-  { k:'metro',      n:'🚇 Stadion-Anbindung',    d:'Mehr Auslastung bei Top- & Abendspielen',    baseCost:1100000, minLvl:0 },
-  { k:'hotel',      n:'🏨 Vereins-Hotel',        d:'Bessere Moral & Heimvorteil vor Spielen',     baseCost:1250000, minLvl:0 },
-  { k:'press',      n:'🎙️ Presse- & TV-Zentrum', d:'+1%/Stufe Sponsorenangebote',   baseCost:680000,  minLvl:0 },
-  { k:'museum',     n:'🏛️ Vereinsmuseum',        d:'Tradition, Fan-Bindung & Souvenir-Bonus',    baseCost:620000,  minLvl:0 }
+  { k:'imbiss',     n:'🌭 Würstchenbuden',       baseCost:320000,  minLvl:1 },
+  { k:'fanshop',    n:'🧣 Fanshop & Lager',  baseCost:480000,  minLvl:1 },
+  { k:'parkhaus',   n:'🅿️ Parkhäuser',        baseCost:550000,  minLvl:1 },
+  { k:'jugend',     n:'🌱 NLZ / Jugendcampus',    baseCost:750000,  minLvl:1 },
+  { k:'restaurant', n:'🍽️ VIP-Restaurant',   baseCost:900000,  minLvl:0 },
+  { k:'trainings',  n:'🏋️ Trainingsplätze 1–3',  baseCost:850000,  minLvl:0 },
+  { k:'med',        n:'🏥 Krankenhaus & Klinik',      baseCost:950000,  minLvl:0 },
+  { k:'reha',       n:'🩺 Reha- & Physio-Zentr.',      baseCost:780000,  minLvl:0 },
+  { k:'metro',      n:'🚇 Stadion-Anbindung',    baseCost:1100000, minLvl:0 },
+  { k:'hotel',      n:'🏨 Vereins-Hotel',     baseCost:1250000, minLvl:0 },
+  { k:'press',      n:'🎙️ Presse- & TV-Zentrum',   baseCost:680000,  minLvl:0 },
+  { k:'museum',     n:'🏛️ Vereinsmuseum',    baseCost:620000,  minLvl:0 },
+  { k:'sauna', n:'🧖 Waldsauna', baseCost:600000, minLvl:0 },
+  { k:'torwart', n:'🧤 Torwartgrube', baseCost:1200000, minLvl:0 },
+  { k:'elfer', n:'🎯 Elfmeterkeller', baseCost:800000, minLvl:0 },
+  { k:'kneipe', n:'🍺 Fankneipe', baseCost:900000, minLvl:0 },
+  { k:'zoo', n:'🐐 Maskottchen-Zoo', baseCost:850000, minLvl:0 },
+  { k:'wiese', n:'🎪 Festwiese', baseCost:900000, minLvl:0 },
+  { k:'choreo', n:'🥁 Fanwerkstatt', baseCost:700000, minLvl:0 },
+  { k:'tipp', n:'🎰 Tippbude', baseCost:500000, minLvl:0 },
+  { k:'internat', n:'🛏️ Fußballinternat', baseCost:1100000, minLvl:0 },
+  { k:'gaertner', n:'🌿 Rasengärtnerei', baseCost:450000, minLvl:0 },
+  { k:'bauhof', n:'🛠️ Bauhof', baseCost:600000, minLvl:0 },
+  { k:'heizwerk', n:'🔥 Heizwerk', baseCost:800000, minLvl:0 }
 ];
 
 const STADIUM_NAME_ALIASES = {
@@ -28117,6 +28149,7 @@ function ensureStadiumData(uc) {
     };
   }
   syncClubStadiumCapacity(uc);
+  if (!uc.stad.mix0) uc.stad.mix0 = { st: uc.st, si: uc.si, vp: uc.vp }; // Platz-Mix zum Start, Bezug für getTicketPerFan
   return uc.stad;
 }
 
@@ -28169,9 +28202,7 @@ function getTotalInfraLevels(uc) {
   return BMH_PERIPHERY_DEF.reduce((s, p) => s + (uc.infra[p.k] || 0), 0);
 }
 
-function getWeeklyHotelIncome(uc) {
-  ensureStadiumData(uc);
-  const lvl = uc.infra.hotel || 0;
+function getWeeklyHotelIncome(uc, lvl = getInfraPower('hotel', uc)) {
   if (lvl <= 0) return 0;
   const mult = getLgMoneyMult(uc.lg);
   return Math.round((48000 * lvl * (0.45 + mult * 0.85)) / 500) * 500;
@@ -28305,17 +28336,22 @@ function upgradeStadiumTech(field) {
   saveGame(); showToast(`⚡ ${lbls[field]} auf Stufe ${cur+1} ausgebaut!`); renderCurrentTab();
 }
 
-function upgradeInfra(k, cost) {
+function upgradeInfra(k) {
   const uc = getUC(); ensureStadiumData(uc);
-  if ((uc.infra[k] || 0) >= 5 || uc.budget < cost) { showToast('Zu wenig Geld!'); return; }
+  const l = getInfraLevel(k, uc), cost = getInfraCost(uc, k), block = getInfraBlock(uc, k), had = CAMPUS_COMBOS.filter(c => hasCampusCombo(c.id, uc)).map(c => c.id);
+  if (l >= INFRA_MAX) { showToast('Schon voll ausgebaut!'); return; }
+  if (block) { showToast(block); return; }
+  if (uc.budget < cost) { showToast('Zu wenig Geld!'); return; }
   uc.budget -= cost;
-  uc.infra[k] = (uc.infra[k] || 0) + 1;
+  uc.infra[k] = l + 1;
   const fnInf = ensureFinances().season;
   fnInf.stadBuild = (fnInf.stadBuild || 0) + cost;
   fnInf.investDeduct += Math.round(cost * 0.60);
-  const def = BMH_PERIPHERY_DEF.find(p => p.k === k);
-  addLedgerEntry(`🏗️ ${def ? def.n : k} St.${uc.infra[k]}`, -cost);
-  saveGame(); showToast(`${def ? def.n : k} auf Stufe ${uc.infra[k]} ausgebaut!`); renderCurrentTab();
+  const def = BMH_PERIPHERY_DEF.find(p => p.k === k), stage = getCampusStage(k, l + 1), combo = CAMPUS_COMBOS.find(c => hasCampusCombo(c.id, uc) && !had.includes(c.id));
+  addLedgerEntry(`🏗️ ${def.n} St.${l + 1}`, -cost);
+  if (l + 1 === INFRA_MAX) addNews('club', '🌟', `Neues Wahrzeichen: ${stage}`, `${CAMPUS_INFO[k][1]} ist voll ausgebaut. ${CAMPUS_INFO[k][4]}`);
+  if (combo) addNews('club', '🤝', `Verbund entdeckt: ${combo.n}`, `${CAMPUS_INFO[combo.a][1]} und ${CAMPUS_INFO[combo.b][1]} machen gemeinsame Sache: ${combo.t}.`);
+  saveGame(); showToast(combo ? `🤝 Verbund entdeckt: ${combo.n}!` : `${def.n.split(' ')[0]} ${stage}, Stufe ${l + 1}!`); renderCurrentTab();
 }
 
 function processWeeklyStadiumTick(isHome, playedMd) {
@@ -28348,14 +28384,14 @@ function processWeeklyStadiumTick(isHome, playedMd) {
   // 2. Verschleiß bei Heimspielen & Peripherie-Effekte
   if (isHome) {
     const condWear = Math.max(1, 4 - Math.floor((sd.security || 1) * 0.6));
-    const pitchWear = isWinter && !sd.heating ? 7 : 4;
-    sd.condition = Math.max(20, sd.condition - condWear);
-    sd.pitch = Math.max(20, sd.pitch - pitchWear);
+    const pitchWear = isWinter && !sd.heating ? 7 : 4, less = (v, f) => Math.floor(v * f + Math.random()); // Bauhof und Gärtnerei schonen Gebäude und Rasen
+    sd.condition = Math.max(20, sd.condition - less(condWear, 1 - Math.min(0.6, 0.06 * getInfraPower('bauhof', uc))));
+    sd.pitch = Math.max(20, sd.pitch - less(pitchWear, 1 - Math.min(0.6, 0.07 * getInfraPower('gaertner', uc))));
 
     // Hotel-Frische & Museum/Parkhaus-Beliebtheit
-    const hotelLvl = uc.infra.hotel || 0;
+    const hotelLvl = Math.round(getInfraPower('hotel', uc));
     if (hotelLvl > 0) uc.squad.forEach(p => { p.fit = Math.min(100, p.fit + hotelLvl); });
-    const clubPop = ((uc.infra.museum || 0) > 0 ? 1 : 0) + ((uc.infra.parkhaus || 0) >= 2 ? 1 : 0);
+    const clubPop = ((uc.infra.museum || 0) > 0 ? 1 : 0) + ((uc.infra.parkhaus || 0) >= 2 ? 1 : 0) + (Math.random() < getInfraPower('kneipe', uc) * 0.08 ? 1 : 0);
     if (clubPop > 0) m.popularity = Math.min(100, m.popularity + clubPop);
   } else {
     sd.pitch = Math.min(100, sd.pitch + 2); // Rasen erholt sich bei Auswärtsspiel
@@ -28377,7 +28413,7 @@ function processWeeklyStadiumTick(isHome, playedMd) {
 }
 
 /* ---------- STADION VON OBEN, VEREINSGELÄNDE UND ANSICHT ---------- */
-let stadSel = 'nord', stadKind = 'si', stadBig = false, campSel = 'hotel';
+let stadSel = 'nord', stadKind = 'si', stadBig = false, campSel = 'trainings';
 const STAND_TXT = { nord:['Nordtribüne','Fankurve'], sued:['Südtribüne','Gegengerade'], ost:['Osttribüne','Gästeblock'], west:['Westtribüne','Haupttribüne'] };
 const STAND_BUILDS = { st:{ n:'Stehplätze', s:[[2000,600000,3],[10000,2800000,6]] }, si:{ n:'Sitzplätze', s:[[1500,1200000,4],[8000,6000000,7]] }, vp:{ n:'Logen', s:[[300,1500000,4]] }, roof:{ n:'Dach', s:[[0,0,3]] } };
 const stadNum = v => Math.round(v).toLocaleString('de-DE');
@@ -28450,49 +28486,147 @@ function renderStadiumScene(uc, sel) {
   return `<svg viewBox="0 0 372 262" role="group" aria-label="${escHtml(getClubStadiumName(uc.id))} von oben" font-family="system-ui, sans-serif">${o}</svg>`;
 }
 
+/* Vereinsgelände: 24 Gebäude in vier Vierteln, je 10 Stufen.
+   [Schild, Name, Wirkung als Text (p = Wirkstärke), Namen je Ausbaustand ab Stufe 1, 4, 7 und 10, Spruch] */
+const campNum = (v, d = 1) => v.toFixed(d).replace('.', ',').replace(/,0+$/, '');
 const CAMPUS_INFO = {
-  imbiss:['Imbiss','Imbissbuden',(l)=>`${(l*2.5).toFixed(2).replace('.',',')} € pro Zuschauer`], fanshop:['Fanshop','Fanshop',(l)=>`${l*2} € pro Zuschauer, größeres Lager`], parkhaus:['Parkhaus','Parkhaus',(l)=>`${((l-1)*2.2).toFixed(1).replace('.',',')} % mehr Auslastung`], jugend:['Jugend','Jugendcampus',()=>'Bessere Talente in der U19'],
-  restaurant:['Restaurant','VIP-Restaurant',(l)=>`${(l*3.5).toFixed(2).replace('.',',')} € pro Zuschauer`], trainings:['Training','Trainingsplätze',(l)=>`${l*5} % bessere Trainingschancen`], med:['Klinik','Klinik',(l)=>`${l*8} % kürzere Ausfallzeit`], reha:['Reha','Reha-Zentrum',(l)=>`${l} Frische mehr bei jeder Erholung`],
-  metro:['Bahnhof','Stadionbahnhof',(l)=>`${(l*2.8).toFixed(1).replace('.',',')} % mehr Auslastung`], hotel:['Hotel','Vereinshotel',(l)=>`${l} Frische nach jedem Heimspiel`], press:['Medien','Medienzentrum',(l)=>`${l} % höhere Sponsorenangebote`], museum:['Museum','Vereinsmuseum',(l)=>`${(l*1.4).toFixed(1).replace('.',',')} % mehr Auslastung`]
+  trainings:['Training','Trainingsplätze',p=>`${campNum(p*5)} % bessere Trainingschancen`,['Bolzplatz','Trainingsplätze','Trainingszentrum','Fußballakademie'],'Platz drei ist eigentlich ein Parkplatz.'],
+  med:['Klinik','Klinik',p=>`${campNum(Math.min(75,p*8))} % kürzere Ausfallzeit`,['Sanitätsraum','Ambulanz','Sportklinik','Wunderklinik'],'Der Eisspray-Vorrat reicht bis 2040.'],
+  reha:['Reha','Reha-Zentrum',p=>`${campNum(p)} Frische mehr bei jeder Erholung`,['Massagebank','Reha-Zentrum','Kältekammer','Jungbrunnen'],'Hier werden selbst Betonbeine wieder weich.'],
+  sauna:['Sauna','Waldsauna',p=>`${campNum(p*4)} % weniger Moralverlust nach Pleiten`,['Saunafass','Waldsauna','Saunadorf','Dampfpalast'],'Krisensitzung bei 95 Grad, da redet keiner lange.'],
+  torwart:['Torwart','Torwartgrube',p=>`${campNum(p*0.5)} % weniger Gegentore`,['Matschloch','Torwartgrube','Paradenpark','Titanenschmiede'],'Erst ab drei Kilo Schlamm gilt es als Training.'],
+  elfer:['Elfmeter','Elfmeterkeller',p=>`${campNum(p)} % sicherere Elfmeter`,['Torwand','Elfmeterkeller','Nervenkammer','Elferschule'],'Der Hausmeister hält jeden zweiten.'],
+  imbiss:['Imbiss','Imbiss',p=>`${campNum(p*2.5,2)} € pro Zuschauer`,['Wurstbude','Imbissmeile','Fanküche','Genusstempel'],'Der Senf ist Geheimrezept, die Wurst auch.'],
+  kneipe:['Kneipe','Fankneipe',p=>`${campNum(Math.min(100,p*8))} % Chance auf 1 Beliebtheit je Heimspiel`,['Stehtisch','Fankneipe','Brauhaus','Kultkneipe'],'Der Wirt weiß die Aufstellung immer vor dir.'],
+  zoo:['Zoo','Maskottchen-Zoo',p=>`${campNum(p*2.5)} % mehr Fanartikel verkauft`,['Kleintierstall','Streichelzoo','Maskottchen-Zoo','Tierparadies'],'Das Maskottchen frisst nur gegnerische Schals.'],
+  wiese:['Festwiese','Festwiese',(p,uc)=>`${fmtShort(getFestIncome(uc,p))} je Heimspiel`,['Bierbänke','Festwiese','Festzelt','Volksfest'],'Die Blaskapelle spielt auch nach einem 0:5.'],
+  museum:['Museum','Vereinsmuseum',p=>`${campNum(p*1.4)} % mehr Auslastung`,['Vitrine','Vereinsmuseum','Ruhmeshalle','Legendentempel'],'Prunkstück ist ein Stollen von 1954.'],
+  choreo:['Fanblock','Fanwerkstatt',p=>`${campNum(Math.min(100,p*10))} % Chance auf 1 Moral je Heimspiel`,['Bastelkeller','Fanwerkstatt','Choreohalle','Fahnenfabrik'],'Einer hält sein Schild garantiert falsch herum.'],
+  fanshop:['Fanshop','Fanshop',p=>`${campNum(p*2,2)} € pro Zuschauer, größeres Lager`,['Schalstand','Fanshop','Fan-Kaufhaus','Megastore'],'Gartenzwerge gehen immer.'],
+  restaurant:['Restaurant','VIP-Restaurant',p=>`${campNum(p*3.5,2)} € pro Zuschauer`,['Vereinsheim','VIP-Restaurant','Feinschmeckerei','Sternelokal'],'Die Häppchen werden kleiner, die Rechnung nicht.'],
+  hotel:['Hotel','Vereinshotel',(p,uc)=>`${fmtShort(getWeeklyHotelIncome(uc,p))} je Spieltag und ${campNum(p)} Frische`,['Pension','Vereinshotel','Sporthotel','Grandhotel'],'Gästeteams bekommen das Zimmer am Aufzug.'],
+  press:['Medien','Medienzentrum',p=>`${campNum(p)} % höhere Sponsorenangebote`,['Pressezimmer','Medienzentrum','TV-Studio','Sendeturm'],'Der Kaffee ist schlechter als jede Schlagzeile.'],
+  tipp:['Tippbude','Tippbude',(p,uc)=>`${fmtShort(getTippIncome(uc,p))} je Heimspiel, bei Pleiten doppelt`,['Lostrommel','Tippbude','Wettbüro','Glückspalast'],'Der einzige Ort, der sich über Pleiten freut.'],
+  parkhaus:['Parkhaus','Parkhaus',p=>`${campNum(Math.max(0,p-1)*2.2)} % mehr Auslastung`,['Schotterplatz','Parkplatz','Parkhaus','Parkpalast'],'Ausfahrt nach Abpfiff: etwa vier Stunden.'],
+  jugend:['Jugend','Jugendcampus',p=>`${campNum(p*1.4)} Stärke mehr bei neuen Talenten`,['Jugendheim','Jugendcampus','Nachwuchszentrum','Talentschmiede'],'Der Pausentee ist seit 1987 derselbe.'],
+  internat:['Internat','Fußballinternat',p=>`${campNum(p*4)} % schnelleres Wachstum der U19`,['Schlafsaal','Internat','Sportinternat','Eliteschule'],'Um 22 Uhr sammelt die Hausmutter die Handys ein.'],
+  metro:['Bahnhof','Stadionbahnhof',p=>`${campNum(p*2.8)} % mehr Auslastung`,['Haltestelle','Stadionbahnhof','Regionalbahnhof','Hauptbahnhof'],'Der Sonderzug kommt pünktlich zur Halbzeit.'],
+  gaertner:['Gärtnerei','Rasengärtnerei',p=>`${campNum(Math.min(60,p*7))} % weniger Rasenverschleiß`,['Gießkanne','Gärtnerei','Rasenlabor','Grünes Wunder'],'Der Platzwart spricht mit jedem Halm persönlich.'],
+  bauhof:['Bauhof','Bauhof',p=>`${campNum(Math.min(60,p*6))} % weniger Gebäudeverschleiß`,['Werkzeugkiste','Bauhof','Werkstatt','Bauhütte'],'Alles hält mit Draht und gutem Willen.'],
+  heizwerk:['Heizwerk','Heizwerk',p=>`${campNum(Math.min(30,p*3))} % weniger Unterhalt fürs Gelände`,['Kohleofen','Heizwerk','Solarpark','Kraftwerk'],'Der Heizer kennt jedes Ventil beim Vornamen.']
 };
-const CAMPUS_GRID = ['hotel','metro','museum','press','med','reha','trainings','jugend','parkhaus','fanshop','restaurant','imbiss'];
+const CAMPUS_QUARTERS = {
+  sport:['Sport',['trainings','med','reha','sauna','torwart','elfer']], fans:['Fans',['imbiss','kneipe','zoo','wiese','museum','choreo']],
+  geld:['Geschäft',['fanshop','restaurant','hotel','press','tipp','parkhaus']], hof:['Betrieb',['jugend','internat','metro','gaertner','bauhof','heizwerk']]
+};
+// Verbünde: zwei Gebäude ab Stufe 3 ergeben zusammen etwas Besonderes
+const CAMPUS_COMBOS = [
+  { id:'braeu',   a:'kneipe',   b:'imbiss',    n:'Stadionbräu',       t:'1 € mehr pro Zuschauer',                 hint:'Zur Wurst fehlt noch etwas Flüssiges.' },
+  { id:'plusch',  a:'zoo',      b:'fanshop',   n:'Plüschalarm',       t:'6 % mehr Fanartikel verkauft',           hint:'Kinder wollen das Maskottchen mitnehmen.' },
+  { id:'kur',     a:'sauna',    b:'reha',      n:'Kurbad',            t:'1 Frische mehr bei jeder Erholung',       hint:'Erst schwitzen, dann kneten.' },
+  { id:'legende', a:'museum',   b:'internat',  n:'Legendenabend',     t:'8 % schnelleres Wachstum der U19',       hint:'Altstars erzählen gern, wenn jemand zuhört.' },
+  { id:'rollrasen',a:'gaertner',b:'trainings', n:'Rollrasen frei Haus',t:'5 % bessere Trainingschancen',           hint:'Auch die Nebenplätze hätten gern schönes Gras.' },
+  { id:'presse',  a:'tipp',     b:'press',     n:'Tippshow',          t:'2 % höhere Sponsorenangebote',           hint:'Glücksspiel gehört ins Abendprogramm.' }
+];
+const INFRA_MAX = 10, campQuarterOf = k => Object.keys(CAMPUS_QUARTERS).find(q => CAMPUS_QUARTERS[q][1].includes(k));
+function getInfraLevel(k, uc = state ? getUC() : null) { return (uc && uc.infra && uc.infra[k]) || 0; }
+function getQuarterInfo(uc, q) {
+  const ls = CAMPUS_QUARTERS[q][1].map(k => getInfraLevel(k, uc)), min = Math.min(...ls);
+  return { sum: ls.reduce((a, b) => a + b, 0), min, bonus: min >= 10 ? 0.12 : min >= 8 ? 0.09 : min >= 5 ? 0.06 : min >= 3 ? 0.03 : 0, next: [3, 5, 8, 10].find(x => x > min) };
+}
+// Wirkstärke: bis Stufe 5 zählt jede Stufe voll, danach jeweils nur noch 80 % der vorigen. Dazu kommt der Viertel-Bonus.
+function infraPowerAt(l, bonus = 0) { let p = Math.min(5, l); for (let i = 6; i <= l; i++) p += Math.pow(0.8, i - 5); return p * (1 + bonus); }
+function getInfraPower(k, uc = state ? getUC() : null) { return uc ? infraPowerAt(getInfraLevel(k, uc), getQuarterInfo(uc, campQuarterOf(k)).bonus) : 0; }
+function hasCampusCombo(id, uc = state ? getUC() : null) { const c = CAMPUS_COMBOS.find(x => x.id === id); return !!uc && getInfraLevel(c.a, uc) >= 3 && getInfraLevel(c.b, uc) >= 3; }
+function getInfraCost(uc, k) {
+  const s = getInfraLevel(k, uc) + 1, base = BMH_PERIPHERY_DEF.find(p => p.k === k).baseCost;
+  return Math.max(25000, Math.round(base * (s <= 5 ? s : 5 * Math.pow(1.45, s - 5)) * (0.35 + getLgMoneyMult(uc.lg) * 0.85) / 5000) * 5000);
+}
+// Ab Stufe 6 und 9 braucht es die passende Liga oder ein gut ausgebautes Viertel
+function getInfraBlock(uc, k) {
+  const s = getInfraLevel(k, uc) + 1, q = campQuarterOf(k), sum = getQuarterInfo(uc, q).sum, n = CAMPUS_QUARTERS[q][0];
+  if (s >= 9 && uc.lg > 1 && sum < 35) return `Ab 1. Liga oder mit 35 Stufen im Viertel ${n}`;
+  if (s >= 6 && uc.lg > 2 && sum < 15) return `Ab 2. Liga oder mit 15 Stufen im Viertel ${n}`;
+  return '';
+}
+// Unterhalt je Heimspiel: die vier Startstufen kosten überall gleich viel, alles Weitere richtet sich nach der Liga
+function getInfraUpkeep(uc) {
+  const w = BMH_PERIPHERY_DEF.reduce((s, p) => { const l = getInfraLevel(p.k, uc); return s + (l <= 5 ? l : 5 + 1.5 * (l - 5)); }, 0);
+  return Math.round(14000 * (Math.min(4, w) + Math.max(0, w - 4) * ({ 1:1, 2:0.6, 3:0.35, 4:0.2, 5:0.12 }[uc.lg] || 0.35)) * (1 - Math.min(0.30, 0.03 * getInfraPower('heizwerk', uc))));
+}
+const getFestIncome = (uc, p) => Math.round(45000 * p * (0.35 + getLgMoneyMult(uc.lg) * 0.85) / 500) * 500;
+const getTippIncome = (uc, p) => Math.round(25000 * p * (0.35 + getLgMoneyMult(uc.lg) * 0.85) / 500) * 500;
+// Ticketpreis je Fan: Ausgangspunkt ist der Platz-Mix, mit dem der Verein gestartet ist. Mehr Logen heben den Schnitt, mehr Stehplätze senken ihn.
+function getTicketPerFan(uc) {
+  const mix = ensureStadiumData(uc).mix0, avg = s => (s.st * uc.pSt + s.si * uc.pSi + s.vp * uc.pVp) / Math.max(1, s.st + s.si + s.vp);
+  return (uc.pSt * 0.35 + uc.pSi * 0.55 + uc.pVp * 0.1) * avg(uc) / Math.max(1, avg(mix));
+}
+function getFanSpend(uc) { return getInfraPower('imbiss', uc) * 2.5 + getInfraPower('fanshop', uc) * 2 + getInfraPower('restaurant', uc) * 3.5 + (hasCampusCombo('braeu', uc) ? 1 : 0); }
+// Alle Einnahmen am Spieltag im eigenen Stadion, vor dem Abzug nach Schwierigkeitsgrad
+function calcMatchdayGate(uc, dayFans, att, lost = false) {
+  return Math.round(dayFans * getTicketPerFan(uc)) + Math.round(att * getFanSpend(uc)) + getFestIncome(uc, getInfraPower('wiese', uc)) + getTippIncome(uc, getInfraPower('tipp', uc)) * (lost ? 2 : 1);
+}
 
+function drawCampusHouse(P, uc, k, x, y, l) {
+  const B = (...a) => stadBox(P, ...a), W = (...a) => stadWindows(P, ...a), Q = (pts, a) => stadPoly(P, pts, a), v = Math.min(5, l) + Math.max(0, l - 5) * 0.5;
+  const field = (a, b, w, d) => Q([[a,b,0],[a+w,b,0],[a+w,b+d,0],[a,b+d,0]], 'fill="#1f9a48" stroke="#f8fafc" stroke-width="1.300"') + Q([[a,b+d/2,0],[a+w,b+d/2,0]], 'stroke="#f8fafc" stroke-width="1.200"');
+  const at = (a, b, z = 0) => P(a, b, z).map(n => +n.toFixed(1)), gable = (a, b, w, h, col) => Q([[a-1,b,h],[a+w+1,b,h],[a+w/2,b,h+5]], `fill="${col}"`);
+  const tent = (a, b, w, d, h, c1, c2) => { let t = ''; for (let i = 0; i < 6; i++) t += Q([[a+w*i/6,b,h*0.5],[a+w*(i+1)/6,b,h*0.5],[a+w/2+(i-2)*w*0.05,b+d/2,h],[a+w/2+(i-3)*w*0.05,b+d/2,h]], `fill="${i % 2 ? c1 : c2}"`) + Q([[a+w*i/6,b,0],[a+w*(i+1)/6,b,0],[a+w*(i+1)/6,b,h*0.5],[a+w*i/6,b,h*0.5]], `fill="${i % 2 ? c1 : c2}" opacity="0.8"`); return t; };
+  switch (k) {
+    case 'trainings': { let g = ''; const n = Math.min(3, l); for (let c = 0; c < n; c++) g += field(x-17+c*34/n, y-5, 34/n-1, 25); if (l > 3) { const [a, b] = at(x+17, y+20), [, t] = at(x+17, y+20, 10 + l); g += `<path d="M${a} ${b}V${t}" stroke="#cbd5e1" stroke-width="2"/><rect x="${a-6}" y="${t-4}" width="12" height="6" rx="1" fill="#fef9c3"/>`; } return g; }
+    case 'med': { const h = 7 + v * 2, [a, b] = at(x, y+7, h); return B(x-13, y, 26, 14, h, '#e2e8f0', '#f8fafc') + W(x-13, y, 26, 1, h-1, 6, 1 + Math.ceil(v / 2), '#7dd3fc') + `<path d="M${a-7} ${b}h14m-7 -6v12" stroke="#dc2626" stroke-width="5"/>`; }
+    case 'reha': return B(x-16, y+4, 17, 13, 6 + v * 1.5, '#0f766e', '#99f6e4') + W(x-16, y+4, 17, 2, 4 + v, 4, 1) + Q([[x+4,y,0],[x+17,y,0],[x+17,y+16,0],[x+4,y+16,0]], 'fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.500"');
+    case 'sauna': { let g = ''; const n = Math.min(3, 1 + Math.floor(l / 4)); for (let c = 0; c < n; c++) { const a = x-16+c*9.5, [sx, sy] = at(a+4, y+8, 12); g += B(a, y+3, 8, 9, 7, '#7c4a21', '#a16207') + gable(a, y+3, 8, 7, '#5b3414') + Q([[a+3,y+3,0],[a+5.5,y+3,0],[a+5.5,y+3,5],[a+3,y+3,5]], 'fill="#fde68a"') + `<path d="M${sx} ${sy}q-5 -5 0 -9t0 -9" fill="none" stroke="#e2e8f0" stroke-width="2.500" opacity="0.75" stroke-linecap="round"/>`; } const [a, b] = at(x+14, y+1); return g + `<ellipse cx="${a}" cy="${b}" rx="9" ry="5.500" fill="#38bdf8" stroke="#92400e" stroke-width="2.500"/>`; }
+    case 'torwart': { let g = Q([[x-16,y-4,0],[x+16,y-4,0],[x+16,y+18,0],[x-16,y+18,0]], 'fill="#a16207"'); for (const [a, b, r] of [[x-7,y+1,8],[x+8,y+5,6],[x,y+12,5]]) { const [e, f] = at(a, b); g += `<ellipse cx="${e}" cy="${f}" rx="${r}" ry="${r*0.5}" fill="#6b3f12"/>`; } for (let c = 0; c < Math.min(3, 1 + Math.floor(l / 3)); c++) { const a = x-14+c*10; g += Q([[a,y+16,0],[a+8,y+16,0],[a+8,y+16,6],[a,y+16,6]], 'fill="rgba(255,255,255,0.25)" stroke="#f8fafc" stroke-width="2"'); } return g; }
+    case 'elfer': { const h = 8 + v, [a, b] = at(x+11, y+1), c = (u, z) => { const [e, f] = at(u, y+10, z); return `<circle cx="${e}" cy="${f}" r="4" fill="#0f172a"/>`; }; return field(x-16, y-5, 32, 24) + Q([[x-12,y+10,0],[x+12,y+10,0],[x+12,y+10,h],[x-12,y+10,h]], `fill="${uc.c1}" stroke="#f8fafc" stroke-width="2"`) + c(x-6, h*0.68) + c(x+6, h*0.35) + `<circle cx="${a}" cy="${b}" r="3.500" fill="#f8fafc" stroke="#0f172a"/>`; }
+    case 'imbiss': { let g = ''; for (let c = Math.min(5, l) - 1; c >= 0; c--) { const a = x-15+(c%3)*11, b = y+(c>2?11:-2); g += B(a, b, 8, 5, 5 + v * 0.3, '#f8fafc', '#dc2626') + Q([[a+1,b,2],[a+7,b,2],[a+7,b,4],[a+1,b,4]], 'fill="#fbbf24"') + Q([[a-0.5,b,5.5],[a+8.5,b,5.5],[a+8.5,b-2.5,4.4],[a-0.5,b-2.5,4.4]], 'fill="#dc2626"'); } return g; }
+    case 'kneipe': { let g = B(x-15, y+4, 17, 13, 6 + v, '#92400e', '#b45309') + gable(x-15, y+4, 17, 6 + v, '#dc2626') + W(x-15, y+4, 17, 1, 4 + v, 3, 1 + (l > 5)); for (let c = 0; c < Math.min(4, 1 + Math.floor(l / 2)); c++) { const [a, b] = at(x+7+(c%2)*8, y+(c>1?11:1)); g += `<ellipse cx="${a}" cy="${b}" rx="6" ry="3.500" fill="#d6a15c"/><rect x="${a-2}" y="${b-6}" width="4" height="5" rx="1" fill="#fbbf24"/><rect x="${a-2.5}" y="${b-8}" width="5" height="2.500" rx="1" fill="#fff"/>`; } return g; }
+    case 'zoo': { let g = Q([[x-16,y-4,0],[x+16,y-4,0],[x+16,y+18,0],[x-16,y+18,0]], 'fill="#3f9b57" stroke="#b08453" stroke-width="2" stroke-dasharray="3 2"') + B(x-13, y+9, 9, 7, 5 + v * 0.6, '#92400e', '#a16207'); const [pa, pb] = at(x+8, y+12); g += `<ellipse cx="${pa}" cy="${pb}" rx="9" ry="4.500" fill="#38bdf8"/>`; for (let c = 0; c < Math.min(5, l); c++) { const [a, b] = at(x-9+c*5.5, y+(c%2)*5); g += `<ellipse cx="${a}" cy="${b-5}" rx="5" ry="3.300" fill="#f8fafc"/><circle cx="${a+5}" cy="${b-8}" r="2.400" fill="#e2e8f0"/><path d="M${a-3} ${b-3}v4m6 -4v4" stroke="#475569" stroke-width="1.300"/>`; } return g; }
+    case 'wiese': return tent(x-15, y+2, 20 + v, 13, 9 + v, uc.c1, '#f8fafc') + (l > 3 ? tent(x+9, y-3, 8, 7, 7, '#facc15', '#f8fafc') : '') + [0, 1, 2].map(c => Q([[x-14+c*7,y-5,1.5],[x-9+c*7,y-5,1.5],[x-9+c*7,y-3,1.5],[x-14+c*7,y-3,1.5]], 'fill="#d6a15c"')).join('');
+    case 'museum': { let g = B(x-14, y, 28, 15, 8 + v, '#d6d3c4', '#a8a593'); for (let c = 0; c < 5; c++) g += Q([[x-12+c*5.5,y,0],[x-10+c*5.5,y,0],[x-10+c*5.5,y,7+v],[x-12+c*5.5,y,7+v]], 'fill="#78756a"'); return g + Q([[x-16,y,8+v],[x+16,y,8+v],[x,y,14+v]], 'fill="#f1efe4"'); }
+    case 'choreo': { let g = B(x-15, y+6, 30, 12, 6 + v, '#64748b', '#94a3b8') + Q([[x-5,y+6,0],[x+5,y+6,0],[x+5,y+6,5+v*0.5],[x-5,y+6,5+v*0.5]], 'fill="#1e293b"'); for (let c = 0; c < 6; c++) g += Q([[x-15+c*5,y-6,0.3],[x-10+c*5,y-6,0.3],[x-10+c*5,y+3,0.3],[x-15+c*5,y+3,0.3]], `fill="${c % 2 ? uc.c2 : uc.c1}"`); for (let c = 0; c < Math.min(4, Math.ceil(l / 2)); c++) { const [a, b] = at(x-12+c*8, y+8, 6 + v); g += `<path d="M${a} ${b}v-13" stroke="#e2e8f0" stroke-width="1.500"/><path d="M${a} ${b-13}h9l-2 3.500 2 3.500h-9z" fill="${uc.c1}" stroke="#fff" stroke-width="0.600"/>`; } return g; }
+    case 'fanshop': { const h = 7 + v * 1.4; let g = B(x-14, y, 28, 14, h, '#f1f5f9', uc.c1) + W(x-14, y, 28, 0, h * 0.62, 4, 1); for (let c = 0; c < 8; c++) g += Q([[x-14+c*3.5,y,h*0.9],[x-10.5+c*3.5,y,h*0.9],[x-10.5+c*3.5,y-3,h*0.62],[x-14+c*3.5,y-3,h*0.62]], `fill="${c % 2 ? '#fff' : uc.c1}"`); return g; }
+    case 'restaurant': { let g = B(x-14, y+4, 28, 14, 6 + v * 1.3, '#7c2d12', '#fed7aa') + W(x-14, y+4, 28, 1, 4 + v * 1.3, 6, 1 + (l > 5)); for (let c = 0; c < 3; c++) { const [a, b] = at(x-11+c*11, y-3); g += `<path d="M${a} ${b}v-8" stroke="#e2e8f0" stroke-width="1.500"/><path d="M${a-8} ${b-7}l8 -7 8 7z" fill="#facc15"/>`; } return g; }
+    case 'hotel': return B(x-11, y+2, 22, 13, 7 + v * 3, '#b45309', '#e7c9a0') + W(x-11, y+2, 22, 2, 4 + v * 3, 5, Math.min(6, l + 1));
+    case 'press': { const h = 6 + v * 1.7, [a, b] = at(x+5, y+7, h); return B(x-13, y, 26, 14, h, '#1d4ed8', '#bfdbfe') + W(x-13, y, 26, 2, h-2, 6, 1 + (l > 2)) + `<path d="M${a} ${b}v-10" stroke="#e2e8f0" stroke-width="2"/><path d="M${a-9} ${b-18}q1 13 16 11z" fill="#f8fafc"/>` + (l > 6 ? `<path d="M${a-22} ${b}v-26m-5 8h10m-8 -5h6" stroke="#ef4444" stroke-width="2"/>` : ''); }
+    case 'tipp': { const h = 7 + v, [a, b] = at(x, y+5, h); let g = B(x-10, y+3, 20, 11, h, '#15803d', '#f8fafc') + W(x-10, y+3, 20, 1, h*0.7, 3, 1) + `<path d="M${a-11} ${b-4}h22v-13h-22z" fill="#0f172a" stroke="#facc15" stroke-width="1.500"/><text x="${a}" y="${b-6}" text-anchor="middle" font-size="11" font-weight="800" fill="#facc15">1X2</text>`; for (let c = 0; c < Math.min(5, l); c++) { const [e, f] = at(x-13+c*5, y-3); g += `<circle cx="${e}" cy="${f-8}" r="2.300" fill="#e0ac7e"/><path d="M${e} ${f-5}v6" stroke="${['#dc2626','#38bdf8','#facc15','#f8fafc','#a78bfa'][c]}" stroke-width="4" stroke-linecap="round"/>`; } return g; }
+    case 'parkhaus': { let g = ''; const n = Math.min(6, Math.ceil(l / 2) + 1), z = (n-1) * 4 + 2.4; for (let f = 0; f < n; f++) g += B(x-15, y, 30, 17, 2.4, '#94a3b8', '#64748b', f * 4); for (let c = 0; c < 4; c++) g += B(x-13+c*7, y+5, 3.6, 6.5, 1.6, ['#dc2626','#f8fafc','#2563eb','#eab308'][c], '#e2e8f0', z); return g; }
+    case 'jugend': return field(x-17, y-5, 19, 25) + B(x+5, y+4, 12, 13, 5 + v * 1.8, uc.c1, '#e2e8f0') + W(x+5, y+4, 12, 1, 3 + v * 1.8, 3, 1 + Math.floor(v / 2));
+    case 'internat': { const h = 6 + v * 1.5; return B(x+5, y-3, 9, 9, h, '#9f1239', '#7f1d1d') + B(x-15, y+6, 29, 10, h, '#be123c', '#7f1d1d') + W(x-15, y+6, 19, 1, h-1, 5, 1 + (l > 3)) + W(x+5, y-3, 9, 1, h-1, 2, 1 + (l > 3)) + [0, 1, 2].map(c => { const [a, b] = at(x-12+c*5, y); return `<circle cx="${a}" cy="${b}" r="2.800" fill="none" stroke="#cbd5e1" stroke-width="1.300"/>`; }).join(''); }
+    case 'metro': return B(x-17, y+10, 34, 6, 6 + v * 0.6, '#475569', '#94a3b8') + B(x-17, y, 34, 5, 5, '#dc2626', '#fecaca') + W(x-17, y, 34, 1.5, 3.5, Math.min(9, 4 + l), 1, '#dbeafe') + (l > 6 ? B(x-17, y-6, 34, 4, 4, '#1d4ed8', '#bfdbfe') : '');
+    case 'gaertner': { let g = ''; const n = Math.min(3, 1 + Math.floor(l / 3)); for (let c = 0; c < n; c++) g += B(x-16+c*11, y+6, 9, 11, 5 + v * 0.5, '#bbf7d0', '#dcfce7') + W(x-16+c*11, y+6, 9, 0.5, 4, 3, 1, '#4ade80'); for (let c = 0; c < 4; c++) { const [a, b] = at(x-13+c*8, y-1); g += `<ellipse cx="${a}" cy="${b}" rx="6" ry="4" fill="#22863f"/><circle cx="${a-4}" cy="${b}" r="3.300" fill="#7c5a2b"/><circle cx="${a-4}" cy="${b}" r="1.500" fill="#22863f"/>`; } return g; }
+    case 'bauhof': { const h = 6 + v, [a, b] = at(x+12, y+10); const [s, t] = at(x+9, y-2); return B(x-15, y+4, 20, 13, h, '#ca8a04', '#78716c') + Q([[x-12,y+4,0],[x-2,y+4,0],[x-2,y+4,h*0.7],[x-12,y+4,h*0.7]], 'fill="#1f2937"') + `<path d="M${a} ${b}v-${22 + l * 2}h-22m4 0v12" fill="none" stroke="#facc15" stroke-width="2.500"/><path d="M${s-10} ${t+3}l8 -9 9 9z" fill="#a8a29e"/><path d="M${s} ${t+4}l6 -6 7 6z" fill="#d6d3d1"/>`; }
+    case 'heizwerk': { const h = 6 + v, [a, b] = at(x-9, y+10, h); let g = B(x-15, y+4, 15, 13, h, '#9a3412', '#57534e') + W(x-15, y+4, 15, 1, h-1, 3, 1, '#fb923c') + `<path d="M${a-3} ${b}v-20h6v20z" fill="#b45309" stroke="#7c2d12"/><path d="M${a} ${b-22}q-7 -6 0 -11t3 -9" fill="none" stroke="#e2e8f0" stroke-width="4" opacity="0.5" stroke-linecap="round"/>`; for (let c = 0; c < Math.min(6, Math.ceil(l * 0.6)); c++) { const u = x+3+(c%2)*7.5, w = y-4+Math.floor(c/2)*7.5; g += Q([[u,w,0.5],[u+6.5,w,0.5],[u+6.5,w+5.5,3],[u,w+5.5,3]], 'fill="#1e40af" stroke="#93c5fd" stroke-width="1"'); } return g; }
+  }
+  return '';
+}
 function renderCampusScene(uc, sel) {
-  ensureStadiumData(uc); const P = stadCam(372, 262, 260, 190, 590, -16);
+  ensureStadiumData(uc); const P = stadCam(372, 262, 260, 190, 825, -2), q = campQuarterOf(sel);
   let tags = '', o = '<rect width="372" height="262" fill="#173f27"/>';
-  const cx = i => -60 + (i % 4) * 40, cy = i => 40 - Math.floor(i / 4) * 52;
-  for (const y of [19, -33, -84]) o += stadPoly(P, [[-120,y-4,0],[120,y-4,0],[120,y+4,0],[-120,y+4,0]], 'fill="#26323a"') + stadPoly(P, [[-120,y-0.3,0],[120,y-0.3,0],[120,y+0.3,0],[-120,y+0.3,0]], 'fill="#94a3b8" opacity="0.5"');
-  for (let i = 0; i < 12; i++) o += stadTree(P, -88 + i * 16, 72, 0.8);
-  CAMPUS_GRID.forEach((k, i) => {
-    const l = uc.infra[k] || 0, x = cx(i), y = cy(i) - 8, [name] = CAMPUS_INFO[k], on = sel === k, B = (...a) => stadBox(P, ...a);
-    let g = stadPoly(P, [[x-18,y-9,0],[x+18,y-9,0],[x+18,y+24,0],[x-18,y+24,0]], `class="hl" fill="${l ? '#2b3b35' : '#1d4a2e'}" stroke-width="2.500"`);
-    if (!l) { const [a, b] = P(x, y + 8); g += stadPoly(P, [[x-14,y-4,0],[x+14,y-4,0],[x+14,y+19,0],[x-14,y+19,0]], 'fill="none" stroke="#a7b8ae" stroke-width="1.300" stroke-dasharray="4 3"') + `<path d="M${a.toFixed(1)} ${(b - 7).toFixed(1)}v14m-7 -7h14" stroke="#e2e8f0" stroke-width="2.500"/>`; }
-    else if (k === 'hotel') g += B(x-10, y, 20, 12, 8 + l * 4, '#b45309', '#e7c9a0') + stadWindows(P, x-10, y, 20, 2, 5 + l * 4, 5, l + 1);
-    else if (k === 'metro') g += B(x-16, y+10, 32, 6, 7, '#475569', '#94a3b8') + B(x-16, y, 32, 5, 5, '#dc2626', '#fecaca') + stadWindows(P, x-16, y, 32, 1.5, 3.5, 4 + l, 1, '#dbeafe');
-    else if (k === 'museum') { g += B(x-13, y, 26, 14, 9 + l, '#d6d3c4', '#a8a593'); for (let c = 0; c < 5; c++) g += stadPoly(P, [[x-11+c*5,y,0],[x-9+c*5,y,0],[x-9+c*5,y,8+l],[x-11+c*5,y,8+l]], 'fill="#78756a"'); g += stadPoly(P, [[x-15,y,9+l],[x+15,y,9+l],[x,y,15+l]], 'fill="#f1efe4"'); }
-    else if (k === 'press') { g += B(x-12, y, 24, 13, 7 + l * 2, '#1d4ed8', '#bfdbfe') + stadWindows(P, x-12, y, 24, 2, 4 + l * 2, 6, 1 + (l > 2)); const [a, b] = P(x + 4, y + 6, 7 + l * 2); g += `<path d="M${a.toFixed(1)} ${b.toFixed(1)}v-9" stroke="#e2e8f0" stroke-width="2"/><path d="M${(a - 8).toFixed(1)} ${(b - 16).toFixed(1)}q1 12 14 10z" fill="#f8fafc"/>`; }
-    else if (k === 'med') { const h = 8 + l * 2.5; g += B(x-12, y, 24, 13, h, '#e2e8f0', '#f8fafc') + stadWindows(P, x-12, y, 24, 1, h - 1, 6, 1 + Math.ceil(l / 2), '#7dd3fc'); const [a, b] = P(x, y + 6, h); g += `<path d="M${(a - 6).toFixed(1)} ${b.toFixed(1)}h12m-6 -5v10" stroke="#dc2626" stroke-width="4"/>`; }
-    else if (k === 'reha') g += B(x-15, y+4, 16, 13, 7 + l * 1.5, '#0f766e', '#99f6e4') + stadWindows(P, x-15, y+4, 16, 2, 4 + l, 4, 1) + stadPoly(P, [[x+3,y,0],[x+16,y,0],[x+16,y+15,0],[x+3,y+15,0]], 'fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.500"');
-    else if (k === 'trainings') { const n = Math.min(3, l); for (let c = 0; c < n; c++) { const w = 32 / n, a = x - 16 + c * w; g += stadPoly(P, [[a+0.6,y-5,0],[a+w-0.6,y-5,0],[a+w-0.6,y+20,0],[a+0.6,y+20,0]], 'fill="#1f9a48" stroke="#f8fafc" stroke-width="1.200"') + stadPoly(P, [[a+0.6,y+7.5,0],[a+w-0.6,y+7.5,0]], 'stroke="#f8fafc" stroke-width="1.200"'); } }
-    else if (k === 'jugend') g += stadPoly(P, [[x-16,y-5,0],[x+2,y-5,0],[x+2,y+20,0],[x-16,y+20,0]], 'fill="#1f9a48" stroke="#f8fafc" stroke-width="1.200"') + stadPoly(P, [[x-16,y+7.5,0],[x+2,y+7.5,0]], 'stroke="#f8fafc" stroke-width="1.200"') + B(x+5, y+4, 11, 13, 5 + l * 2.5, uc.c1, '#e2e8f0') + stadWindows(P, x+5, y+4, 11, 1, 3 + l * 2.5, 3, 1 + Math.floor(l / 2));
-    else if (k === 'parkhaus') { for (let f = 0; f < Math.min(5, l + 1); f++) g += B(x-14, y, 28, 16, 2.6, '#94a3b8', '#64748b', f * 4.4); const z = (Math.min(5, l + 1) - 1) * 4.4 + 2.6; for (let c = 0; c < 4; c++) g += B(x-12+c*6.5, y+5, 3.4, 6, 1.6, ['#dc2626','#f8fafc','#2563eb','#eab308'][c], '#e2e8f0', z); }
-    else if (k === 'fanshop') { const h = 7 + l * 1.5; g += B(x-13, y, 26, 13, h, '#f1f5f9', uc.c1) + stadWindows(P, x-13, y, 26, 0, h * 0.62, 4, 1); for (let c = 0; c < 8; c++) g += stadPoly(P, [[x-13+c*3.25,y,h*0.9],[x-9.75+c*3.25,y,h*0.9],[x-9.75+c*3.25,y-3,h*0.62],[x-13+c*3.25,y-3,h*0.62]], `fill="${c % 2 ? '#fff' : uc.c1}"`); }
-    else if (k === 'restaurant') { g += B(x-13, y+4, 26, 13, 6 + l * 1.5, '#7c2d12', '#fed7aa') + stadWindows(P, x-13, y+4, 26, 1, 4 + l * 1.5, 6, 1); for (let c = 0; c < 3; c++) { const [a, b] = P(x - 10 + c * 10, y - 3); g += `<path d="M${a.toFixed(1)} ${b.toFixed(1)}v-7" stroke="#e2e8f0" stroke-width="1.200"/><path d="M${(a - 7).toFixed(1)} ${(b - 6).toFixed(1)}l7 -6 7 6z" fill="#facc15"/>`; } }
-    else for (let c = l - 1; c >= 0; c--) { const a = x - 15 + (c % 3) * 11, b = y + (c > 2 ? 11 : -2); g += B(a, b, 8, 5, 5, '#f8fafc', '#dc2626') + stadPoly(P, [[a+1,b,2],[a+7,b,2],[a+7,b,4],[a+1,b,4]], 'fill="#fbbf24"') + stadPoly(P, [[a-0.5,b,5.5],[a+8.5,b,5.5],[a+8.5,b-2.5,4.4],[a-0.5,b-2.5,4.4]], 'fill="#dc2626"'); }
-    const [tx, ty] = P(x, y - 14);
+  const cx = i => -44 + (i % 3) * 44, cy = i => 17 - Math.floor(i / 3) * 52;
+  for (const y of [-11, -63]) o += stadPoly(P, [[-120,y-4,0],[120,y-4,0],[120,y+4,0],[-120,y+4,0]], 'fill="#26323a"') + stadPoly(P, [[-120,y-0.3,0],[120,y-0.3,0],[120,y+0.3,0],[-120,y+0.3,0]], 'fill="#94a3b8" opacity="0.5"');
+  for (let i = 0; i < 9; i++) o += stadTree(P, -72 + i * 18, 50, 1);
+  CAMPUS_QUARTERS[q][1].forEach((k, i) => {
+    const l = getInfraLevel(k, uc), x = cx(i), y = cy(i), on = sel === k;
+    let g = stadPoly(P, [[x-20,y-9,0],[x+20,y-9,0],[x+20,y+24,0],[x-20,y+24,0]], `class="hl" fill="${l ? '#2b3b35' : '#1d4a2e'}" stroke-width="2.500"`);
+    if (l) g += drawCampusHouse(P, uc, k, x, y, l);
+    else { const [a, b] = P(x, y + 8); g += stadPoly(P, [[x-16,y-4,0],[x+16,y-4,0],[x+16,y+19,0],[x-16,y+19,0]], 'fill="none" stroke="#a7b8ae" stroke-width="1.300" stroke-dasharray="4 3"') + `<path d="M${a.toFixed(1)} ${(b - 8).toFixed(1)}v16m-8 -8h16" stroke="#e2e8f0" stroke-width="2.500"/>`; }
+    if (l >= INFRA_MAX) { const [a, b] = P(x - 17, y - 6); g += `<path d="M${a.toFixed(1)} ${b.toFixed(1)}l2.400 5 5.500 .7 -4 3.800 1 5.500 -4.900 -2.700 -4.900 2.700 1 -5.500 -4 -3.800 5.500 -.7z" transform="translate(0 -9)" fill="#facc15" stroke="#713f12"/>`; }
+    const [tx, ty] = P(x, y - 14), name = CAMPUS_INFO[k][0];
     tags += `<g class="hot" onclick="pickCampus('${k}')">${stadTag(tx, ty, l ? `${name} ${l}` : name, on)}</g>`;
-    o += `<g class="hot ${on ? 'on' : ''}" role="button" tabindex="0" aria-label="${CAMPUS_INFO[k][1]}, Stufe ${l} von 5" onclick="pickCampus('${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickCampus('${k}')}">${g}</g>`;
+    o += `<g class="hot ${on ? 'on' : ''}" role="button" tabindex="0" aria-label="${CAMPUS_INFO[k][1]}, Stufe ${l} von ${INFRA_MAX}" onclick="pickCampus('${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickCampus('${k}')}">${g}</g>`;
   });
-  return `<svg viewBox="0 0 372 262" role="group" aria-label="Vereinsgelände" font-family="system-ui, sans-serif">${o}${tags}</svg>`;
+  return `<svg viewBox="0 8 372 224" role="group" aria-label="Vereinsgelände, Viertel ${CAMPUS_QUARTERS[q][0]}" font-family="system-ui, sans-serif">${o}${tags}</svg>`;
 }
 function pickStand(k) { stadSel = k; stadSub = 'stands'; renderCurrentTab(); }
 function pickCampus(k) { campSel = k; renderCurrentTab(); }
+function pickCampusQuarter(q) { pickCampus(CAMPUS_QUARTERS[q][1][0]); }
 const stadDots = l => `<span class="vs-dots" role="img" aria-label="Stufe ${l} von 5">${[1,2,3,4,5].map(i => `<i class="${i <= l ? 'f' : ''}"></i>`).join('')}</span>`;
 const stadLine = (a, b, cls = '') => `<div class="vs-line"><span>${a}</span><strong class="${cls}">${b}</strong></div>`;
 // Zuschauer und Einnahmen wie im Spieltag gerechnet (ohne Dauerkarten, die sind schon bezahlt)
 function getHomeGateForecast(uc) {
   const att = calcExpectedHomeAttendance(uc.id, 'league'), t = ensureMarketing().seasonTickets, dk = t && t.sold ? Math.min(att, t.totalSold) : 0;
-  return { att, money: Math.round(((att - dk) * (uc.pSt * 0.35 + uc.pSi * 0.55 + uc.pVp * 0.1) + att * (uc.infra.imbiss * 2.5 + uc.infra.fanshop * 2 + (uc.infra.restaurant || 0) * 3.5)) * getDiffCfg().finMult) };
+  return { att, money: Math.round(calcMatchdayGate(uc, att - dk, att) * getDiffCfg().finMult) };
 }
 function previewTicketPrice(f, v) {
   const uc = getUC(); uc[f] = Number(v);
@@ -28500,6 +28634,14 @@ function previewTicketPrice(f, v) {
   set('vs-' + f, `${v} €`); set('vs-att', stadNum(g.att)); set('vs-money', fmtShort(g.money)); set('vs-att2', stadNum(g.att));
 }
 
+// Rechnet den fertigen Ausbau probeweise durch
+function getStandBuildGain(uc, k, kind, seats) {
+  const s = ensureStadiumData(uc).stands[k], before = getHomeGateForecast(uc).money;
+  s[kind] = (s[kind] || 0) + seats; syncClubStadiumCapacity(uc);
+  const after = getHomeGateForecast(uc).money;
+  s[kind] -= seats; syncClubStadiumCapacity(uc);
+  return Math.max(0, after - before);
+}
 function renderStandCard(uc, sd) {
   const s = sd.stands[stadSel], n = (s.st||0) + (s.si||0) + (s.vp||0), rem = Math.max(0, MAX_STADIUM_CAP - getPlannedStadiumSeats(uc)), parts = [['Stehplätze', s.st||0, '#38bdf8'], ['Sitzplätze', s.si||0, '#22c55e'], ['Logen', s.vp||0, '#facc15']];
   const head = `<div class="vs-h"><h2>${STAND_TXT[stadSel][0]}</h2><strong>${stadNum(n)}</strong></div><p>${STAND_TXT[stadSel][1]}, ${s.roof ? 'überdacht' : 'noch ohne Dach'}</p>
@@ -28511,7 +28653,7 @@ function renderStandCard(uc, sd) {
   return `<div class="vs-card">${head}<div class="vs-lbl">Was möchtest du bauen?</div>
     <div class="vs-pick">${Object.keys(STAND_BUILDS).map(k => { const has = k === 'roof' && s.roof; return `<button type="button" class="${stadKind === k ? 'on' : ''}" aria-pressed="${stadKind === k}" ${has ? 'disabled' : ''} onclick="stadKind='${k}';renderCurrentTab()">${has ? 'Dach ✓' : STAND_BUILDS[k].n}</button>`; }).join('')}</div>
     ${def.s[1] ? `<div class="vs-pick">${def.s.map((z, i) => `<button type="button" class="${stadBig === !!i ? 'on' : ''}" aria-pressed="${stadBig === !!i}" onclick="stadBig=${!!i};renderCurrentTab()">${stadNum(z[0])} Plätze</button>`).join('')}</div>` : ''}
-    <div class="vs-lines">${roof ? stadLine('Ergebnis', 'mehr Zuschauer') : stadLine('Danach auf der Tribüne', `${stadNum(n + real)} Plätze`)}${stadLine('Bauzeit', `${weeks} Spieltage`)}${stadLine('Solange gesperrt', `${stadNum(n * (roof ? 0.3 : 0.65))} Plätze`)}${stadLine('Steuerlich absetzbar', fmtShort(cost * 0.6))}</div>
+    <div class="vs-lines">${roof ? stadLine('Ergebnis', 'mehr Zuschauer') : stadLine('Danach auf der Tribüne', `${stadNum(n + real)} Plätze`)}${stadLine('Bauzeit', `${weeks} Spieltage`)}${stadLine('Solange gesperrt', `${stadNum(n * (roof ? 0.3 : 0.65))} Plätze`)}${roof ? '' : stadLine('Mehr Einnahmen je Heimspiel', fmtShort(getStandBuildGain(uc, stadSel, stadKind, real)), 'text-green')}${stadLine('Steuerlich absetzbar', fmtShort(cost * 0.6))}</div>
     <button type="button" class="btn btn-gold vs-go" ${full || poor ? 'disabled' : ''} onclick="startStandBuild('${stadSel}','${stadKind}',${add},${base},${weeks})">${full ? 'Stadion ist am Limit' : poor ? `Es fehlen ${fmtShort(cost - uc.budget)}` : `Für ${fmtShort(cost)} bauen`}</button></div>`;
 }
 function renderPriceCard(uc) {
@@ -28530,12 +28672,17 @@ function renderCareCard(uc, sd) {
     <div class="vs-row"><div><strong>Rasenheizung</strong><small>${sd.heating ? 'Der Platz übersteht jeden Winter.' : 'Ohne sie kommen im Winter weniger Zuschauer.'}</small></div>${sd.heating ? '<strong class="text-green">Eingebaut</strong>' : `<button type="button" class="btn btn-gold" onclick="repairStadium('heating')">Einbauen<br>${fmtShort(getMaintainCost(uc, 'heating'))}</button>`}</div>
     ${tech('floodlight', 'Flutlicht', '1,2 % mehr Auslastung je Stufe', 450000)}${tech('scoreboard', 'Anzeigetafel', '1 % mehr Auslastung je Stufe', 380000)}${tech('security', 'Sicherheit', 'Weniger Verschleiß, 0,8 % mehr Auslastung je Stufe', 320000)}</div>`;
 }
+const getCampusStage = (k, l) => CAMPUS_INFO[k][3][l >= 10 ? 3 : l >= 7 ? 2 : l >= 4 ? 1 : 0];
 function renderCampusCard(uc) {
-  const k = campSel, [, name, eff] = CAMPUS_INFO[k], l = uc.infra[k] || 0, def = BMH_PERIPHERY_DEF.find(p => p.k === k), cost = Math.max(25000, Math.round(def.baseCost * (l + 1) * (0.35 + getLgMoneyMult(uc.lg) * 0.85) / 5000) * 5000), poor = uc.budget < cost;
-  const say = n => n ? eff(n) : 'noch nichts';
-  return `<div class="vs-card"><div class="vs-h"><h2>${name}</h2>${stadDots(l)}</div><p>${l ? `Stufe ${l} von 5` : 'Noch nicht gebaut'}</p>
-    <div class="vs-lines">${stadLine('Bringt jetzt', say(l))}${l < 5 ? stadLine(`Mit Stufe ${l + 1}`, say(l + 1), 'text-green') : ''}${k === 'hotel' && l < 5 ? stadLine('Dazu Mieteinnahmen', `${fmtShort(Math.round((48000 * (l + 1) * (0.45 + getLgMoneyMult(uc.lg) * 0.85)) / 500) * 500)} je Spieltag`, 'text-green') : ''}${l < 5 ? stadLine('Steuerlich absetzbar', fmtShort(cost * 0.6)) : ''}</div>
-    <button type="button" class="btn btn-gold vs-go" ${l >= 5 || poor ? 'disabled' : ''} onclick="upgradeInfra('${k}',${cost})">${l >= 5 ? 'Voll ausgebaut' : poor ? `Es fehlen ${fmtShort(cost - uc.budget)}` : `Für ${fmtShort(cost)} ${l ? 'ausbauen' : 'bauen'}`}</button></div>`;
+  const k = campSel, [, name, eff, , joke] = CAMPUS_INFO[k], l = getInfraLevel(k, uc), q = campQuarterOf(k), qi = getQuarterInfo(uc, q), cost = getInfraCost(uc, k), poor = uc.budget < cost, block = getInfraBlock(uc, k), max = l >= INFRA_MAX;
+  const after = { ...uc, infra: { ...uc.infra, [k]: l + 1 } }, now = eff(getInfraPower(k, uc), uc), then = max ? '' : eff(getInfraPower(k, after), after), stage = l ? getCampusStage(k, l) : name, nextAt = [4, 7, 10].find(x => x > l);
+  const found = CAMPUS_COMBOS.filter(c => hasCampusCombo(c.id, uc)).length, acc = ['parkhaus', 'metro', 'museum'].includes(k) && getAccessBonus(uc) >= 0.36;
+  return `<div class="vs-side"><div class="vs-card"><div class="vs-h"><h2>${stage}</h2><span class="vs-dots" role="img" aria-label="Stufe ${l} von ${INFRA_MAX}">${Array.from({ length: INFRA_MAX }, (_, i) => `<i class="${i < l ? 'f' : ''}"></i>`).join('')}</span></div><p>${l ? `${stage === name ? '' : `${name}, `}Stufe ${l} von ${INFRA_MAX}` : 'Noch nicht gebaut'}. ${joke}</p>
+    <div class="vs-lines">${stadLine('Bringt jetzt', l ? now : 'noch nichts')}${max ? '' : stadLine(`Mit Stufe ${l + 1}`, then, 'text-green') + stadLine('Mehr Unterhalt je Heimspiel', fmtShort(Math.max(0, getInfraUpkeep(after) - getInfraUpkeep(uc))))}${l && nextAt ? stadLine(`Ab Stufe ${nextAt}`, CAMPUS_INFO[k][3][nextAt === 10 ? 3 : nextAt === 7 ? 2 : 1]) : ''}</div>
+    ${acc ? '<p class="vs-note">Parkhaus, Bahnhof und Museum bringen zusammen höchstens 36 % mehr Auslastung. Das hast du erreicht.</p>' : ''}
+    <button type="button" class="btn btn-gold vs-go" ${max || block || poor ? 'disabled' : ''} onclick="upgradeInfra('${k}')">${max ? 'Wahrzeichen, voll ausgebaut' : block ? block : poor ? `Es fehlen ${fmtShort(cost - uc.budget)}` : `Für ${fmtShort(cost)} ${l ? 'ausbauen' : 'bauen'}`}</button></div>
+    <div class="vs-card"><div class="vs-h"><h3>Viertel ${CAMPUS_QUARTERS[q][0]}</h3><strong class="${qi.bonus ? 'text-green' : ''}">${qi.bonus ? `+${Math.round(qi.bonus * 100)} %` : 'kein Bonus'}</strong></div><p>${qi.next ? `Sind alle sechs Gebäude auf Stufe ${qi.next}, wirken sie ${({ 3:3, 5:6, 8:9, 10:12 })[qi.next]} % stärker.` : 'Alle sechs Gebäude sind voll ausgebaut. Mehr geht nicht.'}</p>
+    <div class="vs-h" style="margin-top:14px"><h3>Geheime Verbünde</h3><strong>${found} von ${CAMPUS_COMBOS.length}</strong></div><div class="vs-lines" style="margin-bottom:0">${CAMPUS_COMBOS.map(c => hasCampusCombo(c.id, uc) ? stadLine(`<b>${c.n}</b>, ${CAMPUS_INFO[c.a][0]} und ${CAMPUS_INFO[c.b][0]}`, c.t, 'text-green') : `<div class="vs-line"><span>${c.hint}</span><strong>???</strong></div>`).join('')}</div></div></div>`;
 }
 
 function renderStadiumTab() {
@@ -28548,11 +28695,12 @@ function renderStadiumTab() {
   if (clubSub === 'marketing') return clubTabs + renderMarketingView();
   if (clubSub === 'chronicle') return clubTabs + `<div class="panel">${renderChronicleAndHofView()}</div>`;
   const uc = getUC(), sd = ensureStadiumData(uc), cap = getActiveStadiumCap(uc), photo = getClubStadiumPhoto(uc.id), g = getHomeGateForecast(uc), camp = stadSub === 'infra';
-  const showPhoto = photo && stadViewMode !== 'plan' && !camp, lvls = getTotalInfraLevels(uc);
-  const sum = camp ? [[`${lvls} von 60`, 'Ausbaustufen'], [fmtShort(getWeeklyHotelIncome(uc)), 'Hotel je Spieltag'], [fmtShort(lvls * 14000), 'Unterhalt je Heimspiel']]
+  const showPhoto = photo && stadViewMode !== 'plan' && !camp, quarter = camp ? campQuarterOf(campSel) : '';
+  const sum = camp ? [[`${getTotalInfraLevels(uc)} von ${BMH_PERIPHERY_DEF.length * INFRA_MAX}`, 'Ausbaustufen'], [`${CAMPUS_COMBOS.filter(c => hasCampusCombo(c.id, uc)).length} von ${CAMPUS_COMBOS.length}`, 'Verbünde entdeckt'], [fmtShort(getInfraUpkeep(uc)), 'Unterhalt je Heimspiel']]
     : [[stadNum(cap.activeTotal), cap.blockedTotal ? `Plätze, ${stadNum(cap.blockedTotal)} gesperrt` : 'Plätze'], [`<span id="vs-att2">${stadNum(g.att)}</span>`, 'Zuschauer erwartet'], [fmtShort(g.money), 'pro Heimspiel']];
   return `${clubTabs}
     <div class="vs-seg" role="group" aria-label="Bereich">${[['stands','Tribünen'],['price','Eintritt'],['tech','Pflege'],['infra','Gelände']].map(([k, n]) => `<button type="button" class="${stadSub === k ? 'on' : ''}" aria-pressed="${stadSub === k}" onclick="stadSub='${k}';renderCurrentTab()">${n}</button>`).join('')}</div>
+    ${camp ? `<div class="vs-pick vs-quart" role="group" aria-label="Viertel">${Object.entries(CAMPUS_QUARTERS).map(([k, [n]]) => `<button type="button" class="${quarter === k ? 'on' : ''}" aria-pressed="${quarter === k}" onclick="pickCampusQuarter('${k}')">${n}<small>${getQuarterInfo(uc, k).sum} von ${6 * INFRA_MAX}</small></button>`).join('')}</div>` : ''}
     <div class="vs">
       <div class="vs-scene">${camp ? renderCampusScene(uc, campSel) : showPhoto ? `<img src="${photo}" alt="${escHtml(getClubStadiumName(uc.id))}">` : renderStadiumScene(uc, stadSub === 'stands' ? stadSel : '')}
         <div class="vs-sum">${sum.map(([a, b]) => `<div><strong>${a}</strong><small>${b}</small></div>`).join('')}</div></div>
@@ -31534,7 +31682,7 @@ function triggerSetPieceEvent(kind, isHomeTeam, instant = false) {
     matchCtx.setPiecePending = false;
 
     const mfSpBonus = isUserTeam ? (getActiveMatchFocus().sp || 0) : 0;
-    const hitChance = (kind === 'penalty' ? 0.76 : 0.26) + (isDesignatedTaker ? 0.04 : 0) + mfSpBonus;
+    const hitChance = (kind === 'penalty' ? 0.76 : 0.26) + (isDesignatedTaker ? 0.04 : 0) + mfSpBonus + (isUserTeam && kind === 'penalty' ? 0.01 * getInfraPower('elfer') : 0);
     const scored = Math.random() < hitChance;
 
     if (scored) {
@@ -32123,8 +32271,8 @@ function rollPenaltyKickData(ps) {
   const taker = takers[idx % takers.length];
   const oppId = isHomeTurn ? matchCtx.ac.id : matchCtx.hc.id;
   const oppGkBonus = (oppId === state.userClubId) ? getStaffEffects().gkConcedeReduction : 0;
-  const nerve = (isHomeTurn ? matchCtx.hc.id : matchCtx.ac.id) === state.userClubId ? getStaffEffects().mentPenBonus : 0;
-  const prob = Math.max(0.58, Math.min(0.88, 0.72 + (taker.str - 72) * 0.004 - oppGkBonus)) + nerve;
+  const nerve = (isHomeTurn ? matchCtx.hc.id : matchCtx.ac.id) === state.userClubId ? getStaffEffects().mentPenBonus + 0.01 * getInfraPower('elfer') : 0;
+  const prob = Math.max(0.58, Math.min(0.88, 0.72 + (taker.str - 72) * 0.004 - oppGkBonus)) + Math.min(0.15, nerve);
   const scored = Math.random() < prob;
   const ballDir = Math.random() < 0.5 ? -1 : 1; // -1 = oben, +1 = unten
   const missType = scored ? null : (Math.random() < 0.72 ? 'saved' : 'wide');
@@ -32974,14 +33122,13 @@ function concludeMatch() {
     const userGoals = isHome ? matchCtx.hg : matchCtx.ag;
     ensureStadiumData(uc);
     const capNow = uc.st + uc.si + uc.vp;
-    const infraLvl = getTotalInfraLevels(uc);
     const mktObj = ensureMarketing();
     let tickRaw = 0, sponInc = 0, stadMaint = 0;
     if (isHome) {
       const dkAtt = (mktObj.seasonTickets && mktObj.seasonTickets.sold) ? Math.min(matchCtx.att, mktObj.seasonTickets.totalSold) : 0;
       const dayFans = Math.max(0, matchCtx.att - dkAtt);
-      tickRaw = Math.round(dayFans * (uc.pSt*0.35 + uc.pSi*0.55 + uc.pVp*0.1)) + Math.round(matchCtx.att * (uc.infra.imbiss*2.5 + uc.infra.fanshop*2.0 + (uc.infra.restaurant||0)*3.5));
-      stadMaint = Math.round(capNow * 3.5 + infraLvl * 14000 + getStadiumTechMaint(uc));
+      tickRaw = calcMatchdayGate(uc, dayFans, matchCtx.att, !won && !draw);
+      stadMaint = Math.round(capNow * 3.5 + getInfraUpkeep(uc) + getStadiumTechMaint(uc));
     }
     sponInc = settleSponsorsForMatch({ isHome, won, draw, goals: userGoals, full: isHome && matchCtx.att >= getActiveStadiumCap(uc).activeTotal * 0.75 });
     const tvRaw = {1:680000,2:215000,3:65000,4:20000,5:7500}[uc.lg] || 20000;
@@ -33148,7 +33295,7 @@ function concludeMatch() {
     }
     if (!fin.bonuses.keepWinBonus) fin.bonuses.nextWinTier = 0;
   }
-  uc.morale = Math.max(20, Math.min(100, moraleBefore + (won?5:draw?1:-getMoraleLoss(5)) + winBonusMorale + (getActiveMatchFocus().mor || 0)));
+  uc.morale = Math.max(20, Math.min(100, moraleBefore + (won?5:draw?1:-getMoraleLoss(5)) + winBonusMorale + getHomeMood(isHome) + (getActiveMatchFocus().mor || 0)));
   const nextDateIso = getCurrentGameDateIso();
   const restDays = matchCtx.mode === 'friendly'
     ? 0
