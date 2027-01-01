@@ -5856,7 +5856,7 @@ function generateDeadlineDayDeals(windowKey) {
       name: nm, pos, str, age,
       c: mp.c, fl: '⏰', cl: `${mp.fl} ${cl}`, lg: 'Deadline Day -30%', cat: 'deadline',
       fit: 97, morale: 82, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0, listed: null,
-      val: calcValue(str, age), sal: calcSalary(str, uc.lg)
+      val: calcValue(str, age, pos), sal: calcSalary(str, uc.lg)
     };
     state.intlMarket.unshift(entry);
     created.push(entry);
@@ -5867,7 +5867,7 @@ function generateDeadlineDayDeals(windowKey) {
 function getClubMaxTransferSpend(c) {
   if (!c || (c.budget || 0) <= 0) return 0;
   const cfg = {
-    1: { pct: 0.65, cap: 45000000 },
+    1: { pct: 0.80, cap: 120000000 },
     2: { pct: 0.35, cap: 3500000 },
     3: { pct: 0.30, cap: 900000 },
     4: { pct: 0.28, cap: 400000 },
@@ -5876,13 +5876,18 @@ function getClubMaxTransferSpend(c) {
   return Math.min(cfg.cap, Math.floor(c.budget * cfg.pct));
 }
 
+// Große Auslandsklubs bieten für Topstars über ihre Spielkasse hinaus, höchstens einmal pro Saison (danach ist die Kasse leer)
+function getOfferLimit(c) {
+  const own = getClubMaxTransferSpend(c), t = getClubTargetStr(c);
+  return c.lg === 1 && t >= 82 && isForeignPlayableClub(c) && (c.budget || 0) >= 20000000 ? Math.max(own, getEuroClubMaxTransferSpend({ str:t })) : own;
+}
 function getEuroClubMaxTransferSpend(ec) {
   if (!ec) return 0;
   const s = ec.str || 75;
-  if (s >= 88) return 95000000;
-  if (s >= 85) return 65000000;
-  if (s >= 82) return 38000000;
-  if (s >= 79) return 20000000;
+  if (s >= 88) return 220000000;
+  if (s >= 85) return 120000000;
+  if (s >= 82) return 60000000;
+  if (s >= 79) return 28000000;
   if (s >= 76) return 10000000;
   if (s >= 73) return 5000000;
   return 2500000;
@@ -5898,7 +5903,7 @@ function pickRealisticBuyerForPlayer(p, price, sellerClub, usedIds, isDeadline =
   const deCandidates = Object.values(state.clubs || {}).filter(c => {
     if (!c || c.id === sellerClub.id || used.has(c.id)) return false;
     if (c.u23 && (p.age > 23 || price > 500000 || p.str > 66)) return false;
-    const maxSpend = getClubMaxTransferSpend(c);
+    const maxSpend = getOfferLimit(c);
     if (maxSpend < price) return false;
 
     if (c.lg > sellerLg) {
@@ -5924,7 +5929,7 @@ function pickRealisticBuyerForPlayer(p, price, sellerClub, usedIds, isDeadline =
     if (getEuroClubMaxTransferSpend(ec) < price) return false;
     if (p.str < 69) return false;
     const diff = p.str - (ec.str || 75);
-    if (diff < -10 || diff > 7) return false;
+    if (diff < -10 || diff > 11) return false;
     return true;
   });
 
@@ -5954,24 +5959,25 @@ function pickRealisticBuyerForPlayer(p, price, sellerClub, usedIds, isDeadline =
     used.add(b.id);
     return {
       buyerId: b.id, isDe: true,
-      maxBudget: getClubMaxTransferSpend(b),
-      label: `${pfx}🇩🇪 ${b.name} (${getLeagueShort(getClubLid(b))})${sfx}`
+      maxBudget: getOfferLimit(b),
+      label: `${pfx}${getPlayableClubCountry(b)} ${b.name} (${getLeagueShort(getClubLid(b))})${sfx}`
     };
   }
 
   // Fallback nur für Top-Profis -> zahlungskräftiger europäischer Top-Klub
   if (p.str >= 76 || price >= 10000000) {
-    const richEu = Object.values(state.euroClubs || {}).filter(ec => !used.has(ec.id) && (ec.str || 75) >= 84);
+    const richEu = Object.values(state.euroClubs || {}).filter(ec => !used.has(ec.id) && (ec.str || 75) >= 84 && price <= getEuroClubMaxTransferSpend(ec) * 1.15);
     if (richEu.length) {
       const b = richEu[Math.floor(Math.random() * richEu.length)];
       used.add(b.id);
       return {
         buyerId: b.id, isDe: false,
-        maxBudget: Math.max(price * 1.25, getEuroClubMaxTransferSpend(b)),
+        maxBudget: getEuroClubMaxTransferSpend(b) * 1.15,
         label: `${pfx}${b.country} ${b.name}${sfx}`
       };
     }
-    return { buyerId: null, isDe: false, maxBudget: price * 1.25, label: `${pfx}🌍 Europäischer Top-Klub${sfx}` };
+    if (price > 120000000) return null;
+    return { buyerId: null, isDe: false, maxBudget: Math.min(120000000, price * 1.25), label: `${pfx}🌍 Europäischer Top-Klub${sfx}` };
   }
   return null;
 }
@@ -5979,7 +5985,7 @@ function pickRealisticBuyerForPlayer(p, price, sellerClub, usedIds, isDeadline =
 function generateDeadlinePanicOffers(windowKey) {
   const uc = getUC();
   if (!uc || uc.squad.length <= 14) return 0;
-  const cands = uc.squad.filter(p => !p.retiring && !p.loanIn);
+  const cands = uc.squad.filter(p => !p.retiring && !p.loanIn && !isResaleLocked(p));
   if (!cands.length) return 0;
   const listed = cands.filter(p => p.listed);
   const others = cands.filter(p => !p.listed).sort((a, b) => b.val - a.val).slice(0, 6);
@@ -6273,7 +6279,8 @@ let buyFilterOpen = false, finExtraSub = 'bank', playerModalTab = 'overview', ma
 let newsFilter = 'all', edTab = 'club', edClubId = 'fcb', edSearch = '', edPlayerId = '', startHotseatCount = 1, startHotseatIdx = 0, startHotseatSlots = [{name:'Otto Rehhagel',clubId:'fcb'},{name:'Jürgen Klopp',clubId:'bvb'},{name:'Xabi Alonso',clubId:'lev'},{name:'Sebastian Hoeneß',clubId:'vfb'}], officeSub = 'overview', staffCatFilter = 'all', globalMatchFolded = false, officeFoldState = { weekly: false, trophies: false, strFormula: false }, finSub = 'bank', mktSub = 'merch', stadSub = 'stands', stadViewMode = 'auto', stadMgrFilter = 1, stadMgrLid = 'bl1', stadMgrSearch = '', pendingStadCid = null, stadFinderCid = null, stadAutoCancel = false, totoDraft = { md:-1, lid:'', picks:{}, stakeIdx:0 }, calFilter = 'all', calViewMode = 'month', calMonthKey = '', calSelectedDate = '', squadSub = 'lineup', transSub = 'buy', statsSub = 'standings', statsFilter = 'bl1';
 let euroComp = 'ucl', euroSub = 'table', euroResRound = 0, foreignLeagueSel = 'eng', standingsMode = 'all', reportTableMode = 'all', reportRightTab = 'table', resultsMd = -1, chronSub = 'seasons', natSub = 'overview', natSwapIdx = null, natNomSearch = '';
 let selSwapIdx = null, lineupListTab = 'bench', lineupPosFilter = 'ALL', lineupSort = 'str', buySource = 'ALL', buyPos = 'ALL', buySearch = '';
-let buyMinStr = 45, buyMaxStr = 95, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
+const MAX_STR = 99; // höchste Spielerstärke
+let buyMinStr = 45, buyMaxStr = MAX_STR, buyAge = 'ALL', buySort = 'str_desc', buyAffordable = false, buyPage = 1, buyPresetInit = false;
 let logoFilter = 1, logoLid = 'bl1', pendingLogoCid = null, confirmCb = null;
 let matchCtx = null, matchTimer = null, animFrameId = null;
 
@@ -6342,17 +6349,94 @@ function openConfirm(title, text, cb) {
   document.getElementById('modal-confirm').classList.add('open');
 }
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return Math.abs(h); }
-function calcValue(str, age) {
-  const base = 55000 * Math.exp(0.158 * (str - 49));
-  const mult = age <= 22 ? 1.25 : age <= 27 ? 1.08 : age <= 31 ? 0.85 : 0.55;
-  const raw = base * mult;
-  const step = raw < 150000 ? 5000 : (raw < 1500000 ? 25000 : 100000);
+// ---------- MARKTWERT & SPIELERSTÄRKE ----------
+// Marktwert in Mio. € eines Mittelfeldspielers im besten Alter (25 bis 27), dazwischen wird exponentiell gerechnet
+const VALUE_CURVE = [[44,0.034],[50,0.075],[60,0.35],[70,1.7],[76,4.8],[80,10],[84,22],[88,48],[92,98],[95,150],[97,200],[99,260]];
+const VALUE_AGE = { 17:1.9, 18:1.8, 19:1.7, 20:1.55, 21:1.4, 22:1.25, 23:1.15, 24:1.08, 25:1, 26:1, 27:1, 28:0.9, 29:0.78, 30:0.65, 31:0.54, 32:0.45, 33:0.36, 34:0.28, 35:0.21, 36:0.15, 37:0.13, 38:0.12 };
+const VALUE_POS = { TW:0.6, ABW:0.92, MF:1, ST:1.03 };
+function calcValue(str, age, pos) {
+  const c = VALUE_CURVE, s = Math.max(c[0][0], Math.min(MAX_STR, Number(str) || 50));
+  let i = 0;
+  while (i < c.length - 2 && s > c[i + 1][0]) i++;
+  const t = (s - c[i][0]) / (c[i + 1][0] - c[i][0]);
+  let ageF = VALUE_AGE[Math.max(17, Math.min(38, Math.round(Number(age) || 25)))];
+  const low = Math.max(0, Math.min(1, (82 - s) / 12)); // untere Ligen: Alter wiegt weniger stark
+  ageF = ageF * (1 - low) + Math.max(0.35, Math.min(1.4, ageF)) * low;
+  const raw = 1e6 * Math.pow(c[i][1], 1 - t) * Math.pow(c[i + 1][1], t) * ageF * (VALUE_POS[pos] || 1);
+  const step = raw < 150000 ? 5000 : raw < 1500000 ? 25000 : raw < 20000000 ? 100000 : raw < 60000000 ? 500000 : 1000000;
   return Math.max(15000, Math.round(raw / step) * step);
+}
+// Trainingserfolg ganz oben: Weltklasse wächst nur noch selten
+function getTopStrTrainFactor(str, base) { return str >= 96 ? 0.01 : str >= 93 ? 0.03 : base; }
+
+// Eigene Einstufung bekannter Spieler zum Saisonstart 2026/27: Stärke -> 'Name Alter'
+const STAR_RATINGS = {
+  98:'Erling Haaland 26,Kylian Mbappé 28',
+  97:'Michael Olise 25',
+  96:'Jude Bellingham 23,Harry Kane 33',
+  95:'Lamine Yamal 19,Vitinha 26',
+  94:'Pedri 24,Khvicha Kvaratskhelia 25',
+  93:'João Neves 22,Morgan Rogers 24,Elliot Anderson 24,Enzo Fernández 25,Declan Rice 27,Vinicius Junior 26,Julián Alvarez 26,William Saliba 25,Ousmane Dembélé 29',
+  92:'Fermín López 23,Rayan Cherki 23,Cole Palmer 24,Moisés Caicedo 25,Dominik Szoboszlai 26,Bradley Barcola 24,João Pedro 25,Bukayo Saka 25,Alexander Isak 27,Sandro Tonali 26,Lautaro Martínez 29,Achraf Hakimi 28,Dayot Upamecano 28,Gabriel 29,Raphinha 30,Rodri 30,Thibaut Courtois 34,Gianluigi Donnarumma 27',
+  91:'Yan Diomande 20,Désiré Doué 21,Arda Güler 21,Nico Paz 22,Aleksandar Pavlovic 22,Florian Wirtz 23,Anthony Gordon 25,Antoine Semenyo 26,Morgan Gibbs-White 26,Martin Ødegaard 28,Federico Valverde 28,Nuno Mendes 24,Willian Pacho 25,Josko Gvardiol 24,Alexis Mac Allister 28,Jurriën Timber 25,Marc Guéhi 26,Bruno Guimarães 29,Luis Díaz 29,Joan García 25,Gregor Kobel 29',
+  90:'Pau Cubarsí 19,Alex Scott 23,Hugo Ekitiké 24,Jérémy Doku 24,Cody Gakpo 27,Felix Nmecha 26,Riccardo Calafiori 24,Aurélien Tchouaméni 26,Iliman Ndiaye 26,Bryan Mbeumo 27,Matheus Cunha 27,Donyell Malen 27,Dani Olmo 28,Victor Osimhen 28,Jan Paul van Hecke 26,Maxence Lacroix 26,Alessandro Bastoni 27,Marc Cucurella 28,Ezri Konsa 29,Bart Verbruggen 24,Alisson Becker 34,Alisson 34,Virgil van Dijk 35,David Raya 31,Mike Maignan 31,Bruno Fernandes 32',
+  89:'Ayyoub Bouaddi 19,Jérémy Jacquet 21,Mateus Fernandes 22,Adam Wharton 22,Pablo Barrios 23,Ryan Gravenberch 24,Lewis Hall 22,Benjamin Sesko 23,Manu Koné 25,Phil Foden 26,Boubacar Kamara 27,Martín Zubimendi 27,Maghnes Akliouche 24,Igor Thiago 25,Pedro Neto 26,Kai Havertz 27,Jarell Quansah 23,Kevin Schade 25,Álex Baena 25,Nicolas Jackson 25,Ferran Torres 26,Ismael Saibari 25,Murillo 24,Jarrad Branthwaite 24,Micky van de Ven 25,Nico Schlotterbeck 27,Viktor Gyökeres 28,Marcus Thuram 29,Eberechi Eze 28,Malick Thiaw 25,Yann Bisseck 26,Reece James 27,Pedro Porro 27,Jules Koundé 28,Trent Alexander-Arnold 28,Rúben Dias 29,Nicolò Barella 29,James Trafford 24,Joshua Kimmich 31,Jan Oblak 33,Diogo Costa 27',
+  88:'Junior Kroupi 20,Warren Zaïre-Emery 20,Rayan 20,Kenan Yildiz 21,Luka Vuskovic 19,Myles Lewis-Skelly 20,Kobbie Mainoo 21,Pio Esposito 21,Antonio Nusa 21,Ibrahim Maza 21,Johan Manzambi 21,Nico O\'Reilly 21,Jacobo Ramón 21,Diego Moreira 22,Carlos Baleba 22,Yankuba Minteh 22,Dean Huijsen 21,Abdukodir Khusanov 22,Rasmus Höjlund 23,Lamine Camara 23,Martin Baturina 23,Tarik Muharemovic 23,Noni Madueke 24,Nick Woltemade 24,Brian Brobbey 24,Abde Ezzalzouli 25,Gonçalo Ramos 25,Jamal Musiala 23,Mamadou Sangaré 24,James Garner 25,Marc Pubill 23,Nathaniel Brown 23,Levi Colwill 23,Castello Lukeba 24,Piero Hincapié 24,Ilya Zabarnyi 24,Eric García 25,Alphonso Davies 26,Ibrahima Konaté 27,Tijjani Reijnders 28,Gabriel Martinelli 25,Mohammed Kudus 26,Estéban Lepaul 26,Evanilson 27,Omar Marmoush 27,Konrad Laimer 29,Mohamed Salah 34,Éder Militão 28,Marquinhos 32,Federico Dimarco 29,Scott McTominay 30,Unai Simón 29',
+  87:'Rio Ngumoha 18,Estêvão 19,Senny Mayulu 20,Tom Bischof 21,Gianluca Prestianni 20,Jobe Bellingham 21,Alberto Moleiro 23,Yasin Ayari 23,Michael Kayode 22,Wesley 23,Petar Sucic 23,Eduardo Camavinga 24,Nico González 24,Víctor Muñoz 23,Nico Williams 24,Ousmane Diomande 23,Milos Kerkez 23,António Silva 23,Nathan Ngoy 23,Álvaro Carreras 23,Tino Livramento 24,Ian Maatsen 24,Gerard Martín 24,James Hill 24,Adrien Truffert 25,Strahinja Pavlovic 25,Keane Lewis-Potter 25,Josip Stanisic 26,Jakub Kiwior 26,Maxi Araújo 26,Giuliano Simeone 24,Thierno Barry 24,Amad Diallo 24,Christos Tzolis 24,Karim Adeyemi 24,Crysencio Summerville 25,Mason Greenwood 25,Folarin Balogun 25,Rodrygo 25,Georges Mikautadze 26,Noah Okafor 26,Antony 26,Amine Gouiri 26,Gabri Veiga 24,Amadou Onana 25,Lucas Da Cunha 25,João Gomes 25,Maxim De Cuyper 26,Ethan Ampadu 26,Christoph Baumgartner 27,Serhou Guirassy 30,Jonathan Tah 30,Bernardo Silva 32,Antonio Rüdiger 33,Emiliano Martínez 34,Hakan Çalhanoğlu 32,Gleison Bremer 29,Rafael Leão 27,Christian Pulisic 28,Alejandro Grimaldo 31,Ronald Araújo 27,Lucas Chevalier 25',
+  86:'Lennart Karl 18,Said El Mala 20,Victor Froholdt 20,Jorrel Hato 20,Jair Cunha 21,Can Uzun 21,Carlos Espí 21,Matias Fernandez-Pardo 21,Nicolò Tresoldi 22,Leny Yoro 21,Marco Palestra 21,Brajan Gruda 22,Samu Aghehowa 22,Sávio 22,Matías Soulé 23,Igor Matanovic 23,Liam Delap 23,Noah Sadiki 22,Valentín Barco 22,Andrey Santos 22,Xavi Simons 23,Diego Gómez 23,Máximo Perrone 23,Angelo Stiller 25,Maximilian Beier 24,Rômulo 24,Jamie Leweling 25,Neil El Aynaoui 25,Kaishu Sano 26,Guéla Doué 24,Edmond Tapsoba 27,Joey Veerman 28,Christopher Nkunku 29,Jonas Urbig 23,Julian Ryerson 29,Min-jae Kim 30,Waldemar Anton 30,Robert Lewandowski 38,Kevin De Bruyne 35,Serge Gnabry 31,Theo Hernández 29',
+  85:'Max Dowman 17,Ibrahim Mbaye 18,Charalampos Kostoulas 19,Marc Bernal 19,Rodrigo Mora 19,Josh King 19,Xavi Espart 19,Joane Gadou 19,Josh Acheampong 20,Archie Gray 20,Christian Kofane 20,Endrick 20,Bazoumana Touré 20,Mika Godts 21,Yassir Zabiri 21,Alphadjo Cisse 20,Lucas Bergvall 20,Bilal El Khannouss 22,Finn Jeltsch 20,Malik Tillman 24,Derry Scherhant 24,Jonathan Burkardt 26,Fábio Silva 24,Yuito Suzuki 25,Maxime Estève 24,Miguel Gutiérrez 25,Chrislain Matsima 24,Ramon Hendriks 25,Moussa Diaby 27,David Raum 28,Aleix García 29,Patrik Schick 30,Noah Atubolu 24,Maximilian Mittelstädt 29,Deniz Undav 30,Manuel Neuer 40,Antoine Griezmann 35,Granit Xhaka 34',
+  84:'Honest Ahanor 18,Franco Mastantuono 19,Geovany Quenda 19,Harrison Armstrong 19,Konstantinos Karetsas 19,Ezechiel Banzuzi 21,Leon Avdullahu 22,Afonso Moreira 21,Younes Ebnoutalib 23,Equi Fernández 24,Albian Hajdari 23,Fisnik Asllani 24,Ermedin Demirovic 28,Nicolas Seiwald 25,Daniel Svensson 24,Facundo Medina 27,Philipp Treu 26,Dennis Seimen 21,Luka Modrić 41,Heung-Min Son 34',
+  83:'Wael Mohya 18,Ethan Nwaneri 19,Noahkai Banks 20,Giannis Konstantelias 23,Rocco Reitz 24,Mohamed Alì Zoma 23,Fabian Rieder 24,Loïc Badé 26,Raphael Onyedika 25,Wouter Burger 25,Paulo Dybala 33,Robin Koch 30',
+  82:'Nathan De Cat 18,Tidiam Gomis 20,Dzenan Pejcinovic 21,Nnamdi Collins 22,Carney Chukwuemeka 23,Tim Lemperle 24',
+  81:'Kacper Potulski 19,Assan Ouédraogo 20,Mats Rots 20,Anton Kade 22,Saël Kumbedi 21',
+  80:'Kennet Eichhorn 17,Samuele Inácio 18,Mikey Moore 19,Noel Aseko 21',
+  78:'Vini Souza 27,Fabian Reese 29,Joakim Mæhle 29',
+  77:'Linus Gechter 22,Florian Hellstern 19,Adam Markhiev 24,Mateusz Zukowski 25,Josip Brekalo 28',
+  76:'Rafael Pinto Pedrosa 19,Muhammed Damar 22,Phil Harres 24,Joel Chima Fujita 24',
+  75:'Javier Fernández 20',
+  74:'Kento Shiogai 21,Alessandro Vogt 21',
+};
+function foldPlayerName(n) {
+  return String(n || '').toLowerCase().replace(/ø/g,'o').replace(/æ/g,'ae').replace(/ß/g,'ss').replace(/ı/g,'i').replace(/đ/g,'d').replace(/ł/g,'l')
+    .normalize('NFD').replace(/[^a-z]/g,'');
+}
+let _starMap = null;
+function getStarRating(name, clubStr, age) {
+  if (!_starMap) {
+    _starMap = {};
+    Object.entries(STAR_RATINGS).forEach(([str, list]) => list.split(',').forEach(e => {
+      const k = e.lastIndexOf(' '), nm = e.slice(0, k);
+      _starMap[foldPlayerName(nm)] = { str:Number(str), age:Number(e.slice(k + 1)), single:!nm.includes(' ') };
+    }));
+  }
+  const r = _starMap[foldPlayerName(name)];
+  // Namensvettern in kleinen Klubs und Reserveteams nicht aufwerten
+  if (!r || (clubStr || 0) < (r.single ? 79 : 66)) return null;
+  return r.single && age && Math.abs(age - r.age) > 1 ? null : r;
+}
+// Importierte Kader: Stars einzeln einstufen, unbekannte Spieler großer Klubs nicht über die Stars stellen
+function rateSquadPlayer(name, pos, str, age, clubStr, clubId) {
+  const id = String(clubId || '');
+  // Bei den Auslandsligen aus dem Kader-Pack ist das Alter oft nur geschätzt
+  const ageKnown = !/^(pl|es|it)_/.test(id);
+  const alt = !ageKnown && typeof LEGACY_LOGO_IDS !== 'undefined' && customSquads && customSquads[LEGACY_LOGO_IDS[id]];
+  const twin = Array.isArray(alt) ? alt.find(p => p && p[0] === name) : null;
+  if (twin && Number(twin[3])) age = Number(twin[3]);
+  const star = getStarRating(name, clubStr, ageKnown || twin ? age : 0);
+  if (star) return { str:star.str, age:star.age };
+  if (clubStr >= 76) {
+    const a = ageKnown || twin ? age : 26, limit = DE_CLUBS_RAW.some(r => r[0] === id) ? 15000000 : 38000000;
+    let top = clubStr >= 84 ? clubStr - 2 : clubStr + 2;
+    if (a <= 19) top = Math.min(top, clubStr - 12);
+    else if (a <= 21) top = Math.min(top, clubStr - 7);
+    while (str > top || (str > 70 && calcValue(str, Math.min(30, a), pos) > limit)) str--;
+  }
+  return { str, age };
 }
 function calcSalary(str, lg) {
   const salBase = Math.pow(Math.max(1, str - 42), 2.5) * 1150;
   const f = lg === 1 ? 0.0028 : lg === 2 ? 0.0022 : lg === 3 ? 0.0018 : lg === 4 ? 0.0014 : 0.0011;
-  const starMult = str >= 90 ? 1.55 : str >= 85 ? 1.30 : str >= 80 ? 1.12 : 1.0;
+  const starMult = str >= 97 ? 2.4 : str >= 95 ? 2.0 : str >= 93 ? 1.75 : str >= 90 ? 1.55 : str >= 85 ? 1.30 : str >= 80 ? 1.12 : 1.0;
   return Math.max(500, Math.round((salBase * f * starMult) / 200) * 200);
 }
 
@@ -6475,7 +6559,8 @@ function buildSquad(id, lg, baseStr, isUserClub = false) {
   const imported = (customSquads && Array.isArray(customSquads[id]) && customSquads[id].length) ? customSquads[id] : null;
   const realRaw = imported || REAL_PLAYERS[id] || [];
   // Stärkste echte Spieler zuerst berücksichtigen, damit kein Topspieler abgeschnitten wird
-  const real = [...realRaw].sort((a, b) => (Number(b[2]) || 0) - (Number(a[2]) || 0));
+  const rated = new Map(realRaw.map(p => [p[0], rateSquadPlayer(p[0], p[1], Number(p[2]) || baseStr, Number(p[3]) || 24, baseStr, id)]));
+  const real = [...realRaw].sort((a, b) => rated.get(b[0]).str - rated.get(a[0]).str);
   const minPos = (isUserClub || lg <= 3)
     ? { TW:2, ABW:5, MF:5, ST:4 }
     : (lg === 4 ? { TW:2, ABW:4, MF:5, ST:3 } : { TW:2, ABW:4, MF:4, ST:3 });
@@ -6488,14 +6573,15 @@ function buildSquad(id, lg, baseStr, isUserClub = false) {
     return {
       id:pId, name, pos, str, age, fit:96, morale, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
       contract: 1 + (hashStr(pId + '_ct') % 4), inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
-      val:calcValue(str, age), sal:calcSalary(str, lg)
+      val:calcValue(str, age, pos), sal:calcSalary(str, lg)
     };
   };
 
   // 1. Erst Positions-Mindestbedarf mit den stärksten echten Spielern füllen
   for (const [name, pos, str, age] of real) {
     if (!bk[pos]) continue;
-    const pObj = mkPlayer(name, pos, Math.max(44, Math.min(92, Number(str) || baseStr)), Math.max(16, Math.min(44, Number(age) || 24)), 76);
+    const rt = rated.get(name);
+    const pObj = mkPlayer(name, pos, Math.max(44, Math.min(MAX_STR, rt.str)), Math.max(16, Math.min(44, rt.age)), 76);
     if (bk[pos].length < minPos[pos]) bk[pos].push(pObj);
     else extras.push(pObj);
   }
@@ -6554,7 +6640,7 @@ function fillUserSquadDepth(squad, id, lg, baseStr, rnd = Math.random) {
     squad.push({
       id:pId, name, pos, str, age, fit:96, morale:75, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
       contract: 2 + (hashStr(pId + '_ct') % 3), inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
-      val:calcValue(str, age), sal:calcSalary(str, lg)
+      val:calcValue(str, age, pos), sal:calcSalary(str, lg)
     });
   }
   return squad;
@@ -7039,8 +7125,7 @@ function applyEuropaPackToEuroClubsMap(euroClubsMap) {
           id: `${cl.id}_ep_${idx+1}`,
           name: isArr ? p[0] : (p.name || 'Spieler'),
           pos: isArr ? (p[1] || 'MF') : (p.pos || 'MF'),
-          str: Math.max(44, Math.min(95, Number(isArr ? p[2] : p.str) || str)),
-          age: Math.max(16, Math.min(44, Number(isArr ? p[3] : p.age) || 25)),
+          ...rateSquadPlayer(isArr ? p[0] : p.name, isArr ? p[1] : p.pos, Math.max(44, Math.min(MAX_STR, Number(isArr ? p[2] : p.str) || str)), Math.max(16, Math.min(44, Number(isArr ? p[3] : p.age) || 25)), str, cl.id),
           fit: 96, morale: 76, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0
         };
       });
@@ -7456,8 +7541,8 @@ function refreshEuroClubsOffseason(compMap = null) {
           return;
         }
         if (p.age >= 34 && Math.random() < 0.65) p.str = Math.max(55, p.str - 1);
-        else if (p.age <= 22 && p.str < 92 && Math.random() < 0.35) p.str++;
-        p.val = calcValue(p.str, p.age);
+        else if (p.age <= 22 && p.str < 96 && Math.random() < (p.str >= 90 ? 0.18 : 0.35)) p.str++;
+        p.val = calcValue(p.str, p.age, p.pos);
         kept.push(p);
       });
       retiredPos.forEach(pos => {
@@ -7468,7 +7553,7 @@ function refreshEuroClubsOffseason(compMap = null) {
           id: `${ec.id}_rg_${state.year}_${Math.floor(Math.random() * 99999)}`,
           name: nm, pos, str: rStr, age: rAge,
           fit: 96, morale: 76, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0,
-          val: calcValue(rStr, rAge)
+          val: calcValue(rStr, rAge, pos)
         });
       });
       ec.squad = kept;
@@ -7484,7 +7569,7 @@ function getBuyCandidateByRef(intl, cid, pid) {
   if (cid && state.euroClubs && state.euroClubs[cid] && Array.isArray(state.euroClubs[cid].squad)) {
     const ep = state.euroClubs[cid].squad.find(x => x.id === pid);
     if (ep) {
-      if (!ep.val) ep.val = calcValue(ep.str, ep.age);
+      if (!ep.val) ep.val = calcValue(ep.str, ep.age, ep.pos);
       return ep;
     }
   }
@@ -7522,7 +7607,7 @@ function openEuroClubModal(cid) {
     ? [...ec.squad]
         .sort((a, b) => (b.str - a.str) || a.name.localeCompare(b.name))
         .map(p => {
-          const val = p.val || calcValue(p.str, p.age);
+          const val = p.val || calcValue(p.str, p.age, p.pos);
           const fee = getBuyTotalPrice({ ...p, val }, true);
           const owned = myNames.has((p.name || '').trim().toLowerCase());
           const canBuyNow = tw.open && !owned;
@@ -8579,7 +8664,7 @@ function applyYouthLeagueDevBoost(y, pctGain, potBonusTop = false) {
   });
   if (potBonusTop && y.players.length) {
     const top = [...y.players].sort((a, b) => (b.talent - a.talent) || (b.pot - a.pot))[0];
-    if (top && top.pot < 95) { top.pot++; ups.push(`🌟 ${top.name} Potenzial → ${top.pot}`); }
+    if (top && top.pot < 96) { top.pot++; ups.push(`🌟 ${top.name} Potenzial → ${top.pot}`); }
   }
   return ups;
 }
@@ -9067,17 +9152,20 @@ const FA_CUP_WIN_BONUS = 2400000;
 function makeClubObjFromRaw(r, isUserClub = false) {
   const [id, lg, name, short, c1, c2, bud, st, si, vp, str, u23, lid, rlPref, olPref] = r;
   const ctry = isEngLeague(lid) || id.startsWith('pl_') ? '🏴󠁧󠁢󠁥󠁮󠁧󠁿' : (isEspLeague(lid) || id.startsWith('es_') || ES_EU_IDS.has(id)) ? '🇪🇸' : (isItaLeague(lid) || id.startsWith('it_') || IT_EU_IDS.has(id)) ? '🇮🇹' : '🇩🇪';
+  const squad = buildSquad(id, lg, str, isUserClub);
+  // Liegt die echte Startelf klar über der Vereinsstärke, steigt das Ziel mit (sonst gibt die KI ihre Stars gleich wieder ab)
+  const xiAvg = squad.slice(0, 11).reduce((t, p) => t + p.str, 0) / 11;
   return {
     id, lg, lid, rlPref, olPref, u23:!!u23, country: ctry,
     name, short, c1, c2, budget:bud, loan:0,
-    targetStr: str,
+    targetStr: lg === 1 ? Math.max(str, Math.round(xiAvg - 1.5)) : str,
     st, si, vp,
     pSt: lg===1?19:lg===2?15:lg===3?12:lg===4?9:7,
     pSi: lg===1?48:lg===2?34:lg===3?24:lg===4?17:12,
     pVp: lg===1?160:lg===2?105:lg===3?70:lg===4?45:30,
     infra: { imbiss:1, fanshop:1, parkhaus:1, jugend:1 },
     morale: 76, form: [], formation: '4-4-2', tactic: 'bal', effort: 'norm',
-    squad: buildSquad(id, lg, str, isUserClub),
+    squad,
     stats: { p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 }
   };
 }
@@ -9716,11 +9804,12 @@ function buildExtendedTransferMarket(seasonYear, existingClubs = null) {
   const ageOffset = Math.max(0, (seasonYear || 2026) - 2026);
   const out = INTL_PLAYERS
     .filter(p => !ownedIds.has(p.id) && !ownedNames.has(p.name.trim().toLowerCase()))
-    .map(p => {
+    .map(p0 => {
+      const st = getStarRating(p0.name, 80), p = st ? { ...p0, str:st.str, age:st.age } : p0;
       const curAge = Math.min(39, p.age + ageOffset);
       return {
         ...p, age: curAge, cat:'intl', fit:96, morale:76, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
-        val:calcValue(p.str, curAge), sal:calcSalary(p.str, p.str>=74?1:p.str>=65?2:p.str>=58?3:p.str>=53?4:5)
+        val:calcValue(p.str, curAge, p.pos), sal:calcSalary(p.str, p.str>=74?1:p.str>=65?2:p.str>=58?3:p.str>=53?4:5)
       };
     });
 
@@ -9729,7 +9818,7 @@ function buildExtendedTransferMarket(seasonYear, existingClubs = null) {
     return {
       id, name, pos, str, age, c, fl, cl, lg, cat,
       fit:95, morale:75, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
-      val:calcValue(str, age), sal:calcSalary(str, lgTier)
+      val:calcValue(str, age, pos), sal:calcSalary(str, lgTier)
     };
   };
 
@@ -9797,7 +9886,7 @@ function buildExtendedTransferMarket(seasonYear, existingClubs = null) {
    LANGZEIT-ENGINE: KARRIEREENDEN, JUGEND-REGENERATION & KI-KADER-ERNEUERUNG
    ========================================================================== */
 const TIER_STR_BOUNDS = {
-  1: [73, 89],
+  1: [73, 90],
   2: [67, 75],
   3: [59, 66],
   4: [54, 60],
@@ -9864,7 +9953,7 @@ function makeAiReplacementPlayer(club, pos, targetStr, isYouth = true) {
     lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0, listed: null,
     contract: 2 + Math.floor(Math.random() * 3),
     inj: 0, injName: '', injIcon: '', ban: 0, negLockMd: -10, retiring: false,
-    val: calcValue(str, age), sal: calcSalary(str, club.lg)
+    val: calcValue(str, age, pos), sal: calcSalary(str, club.lg)
   };
 }
 
@@ -9934,11 +10023,11 @@ function refreshAiClubOffseason(c, promoted, relegated) {
     if (p.age >= 35 && Math.random() < 0.80) p.str = Math.max(44, p.str - (Math.random() < 0.35 ? 2 : 1));
     else if (p.age >= 33 && Math.random() < 0.55) p.str = Math.max(44, p.str - 1);
     else if (p.age >= 31 && Math.random() < 0.28) p.str = Math.max(44, p.str - 1);
-    else if (p.age <= 23 && p.str < Math.min(92, tgt + 5) && Math.random() < 0.42) p.str++;
+    else if (p.age <= 23 && p.str < Math.min(96, tgt + 6) && Math.random() < (p.str >= 90 ? 0.2 : 0.42)) p.str++;
     else if (p.age <= 26 && p.str < tgt && Math.random() < 0.22) p.str++;
 
     p.retiring = false;
-    p.val = calcValue(p.str, p.age);
+    p.val = calcValue(p.str, p.age, p.pos);
     p.sal = calcSalary(p.str, c.lg);
     kept.push(p);
   });
@@ -9982,7 +10071,7 @@ function refreshAiClubOffseason(c, promoted, relegated) {
     const wPos = c.squad[weakIdx].pos;
     const upgrade = makeAiReplacementPlayer(c, wPos, Math.min(91, tgt + 1), false);
     upgrade.str = Math.min(92, Math.max(upgrade.str, Math.round(tgt + Math.floor(Math.random() * 3))));
-    upgrade.val = calcValue(upgrade.str, upgrade.age);
+    upgrade.val = calcValue(upgrade.str, upgrade.age, upgrade.pos);
     upgrade.sal = calcSalary(upgrade.str, c.lg);
     c.squad[weakIdx] = upgrade;
   } else if (xiAvg > tgt + 3.5) {
@@ -10013,8 +10102,7 @@ function buildEuroClubSquadAndScorers(id, short, baseStr) {
     id: `${id}_p_${idx+1}`,
     name: p[0],
     pos: p[1],
-    str: Math.max(44, Math.min(94, Number(p[2]) || baseStr)),
-    age: Math.max(16, Math.min(44, Number(p[3]) || 25)),
+    ...rateSquadPlayer(p[0], p[1], Math.max(44, Math.min(MAX_STR, Number(p[2]) || baseStr)), Math.max(16, Math.min(44, Number(p[3]) || 25)), baseStr, id),
     fit: 96, morale: 76, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0
   }));
   const attackers = squad.filter(p => p.pos === 'ST' || p.pos === 'MF').sort((a, b) => b.str - a.str);
@@ -10099,7 +10187,7 @@ function createInitialState(mgrName, userClubId) {
     planSeasonRetirementsForClub(c, false, false);
   });
   return {
-    year: 2026, marketVer: 2, _schedFixedV1: true, _uefaNatFixedV1: true, _retirePlanYear: 2026, managerName: mgrName || 'Manager', userClubId,
+    year: 2026, marketVer: 3, _schedFixedV1: true, _uefaNatFixedV1: true, _retirePlanYear: 2026, managerName: mgrName || 'Manager', userClubId,
     difficulty: 'profi', injuriesEnabled: true, transferWindowsEnabled: true, sackingEnabled: true, pkEnabled: true, skipInactiveCups: true, soundEnabled: true, chantsEnabled: true, crtEnabled: false, goalHornStyle: 'mix', pkState: null, clubRecords: {}, ewigeBl1: buildInitialEwigeBl1(), transferMeta: {}, pokal, supercup, uefaSupercup, clubWc: null, history: [], clubAllTime: {}, careerStats: defaultCareerStats(),
     sponsor: null,
     staff: { chef:null, co:null, tw:null, ath:null, off:null, jug:null },
@@ -14429,7 +14517,7 @@ function runModularAutoAssistants(phase, matchMode = null) {
           id:`${uc.id}_au_${Date.now()}`, name:pick.name, pos:pick.pos, str:pick.str, age:pick.age,
           fit:96, morale:80, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
           contract:2, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
-          val:calcValue(pick.str, pick.age), sal:calcSalary(pick.str, uc.lg)
+          val:calcValue(pick.str, pick.age, pick.pos), sal:calcSalary(pick.str, uc.lg)
         });
         addNews('squad', '🆓', `Auto-Transfer: ${pick.name}`, `Assistent verpflichtet ${pick.name} (${getRole(pick)}, ⚡${pick.str}) ablösefrei zur Kader-Absicherung.`);
       }
@@ -16102,7 +16190,7 @@ function saveEditorPlayer() {
   if (!isNaN(mor)) p.morale = Math.max(10, Math.min(100, mor));
   if (!isNaN(ct)) p.contract = Math.max(1, Math.min(5, ct));
   if (!isNaN(sal)) p.sal = Math.max(500, sal);
-  p.val = calcValue(p.str, p.age);
+  p.val = calcValue(p.str, p.age, p.pos);
   saveGame(); showToast(`✅ ${p.name} (⚡${p.str}) gespeichert!`); renderEditorModal(); renderCurrentTab();
 }
 
@@ -16121,7 +16209,7 @@ function editorAddNewPlayer() {
     id: `${c.id}_ed_${Date.now()}`, name: 'Neuer Spieler', pos: 'MF', str, age: 21,
     fit: 100, morale: 85, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
     contract: 3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
-    val: calcValue(str, 21), sal: calcSalary(str, c.lg)
+    val: calcValue(str, 21, pos), sal: calcSalary(str, c.lg)
   };
   c.squad.push(np);
   edPlayerId = np.id;
@@ -20299,7 +20387,7 @@ function resolveDilemmaChoice(optIdx) {
   }
   if (fx.boostPid) {
     const p = uc.squad.find(x => x.id === fx.boostPid);
-    if (p && p.str < 94) { p.str++; p.val = calcValue(p.str, p.age); notes.push(`${p.name} jetzt ⚡${p.str}!`); }
+    if (p && p.str < 85) { p.str++; p.val = calcValue(p.str, p.age, p.pos); notes.push(`${p.name} jetzt ⚡${p.str}!`); }
   }
 
   dyn.eventLog = dyn.eventLog || [];
@@ -22731,20 +22819,20 @@ function applyDetailedTrainingPlan() {
   const rolls = workUnits >= 7.5 ? 2 : workUnits >= 2 ? 1 : 0;
   const up = [];
   for (let i = 0; i < rolls; i++) {
-    let pool = uc.squad.filter(pl => pl.str < 94 && !isPlayerUnavailable(pl));
+    let pool = uc.squad.filter(pl => pl.str < MAX_STR && !isPlayerUnavailable(pl));
     if (p.tech > p.tact && Math.random() < 0.45) pool = pool.filter(pl => pl.pos === 'MF' || pl.pos === 'ST');
     else if (p.tact > p.tech && Math.random() < 0.45) pool = pool.filter(pl => pl.pos === 'TW' || pl.pos === 'ABW');
     else if (state.staff.jug && Math.random() < 0.35) pool = pool.filter(pl => pl.age <= 22);
-    if (!pool.length) pool = uc.squad.filter(pl => pl.str < 94 && !isPlayerUnavailable(pl));
+    if (!pool.length) pool = uc.squad.filter(pl => pl.str < MAX_STR && !isPlayerUnavailable(pl));
     if (!pool.length) continue;
     const pl = pool[Math.floor(Math.random() * pool.length)];
-    const strFactor = pl.str >= 90 ? 0.06 : pl.str >= 85 ? 0.18 : pl.str >= 80 ? 0.38 : pl.str >= 75 ? 0.62 : 1.0;
+    const strFactor = pl.str >= 90 ? getTopStrTrainFactor(pl.str, 0.06) : pl.str >= 85 ? 0.18 : pl.str >= 80 ? 0.38 : pl.str >= 75 ? 0.62 : 1.0;
     const ageFactor = pl.age <= 22 ? eff.youthDevMult : pl.age >= 31 ? 0.15 : pl.age >= 28 ? 0.50 : 1.0;
     const baseChance = (0.14 + Math.min(0.28, boost / 620) + Math.min(0.14, workUnits * 0.015)) * intMult;
     const chance = Math.min(0.68, baseChance * strFactor * ageFactor * diff.trainMult);
     if (Math.random() < chance) {
       pl.str++;
-      pl.val = calcValue(pl.str, pl.age);
+      pl.val = calcValue(pl.str, pl.age, pl.pos);
       pl.sal = Math.max(pl.sal, calcSalary(pl.str, uc.lg));
       up.push(`${pl.name} (→${pl.str})`);
     }
@@ -22802,13 +22890,13 @@ function runIndividualTraining(optPid = null) {
     uc.morale = Math.min(100, uc.morale + 1);
     showToast(`🔥 Einzelgespräch: ${p.name} top motiviert (${p.morale}%)!`);
   } else {
-    const strFactor = p.str >= 90 ? 0.08 : p.str >= 85 ? 0.22 : p.str >= 80 ? 0.42 : p.str >= 75 ? 0.65 : 1.0;
+    const strFactor = p.str >= 90 ? getTopStrTrainFactor(p.str, 0.08) : p.str >= 85 ? 0.22 : p.str >= 80 ? 0.42 : p.str >= 75 ? 0.65 : 1.0;
     const ageFactor = p.age <= 22 ? eff.youthDevMult : p.age >= 31 ? 0.22 : 1.0;
     const chance = Math.min(0.70, (0.28 + getStaffBoostPct() / 700) * strFactor * ageFactor * diff.trainMult);
     p.fit = Math.max(40, p.fit - 4);
-    if (p.str < 94 && Math.random() < chance) {
+    if (p.str < MAX_STR && Math.random() < chance) {
       p.str++;
-      p.val = calcValue(p.str, p.age);
+      p.val = calcValue(p.str, p.age, p.pos);
       p.sal = Math.max(p.sal, calcSalary(p.str, uc.lg));
       showToast(`⚡ Einzeltraining Volltreffer: ${p.name} steigt auf ⚡${p.str}!`);
     } else {
@@ -22848,14 +22936,14 @@ function bookTrainingCamp(campId) {
   uc.morale = Math.min(100, uc.morale + c.morale);
 
   for (let i = 0; i < c.rolls; i++) {
-    const pool = uc.squad.filter(p => p.str < 93 && !isPlayerUnavailable(p));
+    const pool = uc.squad.filter(p => p.str < MAX_STR && !isPlayerUnavailable(p));
     if (!pool.length) break;
     const p = pool[Math.floor(Math.random() * pool.length)];
-    const strFactor = p.str >= 88 ? 0.14 : p.str >= 82 ? 0.35 : 0.72;
+    const strFactor = p.str >= 88 ? getTopStrTrainFactor(p.str, 0.14) : p.str >= 82 ? 0.35 : 0.72;
     const ageFactor = p.age <= 23 ? eff.youthDevMult : p.age >= 32 ? 0.25 : 1.0;
     if (Math.random() < Math.min(0.75, 0.45 * strFactor * ageFactor * diff.trainMult)) {
       p.str++;
-      p.val = calcValue(p.str, p.age);
+      p.val = calcValue(p.str, p.age, p.pos);
       p.sal = Math.max(p.sal, calcSalary(p.str, uc.lg));
       up.push(`${p.name} (→${p.str})`);
     }
@@ -22935,7 +23023,7 @@ function renderContractModalBody() {
   if (!p) { closeModal('modal-contract'); return; }
   const d = contractDraft;
   const effDesired = d.releaseClause ? Math.max(500, Math.round((d.desired * 0.88) / 200) * 200) : d.desired;
-  const rcAmt = Math.max(50000, Math.round(((p.val || calcValue(p.str, p.age)) * 1.45) / 50000) * 50000);
+  const rcAmt = Math.max(50000, Math.round(((p.val || calcValue(p.str, p.age, p.pos)) * 1.45) / 50000) * 50000);
   const maxAdd = Math.max(1, 5 - (p.contract || 1));
   const minSal = Math.max(500, Math.round((effDesired * 0.78) / 200) * 200);
   const maxSal = Math.max(minSal + 600, Math.round((effDesired * 1.40) / 200) * 200);
@@ -23003,7 +23091,7 @@ function submitContractOffer() {
   if (roll < chance) {
     p.contract = Math.min(5, (p.contract || 1) + d.addYears);
     p.sal = d.offerSal;
-    if (d.releaseClause) p.releaseClause = Math.max(50000, Math.round(((p.val || calcValue(p.str, p.age)) * 1.45) / 50000) * 50000);
+    if (d.releaseClause) p.releaseClause = Math.max(50000, Math.round(((p.val || calcValue(p.str, p.age, p.pos)) * 1.45) / 50000) * 50000);
     else delete p.releaseClause;
     p.morale = Math.min(100, p.morale + 5);
     if (d.bonus > 0) {
@@ -23264,7 +23352,7 @@ function createYouthProspect(uc, posOpt = null, bonusQuality = 0) {
     : talent === 3 ? (7 + Math.floor(Math.random() * 5))
     : talent === 2 ? (4 + Math.floor(Math.random() * 4))
     : (2 + Math.floor(Math.random() * 3));
-  const pot = Math.max(str + 2, Math.min(94, str + potSpan + Math.floor(budCfg.potBonus * 0.5)));
+  const pot = Math.max(str + 2, Math.min(96, str + potSpan + Math.floor(budCfg.potBonus * 0.5)));
 
   const used = new Set((uc.squad || []).map(p => p.name));
   if (state && state.youth && Array.isArray(state.youth.players)) state.youth.players.forEach(p => used.add(p.name));
@@ -23389,7 +23477,7 @@ function tickWeeklyYouthAcademy(mdNow) {
     if (y.focus === 'attack' && (p.pos === 'ST' || p.pos === 'MF')) gain *= 1.45;
     else if (y.focus === 'defense' && (p.pos === 'ABW' || p.pos === 'TW')) gain *= 1.45;
     else if (y.focus === 'gk' && p.pos === 'TW') gain *= 1.85;
-    else if (y.focus === 'mental' && p.talent >= 3 && p.pot < 94 && Math.random() < 0.04) {
+    else if (y.focus === 'mental' && p.talent >= 3 && p.pot < 96 && Math.random() < 0.04) {
       p.pot++;
     }
     if (p.str < p.pot) {
@@ -23504,7 +23592,7 @@ function promoteYouthPlayer(pid) {
     pot: yp.pot, youthGrad: true,
     fit: 98, morale: 86, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0,
     listed: null, contract: 3, inj: 0, injName: '', injIcon: '', ban: 0, negLockMd: -10,
-    val: calcValue(yp.str, yp.age), sal: proSal
+    val: calcValue(yp.str, yp.age, yp.pos), sal: proSal
   });
   y.promotedCount = (y.promotedCount || 0) + 1;
   addNews('squad', '🌱', `NLZ-Durchbruch: ${yp.name} rückt zu den Profis auf!`, `Eigengewächs ${yp.name} (${getRole(yp)}, ${yp.age}J, ⚡${yp.str}, Potenzial ${yp.pot}) unterschreibt seinen ersten 3-Jahres-Profivertrag!`);
@@ -23562,7 +23650,7 @@ function resetYouthForNewSeason() {
         name: p.name, pos: p.pos, str: p.str, age: p.age, pot: p.pot, youthGrad: true,
         fit: 98, morale: 85, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0,
         listed: null, contract: 3, inj: 0, injName: '', injIcon: '', ban: 0, negLockMd: -10,
-        val: calcValue(p.str, p.age), sal: proSal
+        val: calcValue(p.str, p.age, p.pos), sal: proSal
       });
       autoPromoted.push(p.name);
     }
@@ -24681,7 +24769,7 @@ function runYouthScout() {
     id: `${uc.id}_y_${Date.now()}`, name: genYouthName(uc), pos, str, age,
     fit: 100, morale: 85, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0, listed: null,
     contract: 3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
-    val: calcValue(str, age), sal: calcSalary(str, uc.lg)
+    val: calcValue(str, age, pos), sal: calcSalary(str, uc.lg)
   };
   uc.squad.push(talent);
   saveGame(); showToast(`🌱 U19-Talent hochgezogen: ${talent.name} (${getRole(talent)}, ${age}J, ⚡${str})!`); renderCurrentTab();
@@ -24711,20 +24799,20 @@ function applyTrain(focus) {
   } else {
     const maxRolls = (state.difficulty === 'normal' && boost >= 160) ? 2 : 1;
     for (let i = 0; i < maxRolls; i++) {
-      let pool = uc.squad.filter(p => p.str < 94 && !isPlayerUnavailable(p));
+      let pool = uc.squad.filter(p => p.str < MAX_STR && !isPlayerUnavailable(p));
       if (state.staff.tw && Math.random() < 0.20) pool = pool.filter(p => p.pos === 'TW');
       else if (state.staff.off && Math.random() < 0.30) pool = pool.filter(p => p.pos === 'MF' || p.pos === 'ST');
       else if (state.staff.jug && Math.random() < 0.38) pool = pool.filter(p => p.age <= 22);
-      if (!pool.length) pool = uc.squad.filter(p => p.str < 94 && !isPlayerUnavailable(p));
+      if (!pool.length) pool = uc.squad.filter(p => p.str < MAX_STR && !isPlayerUnavailable(p));
       if (pool.length) {
         const p = pool[Math.floor(Math.random() * pool.length)];
-        const strFactor = p.str >= 90 ? 0.06 : p.str >= 85 ? 0.18 : p.str >= 80 ? 0.38 : p.str >= 75 ? 0.62 : 1.0;
+        const strFactor = p.str >= 90 ? getTopStrTrainFactor(p.str, 0.06) : p.str >= 85 ? 0.18 : p.str >= 80 ? 0.38 : p.str >= 75 ? 0.62 : 1.0;
         const ageFactor = p.age <= 22 ? eff.youthDevMult : p.age >= 31 ? 0.15 : p.age >= 28 ? 0.50 : 1.0;
         const baseChance = 0.20 + Math.min(0.28, boost / 650);
         const chance = Math.min(0.65, baseChance * strFactor * ageFactor * diff.trainMult);
         if (Math.random() < chance) {
           p.str++;
-          p.val = calcValue(p.str, p.age);
+          p.val = calcValue(p.str, p.age, p.pos);
           p.sal = Math.max(p.sal, calcSalary(p.str, uc.lg));
           up.push(`${p.name} (→${p.str})`);
         }
@@ -24756,10 +24844,10 @@ function getBuyTotalPrice(p, isIntl) {
 }
 
 function getRecommendedStrRange(uc) {
-  const baseByLg = { 1:[72,95], 2:[64,78], 3:[56,70], 4:[51,64], 5:[46,59] }[uc.lg] || [48,70];
+  const baseByLg = { 1:[72,MAX_STR], 2:[64,78], 3:[56,70], 4:[51,64], 5:[46,59] }[uc.lg] || [48,70];
   const tStr = getTeamStr(uc.id);
   const lo = Math.max(45, Math.min(baseByLg[0], tStr - 6));
-  const hi = Math.min(95, Math.max(baseByLg[1], tStr + 7));
+  const hi = Math.min(MAX_STR, Math.max(baseByLg[1], tStr + 7));
   return [lo, hi];
 }
 
@@ -24782,30 +24870,30 @@ function applyMarketPreset(preset) {
   } else if (preset === 'free') {
     buySource = 'FREE';
     buyMinStr = 45;
-    buyMaxStr = 95;
+    buyMaxStr = MAX_STR;
     buySort = 'str_desc';
   } else if (preset === 'deadline') {
     buySource = 'DEADLINE';
     buyMinStr = 45;
-    buyMaxStr = 95;
+    buyMaxStr = MAX_STR;
     buySort = 'str_desc';
     buyAffordable = false;
   } else if (preset === 'uefa') {
     buySource = 'UEFA';
     buyMinStr = 45;
-    buyMaxStr = 95;
+    buyMaxStr = MAX_STR;
     buySort = 'str_desc';
     buyAffordable = false;
   } else if (preset === 'bargain') {
     buySource = 'BARGAIN';
     buyMinStr = 45;
-    buyMaxStr = 95;
+    buyMaxStr = MAX_STR;
     buySort = 'str_desc';
     buyAffordable = true;
   } else if (preset === 'affordable') {
     buySource = 'ALL';
     buyMinStr = 45;
-    buyMaxStr = 95;
+    buyMaxStr = MAX_STR;
     buySort = 'str_desc';
     buyAffordable = true;
   } else if (preset === 'talents') {
@@ -24819,7 +24907,7 @@ function applyMarketPreset(preset) {
   } else {
     buySource = 'ALL';
     buyMinStr = 45;
-    buyMaxStr = 95;
+    buyMaxStr = MAX_STR;
     buySort = 'str_desc';
   }
   renderCurrentTab();
@@ -24869,7 +24957,7 @@ function collectTransferCandidates() {
         if (isAlreadyMine(p)) return;
         const nmKey = (p.name || '').trim().toLowerCase();
         if (nmKey) realEuroNames.add(nmKey);
-        if (!p.val) p.val = calcValue(p.str, p.age);
+        if (!p.val) p.val = calcValue(p.str, p.age, p.pos);
         const fee = getBuyTotalPrice(p, true);
         list.push({ p, intl:true, cid:ec.id, cl:ec.name, short:ec.name, lg:lgName, fl:ec.country || '🇪🇺', fee, cat:'euroclub' });
       });
@@ -25143,7 +25231,7 @@ function renderTransfersTab() {
 function countActiveMarketFilters() {
   let c = 0;
   if (buySource !== 'ALL') c++;
-  if (buyMinStr > 45 || buyMaxStr < 95) c++;
+  if (buyMinStr > 45 || buyMaxStr < MAX_STR) c++;
   if (buyAge !== 'ALL') c++;
   if (buyAffordable) c++;
   if (buySort !== 'str_desc') c++;
@@ -25153,8 +25241,8 @@ function countActiveMarketFilters() {
 function renderBuyView() {
   const uc = getUC();
   const [recLo, recHi] = getRecommendedStrRange(uc);
-  const strOptsMin = [45,48,50,53,55,58,60,63,65,68,70,75,80,85];
-  const strOptsMax = [53,55,58,60,63,65,68,70,75,80,85,90,95];
+  const strOptsMin = [45,48,50,53,55,58,60,63,65,68,70,75,80,85,90,95];
+  const strOptsMax = [53,55,58,60,63,65,68,70,75,80,85,90,95,99];
   const ensureOpt = (arr, val) => arr.includes(val) ? arr : [...arr, val].sort((a,b)=>a-b);
   const minOpts = ensureOpt(strOptsMin, buyMinStr);
   const maxOpts = ensureOpt(strOptsMax, buyMaxStr);
@@ -25369,7 +25457,7 @@ function execBuy(intl, cid, pid, total) {
       id: `${fromEuroClub.id}_r_${Date.now()}_${Math.floor(Math.random() * 999)}`,
       name: genYouthName(fromEuroClub), pos: p.pos, str: rStr, age: rAge,
       fit: 96, morale: 76, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0,
-      val: calcValue(rStr, rAge)
+      val: calcValue(rStr, rAge, p.pos)
     });
     syncEuroClubScorersFromSquad(fromEuroClub);
   } else if (intl) {
@@ -25395,7 +25483,7 @@ function execBuy(intl, cid, pid, total) {
       fc.squad.push({
         id:`${fc.id}_r_${Date.now()}_${Math.floor(Math.random()*999)}`, name:genYouthName(fc), pos:rPos, str:rStr, age:rAge,
         fit:96, morale:75, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
-        val:calcValue(rStr, rAge), sal:calcSalary(rStr, fc.lg)
+        val:calcValue(rStr, rAge, rPos), sal:calcSalary(rStr, fc.lg)
       });
     }
   }
@@ -25406,8 +25494,9 @@ function execBuy(intl, cid, pid, total) {
     name:p.name, pos:p.pos, str:p.str, age:p.age, fit:96, morale:80,
     lgGoals:p.lgGoals||0, euGoals:p.euGoals||0, assists:p.assists||0, apps:p.apps||0, yc:0, rc:0, listed:null,
     contract: 3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
-    val:calcValue(p.str, p.age), sal:calcSalary(p.str, uc.lg)
+    val:calcValue(p.str, p.age, p.pos), sal:calcSalary(p.str, uc.lg)
   };
+  markBoughtNow(newPlayer);
   uc.squad.push(newPlayer);
   if (typeof onlineCtx !== 'undefined' && onlineCtx.active && onlineCtx.role === 'guest') {
     onlineCtx.guestOps.push(intl ? { op:'buy_intl', pid } : { op:'buy_club', cid, pid, total });
@@ -25461,10 +25550,10 @@ function ensureAiTransfers() {
 }
 
 function calcLoanTerms(p) {
-  const val = p.val || calcValue(p.str, p.age);
+  const val = p.val || calcValue(p.str, p.age, p.pos);
   const step = val < 200000 ? 5000 : 25000;
   const fee = Math.max(10000, Math.round((val * 0.14) / step) * step);
-  const buyOption = Math.max(25000, Math.round((val * 1.02) / step) * step);
+  const buyOption = Math.max(25000, Math.round((val * 1.10) / step) * step);
   return { fee, buyOption };
 }
 
@@ -25483,7 +25572,7 @@ function execLoanIn(intl, cid, pid) {
     const idx = fromEuroLoan.squad.findIndex(x => x.id === pid);
     if (idx < 0) return;
     p = fromEuroLoan.squad[idx];
-    if (!p.val) p.val = calcValue(p.str, p.age);
+    if (!p.val) p.val = calcValue(p.str, p.age, p.pos);
     fromName = fromEuroLoan.name; fromId = fromEuroLoan.id;
     const lt = calcLoanTerms(p);
     if (uc.budget < lt.fee) { showToast('Zu wenig Budget für die Leihgebühr!'); return; }
@@ -25525,7 +25614,7 @@ function execLoanIn(intl, cid, pid) {
     name: p.name, pos: p.pos, str: p.str, age: p.age,
     fit: 96, morale: 80, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0, listed: null,
     contract: 1, inj: 0, injName: '', injIcon: '', ban: 0, negLockMd: -10, retiring: false,
-    val: p.val || calcValue(p.str, p.age),
+    val: p.val || calcValue(p.str, p.age, p.pos),
     sal: Math.max(500, Math.round(calcSalary(p.str, uc.lg) * 0.85 / 200) * 200),
     loanIn: { fromClubId: fromId, fromClubName: fromName, fee: lt.fee, buyOption: lt.buyOption, seasonsLeft: 1 }
   };
@@ -25555,6 +25644,7 @@ function exerciseLoanBuyOption(pid) {
       addLedgerEntry(`💰 Kaufoption ${p.name}`, -ko);
       trackClubRecordTransfer('buy', p, ko, fromClubName);
       delete p.loanIn;
+      markBoughtNow(p);
       p.contract = 3;
       p.sal = calcSalary(p.str, uc.lg);
       p.morale = Math.min(100, (p.morale || 76) + 8);
@@ -25597,7 +25687,7 @@ function openLoanOutModal(pid) {
     </div>
     <div class="flex-col" style="margin-bottom:8px;">
       ${picks.map(tc => {
-        const fee = Math.max(5000, Math.round((p.val * (0.05 + Math.random() * 0.04)) / 5000) * 5000);
+        const fee = Math.max(5000, Math.round(Math.min(p.val * (0.03 + Math.random() * 0.02), getClubMaxTransferSpend(tc)) / 5000) * 5000);
         const lShort = getLeagueShort(getClubLid(tc));
         return `
           <div class="stat-box flex-between" style="border-color:var(--green);">
@@ -25626,6 +25716,7 @@ function execLoanOut(pid, targetClubId, fee) {
   p.listed = null;
   state.offers = (state.offers || []).filter(o => o.pid !== pid);
   uc.budget += fee;
+  tc.budget = Math.max(0, (tc.budget || 0) - fee);
   ensureFinances().season.transfersNet += fee;
   addLedgerEntry(`🔄 Leihgebühr ${p.name} → ${tc.short}`, fee);
   ensureClubLoans(uc).push({
@@ -25687,7 +25778,7 @@ function progressLoanedOutPlayersAfterMatch(uc) {
       if (entry.strGain < 3 && p.str < 88 && Math.random() < devCh) {
         p.str++;
         entry.strGain++;
-        p.val = calcValue(p.str, p.age);
+        p.val = calcValue(p.str, p.age, p.pos);
         addNews('squad', '📈', `Leih-Fortschritt: ${p.name} verbessert sich auf ⚡${p.str}!`, `Starke Auftritte bei ${entry.toClubName} (${entry.apps} Sp / ${entry.goals} T) zahlen sich aus!`);
       }
     }
@@ -25797,7 +25888,7 @@ function runAiTransferTicker(maxMoves = 2, forceRun = false) {
     let deal = null;
     if (Math.random() < 0.45 && Array.isArray(state.intlMarket) && state.intlMarket.length > 40) {
       const iCands = state.intlMarket.filter(p =>
-        p.cat !== 'deadline' && p.val <= maxSpend && p.val >= (buyer.lg === 1 ? 3500000 : 400000) &&
+        p.cat !== 'deadline' && p.val <= maxSpend && p.val >= (buyer.lg === 1 ? 3500000 : buyer.lg === 2 ? 300000 : 150000) &&
         p.str >= bStr - 3 && p.str <= bStr + 5
       );
       if (iCands.length) {
@@ -25832,7 +25923,7 @@ function runAiTransferTicker(maxMoves = 2, forceRun = false) {
       ));
       for (const seller of sellers) {
         const pCands = seller.squad.filter(p =>
-          !p.retiring && p.val <= maxSpend && p.val >= (buyer.lg === 1 ? 2500000 : 300000) &&
+          !p.retiring && p.val <= maxSpend && p.val >= (buyer.lg === 1 ? 2500000 : buyer.lg === 2 ? 300000 : 150000) &&
           p.str >= bStr - 3 && p.str <= bStr + 5 &&
           (p.pos !== 'TW' || seller.squad.filter(x => x.pos === 'TW').length >= 2)
         );
@@ -26095,11 +26186,18 @@ function openListDialog(pid) {
   document.getElementById('modal-trade').classList.add('open');
 }
 function setListed(pid, t) { const p = getUC().squad.find(x=>x.id===pid); if (p) p.listed = t; closeModal('modal-trade'); saveGame(); renderCurrentTab(); }
+// Neuzugänge sind im selben Transferfenster unverkäuflich (sonst Gewinn durch Rabattkäufe)
+function isResaleLocked(p) {
+  const tw = getTransferWindowStatus();
+  return !!(p && p.boughtWin) && p.boughtWin === (tw.windowKey || `y${state.year}`);
+}
+function markBoughtNow(p) { p.boughtWin = getTransferWindowStatus().windowKey || `y${state.year}`; }
 function genOffers(pid) {
   const tw = getTransferWindowStatus();
   if (!tw.open) { showToast(`🔒 Verkäufe erst wieder ab ${fmtDateShortDe(tw.nextOpenIso)} möglich! (Transferliste vorbereiten erlaubt)`); return; }
   const uc = getUC(), p = uc.squad.find(x=>x.id===pid); if (!p || uc.squad.length <= 14) return;
   if (p.retiring) { showToast(`🏁 ${p.name} beendet seine Karriere — keine Kaufangebote mehr.`); return; }
+  if (isResaleLocked(p)) { showToast(`🤝 ${p.name} ist gerade erst gekommen — Angebote gibt es ab dem nächsten Transferfenster.`); return; }
   const n = 1 + Math.floor(Math.random() * 2);
   const mult = p.listed === '-15%' ? 0.85 : p.listed === '+20%' ? 1.12 : 1.0;
   const step = p.val < 150000 ? 5000 : 25000;
@@ -26142,12 +26240,18 @@ function getExpiringBosmanTargets(limit = 35) {
   return targets.sort((a, b) => (b.p.str || 0) - (a.p.str || 0)).slice(0, limit);
 }
 
+// Ablösefrei heißt nicht umsonst: Topspieler verlangen ein Handgeld nach Marktwert
+function getBosmanFee(p, lg) {
+  const v = p.val || calcValue(p.str, p.age, p.pos);
+  const raw = Math.max(calcSalary(p.str, lg) * 4, Math.min(v, 5000000) * 0.10 + Math.max(0, v - 5000000) * 0.30);
+  return Math.max(5000, Math.round(raw / 5000) * 5000);
+}
 function signBosmanPreContract(fromId, pid) {
   const uc = getUC(), fromC = state.clubs[fromId];
   if (!uc || !fromC) return;
   const p = (fromC.squad || []).find(x => x && x.id === pid);
   if (!p || p._bosmanSigned) return;
-  const signFee = Math.max(5000, Math.round(calcSalary(p.str, uc.lg) * 4));
+  const signFee = getBosmanFee(p, uc.lg);
   if (uc.budget < signFee) { showToast(`Zu wenig Budget für Handgeld (${fmtShort(signFee)})!`); return; }
   uc.budget -= signFee;
   const fnB = ensureFinances().season;
@@ -26186,7 +26290,7 @@ function renderBosmanView() {
     </div>` : ''}
     <div class="panel">
       <div class="panel-hdr"><span class="panel-title">📋 Bosman-Jagd: Auslaufende Verträge (0 € Ablöse)</span><span class="mono text-muted" style="font-size:10px;">${targets.length} Treffer</span></div>
-      <div class="mono text-muted" style="font-size:10px; margin-bottom:7px;">Spieler im letzten Vertragsjahr — per kleinem Handgeld (4 Wochengehälter) schon jetzt für den Sommer sichern!</div>
+      <div class="mono text-muted" style="font-size:10px; margin-bottom:7px;">Spieler im letzten Vertragsjahr — gegen ein Handgeld (je nach Marktwert) schon jetzt für den Sommer sichern!</div>
       <div style="display:flex; gap:5px; margin-bottom:6px; flex-wrap:wrap; align-items:center;">
         <input type="text" placeholder="Name oder Verein..." value="${escHtml(bosmanSearch)}" oninput="bosmanSearch=this.value; renderCurrentTab();" style="flex:1; min-width:140px;">
         <div style="display:flex; gap:3px; flex-wrap:wrap;">
@@ -26194,7 +26298,7 @@ function renderBosmanView() {
         </div>
       </div>
       ${targets.length ? targets.map(t => {
-        const fee = Math.max(5000, Math.round(calcSalary(t.p.str, uc.lg) * 4));
+        const fee = getBosmanFee(t.p, uc.lg);
         return `<div class="stat-box flex-between" style="margin-bottom:5px; gap:6px;">
           <div style="min-width:0; flex:1;">
             <div style="font-size:11.5px; font-weight:700;"><span class="pos-badge pos-${escHtml(t.p.pos)}">${getRole(t.p)}</span> ${escHtml(t.p.name)} <span class="text-gold mono">⚡${t.p.str}</span></div>
@@ -32510,8 +32614,8 @@ function concludeMatch() {
       Object.values(state.clubs).forEach(c => {
         if (c.id === uc.id) return;
         c.squad.forEach(p => {
-          if (p.age <= 23 && p.str < 92 && Math.random() < 0.14) { p.str++; p.val = calcValue(p.str, p.age); }
-          else if (p.age >= 33 && p.str > 50 && Math.random() < 0.12) { p.str--; p.val = calcValue(p.str, p.age); }
+          if (p.age <= 23 && p.str < 96 && Math.random() < (p.str >= 90 ? 0.04 : 0.14)) { p.str++; p.val = calcValue(p.str, p.age, p.pos); }
+          else if (p.age >= 33 && p.str > 50 && Math.random() < 0.12) { p.str--; p.val = calcValue(p.str, p.age, p.pos); }
         });
       });
     }
@@ -35729,14 +35833,14 @@ function _startNextSeasonImpl() {
             delete p.loanIn;
             p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.euYc=0; p.euBan=0; p.pokalBan=0; p.ban=0;
             p.inj=0; p.injName=''; p.injIcon=''; p.injRehabDone=false; p.negLockMd=-10; p.retiring=false; p.fit=96; p.contract=2;
-            p.val = calcValue(p.str, p.age); p.sal = calcSalary(p.str, parentC.lg);
+            p.val = calcValue(p.str, p.age, p.pos); p.sal = calcSalary(p.str, parentC.lg);
             parentC.squad.push(p);
             if (!humanClubIds.has(parentC.id)) optimizeAiStartingXI(parentC);
           } else if (parentEu && Array.isArray(parentEu.squad)) {
             delete p.loanIn;
             p.age++; p.lgGoals=0; p.euGoals=0; p.assists=0; p.apps=0; p.yc=0; p.euYc=0; p.euBan=0; p.pokalBan=0; p.ban=0;
             p.inj=0; p.injName=''; p.injIcon=''; p.injRehabDone=false; p.negLockMd=-10; p.retiring=false; p.fit=96;
-            p.val = calcValue(p.str, p.age);
+            p.val = calcValue(p.str, p.age, p.pos);
             parentEu.squad.push(p);
             syncEuroClubScorersFromSquad(parentEu);
           }
@@ -35753,7 +35857,7 @@ function _startNextSeasonImpl() {
         else if (p.age >= 31 && Math.random() < 0.25) p.str = Math.max(45, p.str - 1);
         else if (p.age <= 22 && p.str < 90 && Math.random() < 0.24) p.str++;
         p.retiring = false;
-        p.val = calcValue(p.str, p.age);
+        p.val = calcValue(p.str, p.age, p.pos);
         keptHuman.push(p);
       });
       c.squad = keptHuman;
@@ -35781,7 +35885,7 @@ function _startNextSeasonImpl() {
           lp.age++; lp.lgGoals=0; lp.euGoals=0; lp.assists=0; lp.apps=0; lp.yc=0; lp.fit=97;
           lp.inj=0; lp.injName=''; lp.injIcon=''; lp.injRehabDone=false; lp.ban=0; lp.pokalBan=0; lp.euYc=0; lp.euBan=0; lp.negLockMd=-10; lp.retiring=false; lp.listed=null;
           lp.contract = Math.max(1, (lp.contract || 2) - 1);
-          lp.val = calcValue(lp.str, lp.age);
+          lp.val = calcValue(lp.str, lp.age, lp.pos);
           lp.sal = calcSalary(lp.str, c.lg);
           c.squad.push(lp);
           retNames.push(`${lp.name} (⚡${lp.str}${entry.strGain>0?`, +${entry.strGain}`:''})`);
@@ -35810,7 +35914,7 @@ function _startNextSeasonImpl() {
           id:`${c.id}_em_${Date.now()}_${Math.floor(Math.random()*999)}`, name:genYouthName(c), pos:rPos, str:baseY, age:18,
           fit:98, morale:78, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
           contract:3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10, retiring:false,
-          val:calcValue(baseY, 18), sal:calcSalary(baseY, c.lg)
+          val:calcValue(baseY, 18, rPos), sal:calcSalary(baseY, c.lg)
         });
       }
       alignSquadToFormation(c, true);
@@ -35854,7 +35958,8 @@ function _startNextSeasonImpl() {
   });
 
   state.intlMarket = buildExtendedTransferMarket(state.year, state.clubs);
-  state.marketVer = 2;
+  state.marketVer = 3;
+  refillAiBudgets();
   const seed = state.year * 1337 + Math.floor(Math.random() * 999);
   state.pokal = buildPokalSeason(state.clubs, state.userClubId, seed);
   state.faCup = buildFaCupSeason(state.clubs, ensureEngPool(), seed + 17);
@@ -36176,6 +36281,43 @@ function repairPokalForeignClubsIfNeeded() {
   return changed || hasForeignInPots;
 }
 
+// KI-Vereine starten jede Saison mindestens mit ihrer Anfangskasse, sonst trocknet der Transfermarkt aus
+function refillAiBudgets() {
+  const human = new Set(ensureManagers().map(m => m.userClubId));
+  if (typeof onlineCtx !== 'undefined' && onlineCtx.active && onlineGetPartnerClubId()) human.add(onlineGetPartnerClubId());
+  const raw = {};
+  [DE_CLUBS_RAW, PL_CLUBS_RAW, ENG_CH_CLUBS_RAW, ES_CLUBS_RAW, ES_SEG_CLUBS_RAW, IT_CLUBS_RAW, IT_SERB_CLUBS_RAW].forEach(l => l.forEach(r => { raw[r[0]] = r; }));
+  const byLg = { 1:16000000, 2:6000000, 3:2000000, 4:700000, 5:250000 };
+  Object.values(state.clubs).forEach(c => {
+    if (!c || human.has(c.id)) return;
+    const r = raw[c.id], floor = r && r[1] === c.lg ? Math.max(r[6], 0) : (byLg[c.lg] || 250000);
+    c.budget = Math.max(c.budget || 0, floor);
+  });
+}
+// Spielstände vor dem neuen Marktwert: alles neu bewerten, in der ersten Saison auch die Stars einstufen
+function upgradeMarketToV3() {
+  const first = (state.year || 2026) === 2026;
+  const fix = (p, clubStr) => {
+    if (!p || typeof p.str !== 'number') return;
+    const st = first ? getStarRating(p.name, clubStr) : null;
+    if (st) { p.str = Math.max(p.str, st.str); p.age = st.age; }
+    p.val = calcValue(p.str, p.age, p.pos);
+    if (p.releaseClause) p.releaseClause = Math.max(50000, Math.round((p.val * 1.45) / 50000) * 50000);
+    if (p.loanIn) p.loanIn.buyOption = calcLoanTerms(p).buyOption;
+  };
+  [state.clubs, state.engPool, state.esPool, state.itPool].forEach(pool => Object.values(pool || {}).forEach(c => {
+    if (!c || !Array.isArray(c.squad)) return;
+    const cs = c.u23 ? 0 : getClubTargetStr(c);
+    c.squad.forEach(p => fix(p, cs));
+    (c.loanedOut || []).forEach(l => fix(l && l.player, cs));
+    (c.preContractsIn || []).forEach(x => fix(x && x.playerSnap, cs));
+  }));
+  Object.values(state.euroClubs || {}).forEach(ec => (ec && ec.squad || []).forEach(p => fix(p, ec.str || 76)));
+  (state.intlMarket || []).forEach(p => fix(p, p.cat === 'intl' ? 80 : 0));
+  state.offers = [];
+  (state.managers || []).forEach(m => { if (m && Array.isArray(m.offers)) m.offers = []; if (m && m.data && Array.isArray(m.data.offers)) m.data.offers = []; });
+  state.marketVer = 3;
+}
 function migrateStateIfNeeded() {
   if (!state || !state.clubs) return;
   let dirty = false;
@@ -36263,11 +36405,12 @@ function migrateStateIfNeeded() {
   if (!state.marketVer || state.marketVer < 2 || !Array.isArray(state.intlMarket) || state.intlMarket.length < 150) {
     state.intlMarket = buildExtendedTransferMarket(state.year || 2026, state.clubs);
     Object.values(state.clubs).forEach(c => {
-      if (Array.isArray(c.squad)) c.squad.forEach(p => { p.val = calcValue(p.str, p.age); });
+      if (Array.isArray(c.squad)) c.squad.forEach(p => { p.val = calcValue(p.str, p.age, p.pos); });
     });
     state.marketVer = 2;
     dirty = true;
   }
+  if (state.marketVer < 3) { upgradeMarketToV3(); dirty = true; }
   if (repairExistingSchedulesIfNeeded()) dirty = true;
   if (repairUefaNationalitiesIfNeeded()) dirty = true;
   if (state._retirePlanYear !== state.year) {
@@ -37088,7 +37231,7 @@ function onlineApplyPendingGuestSync() {
           fc.squad.push({
             id:`${fc.id}_r_${Date.now()}_${Math.floor(Math.random()*999)}`, name:genYouthName(fc), pos:rPos, str:rStr, age:rAge,
             fit:96, morale:75, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
-            val:calcValue(rStr, rAge), sal:calcSalary(rStr, fc.lg)
+            val:calcValue(rStr, rAge, rPos), sal:calcSalary(rStr, fc.lg)
           });
         }
       }
