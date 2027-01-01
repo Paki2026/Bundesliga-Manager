@@ -328,6 +328,22 @@
     margin: auto 0; box-shadow: 0 12px 32px rgba(0,0,0,0.92);
   }
 
+  /* Transferpoker */
+  .nk { font-size: 13px; display: flex; flex-direction: column; gap: 8px; }
+  .nk .btn { min-height: 42px; font-size: 13px; }
+  .nk-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; text-align: center; font-weight: 700; }
+  .nk-steps span { padding: 5px; border-radius: 6px; border: 1px solid var(--border, #334155); opacity: .6; }
+  .nk-steps .on { opacity: 1; border-color: var(--gold); color: var(--gold); } .nk-steps .done { opacity: 1; color: var(--green); }
+  .nk-name { font-size: 15px; overflow-wrap: anywhere; } .nk-sub { margin-top: 3px; opacity: .8; }
+  .nk details { margin-top: 6px; } .nk summary { cursor: pointer; padding: 6px 0; } .nk ul { margin: 0; padding: 0; list-style: none; line-height: 1.6; }
+  .nk-say { border: 1px solid var(--gold); border-radius: 4px 12px 12px 12px; padding: 9px 11px; line-height: 1.45; font-size: 14px; } .nk-say b { display: block; font-size: 12px; opacity: .75; }
+  .nk-say.bad { border-color: var(--red); } .nk-note { margin: 0; opacity: .8; line-height: 1.4; }
+  .nk-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .nk-row strong { text-align: right; } .nk-bid { margin-top: 4px; } .nk-bid strong { font-size: 16px; }
+  .nk input[type="range"] { min-height: 32px; } .nk-lbl { font-size: 12px; opacity: .8; margin-bottom: -4px; }
+  .nk-bar { flex: 0 1 180px; height: 9px; border-radius: 5px; background: rgba(148,163,184,.25); overflow: hidden; } .nk-bar i { display: block; height: 100%; }
+  .nk-opts { display: flex; gap: 6px; } .nk-opts .btn { flex: 1; padding-left: 4px; padding-right: 4px; }
+  #nk-foot { display: flex; flex-direction: column; gap: 8px; }
+
   /* Prominente 90-Minuten-Zeitleiste im Live-Spiel */
   .match-clock-badge {
     display: inline-flex; align-items: center; gap: 5px;
@@ -5997,7 +6013,7 @@ function generateDeadlinePanicOffers(windowKey) {
     if (state.offers.some(o => o.pid === p.id && o.deadline)) return;
     const step = p.val < 150000 ? 5000 : 25000;
     const mult = 1.10 + Math.random() * 0.12;
-    const price = Math.max(15000, Math.round((p.val * mult) / step) * step);
+    const price = Math.max(15000, Math.round(Math.min(getResaleCap(p), p.val * mult) / step) * step);
     const usedIds = new Set(state.offers.filter(o => o.pid === p.id && o.buyerClubId).map(o => o.buyerClubId));
     const pick = pickRealisticBuyerForPlayer(p, price, uc, usedIds, true);
     if (!pick) return;
@@ -7608,7 +7624,7 @@ function openEuroClubModal(cid) {
         .sort((a, b) => (b.str - a.str) || a.name.localeCompare(b.name))
         .map(p => {
           const val = p.val || calcValue(p.str, p.age, p.pos);
-          const fee = getBuyTotalPrice({ ...p, val }, true);
+          const fee = getBuyTotalPrice({ ...p, val }, true, ec);
           const owned = myNames.has((p.name || '').trim().toLowerCase());
           const canBuyNow = tw.open && !owned;
           return `<div class="player-row" style="cursor:default; padding:5.5px 7px;">
@@ -14354,7 +14370,7 @@ const MANAGER_STATE_FIELDS = [
   'userClubId','managerName','sponsor','sponsors','staff','staffMeta',
   'autoTraining','trainedThisWeek','lastTrainReport','subCfg',
   'uefaEarnings','offers','lastReport','fin','mkt','training',
-  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState','bmhDyn','priv','story','paperLog','paperLast','paperDuel','paperStory','paperPress','paperTips','paperArchive','paperCall'
+  'friendlies','trophies','autoCfg','news','lastNewspaper','careerStats','clubAllTime','youth','board','pkState','bmhDyn','priv','story','paperLog','paperLast','paperDuel','paperStory','paperPress','paperTips','paperArchive','paperCall','buyTalks'
 ];
 
 const AUTO_MODULES_DEF = [
@@ -24828,7 +24844,7 @@ function applyTrain(focus) {
 /* ==========================================================================
    TAB 3: TRANSFERS (KOMPLETT-ÜBERARBEITUNG: 5.700+ SPIELER, AB STÄRKE 48+, ALLE 5 LIGEN)
    ========================================================================== */
-function getBuyTotalPrice(p, isIntl) {
+function getBuyTotalPrice(p, isIntl, club = null) {
   if (p.cat === 'free' || p.c === 'FREE') return 0;
   if (p.cat === 'deadline') {
     const raw = p.val * 0.70;
@@ -24840,7 +24856,23 @@ function getBuyTotalPrice(p, isIntl) {
     const step = raw < 150000 ? 5000 : 25000;
     return Math.max(10000, Math.round(raw / step) * step);
   }
-  return isIntl ? Math.round((p.val * 1.05) / 5000) * 5000 : p.val;
+  const list = isIntl ? Math.round((p.val * 1.05) / 5000) * 5000 : p.val;
+  if (!club || !Array.isArray(club.squad)) return list;
+  const raw = list * getAskFactors(p, club).reduce((f, x) => f * x.f, 1);
+  const step = raw < 150000 ? 5000 : raw < 5000000 ? 25000 : raw < 50000000 ? 100000 : 500000;
+  return Math.max(10000, Math.round(raw / step) * step);
+}
+// Was die Forderung eines Vereins über oder unter den Marktwert bringt
+function getAskFactors(p, club) {
+  const out = [], rank = club.squad.reduce((n, x) => n + (x.str > p.str ? 1 : 0), 0);
+  if (rank < 3) out.push({ f:1.22, t:'Leistungsträger, den der Verein kaum hergeben will' });
+  else if (rank < 11) out.push({ f:1.06, t:'Stammspieler' });
+  else out.push({ f:0.95, t:'Sitzt meist auf der Bank' });
+  if (typeof p.contract === 'number') {
+    if (p.contract <= 1) out.push({ f:0.84, t:'Vertrag läuft bald aus' });
+    else if (p.contract >= 4) out.push({ f:1.08, t:'Langer Vertrag' });
+  }
+  return out;
 }
 
 function getRecommendedStrRange(uc) {
@@ -24940,7 +24972,7 @@ function collectTransferCandidates() {
       const fl = getPlayableClubCountry(c);
       c.squad.forEach(p => {
         if (isAlreadyMine(p)) return;
-        const fee = getBuyTotalPrice(p, false);
+        const fee = getBuyTotalPrice(p, false, c);
         list.push({ p, intl:false, cid:c.id, cl:c.name, short:c.short, lg:lgLbl, fl, fee, cat:'club' });
       });
     });
@@ -24958,7 +24990,7 @@ function collectTransferCandidates() {
         const nmKey = (p.name || '').trim().toLowerCase();
         if (nmKey) realEuroNames.add(nmKey);
         if (!p.val) p.val = calcValue(p.str, p.age, p.pos);
-        const fee = getBuyTotalPrice(p, true);
+        const fee = getBuyTotalPrice(p, true, ec);
         list.push({ p, intl:true, cid:ec.id, cl:ec.name, short:ec.name, lg:lgName, fl:ec.country || '🇪🇺', fee, cat:'euroclub' });
       });
     });
@@ -25147,6 +25179,10 @@ function renderMarketDetailPanel() {
               <span>${fmtDelta(deltaWeak)}</span>
             </div>` : ''}
         ` : `<div class="mono text-orange" style="font-size:10.5px;">Aktuell kein ${getRole(p)} im Kader!</div>`}
+        <div class="fin-line mono">
+          <span>Wechsellust</span>
+          ${(() => { const cx = getBuyContext(!!cur.intl, cur.cid, p.id); if (!cx) return ''; const l = getInterestLabel(getTransferInterest(p, cx.club, cx.cat).v); return `<strong style="color:${l[1]}">${l[0]}</strong>`; })()}
+        </div>
         <div class="fin-line mono">
           <span>Restbudget nach Kauf</span>
           <strong class="${remBudget>=0?'text-green':'text-red'}">${fmtShort(remBudget)}</strong>
@@ -25352,81 +25388,280 @@ function renderBuyView() {
     </div>`;
 }
 
-let pendingBuyNeg = null;
-function openBuyDialog(intl, cid, pid, negPrice = null, negTried = false) {
-  const uc = getUC();
-  const euroClub = (intl && cid && state.euroClubs && state.euroClubs[cid]) ? state.euroClubs[cid] : null;
+/* ---------- TRANSFERPOKER: ERST DER VEREIN, DANN DER SPIELER ---------- */
+let buyDraft = null; // offener Dialog: { intl, cid, pid, bid }, der Verhandlungsstand selbst steht in state.buyTalks
+
+function getBuyTalkWindow() {
+  const tw = getTransferWindowStatus();
+  return `${state.year}_${tw.windowKey || tw.phase}`;
+}
+function getLeagueMdNow() { const l = state.leagues[getClubLid(getUC())]; return l ? l.md : 0; }
+function ensureBuyTalks() {
+  const win = getBuyTalkWindow();
+  if (!state.buyTalks || typeof state.buyTalks !== 'object' || state.buyTalks.win !== win) state.buyTalks = { win, t:{} };
+  return state.buyTalks.t;
+}
+function getBuyContext(intl, cid, pid) {
   const p = getBuyCandidateByRef(intl, cid, pid);
-  if (!p) return;
+  if (!p) return null;
+  const euro = (intl && cid && state.euroClubs && state.euroClubs[cid]) ? state.euroClubs[cid] : null;
+  const club = euro || (intl ? null : state.clubs[cid]) || null;
+  const cat = euro ? 'intl' : (intl ? (p.cat || (p.c === 'FREE' ? 'free' : 'intl')) : 'club');
+  return { p, euro, club, cat, seller: club ? club.name : (p.cl || p.lg || 'Verein') };
+}
+
+// Wechsellust 0 bis 100: Wie gern käme der Spieler zu dir? Die Gründe werden im Dialog gezeigt.
+function getTransferInterest(p, club, cat) {
+  const uc = getUC(), why = [];
+  let v = 62;
+  const add = (n, t) => { n = Math.round(n); if (n) { v += n; why.push({ n, t }); } };
+  const my = getTeamStr(uc.id), d = p.str - my;
+  if (d > 3) add(-(d - 3) * 7, `Spielt ${d} Stärkepunkte über deinem Team`);
+  else if (d < -2) add(Math.min(8, -d), 'Dein Team ist ein Aufstieg für ihn');
+  if (club) {
+    const his = club.squad && state.clubs[club.id] ? getTeamStr(club.id) : (club.str || my), c = my - his;
+    if (Math.abs(c) >= 2) add(Math.max(-18, Math.min(14, c * 2)), c > 0 ? 'Du bist stärker als sein Verein' : 'Sein Verein ist stärker als deiner');
+    if (club.lg && club.lg < uc.lg) add(-10 * (uc.lg - club.lg), 'Er müsste in eine tiefere Liga');
+    else if (club.lg && club.lg > uc.lg) add(8, 'Du spielst in einer höheren Liga');
+  }
+  const eu = getUserUefaComp();
+  if (eu === 'ucl') add(8, 'Champions League'); else if (eu) add(4, 'Europapokal');
+  const rivals = (uc.squad || []).slice(0, 11).filter(x => x.pos === p.pos && x.str >= p.str).length;
+  if (rivals >= 3) add(-8, 'Starke Konkurrenz auf seiner Position');
+  else if (!rivals) add(6, 'Er wäre sofort Stammspieler');
+  const tbl = getLeagueMdNow() >= 6 ? getUserRank() : 0;
+  if (tbl && tbl <= 3) add(5, 'Du spielst oben mit');
+  else if (tbl && tbl >= getStandings(getClubLid(uc)).length - 2) add(-8, 'Du steckst im Abstiegskampf');
+  if (cat === 'free') add(12, 'Er sucht einen Verein');
+  else if (cat === 'bargain' || cat === 'deadline') add(8, 'Er will unbedingt weg');
+  return { v: Math.max(0, Math.min(95, Math.round(v))), why };
+}
+const MIN_TRANSFER_INTEREST = 15;
+function getInterestLabel(v) {
+  return v < MIN_TRANSFER_INTEREST ? ['Kein Interesse', 'var(--red)'] : v < 38 ? ['Sehr skeptisch', 'var(--orange)'] : v < 62 ? ['Offen für Gespräche', 'var(--gold)'] : ['Will zu dir', 'var(--green)'];
+}
+function getTransferDesiredSalary(p, lg, interest) {
+  const ageMod = p.age <= 23 ? 1.08 : p.age >= 33 ? 0.85 : 1;
+  const goalMod = ((p.lgGoals || 0) + (p.euGoals || 0)) >= 10 ? 1.12 : 1;
+  return Math.max(500, Math.round(calcSalary(p.str, lg) * ageMod * goalMod * (interest < 38 ? 1.2 : interest < 62 ? 1.08 : 1) / 200) * 200);
+}
+function getTransferAcceptChance(pl, p) {
+  let c = pl.interest + (pl.sal / Math.max(500, pl.desired) - 1) * 170 + 8;
+  c += pl.bonusW === 10 ? 18 : pl.bonusW === 4 ? 9 : 0;
+  if (p.age >= 30) c += pl.years >= 3 ? 8 : pl.years === 1 ? -10 : 0;
+  else if (p.age <= 23) c += pl.years >= 5 ? -8 : pl.years === 1 ? -6 : 0;
+  return Math.max(3, Math.min(98, Math.round(c)));
+}
+
+function getBuyTalk(ctx, intl, cid, pid) {
+  const talks = ensureBuyTalks(), key = `${intl ? 'i' : 'c'}:${cid || ''}:${pid}`;
+  let t = talks[key];
+  if (t && t.status === 'broken' && getLeagueMdNow() >= t.untilMd) t = null;
+  if (!t) {
+    const ask = getBuyTotalPrice(ctx.p, intl && ctx.cat === 'intl', ctx.club);
+    const hard = ctx.cat === 'deadline' || ctx.cat === 'bargain' ? 0.94 : 0.84 + Math.random() * 0.1;
+    t = { ask, ask0:ask, min:Math.round(ask * hard), bid:0, round:0, mood:100, status: ctx.cat === 'free' ? 'agreed' : 'open', fee:0, line:'', pl:null };
+  }
+  return { talks, key, t };
+}
+function storeBuyTalk(r) { r.talks[r.key] = r.t; }
+function getBidStep(v) { return v < 150000 ? 5000 : v < 5000000 ? 25000 : v < 50000000 ? 100000 : 500000; }
+
+function openBuyDialog(intl, cid, pid) {
+  const uc = getUC(), ctx = getBuyContext(intl, cid, pid);
+  if (!ctx) return;
+  const p = ctx.p;
   if (uc.squad.some(x => x.id === p.id || (x.name||'').trim().toLowerCase() === (p.name||'').trim().toLowerCase())) {
     showToast(`⚠️ ${p.name} spielt bereits in deinem Kader!`);
     return;
   }
-  const pCat = euroClub ? 'intl' : (intl ? (p.cat || (p.c === 'FREE' ? 'free' : 'intl')) : 'club');
   const tw = getTransferWindowStatus();
-  if (!tw.open && pCat !== 'free') {
+  if (!tw.open && ctx.cat !== 'free') {
     showToast(`🔒 Transferfenster geschlossen! Öffnet am ${fmtDateShortDe(tw.nextOpenIso)} (Vereinslose frei).`);
     return;
   }
-  const baseTotal = getBuyTotalPrice(p, intl && pCat === 'intl');
-  const total = negPrice !== null ? negPrice : baseTotal;
-  const salHere = calcSalary(p.str, uc.lg);
-  const fromLbl = euroClub
-    ? `${euroClub.country || '🇪🇺'} ${euroClub.name} (${getForeignLeagueNameForClub(euroClub)})`
-    : (intl ? `${p.fl} ${p.cl} (${p.lg})` : `🇩🇪 ${state.clubs[cid].name} (${getLeagueShort(getClubLid(state.clubs[cid]))})`);
-  const feeNote = pCat === 'free'
-    ? '<span class="text-green">Ablösefrei (0 €)</span>'
-    : pCat === 'deadline'
-      ? `${fmtEuro(total)} <span class="text-red">(⏰ Deadline Day -30%!)</span>`
-    : pCat === 'bargain'
-      ? `${fmtEuro(total)} <span class="text-green">(Transferliste -20%)</span>`
-      : (intl ? `${fmtEuro(total)} <span class="text-muted">(inkl. 5% Gebühr)</span>` : fmtEuro(total));
-  pendingBuyNeg = { intl, cid, pid, baseTotal };
-
-  document.getElementById('trade-modal-title').textContent = pCat === 'free' ? '🆓 Ablösefrei verpflichten' : '🤝 Spieler verpflichten';
-  document.getElementById('trade-modal-content').innerHTML = `
-    <div class="stat-box" style="margin-bottom:9px;">
-      <div style="font-weight:800; color:var(--gold); font-size:13.5px;">${p.name} <span class="pos-badge pos-${p.pos}" style="margin-left:4px;">${getRole(p)}</span> ⚡${p.str}</div>
-      <div class="mono text-muted" style="font-size:10.5px; margin-top:3px;">${fromLbl} • ${p.age} Jahre</div>
-      <div class="mono" style="font-size:11px; margin-top:6px; line-height:1.55;">
-        Marktwert: ${fmtEuro(p.val)}<br>
-        Ablöse: <strong class="text-gold">${feeNote}</strong><br>
-        Gehalt (${LEAGUE_SHORT[uc.lg]}): <strong>${fmtEuro(salHere)}/W</strong><br>
-        Kontostand danach: <strong class="${uc.budget-total<0?'text-red':'text-green'}">${fmtEuro(uc.budget - total)}</strong> • Kader: ${uc.squad.length}/30
-      </div>
-    </div>
-    ${uc.squad.length >= 30 ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--red); color:var(--red); font-size:11px;">⚠️ <strong>Kader voll (30/30):</strong> Verkaufe zuerst einen Spieler unter <em>💰 Verkaufen</em>, bevor du jemanden verpflichtest.</div>` : ''}
-    ${total > 0 && uc.budget < total ? `<div class="stat-box" style="margin-bottom:7px; border-color:var(--orange); color:var(--orange); font-size:11px;">⚠️ <strong>Zu wenig Guthaben:</strong> Es fehlen ${fmtShort(total - uc.budget)}. Verhandle die Ablöse oder nimm im Büro unter <em>🏦 Finanzen</em> einen Kredit auf.</div>` : ''}
-    ${pCat !== 'free' && !negTried ? `<button class="btn btn-sm btn-blue btn-block" style="margin-bottom:6px;" onclick="negotiateBuyPrice()">💬 Ablöse verhandeln (-12% bieten)</button>` : ''}
-    ${(() => {
-      if (pCat === 'free') return '';
-      const lt = calcLoanTerms(p);
-      const canLoan = uc.squad.length < 30 && uc.budget >= lt.fee;
-      const loanReason = uc.squad.length >= 30 ? ' (Kader voll 30/30)' : uc.budget < lt.fee ? ` (fehlt ${fmtShort(lt.fee - uc.budget)})` : '';
-      return `<button class="btn btn-sm btn-gold btn-block" style="margin-bottom:7px;" ${canLoan?'':'disabled'} onclick="execLoanIn(${!!intl},'${String(cid||'').replace(/'/g,"\\'")}','${String(pid).replace(/'/g,"\\'")}')">🔄 1 Saison ausleihen (${fmtShort(lt.fee)} Gebühr • KO ${fmtShort(lt.buyOption)})${loanReason}</button>`;
-    })()}
-    <div class="grid-2">
-      <button class="btn" onclick="closeModal('modal-trade')">Abbrechen</button>
-      <button class="btn btn-green" ${(total>0&&uc.budget<total)||uc.squad.length>=30?'disabled':''} onclick="execBuy(${!!intl},'${String(cid||'').replace(/'/g,"\\'")}','${String(pid).replace(/'/g,"\\'")}',${total})">${pCat==='free'?'Verpflichten (0 €) ✓':'Kaufen ✓'}</button>
-    </div>`;
+  if (!intl && typeof onlineCtx !== 'undefined' && onlineCtx.active && cid === onlineGetPartnerClubId()) {
+    showToast('⚠️ Dieser Spieler gehört deinem Online-Mitspieler!');
+    return;
+  }
+  if (!p.val) p.val = calcValue(p.str, p.age, p.pos);
+  buyDraft = { intl:!!intl, cid, pid, bid:0 };
+  renderBuyDialog();
   document.getElementById('modal-trade').classList.add('open');
 }
 
-function negotiateBuyPrice() {
-  if (!pendingBuyNeg) return;
-  const { intl, cid, pid, baseTotal } = pendingBuyNeg;
-  if (Math.random() < 0.58) {
-    const step = baseTotal < 150000 ? 5000 : 25000;
-    const disc = Math.max(10000, Math.round((baseTotal * 0.88) / step) * step);
-    showToast(`✅ Preis gedrückt auf ${fmtShort(disc)}!`);
-    openBuyDialog(intl, cid, pid, disc, true);
-  } else {
-    showToast('❌ Verein bleibt stur beim geforderten Preis.');
-    openBuyDialog(intl, cid, pid, baseTotal, true);
+function renderBuyDialog() {
+  if (!buyDraft) return;
+  const { intl, cid, pid } = buyDraft, uc = getUC(), ctx = getBuyContext(intl, cid, pid);
+  if (!ctx) { closeModal('modal-trade'); return; }
+  const { p, club, cat, euro } = ctx, t = getBuyTalk(ctx, intl, cid, pid).t;
+  const int = getTransferInterest(p, club, cat), [intTxt, intCol] = getInterestLabel(int.v);
+  const full = uc.squad.length >= 30, noWay = int.v < MIN_TRANSFER_INTEREST;
+  const from = cat === 'free' ? 'Vereinslos' : club ? `${euro ? (euro.country || '🇪🇺') : getPlayableClubCountry(club)} ${club.name}` : `${p.fl || ''} ${ctx.seller}`;
+  const step = t.status === 'agreed' ? 2 : 1;
+  let body = '';
+  if (noWay) body = `<div class="nk-say bad"><b>Berater</b>„${escHtml(p.name)} kann sich einen Wechsel zu euch im Moment nicht vorstellen.“</div>`;
+  else if (t.status === 'broken') body = `<div class="nk-say bad"><b>${t.byPlayer ? 'Berater' : 'Sportchef'}</b>${escHtml(t.line)}</div><p class="nk-note">Gesprochen wird frühestens wieder nach Spieltag ${t.untilMd}.</p>`;
+  else if (step === 1) body = renderClubTalk(t, ctx, uc);
+  else body = renderPlayerTalk(t, ctx, uc, int);
+
+  let loan = '';
+  if (cat !== 'free' && t.status !== 'broken' && step === 1 && !noWay) {
+    const lt = calcLoanTerms(p), why = full ? 'Kader voll' : uc.budget < lt.fee ? `es fehlen ${fmtShort(lt.fee - uc.budget)}` : '';
+    loan = `<button class="btn btn-sm btn-block nk-loan" ${why ? 'disabled' : ''} onclick="execLoanIn(${intl},buyDraft.cid,buyDraft.pid)">🔄 Lieber 1 Saison leihen: ${fmtShort(lt.fee)}${why ? ` (${why})` : ''}</button>`;
   }
+  document.getElementById('trade-modal-title').textContent = cat === 'free' ? '🆓 Ablösefrei verpflichten' : step === 1 ? '🤝 Ablöse verhandeln' : '✍️ Spieler überzeugen';
+  document.getElementById('trade-modal-content').innerHTML = `<div class="nk">
+    ${cat === 'free' ? '' : `<div class="nk-steps"><span class="${step === 1 ? 'on' : 'done'}">${step === 1 ? '1' : '✓'} Verein</span><span class="${step === 2 ? 'on' : ''}">2 Spieler</span></div>`}
+    <div class="stat-box nk-head">
+      <div class="nk-name"><span class="pos-badge pos-${p.pos}">${getRole(p)}</span> <strong>${escHtml(p.name)}</strong> <span class="text-gold mono">⚡${p.str}</span></div>
+      <div class="nk-sub">${escHtml(from)}, ${p.age} Jahre, Marktwert ${fmtShort(p.val)}</div>
+      <details ${buyDraft.why ? 'open' : ''} ontoggle="if(buyDraft) buyDraft.why=this.open"><summary>Wechsellust: <strong style="color:${intCol}">${intTxt}</strong></summary>
+        <ul>${int.why.map(w => `<li><span class="${w.n > 0 ? 'text-green' : 'text-red'}">${w.n > 0 ? '▲' : '▼'}</span> ${w.t}</li>`).join('') || '<li>Keine Besonderheiten</li>'}</ul></details>
+    </div>
+    ${full ? '<div class="nk-say bad"><b>Kader voll (30/30)</b>Verkaufe zuerst einen Spieler.</div>' : ''}
+    ${body}${loan}
+    <button class="btn btn-block" onclick="closeModal('modal-trade')">${noWay || t.status === 'broken' ? 'Schließen' : 'Später weiterreden'}</button>
+  </div>`;
 }
 
-function execBuy(intl, cid, pid, total) {
+function renderClubTalk(t, ctx, uc) {
+  const last = t.round >= 3, step = getBidStep(t.ask0);
+  const lo = Math.max(Math.round(t.ask0 * 0.5 / step) * step, t.bid || 0), hi = t.ask;
+  if (!buyDraft.bid || buyDraft.bid < lo || buyDraft.bid > hi) buyDraft.bid = Math.max(lo, Math.min(hi, t.bid ? Math.round((t.bid + t.ask) / 2 / step) * step : Math.round(t.ask * 0.88 / step) * step));
+  const why = ctx.club && t.round === 0 ? getAskFactors(ctx.p, ctx.club).map(x => x.t).join('. ') + '.' : '';
+  const moodCol = t.mood > 60 ? 'var(--green)' : t.mood > 30 ? 'var(--gold)' : 'var(--red)';
+  const noCash = uc.budget < t.ask;
+  return `
+    <div class="nk-say"><b>Sportchef, ${escHtml(ctx.seller)}</b>${t.line ? escHtml(t.line) : `„Unter ${fmtShort(t.ask)} geben wir ihn nicht her.“`}</div>
+    ${why ? `<p class="nk-note">${why}</p>` : ''}
+    <div class="nk-row"><span>Forderung</span><strong class="text-gold mono">${fmtShort(t.ask)}</strong></div>
+    <div class="nk-row"><span>Deine Kasse</span><strong class="mono ${noCash ? 'text-red' : ''}">${fmtShort(uc.budget)}</strong></div>
+    <div class="nk-row"><span>Geduld</span><span class="nk-bar"><i style="width:${Math.max(4, t.mood)}%; background:${moodCol}"></i></span></div>
+    ${last ? '<p class="nk-note">Das ist das letzte Wort des Vereins.</p>' : hi - lo >= step ? `
+    <div class="nk-row nk-bid"><span>Dein Gebot (Runde ${t.round + 1} von 3)</span><strong id="nk-bid-val" class="mono">${fmtShort(buyDraft.bid)}</strong></div>
+    <input type="range" aria-label="Dein Gebot" min="${lo}" max="${hi}" step="${step}" value="${buyDraft.bid}" oninput="buyDraft.bid=Number(this.value); nkSyncBid();">
+    <button id="nk-bid-btn" class="btn btn-gold btn-block" ${uc.budget < buyDraft.bid ? 'disabled' : ''} onclick="submitClubBid()">${uc.budget < buyDraft.bid ? 'Zu wenig Geld' : 'Gebot abgeben'}</button>` : ''}
+    <button class="btn btn-green btn-block" ${noCash ? 'disabled' : ''} onclick="acceptClubAsk()">${noCash ? `Forderung zahlen (es fehlen ${fmtShort(t.ask - uc.budget)})` : `Forderung zahlen: ${fmtShort(t.ask)}`}</button>`;
+}
+function nkSyncBid() {
+  const v = document.getElementById('nk-bid-val'), b = document.getElementById('nk-bid-btn'), poor = getUC().budget < buyDraft.bid;
+  if (v) v.textContent = fmtShort(buyDraft.bid);
+  if (b) { b.disabled = poor; b.textContent = poor ? 'Zu wenig Geld' : 'Gebot abgeben'; }
+}
+function _withBuyTalk(fn) {
+  if (!buyDraft) return;
+  const { intl, cid, pid } = buyDraft, ctx = getBuyContext(intl, cid, pid);
+  if (!ctx) { closeModal('modal-trade'); return; }
+  const r = getBuyTalk(ctx, intl, cid, pid);
+  storeBuyTalk(r);
+  fn(r.t, ctx);
+  saveGame();
+}
+function acceptClubAsk() {
+  _withBuyTalk(t => { if (t.status !== 'open' || getUC().budget < t.ask) return; t.status = 'agreed'; t.fee = t.ask; });
+  renderBuyDialog();
+}
+function submitClubBid() {
+  _withBuyTalk((t, ctx) => {
+    const bid = buyDraft.bid;
+    if (t.status !== 'open' || t.round >= 3 || !(bid > 0) || getUC().budget < bid) return;
+    const pick = a => a[Math.floor(Math.random() * a.length)], step = getBidStep(t.ask0);
+    t.round++; t.bid = bid;
+    const agree = () => { t.status = 'agreed'; t.fee = bid; showToast(`🤝 Einig mit ${ctx.seller}: ${fmtShort(bid)}`); };
+    if (bid >= t.ask) return agree();
+    // Über der Schmerzgrenze wird der Verein mit jeder Runde eher schwach
+    if (bid >= t.min && Math.random() < 0.3 + t.round * 0.2 + (bid - t.min) / Math.max(1, t.ask0 - t.min) * 0.4) return agree();
+    const rel = bid / t.ask0;
+    t.mood -= rel < 0.65 ? 60 : rel < 0.75 ? 38 : rel < 0.84 ? 22 : 12;
+    if (t.mood <= 0) {
+      t.status = 'broken'; t.untilMd = getLeagueMdNow() + 3;
+      t.line = pick(['„So nicht. Ruf mich erst wieder an, wenn du es ernst meinst.“', '„Das Gespräch ist beendet. Der Junge bleibt.“']);
+      return;
+    }
+    // Entgegenkommen nur bei ernsthaften Geboten
+    const give = rel < 0.65 ? 0 : rel < 0.75 ? 0.15 : 0.45;
+    t.ask = Math.max(Math.ceil(Math.max(t.min, bid) / step) * step, Math.round((t.ask - (t.ask - t.min) * give) / step) * step);
+    if (t.round >= 3) t.line = `„Mein letztes Wort: ${fmtShort(t.ask)}. Ja oder nein?“`;
+    else if (rel < 0.65) t.line = pick(['„Soll das ein Witz sein? Dafür bekommst du nicht mal seine Schuhe.“', '„Ich tue so, als hätte ich das nicht gehört.“']);
+    else if (rel < 0.84) t.line = pick([`„Da fehlt noch einiges. Bei ${fmtShort(t.ask)} reden wir.“`, `„Zu wenig. ${fmtShort(t.ask)} müssen es schon sein.“`]);
+    else t.line = pick([`„Wir kommen uns näher. ${fmtShort(t.ask)}, dann hast du ihn.“`, `„Leg noch etwas drauf. ${fmtShort(t.ask)} wären fair.“`]);
+  });
+  buyDraft.bid = 0;
+  renderBuyDialog();
+}
+
+function renderPlayerTalk(t, ctx, uc, int) {
+  const p = ctx.p;
+  if (!t.pl) {
+    const desired = getTransferDesiredSalary(p, uc.lg, int.v);
+    t.pl = { interest:int.v, desired, sal:desired, years:p.age >= 32 ? 2 : 3, bonusW:0, tries:0, line:'' };
+  }
+  const pl = t.pl, lo = Math.max(500, Math.round(pl.desired * 0.75 / 200) * 200), hi = Math.round(pl.desired * 1.6 / 200) * 200;
+  return `
+    <div class="nk-row"><span>${ctx.cat === 'free' ? 'Ablöse' : `Einig mit ${escHtml(ctx.seller)}`}</span><strong class="text-green mono">${t.fee ? fmtShort(t.fee) : '0 €'}</strong></div>
+    <div class="nk-say"><b>Berater von ${escHtml(p.name)}</b>${pl.line ? escHtml(pl.line) : `„${fmtEuro(pl.desired)} pro Woche, dann reden wir gern weiter.“`}</div>
+    <div class="nk-row nk-bid"><span>Gehalt pro Woche</span><strong id="nk-sal" class="mono text-gold">${fmtEuro(pl.sal)}</strong></div>
+    <input type="range" aria-label="Gehalt pro Woche" min="${lo}" max="${hi}" step="200" value="${pl.sal}" oninput="nkSetPlayer('sal', Number(this.value))">
+    <div class="nk-lbl">Vertrag in Jahren</div>
+    <div class="nk-opts">${[1,2,3,4,5].map(y => `<button class="btn btn-sm ${pl.years === y ? 'btn-gold' : ''}" aria-pressed="${pl.years === y}" onclick="nkSetPlayer('years',${y})">${y}</button>`).join('')}</div>
+    <div class="nk-lbl">Handgeld</div>
+    <div class="nk-opts">${[0,4,10].map(b => `<button class="btn btn-sm ${pl.bonusW === b ? 'btn-gold' : ''}" aria-pressed="${pl.bonusW === b}" onclick="nkSetPlayer('bonusW',${b})">${b ? fmtShort(b * pl.desired) : 'Keins'}</button>`).join('')}</div>
+    <div id="nk-foot">${renderPlayerTalkFoot(t, p, uc)}</div>`;
+}
+function renderPlayerTalkFoot(t, p, uc) {
+  const pl = t.pl, c = getTransferAcceptChance(pl, p), total = t.fee + pl.bonusW * pl.desired, lack = total - uc.budget;
+  const col = c >= 75 ? 'var(--green)' : c >= 48 ? 'var(--gold)' : 'var(--red)';
+  return `<div class="nk-row"><span>Chance auf ein Ja</span><strong class="mono" style="color:${col}">${c} %</strong></div>
+    <div class="nk-row"><span>Kasse nach dem Wechsel</span><strong class="mono ${lack > 0 ? 'text-red' : ''}">${fmtShort(uc.budget - total)}</strong></div>
+    <button class="btn btn-green btn-block" ${lack > 0 || uc.squad.length >= 30 ? 'disabled' : ''} onclick="submitPlayerOffer()">${lack > 0 ? `Es fehlen ${fmtShort(lack)}` : pl.tries ? 'Letztes Angebot vorlegen' : 'Angebot vorlegen'}</button>`;
+}
+function nkSetPlayer(k, v) {
+  _withBuyTalkDraft(t => { t.pl[k] = v; });
+  if (k !== 'sal') { renderBuyDialog(); return; }
+  const r = getBuyTalkOfDraft(), e = document.getElementById('nk-sal'), f = document.getElementById('nk-foot');
+  if (e) e.textContent = fmtEuro(v);
+  if (f && r) f.innerHTML = renderPlayerTalkFoot(r.t, r.ctx.p, getUC());
+}
+function getBuyTalkOfDraft() {
+  if (!buyDraft) return null;
+  const ctx = getBuyContext(buyDraft.intl, buyDraft.cid, buyDraft.pid);
+  return ctx ? { ctx, ...getBuyTalk(ctx, buyDraft.intl, buyDraft.cid, buyDraft.pid) } : null;
+}
+function _withBuyTalkDraft(fn) { const r = getBuyTalkOfDraft(); if (r) { if (!r.t.pl) initPlayerTalk(r); storeBuyTalk(r); fn(r.t); } }
+function initPlayerTalk(r) { renderPlayerTalk(r.t, r.ctx, getUC(), getTransferInterest(r.ctx.p, r.ctx.club, r.ctx.cat)); }
+function submitPlayerOffer() {
+  let deal = null;
+  _withBuyTalk((t, ctx) => {
+    if (t.status !== 'agreed') return;
+    if (!t.pl) initPlayerTalk({ t, ctx });
+    const pl = t.pl, bonus = pl.bonusW * pl.desired;
+    if (getUC().budget < t.fee + bonus || getUC().squad.length >= 30) return;
+    const c = getTransferAcceptChance(pl, ctx.p);
+    if ((pl.deal && pl.sal >= pl.deal && pl.bonusW >= pl.dealB && pl.years === pl.dealY) || Math.random() * 100 < c) { deal = { fee:t.fee, sal:pl.sal, contract:pl.years, bonus }; return; }
+    pl.tries++;
+    if (pl.tries >= 2 || c < 25) {
+      t.status = 'broken'; t.byPlayer = true; t.untilMd = getLeagueMdNow() + 3;
+      t.line = c < 25 ? '„Das ist eine Beleidigung. Wir gehen.“' : '„Wir haben uns anders entschieden. Er bleibt, wo er ist.“';
+      return;
+    }
+    // Skeptische Spieler geben keine sichere Zusage, das zweite Angebot entscheidet
+    if (pl.interest < 38) { pl.line = '„Er zögert noch. Ein Angebot hören wir uns noch an, dann entscheidet er.“'; return; }
+    // Gegenangebot: zu diesen Bedingungen sagt er sicher zu
+    const extra = Math.max(0.06, (92 - pl.interest) / 170);
+    pl.deal = Math.min(Math.round(pl.desired * 1.6 / 200) * 200, Math.ceil(Math.max(pl.sal * 1.04, pl.desired * (1 + Math.min(0.5, extra * 0.8))) / 200) * 200);
+    pl.sal = pl.deal; pl.dealB = pl.bonusW; pl.dealY = pl.years;
+    pl.line = `„Bei ${fmtEuro(pl.deal)} pro Woche unterschreibt er sofort. Sonst sind wir weg.“`;
+  });
+  if (deal) {
+    const d = buyDraft;
+    execBuy(d.intl, d.cid, d.pid, deal.fee, deal);
+    return;
+  }
+  renderBuyDialog();
+}
+
+function execBuy(intl, cid, pid, total, deal = null) {
   const uc = getUC();
   const twCheck = getTransferWindowStatus();
   if (!twCheck.open) {
@@ -25436,7 +25671,8 @@ function execBuy(intl, cid, pid, total) {
   }
   if (uc.squad.length >= 30) { showToast('Kader voll (max. 30 Spieler)!'); return; }
   if (!Number.isFinite(total) || total < 0) { showToast('⚠️ Ungültiger Kaufbetrag!'); return; }
-  if (total > 0 && uc.budget < total) { showToast('Zu wenig Budget!'); return; }
+  const signBonus = deal ? Math.max(0, deal.bonus || 0) : 0;
+  if (total + signBonus > 0 && uc.budget < total + signBonus) { showToast('Zu wenig Budget!'); return; }
   if (!intl && typeof onlineCtx !== 'undefined' && onlineCtx.active) {
     const partnerCid = onlineGetPartnerClubId();
     if (partnerCid && cid === partnerCid) {
@@ -25493,9 +25729,17 @@ function execBuy(intl, cid, pid, total) {
     id:`${uc.id}_b_${Date.now()}_${Math.floor(Math.random()*999)}`,
     name:p.name, pos:p.pos, str:p.str, age:p.age, fit:96, morale:80,
     lgGoals:p.lgGoals||0, euGoals:p.euGoals||0, assists:p.assists||0, apps:p.apps||0, yc:0, rc:0, listed:null,
-    contract: 3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
-    val:calcValue(p.str, p.age, p.pos), sal:calcSalary(p.str, uc.lg)
+    contract: deal ? deal.contract : 3, inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
+    val:calcValue(p.str, p.age, p.pos), sal: deal ? deal.sal : calcSalary(p.str, uc.lg)
   };
+  if (signBonus > 0) {
+    uc.budget -= signBonus;
+    const fnB = ensureFinances().season;
+    fnB.bonusExp = (fnB.bonusExp || 0) + signBonus; fnB.exp += signBonus;
+    addLedgerEntry(`✍️ Handgeld ${p.name}`, -signBonus);
+  }
+  if (state.buyTalks && state.buyTalks.t) delete state.buyTalks.t[`${intl ? 'i' : 'c'}:${cid || ''}:${pid}`];
+  newPlayer.paid = { fee:total + signBonus, val:newPlayer.val, year:state.year };
   markBoughtNow(newPlayer);
   uc.squad.push(newPlayer);
   if (typeof onlineCtx !== 'undefined' && onlineCtx.active && onlineCtx.role === 'guest') {
@@ -25566,6 +25810,8 @@ function execLoanIn(intl, cid, pid) {
     const partnerCid = onlineGetPartnerClubId();
     if (partnerCid && cid === partnerCid) { showToast('⚠️ Dieser Spieler gehört deinem Online-Mitspieler!'); return; }
   }
+  const loanCtx = getBuyContext(intl, cid, pid);
+  if (loanCtx && getTransferInterest(loanCtx.p, loanCtx.club, loanCtx.cat).v < MIN_TRANSFER_INTEREST) { showToast(`${loanCtx.p.name} hat kein Interesse an einem Wechsel zu dir.`); return; }
   let p = null, fromName = 'Ausland', fromId = null;
   const fromEuroLoan = (intl && cid && state.euroClubs && state.euroClubs[cid]) ? state.euroClubs[cid] : null;
   if (fromEuroLoan && Array.isArray(fromEuroLoan.squad)) {
@@ -26191,6 +26437,11 @@ function isResaleLocked(p) {
   const tw = getTransferWindowStatus();
   return !!(p && p.boughtWin) && p.boughtWin === (tw.windowKey || `y${state.year}`);
 }
+// Wer in derselben Saison wieder verkauft, bekommt höchstens 10 % mehr als bezahlt (plus gewachsener Marktwert)
+function getResaleCap(p) {
+  if (!p.paid || p.paid.year !== state.year) return Infinity;
+  return Math.max(p.paid.fee * 1.1, p.paid.val * 0.25) * Math.max(1, p.val / Math.max(1, p.paid.val));
+}
 function markBoughtNow(p) { p.boughtWin = getTransferWindowStatus().windowKey || `y${state.year}`; }
 function genOffers(pid) {
   const tw = getTransferWindowStatus();
@@ -26204,7 +26455,7 @@ function genOffers(pid) {
   const usedIds = new Set(state.offers.filter(o => o.pid === p.id && o.buyerClubId).map(o => o.buyerClubId));
   let created = 0;
   for (let i = 0; i < n; i++) {
-    const rawP = p.val * mult * (0.88 + Math.random() * 0.24);
+    const rawP = Math.min(getResaleCap(p), p.val * mult * (0.88 + Math.random() * 0.24));
     const price = Math.max(10000, Math.round(rawP / step) * step);
     const pick = pickRealisticBuyerForPlayer(p, price, uc, usedIds, false);
     if (!pick) continue;
@@ -26251,6 +26502,7 @@ function signBosmanPreContract(fromId, pid) {
   if (!uc || !fromC) return;
   const p = (fromC.squad || []).find(x => x && x.id === pid);
   if (!p || p._bosmanSigned) return;
+  if (getTransferInterest(p, fromC, 'free').v < MIN_TRANSFER_INTEREST) { showToast(`${p.name} hat kein Interesse an einem Wechsel zu dir.`); return; }
   const signFee = getBosmanFee(p, uc.lg);
   if (uc.budget < signFee) { showToast(`Zu wenig Budget für Handgeld (${fmtShort(signFee)})!`); return; }
   uc.budget -= signFee;
@@ -26298,13 +26550,13 @@ function renderBosmanView() {
         </div>
       </div>
       ${targets.length ? targets.map(t => {
-        const fee = getBosmanFee(t.p, uc.lg);
+        const fee = getBosmanFee(t.p, uc.lg), noWay = getTransferInterest(t.p, state.clubs[t.fromId], 'free').v < MIN_TRANSFER_INTEREST;
         return `<div class="stat-box flex-between" style="margin-bottom:5px; gap:6px;">
           <div style="min-width:0; flex:1;">
             <div style="font-size:11.5px; font-weight:700;"><span class="pos-badge pos-${escHtml(t.p.pos)}">${getRole(t.p)}</span> ${escHtml(t.p.name)} <span class="text-gold mono">⚡${t.p.str}</span></div>
             <div class="mono text-muted" style="font-size:9.5px;">${t.p.age}J • ${escHtml(t.fromShort)} (${LEAGUE_SHORT[t.lg]||''}) • Handgeld: <strong>${fmtShort(fee)}</strong></div>
           </div>
-          <button type="button" class="btn btn-xs btn-green" ${uc.budget<fee?'disabled':''} onclick="signBosmanPreContract('${t.fromId}','${escHtml(t.p.id)}')">${uc.budget<fee?`Fehlt ${fmtShort(fee-uc.budget)}`:'Vorvertrag'}</button>
+          <button type="button" class="btn btn-xs btn-green" ${noWay||uc.budget<fee?'disabled':''} onclick="signBosmanPreContract('${t.fromId}','${escHtml(t.p.id)}')">${noWay?'Kein Interesse':uc.budget<fee?`Fehlt ${fmtShort(fee-uc.budget)}`:'Vorvertrag'}</button>
         </div>`;
       }).join('') : `<div class="mono text-muted" style="text-align:center; padding:12px;">Aktuell keine auslaufenden Verträge gefunden.</div>`}
     </div>`;
@@ -38302,6 +38554,8 @@ const HELP_TOPICS = {
       <ul class="help-list">
         <li><strong>Transferfenster:</strong> Sommer (bis 01.09.) &amp; Winter (01.01.–02.02.). Außerhalb sind reguläre Käufe/Verkäufe gesperrt.</li>
         <li><strong>Vereinslose (0 €):</strong> Spieler ohne Vertrag kannst du auch bei geschlossenem Fenster jederzeit ablösefrei holen.</li>
+        <li><strong>Ablöse:</strong> Du hast drei Gebote. Freche Gebote kosten Geduld, und ist sie aufgebraucht, platzen die Gespräche für drei Spieltage. Leistungsträger kosten mehr, auslaufende Verträge weniger.</li>
+        <li><strong>Spieler überzeugen:</strong> Danach entscheidet der Spieler. Gehalt, Laufzeit und Handgeld zählen, aber auch wie gut dein Team ist. Tippe auf „Wechsellust“ für die Gründe.</li>
         <li><strong>Deadline Day:</strong> In den letzten Tagen vor Fensterschluss erscheinen exklusive -30%-Schnäppchen und erhöhte Kaufangebote.</li>
         <li><strong>Desktop-Scouting:</strong> Klicke auf eine Spielerzeile für den direkten Positionsvergleich mit deinem Kader rechts daneben.</li>
       </ul>`
