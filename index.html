@@ -8451,7 +8451,7 @@ function renderClubWcView(uid) {
       <div class="panel" style="padding:8px;">
         <div class="panel-hdr">
           <span class="panel-title">Gruppe ${gKey}</span>
-          <span class="panel-kpi">🟢 Top 2 → Halbfinale</span>
+          <span class="panel-kpi">🟢 1. → Halbfinale ${gKey === 'A' ? 1 : 2} • 2. → Halbfinale ${gKey === 'A' ? 2 : 1}</span>
         </div>
         <table class="league-table mono">
           <thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr></thead>
@@ -26719,8 +26719,8 @@ function getKoData(key, r = null) {
     if (!w || !Array.isArray(w.sf) || !w.sf.length) return null;
     const d = w.dates || [], off = w.groups ? 3 : 0;
     return { key, uid, title: '🌐 FIFA Klub-WM', col: 'var(--gold)', tree: 0, winner: w.winner || null, cur: w.final ? 1 : 0, rounds: [
-      { name: 'Halbfinale', short: 'HF', size: 2, dates: [d[off]], ties: w.sf.map(m => koSingleTie(m)).filter(Boolean) },
-      { name: 'Finale', short: 'Finale', size: 1, dates: [d[off + 1]], ties: [koSingleTie(w.final)].filter(Boolean) }] };
+      { name: 'Halbfinale', short: 'HF', size: 2, dates: [d[off]], ties: w.sf.map((m, i) => { const t = koSingleTie(m); if (t) t.tag = `HF ${i + 1}`; return t; }).filter(Boolean) },
+      { name: '🏆 FINALE', short: 'Finale', size: 1, dates: [d[off + 1]], ties: [koSingleTie(w.final)].filter(Boolean) }] };
   }
   if (key === 'nat') {
     const s = state.nat && state.nat.active && state.nat.season && state.nat.season.summer;
@@ -26795,7 +26795,7 @@ function renderKoTie(t, d, rd, small) {
   };
   const extra = t.pen ? 'nach Elfmeterschießen' : t.et ? 'nach Verlängerung' : '';
   const next = t.done || t.win ? '' : t.legs && t.legs[0] ? `Rückspiel ${fmtDateShortDe(rd.dates[1])}` : rd.dates[0] ? fmtDateShortDe(rd.dates[0]) : '';
-  const note = extra || (small ? '' : next);
+  const note = [t.tag, extra || (small ? '' : next)].filter(Boolean).join(' • ');
   return `<div class="ko-t ${isU ? 'me' : ''} ${last ? 'tap' : ''}" ${last ? `onclick="${last}" title="Spielstatistik öffnen"` : ''}>
     ${t.legs ? '<div class="ko-h"><i>Hin</i><i>Rück</i><b>Ges.</b></div>' : ''}${row(t.a, 0, t.sa, t.pa)}${row(t.b, 1, t.sb, t.pb)}${note ? `<div class="ko-n">${note}</div>` : ''}</div>`;
 }
@@ -26870,7 +26870,7 @@ function renderKoPhase(key, opt = {}) {
     }
     if (d.euro && i === 0 && d.rows) body += `<h4 class="ko-rd">Direkt im Achtelfinale</h4>${koClubChips(d.rows.slice(0, 8).map(z => z.id), d.uid)}`;
   }
-  return `<div class="mk ko">${opt.title === false ? '' : `<div class="ko-title" style="color:${d.col}">${d.title}</div>`}${champ}${renderKoPath(d)}${tabs}${hint}${body}</div>`;
+  return `<div class="mk ko">${opt.title === false ? '' : `<div class="ko-title" style="color:${d.col}">${d.title}${d.euro && r ? ' • Turnierbaum' : ''}</div>`}${champ}${renderKoPath(d)}${tabs}${hint}${body}</div>`;
 }
 
 /* Nationale Pokale im Tab Wettbewerbe */
@@ -33482,7 +33482,8 @@ function paintPitch(ctx, w, h) {
 function buildReportTableHtml(r) {
   if (!r) return '';
   const koF = getReportKoFocus(r);
-  if (koF) return renderKoPhase(koF.key, { report: r, focus: koF.i });
+  const koView = koF ? renderKoPhase(koF.key, { report: r, focus: koF.i }) : '';
+  if (koF && koF.key !== 'club_wc') return koView;
   if (['supercup', 'community_shield', 'supercopa_es', 'supercoppa_it', 'uefa_supercup', 'uecl_po', 'relegation', 'friendly'].includes(r.mode)) return '';
   if (r.mode === 'club_wc') {
     const cwc = ensureClubWc();
@@ -33500,7 +33501,7 @@ function buildReportTableHtml(r) {
           }).join('')}</tbody>
         </table></div></div>`;
     };
-    return renderGrp('A') + renderGrp('B');
+    return koView + (koView ? `<h4 class="retro-title text-gold" style="font-size:13px; margin:14px 0 8px;">Endstand der Gruppen</h4>` : "") + renderGrp("A") + renderGrp("B");
   }
   if (r.mode === 'nat' && state.nat && state.nat.active && state.nat.season) {
     const rowsN = getNatGroupStandings(state.nat.season);
