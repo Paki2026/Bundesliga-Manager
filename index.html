@@ -5856,7 +5856,7 @@ function generateDeadlineDayDeals(windowKey) {
   state.intlMarket = state.intlMarket.filter(p => p.cat !== 'deadline');
   const uc = getUC();
   const [lo, hi] = getRecommendedStrRange(uc);
-  const tStr = getTeamStr(uc.id);
+  const tStr = getClubPull(uc);
   const positions = ['ST', 'MF', 'ABW', 'MF', 'ST', 'TW'];
   const used = new Set(state.intlMarket.map(p => p.name));
   uc.squad.forEach(p => used.add(p.name));
@@ -6443,6 +6443,7 @@ function runValueDayIfDue() {
   if (!k || !fs || (fs.y === state.year && lo.md - fs.md < 5)) return;
   const key = `${state.year}_${k}`;
   if (state.valueDay && state.valueDay.k === key) return;
+  ensureUniquePlayers();
   const humans = new Set(ensureManagers().map(m => m.userClubId)), perL = {}, own = {};
   humans.add(state.userClubId);
   const byL = {};
@@ -6629,7 +6630,7 @@ function rateSquadPlayer(name, pos, str, age, clubStr, clubId) {
   const alt = !ageKnown && typeof LEGACY_LOGO_IDS !== 'undefined' && customSquads && customSquads[LEGACY_LOGO_IDS[id]];
   const twin = Array.isArray(alt) ? alt.find(p => p && p[0] === name) : null;
   if (twin && Number(twin[3])) age = Number(twin[3]);
-  const star = getStarRating(name, clubStr, ageKnown || twin ? age : 0);
+  const star = id === 'pl_shw' && name === 'Reece James' ? null : getStarRating(name, clubStr, ageKnown || twin ? age : 0);
   if (star) return { str:star.str, age:star.age };
   if (clubStr >= 76) {
     const a = ageKnown || twin ? age : 26, limit = DE_CLUBS_RAW.some(r => r[0] === id) ? 15000000 : 38000000;
@@ -7449,6 +7450,7 @@ function applyEuropaPackToRunningGame() {
     const c = state.europa && state.europa[k];
     if (c && c.stage === 0) c.pots = assignUefaPots(c.teams);
   });
+  ensureUniquePlayers();
   saveGame();
   renderCurrentTab();
   showToast(`🌍 Europa-Pack angewendet (${nClubs} Auslandsvereine & Koeffizienten aktualisiert)!`);
@@ -12453,6 +12455,7 @@ function acceptNewClubAfterSacking(newClubId) {
     newClub.squad = buildSquad(newClubId, newClub.lg, raw ? raw[10] : 60, true);
   }
   fillUserSquadDepth(newClub.squad, newClubId, newClub.lg, getClubTargetStr(newClub));
+  newClub.pull = getClubTargetStr(newClub);
   const spOffers = getSponsorOffersForSlot('main', newClub.lg);
   const spMain = { ...spOffers[0], yearsLeft: spOffers[0].years };
   state.sponsor = { name: spMain.name, base: spMain.base, win: spMain.bonus };
@@ -16825,6 +16828,7 @@ function startNewGame() {
   } else {
     ensureManagers();
   }
+  ensureUniquePlayers();
 
   statsFilter = getClubLid(getUC());
   euroComp = getUserUefaComp() || 'ucl';
@@ -24684,7 +24688,7 @@ function runYouthScout() {
   const posList = ['TW','ABW','MF','ST'];
   const pos = posList[Math.floor(Math.random() * posList.length)];
   const baseByLg = {1:68, 2:62, 3:56, 4:52, 5:48}[uc.lg] || 55;
-  const str = Math.min(82, baseByLg + state.staff.jug.stars * 2 + Math.floor(getInfraPower('jugend', uc)) + Math.floor(Math.random()*4));
+  const str = Math.min({1:82, 2:75, 3:69, 4:64, 5:60}[uc.lg] || 69, baseByLg + state.staff.jug.stars * 2 + Math.floor(getInfraPower('jugend', uc)) + Math.floor(Math.random()*4));
   const age = 17 + Math.floor(Math.random() * 3);
   const talent = {
     id: `${uc.id}_y_${Date.now()}`, name: genYouthName(uc), pos, str, age,
@@ -24795,7 +24799,7 @@ function getAskFactors(p, club) {
 
 function getRecommendedStrRange(uc) {
   const baseByLg = { 1:[72,MAX_STR], 2:[64,78], 3:[56,70], 4:[51,64], 5:[46,59] }[uc.lg] || [48,70];
-  const tStr = getTeamStr(uc.id);
+  const tStr = getClubPull(uc);
   const lo = Math.max(45, Math.min(baseByLg[0], tStr - 6));
   const hi = Math.min(MAX_STR, Math.max(baseByLg[1], tStr + 7));
   return [lo, hi];
@@ -25198,19 +25202,141 @@ function getBuyContext(intl, cid, pid) {
 }
 
 // Wechsellust 0 bis 100: Wie gern käme der Spieler zu dir? Die Gründe werden im Dialog gezeigt.
+/* ---------- JEDEN SPIELER GIBT ES NUR EINMAL ---------- */
+// Steht ein echter Spieler in den Paketen bei mehreren Vereinen, gilt dieser hier. Andere Namen: eigener Verein zuerst, sonst der Stärkste.
+const TRUE_HOME = {
+  adrienrabiot:'eu_ucl_8', ainsleymaitlandniles:'pl_eve', alphonseareola:'pl_whu', anasssalaheddine:'eu_uecl_14', anastasiosbakasetas:'eu_uecl_27', ayyoubbouaddi:'pl_mci',
+  boubacarkamara:'pl_avl', bradleybarcola:'pl_liv', denisdragus:'eu_uecl_25', dujecaletacar:'it_sas', edandiop:'eu_ucl_18', facundomedina:'lev', fredrikaursnes:'eu_ucl_14',
+  gabrielmoscardo:'es_esp', gregoirecoudert:'pl_bur', ibrahimmbaye:'pl_avl', janneberner:'scv', joelinton:'pl_new', johnlundstram:'pl_lei', jonathanclauss:'eu_uel_12',
+  kennedyokpala:'sgd', kevincarlos:'it_cag', lassinatraore:'eu_ucl_23', mariusbroholm:'eu_uecl_19', masongreenwood:'eu_uel_13', matiasfernandezpardo:'pl_new', mikeymoore:'koe',
+  mohamedelyounoussi:'eu_uecl_6', noahsaviolo:'eu_uecl_16', oluwaseunadewumi:'bsc', oumardiakite:'eu_uel_23', pietergerkens:'eu_uecl_7', randalkolomuani:'eu_ucl_9',
+  rodrigozalazar:'eu_ucl_15', teremmoffi:'hsv', thilokehrer:'eu_uel_5', tomlouchet:'eu_uel_20'
+};
+// Echte Namensvettern, die es wirklich zweimal gibt
+const REAL_TWINS = new Set(['vitinha', 'marquinhos', 'ederson', 'joaomoutinho', 'davidlopez', 'reecejames']);
+const EXTRA_FNAMES = ['Aaron','Adrian','Alexander','Andre','Arne','Bastian','Bennet','Bjarne','Carlo','Christian','Colin','Dario','Dominik','Eric','Erik','Florian','Frederik','Gregor','Hannes','Jasper','Joel','Johannes','Jonathan','Joris','Julius','Justus','Konstantin','Lasse','Lennard','Leonard','Levin','Lennox','Magnus','Manuel','Marcel','Mario','Mats','Maurice','Merlin','Michel','Oliver','Pascal','Raphael','Robin','Sascha','Silas','Steffen','Sven','Theo','Thorben','Till','Timo','Torben','Valentin','Vincent','Yannic'];
+const EXTRA_LNAMES = {
+  de: ['Ackermann','Adler','Ahrens','Bachmann','Barth','Becher','Behrens','Berger','Binder','Blum','Böttcher','Brinkmann','Bruns','Büttner','Conrad','Decker','Diehl','Dietrich','Döring','Ebert','Eckert','Engel','Ernst','Falk','Fiedler','Fink','Frank','Friedrich','Fritz','Fuchs','Gebhardt','Geiger','Gerlach','Graf','Günther','Haase','Hagen','Heinz','Held','Henning','Herrmann','Hess','Hinz','Huber','Jansen','Janssen','Jung','Kaiser','Kern','Kirchner','Klose','Knoll','Kohl','Körner','Kraft','Kramer','Kraus','Kremer','Kuhlmann','Kunze','Lang','Lechner','Lehmann','Lindner','Löffler','Maier','Martens','Marx','Matthes','Maurer','Mertens','Metzger','Moser','Nagel','Naumann','Noack','Nowak','Oswald','Petersen','Pfeiffer','Pieper','Radtke','Reimann','Reinhardt','Reuter','Riedel','Ritter','Rose','Rudolph','Runge','Sander','Sauer','Schenk','Scherer','Schilling','Schlüter','Scholz','Schreiber','Schubert','Schulte','Schütz','Seifert','Siebert','Simon','Sonntag','Steiner','Stephan','Strauß','Thiel','Thomas','Unger','Voigt','Vollmer','Wagener','Walter','Weidner','Weiß','Wendt','Wiese','Wilke','Witt','Zander','Ziegler','Zimmer'],
+  eng: ['Adams','Allen','Atkinson','Bailey','Baker','Barnes','Bell','Carter','Chapman','Cook','Cooper','Cox','Dixon','Ellis','Fisher','Foster','Fox','Gibson','Graham','Griffiths','Harrison','Hill','Holmes','Hunt','Jenkins','Kelly','Knight','Marshall','Mason','Matthews','Mills','Mitchell','Moore','Morris','Murray','Parker','Pearson','Phillips','Powell','Price','Reynolds','Richards','Rogers','Russell','Shaw','Simpson','Stevens','Turner','Watson','Webb'],
+  esp: ['Aguilar','Álvarez','Arias','Blanco','Bravo','Cabrera','Calvo','Campos','Cano','Carmona','Cortés','Cruz','Delgado','Domínguez','Durán','Esteban','Ferrer','Flores','Fuentes','Gallego','Garrido','Gil','Guerrero','Gutiérrez','Herrera','Herrero','Ibáñez','Iglesias','León','Lorenzo','Lozano','Marín','Méndez','Mora','Nieto','Núñez','Ortega','Ortiz','Parra','Pascual','Peña','Prieto','Reyes','Rubio','Sáez','Santana','Santos','Soler','Suárez','Vega'],
+  ita: ['Amato','Basile','Battaglia','Bellini','Benedetti','Bernardi','Caputo','Carbone','Caruso','Cattaneo','Coppola','D’Angelo','De Santis','Donati','Fabbri','Farina','Ferrara','Ferri','Fiore','Galli','Gatti','Gentile','Grassi','Guerra','Leone','Longo','Marchetti','Marini','Martini','Messina','Montanari','Monti','Morelli','Negri','Neri','Orlando','Palumbo','Parisi','Pellegrini','Piras','Riva','Romeo','Rossetti','Sala','Sanna','Serra','Testa','Valentini','Villa','Vitale']
+};
+const _foldCache = new Map();
+function foldCached(n) { let f = _foldCache.get(n); if (f === undefined) { f = foldPlayerName(n); _foldCache.set(n, f); } return f; }
+// Ausgedachter Name, den im ganzen Spiel noch keiner trägt. Gleicher Schlüssel ergibt denselben Namen, damit beide Online-Seiten gleich bleiben.
+function makeFreshName(club, mp, key, used) {
+  const cc = mp ? '' : getPlayableCountryCode(club);
+  const fns = mp ? mp.fn : cc === 'eng' ? ENG_FNAMES : cc === 'esp' ? ESP_FNAMES : cc === 'ita' ? ITA_FNAMES : [...REGEN_FNAMES, ...EXTRA_FNAMES];
+  const base = mp ? mp.ln : cc === 'eng' ? ENG_LNAMES : cc === 'esp' ? ESP_LNAMES : cc === 'ita' ? ITA_LNAMES : REGEN_LNAMES;
+  const lns = mp ? base : [...base, ...(EXTRA_LNAMES[cc] || EXTRA_LNAMES.de)];
+  for (let t = 0; t < 400; t++) {
+    const h = hashStr(key + '_n' + t) >>> 0, f = fns[h % fns.length], l = lns[Math.floor(h / 997) % lns.length];
+    const l2 = t < 60 ? '' : lns[Math.floor(h / 7919) % lns.length];
+    const nm = `${f} ${l}${l2 && l2 !== l ? (cc === 'esp' ? ' ' : '-') + l2 : ''}`;
+    if (f !== l && !used.has(foldCached(nm))) { used.add(foldCached(nm)); return nm; }
+  }
+  return `${fns[0]} ${lns[0]} ${used.size}`;
+}
+// Findet doppelte Spieler in allen Vereinen und auf dem Markt. Kader der Menschen bleiben unberührt.
+function ensureUniquePlayers() {
+  if (!state || !state.clubs) return 0;
+  const humans = new Set([state.userClubId, ...(state.managers || []).map(m => m && m.userClubId)]), groups = new Map(), used = new Set(), realSets = {};
+  const add = (p, c, kind) => {
+    if (!p || !p.name) return;
+    const k = foldCached(p.name); if (!k) return;
+    used.add(k);
+    const e = { p, c, kind, own: kind === 'own' || !!p._bosmanSigned };
+    const g = groups.get(k); if (g) g.push(e); else groups.set(k, [e]);
+  };
+  [state.clubs, state.engPool, state.esPool, state.itPool].forEach(pool => Object.values(pool || {}).forEach(c => {
+    if (!c || !Array.isArray(c.squad)) return;
+    const hum = pool === state.clubs && humans.has(c.id);
+    c.squad.forEach(p => add(p, c, hum ? 'own' : 'club'));
+    if (hum) { (c.loanedOut || []).forEach(l => add(l && l.player, c, 'own')); (c.preContractsIn || []).forEach(x => x && x.playerSnap && used.add(foldCached(x.playerSnap.name))); }
+  }));
+  Object.values(state.euroClubs || {}).forEach(ec => { if (ec && Array.isArray(ec.squad)) ec.squad.forEach(p => add(p, ec, 'euro')); });
+  (state.intlMarket || []).forEach(p => add(p, null, 'market'));
+
+  const isInvented = e => {
+    const id = String(e.p.id || '');
+    if (/^(fr|tl|im|dd)_|_(rg|r|em|d\d+)(_|$)/.test(id)) return true;
+    if (e.kind === 'market' || /_(ep|p)_\d+$/.test(id)) return false;
+    const org = id.replace(/_\d+$/, '');
+    if (!realSets[org]) realSets[org] = new Set([...(customSquads && Array.isArray(customSquads[org]) ? customSquads[org] : []), ...(REAL_PLAYERS[org] || [])].map(x => x[0]));
+    return realSets[org].size ? !realSets[org].has(e.p.name) : /_\d+$/.test(id);
+  };
+  const touchedEuro = new Set(), need = { TW:2, ABW:4, MF:4, ST:2 }, goneMarket = new Set();
+  let n = 0;
+  const rename = e => {
+    const mp = e.kind === 'market' ? MARKET_POOLS.find(m => m.c === e.p.c) : null;
+    e.p.name = makeFreshName(e.c, mp, `${e.p.id}_${state.year || 2026}`, used); n++;
+    if (e.kind === 'euro') touchedEuro.add(e.c);
+  };
+  const drop = e => {
+    if (e.kind === 'market') { goneMarket.add(e.p); n++; return; }
+    const sq = e.c.squad, i = sq.indexOf(e.p); if (i < 0) return;
+    const samePos = sq.filter(x => x.pos === e.p.pos).length;
+    if (samePos > need[e.p.pos] && (e.kind === 'euro' ? sq.length > 16 : sq.length > 16 && i >= 11)) { sq.splice(i, 1); n++; if (e.kind === 'euro') touchedEuro.add(e.c); return; }
+    // Kader zu klein: Auf dem Platz steht jetzt ein anderer, ausgedachter Spieler
+    const h = hashStr(e.p.id + '_neu') >>> 0, cs = e.kind === 'euro' ? (e.c.str || 75) : getClubTargetStr(e.c);
+    e.p.id = `${e.c.id}_rg_x${h % 1000000}`; e.p.str = Math.max(44, Math.min(e.p.str, Math.round(cs) - 1)); e.p.age = 20 + h % 9;
+    e.p.val = playerValue(e.p); if (e.p.sal) e.p.sal = calcSalary(e.p.str, e.c.lg || 1);
+    delete e.p.releaseClause; e.p.retiring = false;
+    rename(e);
+  };
+  const best = (list, home) => list.find(e => home && e.c && e.c.id === home) || [...list].sort((a, b) => (a.kind === 'market') - (b.kind === 'market') || b.p.str - a.p.str)[0];
+  groups.forEach((g, k) => {
+    if (g.length < 2) return;
+    const real = [], inv = [];
+    g.forEach(e => (!e.own && isInvented(e) ? inv : real).push(e));
+    if (k === 'reecejames') real.forEach(e => { if (!e.own && e.c && e.c.id === 'pl_shw' && e.p.str > 75) { e.p.str = 68; e.p.age = 33 + Math.max(0, (state.year || 2026) - 2026); e.p.val = playerValue(e.p); e.p.sal = calcSalary(68, e.c.lg || 2); } });
+    const left = [...real];
+    while (left.length) {
+      const a = left.shift(), same = [a];
+      for (let i = left.length - 1; i >= 0; i--) {
+        const b = left[i], near = Math.abs((a.p.age || 0) - (b.p.age || 0)) <= 1;
+        if (TRUE_HOME[k] || (near && (!REAL_TWINS.has(k) || a.p.pos === b.p.pos))) same.push(left.splice(i, 1)[0]);
+      }
+      if (same.length < 2) continue;
+      const own = same.filter(e => e.own), keep = own.length ? own : [best(same, TRUE_HOME[k])];
+      same.forEach(e => { if (!keep.includes(e)) drop(e); });
+    }
+    inv.slice(real.length ? 0 : 1).forEach(rename);
+  });
+  if (goneMarket.size) state.intlMarket = state.intlMarket.filter(p => !goneMarket.has(p));
+  touchedEuro.forEach(syncEuroClubScorersFromSquad);
+  return n;
+}
+
+/* ---------- ANZIEHUNGSKRAFT: wie gute Spieler ein Verein bekommt ---------- */
+// Zählt nur Kader und Ruf des Vereins. Trainer, Gebäude, Prämien und frisch gekaufte Stars heben sie nicht an.
+function getClubPull(uc) {
+  const xi = uc.squad.slice(0, 11), raw = xi.reduce((s, p) => s + p.str, 0) / Math.max(1, xi.length);
+  const [lo, hi] = TIER_STR_BOUNDS[uc.lg] || [48, 60], clamp = v => Math.max(lo, Math.min(hi, Math.round(v)));
+  if (typeof uc.pull !== 'number') uc.pull = clamp((state.year || 2026) > 2026 ? raw : getClubTargetStr(uc));
+  return Math.round(Math.min(raw, clamp(uc.pull) + 3));
+}
+// Saisonwechsel: Der Ruf wächst höchstens 3 Punkte im Jahr, begrenzt durch die Liga
+function growClubPull(uc) {
+  getClubPull(uc);
+  const [lo, hi] = TIER_STR_BOUNDS[uc.lg] || [48, 60], raw = uc.squad.slice(0, 11).reduce((s, p) => s + p.str, 0) / 11;
+  uc.pull = Math.max(lo, Math.min(hi, uc.pull + Math.max(-2, Math.min(3, Math.round(raw - uc.pull)))));
+}
 function getTransferInterest(p, club, cat) {
   const uc = getUC(), why = [];
   let v = 62;
   const add = (n, t) => { n = Math.round(n); if (n) { v += n; why.push({ n, t }); } };
-  const my = getTeamStr(uc.id), d = p.str - my;
-  if (d > 3) add(-(d - 3) * 7, `Spielt ${d} Stärkepunkte über deinem Team`);
+  const my = getClubPull(uc), d = p.str - my, tooBig = d >= (uc.lg >= 2 ? 8 : 10);
+  if (d > 3) add(-(d - 3) * 7, `Spielt ${d} Stärkepunkte über dem, was dein Verein sonst bekommt`);
   else if (d < -2) add(Math.min(8, -d), 'Dein Team ist ein Aufstieg für ihn');
   if (club) {
-    const his = club.squad && state.clubs[club.id] ? getTeamStr(club.id) : (club.str || my), c = my - his;
+    const his = club.squad && state.clubs[club.id] ? Math.round(getTeamStrBreakdown(club.id).rawAvg) : (club.str || my), c = my - his;
     if (Math.abs(c) >= 2) add(Math.max(-18, Math.min(14, c * 2)), c > 0 ? 'Du bist stärker als sein Verein' : 'Sein Verein ist stärker als deiner');
-    if (club.lg && club.lg < uc.lg) add(-10 * (uc.lg - club.lg), 'Er müsste in eine tiefere Liga');
-    else if (club.lg && club.lg > uc.lg) add(8, 'Du spielst in einer höheren Liga');
   }
+  // Auslandsvereine ohne Ligastufe zählen nach Stärke
+  const hisLg = cat === 'free' && !club ? 0 : club && club.lg ? club.lg : ((club && club.str) || p.str) >= 74 ? 1 : ((club && club.str) || p.str) >= 66 ? 2 : 3;
+  if (hisLg && hisLg < uc.lg) add(-10 * (uc.lg - hisLg), 'Er müsste in eine tiefere Liga');
+  else if (club && club.lg > uc.lg) add(8, 'Du spielst in einer höheren Liga');
   const eu = getUserUefaComp();
   if (eu === 'ucl') add(8, 'Champions League'); else if (eu) add(4, 'Europapokal');
   const rivals = (uc.squad || []).slice(0, 11).filter(x => x.pos === p.pos && x.str >= p.str).length;
@@ -25221,6 +25347,7 @@ function getTransferInterest(p, club, cat) {
   else if (tbl && tbl >= getStandings(getClubLid(uc)).length - 2) add(-8, 'Du steckst im Abstiegskampf');
   if (cat === 'free') add(12, 'Er sucht einen Verein');
   else if (cat === 'bargain' || cat === 'deadline') add(8, 'Er will unbedingt weg');
+  if (tooBig && v > 5) add(5 - v, 'Eine Nummer zu groß für deinen Verein');
   return { v: Math.max(0, Math.min(95, Math.round(v))), why };
 }
 const MIN_TRANSFER_INTEREST = 15;
@@ -35707,6 +35834,11 @@ function _startNextSeasonImpl() {
           if (!entry || !entry.playerSnap) return;
           const np = { ...entry.playerSnap, age: (entry.playerSnap.age || 23) + 1, sal: calcSalary(entry.playerSnap.str || 65, c.lg) };
           if (c.squad.length < 30) { c.squad.push(np); bosNames.push(np.name); }
+          const exC = state.clubs[entry.fromId], exI = exC && exC.id !== c.id ? exC.squad.findIndex(x => x.id === entry.pid) : -1;
+          if (exI >= 0) {
+            exC.squad.splice(exI, 1);
+            if (!humanClubIds.has(exC.id)) { exC.squad.push(makeAiReplacementPlayer(exC, np.pos, getClubTargetStr(exC), true)); optimizeAiStartingXI(exC); }
+          }
         });
         c.preContractsIn = [];
         if (bosNames.length && c.id === state.userClubId) {
@@ -35799,6 +35931,8 @@ function _startNextSeasonImpl() {
 
   state.intlMarket = buildExtendedTransferMarket(state.year, state.clubs);
   state.marketVer = 3;
+  humanClubIds.forEach(id => state.clubs[id] && growClubPull(state.clubs[id]));
+  ensureUniquePlayers();
   refillAiBudgets();
   const seed = state.year * 1337 + Math.floor(Math.random() * 999);
   state.pokal = buildPokalSeason(state.clubs, state.userClubId, seed);
@@ -36253,6 +36387,7 @@ function migrateStateIfNeeded() {
     dirty = true;
   }
   if (state.marketVer < 3) { upgradeMarketToV3(); dirty = true; }
+  if (ensureUniquePlayers()) dirty = true;
   if (repairExistingSchedulesIfNeeded()) dirty = true;
   if (repairUefaNationalitiesIfNeeded()) dirty = true;
   if (state._retirePlanYear !== state.year) {
