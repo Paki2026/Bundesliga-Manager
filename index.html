@@ -6764,7 +6764,11 @@ const CLUB_WC_MAP = Object.fromEntries(CLUB_WC_TEAMS.map(t => [t.id, t]));
 
 function buildSquad(id, lg, baseStr, isUserClub = false) {
   const imported = (customSquads && Array.isArray(customSquads[id]) && customSquads[id].length) ? customSquads[id] : null;
-  const realRaw = imported || REAL_PLAYERS[id] || [];
+  // Genaue Position aus dem Paket (fünftes Feld) oder aus der eingebauten Liste, die Gruppe richtet sich danach
+  const realRaw = (imported || REAL_PLAYERS[id] || []).map(p => {
+    const r = ROLES[p[4]] ? p[4] : ROLE_KNOWN[p[0]];
+    return r && (r === 'TW') === (p[1] === 'TW') ? [p[0], ROLES[r].g, p[2], p[3], r] : p;
+  });
   // Stärkste echte Spieler zuerst berücksichtigen, damit kein Topspieler abgeschnitten wird
   const rated = new Map(realRaw.map(p => [p[0], rateSquadPlayer(p[0], p[1], Number(p[2]) || baseStr, Number(p[3]) || 24, baseStr, id)]));
   const real = [...realRaw].sort((a, b) => rated.get(b[0]).str - rated.get(a[0]).str);
@@ -6775,20 +6779,20 @@ function buildSquad(id, lg, baseStr, isUserClub = false) {
   const bk = { TW:[], ABW:[], MF:[], ST:[] };
   const extras = [];
   let pid = 1;
-  const mkPlayer = (name, pos, str, age, morale) => {
+  const mkPlayer = (name, pos, str, age, morale, role) => {
     const pId = `${id}_${pid++}`;
     return {
-      id:pId, name, pos, str, age, fit:96, morale, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
+      id:pId, name, pos, ...(role ? { role } : {}), str, age, fit:96, morale, lgGoals:0, euGoals:0, assists:0, apps:0, yc:0, rc:0, listed:null,
       contract: 1 + (hashStr(pId + '_ct') % 4), inj:0, injName:'', injIcon:'', ban:0, negLockMd:-10,
       val:calcValue(str, age, pos), sal:calcSalary(str, lg)
     };
   };
 
   // 1. Erst Positions-Mindestbedarf mit den stärksten echten Spielern füllen
-  for (const [name, pos, str, age] of real) {
+  for (const [name, pos, str, age, role] of real) {
     if (!bk[pos]) continue;
     const rt = rated.get(name);
-    const pObj = mkPlayer(name, pos, Math.max(44, Math.min(MAX_STR, rt.str)), Math.max(16, Math.min(44, rt.age)), 76);
+    const pObj = mkPlayer(name, pos, Math.max(44, Math.min(MAX_STR, rt.str)), Math.max(16, Math.min(44, rt.age)), 76, role);
     if (bk[pos].length < minPos[pos]) bk[pos].push(pObj);
     else extras.push(pObj);
   }
@@ -7331,7 +7335,7 @@ function applyEuropaPackToEuroClubsMap(euroClubsMap) {
         return {
           id: `${cl.id}_ep_${idx+1}`,
           name: isArr ? p[0] : (p.name || 'Spieler'),
-          pos: isArr ? (p[1] || 'MF') : (p.pos || 'MF'),
+          pos: isArr ? (p[1] || 'MF') : (p.pos || 'MF'), ...(isArr && ROLES[p[4]] ? { role: p[4] } : {}),
           ...rateSquadPlayer(isArr ? p[0] : p.name, isArr ? p[1] : p.pos, Math.max(44, Math.min(MAX_STR, Number(isArr ? p[2] : p.str) || str)), Math.max(16, Math.min(44, Number(isArr ? p[3] : p.age) || 25)), str, cl.id),
           fit: 96, morale: 76, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0
         };
@@ -10308,7 +10312,7 @@ function buildEuroClubSquadAndScorers(id, short, baseStr) {
   const squad = imported.map((p, idx) => ({
     id: `${id}_p_${idx+1}`,
     name: p[0],
-    pos: p[1],
+    pos: p[1], ...(ROLES[p[4]] ? { role: p[4] } : {}),
     ...rateSquadPlayer(p[0], p[1], Math.max(44, Math.min(MAX_STR, Number(p[2]) || baseStr)), Math.max(16, Math.min(44, Number(p[3]) || 25)), baseStr, id),
     fit: 96, morale: 76, lgGoals: 0, euGoals: 0, assists: 0, apps: 0, yc: 0, rc: 0
   }));
@@ -10664,17 +10668,17 @@ const ROLE_NEAR = {
   LM:{LA:2,RM:3,LV:5,OM:5,RA:5}, RM:{RA:2,LM:3,RV:5,OM:5,LA:5}, LA:{LM:2,RA:3,MS:5,RM:5,OM:6}, RA:{RM:2,LA:3,MS:5,LM:5,OM:6}, MS:{LA:5,RA:5,OM:7}
 };
 const ROLE_KNOWN_SRC = {
-  IV: 'Dayot Upamecano|Jonathan Tah|Edmond Tapsoba|Nico Schlotterbeck|Waldemar Anton|Jeff Chabot|Castello Lukeba|Robin Koch|Arthur Theate|Matthias Ginter|Marco Friedl|Nico Elvedi|William Saliba|Gabriel Magalhães|Rúben Dias|Joško Gvardiol|Manuel Akanji|Virgil van Dijk|Ibrahima Konaté|Levi Colwill|Ezri Konsa|Pau Torres|Sven Botman|Lisandro Martínez|Matthijs de Ligt|Cristian Romero|Micky van de Ven|Jan Paul van Hecke|Murillo|Nikola Milenković|Marc Guéhi|Nathan Collins|Jarrad Branthwaite|Pascal Struijk|Dan Ballard|Bobby Thomas|Charlie Hughes|Max Kilman|Antonio Rüdiger|Éder Militão|Pau Cubarsí|Ronald Araújo|Robin Le Normand|José Giménez|Igor Zubeldia|Dani Vivian|Logan Costa|Loïc Badé|Marc Bartra|Alessandro Bastoni|Fikayo Tomori|Gleison Bremer|Alessandro Buongiorno|Giorgio Scalvini|Gianluca Mancini|Evan Ndicka|Alessio Romagnoli|Pietro Comuzzo|Aymeric Laporte|John Stones|Nathan Aké|Jorrel Hato|Gonçalo Inácio|António Silva|Renato Veiga|David Alaba|Kevin Danso|Philipp Lienhart|Maximilian Wöber|Leopold Querfeld',
-  LV: 'Alphonso Davies|Alejandro Grimaldo|Maximilian Mittelstädt|David Raum|Andrew Robertson|Marc Cucurella|Milos Kerkez|Antonee Robinson|Leif Davis|Rayan Aït-Nouri|Federico Dimarco|Theo Hernández|Andrea Cambiaso|Robin Gosens|Luke Shaw|Riccardo Calafiori|Destiny Udogie|Nuno Mendes',
-  RV: 'Jeremie Frimpong|Julian Ryerson|Jurriën Timber|Reece James|Tino Livramento|Pedro Porro|Dani Carvajal|Jules Koundé|Benjamin Pavard|Giovanni Di Lorenzo|Benjamin Henrichs|Malo Gusto|Trent Alexander-Arnold|Rico Lewis|Denzel Dumfries|João Cancelo|Diogo Dalot|Stefan Posch|Phillipp Mwene',
-  DM: 'Joshua Kimmich|Aleksandar Pavlović|Granit Xhaka|Angelo Stiller|Kaishu Sano|Eric Martel|Declan Rice|Rodri|Ryan Gravenberch|Moisés Caicedo|Amadou Onana|Manuel Ugarte|Carlos Baleba|Adam Wharton|Ethan Ampadu|Sam Morsy|João Gomes|Aurélien Tchouaméni|Martín Zubimendi|Johnny Cardoso|Hakan Çalhanoğlu|Youssouf Fofana|Stanislav Lobotka|Nicolò Rovella|Robert Andrich|Manu Koné|Samuele Ricci|Manuel Locatelli|Jerdy Schouten|Mats Wieffer|João Palhinha|Nicolas Seiwald|Xaver Schlager|Leon Avdullahu',
-  ZM: 'Exequiel Palacios|Felix Nmecha|Hugo Larsson|Rocco Reitz|Maximilian Arnold|Ludovit Reis|Marlon Ritter|Marvin Wanitzek|Mikel Merino|Alexis Mac Allister|Enzo Fernández|Youri Tielemans|Bruno Guimarães|Sandro Tonali|Joelinton|Kobbie Mainoo|Ao Tanaka|Jobe Bellingham|Chris Rigg|Regan Slater|Federico Valverde|Pedri|Gavi|Rodrigo De Paul|Pablo Barrios|Dani Parejo|Nicolò Barella|Davide Frattesi|Tijjani Reijnders|Teun Koopmeiners|Khéphren Thuram|Scott McTominay|André-Frank Zambo Anguissa|Éderson|Mattéo Guendouzi|Fabián Ruiz|Eduardo Camavinga|Warren Zaïre-Emery|Adrien Rabiot|Conor Gallagher|Frenkie de Jong|Quinten Timber|Vitinha|João Neves|Konrad Laimer|Marcel Sabitzer|Matthias Seidl',
-  OM: 'Jamal Musiala|Florian Wirtz|Julian Brandt|Enzo Millot|Xavi Simons|Romano Schmid|Nadiem Amiri|Paul Nebel|Ibrahim Maza|Ahmet Arslan|Martin Ødegaard|Phil Foden|Bernardo Silva|Dominik Szoboszlai|Cole Palmer|Morgan Rogers|Bruno Fernandes|James Maddison|Morgan Gibbs-White|Emile Smith Rowe|Alex Iwobi|Eberechi Eze|Mikkel Damsgaard|Jack Rudoni|Lucas Paquetá|Jude Bellingham|Dani Olmo|Brais Méndez|Oihan Sancet|Isco|Giovani Lo Celso|Charles De Ketelaere|Lorenzo Pellegrini|Christoph Baumgartner|Arda Güler|Oscar Gloukh|Franco Mastantuono|dein Spielmacher',
-  LM: 'Chris Führich|Antonio Nusa|Vincenzo Grifo|Justin Kluivert|Iliman Ndiaye|Dwight McNeil|Álex Baena|Désiré Doué|Federico Chiesa|Alexander Prass',
-  RM: 'Ritsu Doan|Dejan Kulusevski|Omari Hutchinson|Marcos Llorente|Geovany Quenda|Francisco Conceição|Patrick Wimmer',
-  LA: 'Karim Adeyemi|Omar Marmoush|Gabriel Martinelli|Savinho|Jérémy Doku|Luis Díaz|Cody Gakpo|Pedro Neto|Anthony Gordon|Heung-Min Son|Kaoru Mitoma|Callum Hudson-Odoi|Wilfried Gnonto|Liam Millar|Vinícius Júnior|Nico Williams|Ayoze Pérez|Rafael Leão|Kenan Yıldız|Ademola Lookman|Mattia Zaccagni|Bradley Barcola|João Félix|Diogo Jota|Raul Florucz|Barış Alper Yılmaz',
-  RA: 'Michael Olise|Fabian Reese|Bukayo Saka|Mohamed Salah|Noni Madueke|Leon Bailey|Amad Diallo|Anthony Elanga|Antoine Semenyo|Bryan Mbeumo|Mohamed Belloumi|Jarrod Bowen|Mohammed Kudus|Rodrygo|Lamine Yamal|Raphinha|Takefusa Kubo|Iñaki Williams|Dodi Lukébakio|Christian Pulisic|Paulo Dybala|Ferran Torres|Ousmane Dembélé|Donyell Malen|Johan Bakayoko|Estêvão Willian',
-  MS: 'Harry Kane|Patrik Schick|Victor Boniface|Serhou Guirassy|Deniz Undav|Ermedin Demirović|Benjamin Šeško|Loïs Openda|Hugo Ekitiké|Jonathan Burkardt|Igor Matanović|Marvin Ducksch|Tim Kleindienst|Mohamed Amoura|Damion Downs|Davie Selke|Robert Glatzel|Kenan Karaman|Moussa Sylla|Ragnar Ache|Patrick Hobsch|Sigurd Haugen|Kai Havertz|Erling Haaland|Nicolas Jackson|Ollie Watkins|Alexander Isak|Rasmus Højlund|Dominic Solanke|João Pedro|Georginio Rutter|Evanilson|Rodrigo Muniz|Jean-Philippe Mateta|Yoane Wissa|Beto|Wilson Isidor|Liam Delap|Haji Wright|Ellis Simms|Matheus Cunha|Kylian Mbappé|Robert Lewandowski|Julián Álvarez|Antoine Griezmann|Alexander Sørloth|Mikel Oyarzabal|Gerard Moreno|Isaac Romero|Lautaro Martínez|Marcus Thuram|Dušan Vlahović|Romelu Lukaku|Mateo Retegui|Artem Dovbyk|Valentín Castellanos|Albert Guðmundsson|Moise Kean|Niclas Füllkrug|Álvaro Morata|Randal Kolo Muani|Giacomo Raspadori|Gianluca Scamacca|Daniel Maldini|Joshua Zirkzee|Brian Brobbey|Memphis Depay|Cristiano Ronaldo|Gonçalo Ramos|Michael Gregoritsch|Marko Arnautović|Junior Adamu|Maximilian Entrup|Viktor Gyökeres|dein Torjäger'
+  IV: 'Dayot Upamecano|Jonathan Tah|Edmond Tapsoba|Nico Schlotterbeck|Waldemar Anton|Jeff Chabot|Castello Lukeba|Robin Koch|Arthur Theate|Matthias Ginter|Marco Friedl|Nico Elvedi|William Saliba|Gabriel Magalhães|Rúben Dias|Manuel Akanji|Virgil van Dijk|Ibrahima Konaté|Levi Colwill|Ezri Konsa|Pau Torres|Sven Botman|Lisandro Martínez|Matthijs de Ligt|Cristian Romero|Micky van de Ven|Jan Paul van Hecke|Murillo|Nikola Milenković|Marc Guéhi|Nathan Collins|Jarrad Branthwaite|Pascal Struijk|Dan Ballard|Bobby Thomas|Charlie Hughes|Max Kilman|Antonio Rüdiger|Éder Militão|Pau Cubarsí|Ronald Araújo|Robin Le Normand|José Giménez|Igor Zubeldia|Dani Vivian|Logan Costa|Loïc Badé|Marc Bartra|Alessandro Bastoni|Fikayo Tomori|Gleison Bremer|Alessandro Buongiorno|Giorgio Scalvini|Gianluca Mancini|Evan Ndicka|Alessio Romagnoli|Pietro Comuzzo|Aymeric Laporte|John Stones|Nathan Aké|Jorrel Hato|Gonçalo Inácio|António Silva|Renato Veiga|David Alaba|Kevin Danso|Philipp Lienhart|Maximilian Wöber|Leopold Querfeld|Benjamin Pavard',
+  LV: 'Joško Gvardiol|Alphonso Davies|Alejandro Grimaldo|Maximilian Mittelstädt|David Raum|Andrew Robertson|Marc Cucurella|Milos Kerkez|Antonee Robinson|Leif Davis|Rayan Aït-Nouri|Federico Dimarco|Theo Hernández|Andrea Cambiaso|Robin Gosens|Luke Shaw|Riccardo Calafiori|Destiny Udogie|Nuno Mendes',
+  RV: 'Jeremie Frimpong|Julian Ryerson|Jurriën Timber|Reece James|Tino Livramento|Pedro Porro|Dani Carvajal|Jules Koundé|Giovanni Di Lorenzo|Benjamin Henrichs|Malo Gusto|Trent Alexander-Arnold|Rico Lewis|Denzel Dumfries|João Cancelo|Diogo Dalot|Stefan Posch|Phillipp Mwene|Marcos Llorente',
+  DM: 'Joshua Kimmich|Aleksandar Pavlović|Granit Xhaka|Angelo Stiller|Kaishu Sano|Eric Martel|Rodri|Ryan Gravenberch|Moisés Caicedo|Amadou Onana|Manuel Ugarte|Carlos Baleba|Adam Wharton|Ethan Ampadu|Aurélien Tchouaméni|Martín Zubimendi|Hakan Çalhanoğlu|Stanislav Lobotka|Nicolò Rovella|Robert Andrich|Manu Koné|Samuele Ricci|Manuel Locatelli|Jerdy Schouten|Mats Wieffer|João Palhinha|Nicolas Seiwald|Xaver Schlager|Leon Avdullahu|Sandro Tonali|Regan Slater|Alex Iwobi',
+  ZM: 'Declan Rice|Sam Morsy|João Gomes|Johnny Cardoso|Youssouf Fofana|Exequiel Palacios|Felix Nmecha|Hugo Larsson|Rocco Reitz|Maximilian Arnold|Ludovit Reis|Marlon Ritter|Marvin Wanitzek|Mikel Merino|Alexis Mac Allister|Enzo Fernández|Youri Tielemans|Bruno Guimarães|Joelinton|Kobbie Mainoo|Ao Tanaka|Jobe Bellingham|Federico Valverde|Pedri|Gavi|Rodrigo De Paul|Pablo Barrios|Dani Parejo|Nicolò Barella|Davide Frattesi|Tijjani Reijnders|Teun Koopmeiners|Khéphren Thuram|Scott McTominay|André-Frank Zambo Anguissa|Éderson|Mattéo Guendouzi|Fabián Ruiz|Eduardo Camavinga|Warren Zaïre-Emery|Adrien Rabiot|Conor Gallagher|Frenkie de Jong|Quinten Timber|Vitinha|João Neves|Konrad Laimer|Marcel Sabitzer|Matthias Seidl',
+  OM: 'Chris Rigg|Jamal Musiala|Florian Wirtz|Julian Brandt|Enzo Millot|Xavi Simons|Romano Schmid|Nadiem Amiri|Paul Nebel|Ibrahim Maza|Ahmet Arslan|Martin Ødegaard|Phil Foden|Bernardo Silva|Dominik Szoboszlai|Cole Palmer|Bruno Fernandes|James Maddison|Morgan Gibbs-White|Emile Smith Rowe|Eberechi Eze|Mikkel Damsgaard|Jack Rudoni|Lucas Paquetá|Jude Bellingham|Dani Olmo|Brais Méndez|Oihan Sancet|Isco|Giovani Lo Celso|Charles De Ketelaere|Lorenzo Pellegrini|Christoph Baumgartner|Arda Güler|Oscar Gloukh|Franco Mastantuono|dein Spielmacher|Justin Kluivert|Dejan Kulusevski|Kenan Karaman',
+  LM: 'Désiré Doué|Federico Chiesa|Alexander Prass',
+  RM: 'Geovany Quenda|Francisco Conceição|Patrick Wimmer',
+  LA: 'Morgan Rogers|Chris Führich|Antonio Nusa|Vincenzo Grifo|Iliman Ndiaye|Dwight McNeil|Álex Baena|Gabriel Martinelli|Savinho|Jérémy Doku|Luis Díaz|Cody Gakpo|Anthony Gordon|Heung-Min Son|Kaoru Mitoma|Callum Hudson-Odoi|Liam Millar|Vinícius Júnior|Nico Williams|Rafael Leão|Kenan Yıldız|Ademola Lookman|Mattia Zaccagni|Bradley Barcola|João Félix|Diogo Jota|Raul Florucz|Barış Alper Yılmaz|Mohamed Amoura',
+  RA: 'Ritsu Doan|Omari Hutchinson|Karim Adeyemi|Pedro Neto|Wilfried Gnonto|Michael Olise|Fabian Reese|Bukayo Saka|Mohamed Salah|Noni Madueke|Leon Bailey|Amad Diallo|Anthony Elanga|Antoine Semenyo|Bryan Mbeumo|Mohamed Belloumi|Jarrod Bowen|Mohammed Kudus|Rodrygo|Lamine Yamal|Takefusa Kubo|Dodi Lukébakio|Christian Pulisic|Ferran Torres|Ousmane Dembélé|Donyell Malen|Johan Bakayoko|Estêvão Willian',
+  MS: 'Omar Marmoush|Ayoze Pérez|Raphinha|Iñaki Williams|Paulo Dybala|Harry Kane|Patrik Schick|Victor Boniface|Serhou Guirassy|Deniz Undav|Ermedin Demirović|Benjamin Šeško|Loïs Openda|Hugo Ekitiké|Jonathan Burkardt|Igor Matanović|Marvin Ducksch|Tim Kleindienst|Damion Downs|Davie Selke|Robert Glatzel|Moussa Sylla|Ragnar Ache|Patrick Hobsch|Sigurd Haugen|Kai Havertz|Erling Haaland|Nicolas Jackson|Ollie Watkins|Alexander Isak|Rasmus Højlund|Dominic Solanke|João Pedro|Georginio Rutter|Evanilson|Rodrigo Muniz|Jean-Philippe Mateta|Yoane Wissa|Beto|Wilson Isidor|Liam Delap|Haji Wright|Ellis Simms|Matheus Cunha|Kylian Mbappé|Robert Lewandowski|Julián Álvarez|Antoine Griezmann|Alexander Sørloth|Mikel Oyarzabal|Gerard Moreno|Isaac Romero|Lautaro Martínez|Marcus Thuram|Dušan Vlahović|Romelu Lukaku|Mateo Retegui|Artem Dovbyk|Valentín Castellanos|Albert Guðmundsson|Moise Kean|Niclas Füllkrug|Álvaro Morata|Randal Kolo Muani|Giacomo Raspadori|Gianluca Scamacca|Daniel Maldini|Joshua Zirkzee|Brian Brobbey|Memphis Depay|Cristiano Ronaldo|Gonçalo Ramos|Michael Gregoritsch|Marko Arnautović|Junior Adamu|Maximilian Entrup|Viktor Gyökeres|dein Torjäger'
 };
 const ROLE_KNOWN = {};
 Object.entries(ROLE_KNOWN_SRC).forEach(([k, v]) => v.split('|').forEach(n => { ROLE_KNOWN[n] = k; }));
@@ -10688,9 +10692,29 @@ let _impRoles = {}, _impSrc = null;
 function getImportedRole(name) {
   if (_impSrc !== customSquads) {
     _impSrc = customSquads; _impRoles = {};
-    Object.values(customSquads || {}).forEach(a => Array.isArray(a) && a.forEach(p => { if (p && ROLES[p[4]]) _impRoles[p[0]] = p[4]; }));
+    // Gibt es den Namen zweimal mit verschiedenen Positionen, entscheidet nur der Kader des Vereins (p.role)
+    Object.values(customSquads || {}).forEach(a => Array.isArray(a) && a.forEach(p => { if (p && ROLES[p[4]]) _impRoles[p[0]] = _impRoles[p[0]] && _impRoles[p[0]] !== p[4] ? '-' : p[4]; }));
   }
-  return _impRoles[name];
+  return ROLES[_impRoles[name]] ? _impRoles[name] : undefined;
+}
+// Trägt die genauen Positionen aus dem Kader-Paket in laufende Spielstände ein. Wechsel und Werte der Spieler bleiben.
+let _roleSyncSrc = null, _roleSyncState = null;
+function syncExactRoles(force) {
+  if (!state || !state.clubs || (!force && _roleSyncSrc === customSquads && _roleSyncState === state)) return;
+  if (force) _impSrc = null;
+  _roleSyncSrc = customSquads; _roleSyncState = state;
+  if (!state.roleAuto) { state.roleAuto = state.roleBook || {}; state.roleBook = {}; } // bisher verteilte Positionen sind nur geschätzt
+  [state.clubs, state.euroClubs].forEach(m => Object.entries(m || {}).forEach(([cid, c]) => {
+    if (!c || !Array.isArray(c.squad)) return;
+    const own = {};
+    ((customSquads && customSquads[cid]) || []).forEach(p => { if (p && ROLES[p[4]]) own[p[0]] = p[4]; });
+    c.squad.forEach(p => {
+      if (!p || state.roleBook[p.name]) return;
+      const r = own[p.name] || p.role || getImportedRole(p.name);
+      if (!ROLES[r] || (r === 'TW') !== (p.pos === 'TW')) return;
+      p.role = r; p.pos = ROLES[r].g;
+    });
+  }));
 }
 const ROLE_SWAP = { MF:{ LA:'LM', RA:'RM', MS:'OM', IV:'DM', LV:'LM', RV:'RM' }, ST:{ LM:'LA', RM:'RA', OM:'MS', ZM:'MS' }, ABW:{ LM:'LV', RM:'RV', DM:'IV', ZM:'IV' } };
 const ROLE_MIX = { ABW:['IV','IV','IV','IV','IV','LV','LV','LV','RV','RV','RV'], MF:['DM','DM','DM','ZM','ZM','ZM','OM','OM','LM','LM','RM','RM'], ST:['MS','MS','MS','MS','LA','LA','RA','RA'] };
@@ -10698,7 +10722,7 @@ function getRole(p) {
   if (!p) return 'ZM';
   const g = ROLE_GROUPS[p.pos] ? p.pos : (ROLES[p.pos] ? ROLES[p.pos].g : 'MF'), name = p.name || p.pName || '';
   if (g === 'TW') return 'TW';
-  for (const k of [state && state.roleBook && state.roleBook[name], getImportedRole(name), ROLE_KNOWN[name]]) {
+  for (const k of [state && state.roleBook && state.roleBook[name], p.role, getImportedRole(name), ROLE_KNOWN[name], state && state.roleAuto && state.roleAuto[name]]) {
     const v = k && ROLES[k] ? (ROLES[k].g === g ? k : ROLE_SWAP[g][k]) : null;
     if (v) return v;
   }
@@ -10724,6 +10748,7 @@ function renderPosChips(varName, cur, after = '') {
 // Beim eigenen Verein einmalig: Ergänzungsspieler so verteilen, dass jede Position besetzt ist. Echte Profis behalten ihre.
 function ensureSquadRoles(club) {
   if (!state || !club || !Array.isArray(club.squad)) return;
+  syncExactRoles();
   if (!state.roleBook || typeof state.roleBook !== 'object') state.roleBook = {};
   if (!state.rolesFor || typeof state.rolesFor !== 'object') state.rolesFor = {};
   if (state.rolesFor[club.id]) return;
@@ -10732,10 +10757,10 @@ function ensureSquadRoles(club) {
   Object.entries(want).forEach(([g, list]) => {
     const open = [...list], rest = [];
     [...club.squad].filter(p => p && p.pos === g).sort((a, b) => b.str - a.str).forEach(p => {
-      if (!ROLE_KNOWN[p.name] && !getImportedRole(p.name) && !state.roleBook[p.name]) { rest.push(p); return; }
+      if (!p.role && !ROLE_KNOWN[p.name] && !getImportedRole(p.name) && !state.roleBook[p.name]) { rest.push(p); return; }
       const i = open.indexOf(getRole(p)); if (i >= 0) open.splice(i, 1);
     });
-    rest.forEach(p => { const k = open.shift(); if (k) state.roleBook[p.name] = k; });
+    rest.forEach(p => { const k = open.shift(); if (k) state.roleAuto[p.name] = k; });
   });
   arrangeEleven(club, null);
 }
@@ -16427,7 +16452,7 @@ function saveEditorPlayer() {
   const ct = parseInt(document.getElementById('ed-p-ct').value, 10);
   const sal = parseInt(document.getElementById('ed-p-sal').value, 10);
   if (nm) p.name = nm;
-  if (ROLES[pos]) { p.pos = ROLES[pos].g; state.roleBook = state.roleBook || {}; state.roleBook[p.name] = pos; }
+  if (ROLES[pos]) { p.pos = ROLES[pos].g; state.roleBook = state.roleBook || {}; state.roleBook[p.name] = pos; p.role = pos; }
   if (!isNaN(str)) p.str = Math.max(40, Math.min(99, str));
   if (!isNaN(age)) p.age = Math.max(16, Math.min(44, age));
   if (!isNaN(fit)) p.fit = Math.max(10, Math.min(100, fit));
@@ -38741,12 +38766,14 @@ async function importMegaPackZip(file) {
       if (stats.europaClubs > 0 && state.euroClubs && customEuropaPack) {
         applyEuropaPackToEuroClubsMap(state.euroClubs);
       }
+      syncExactRoles(true);
       saveGame();
       renderTopBar();
       renderCurrentTab();
       appliedNote = '<br><span class="text-blue">🔄 Direkt auf die laufende Karriere angewendet!</span>';
     }
 
+    if (stats.kaderClubs > 0) { _impSrc = null; if (state && state.clubs && !appliedNote) { syncExactRoles(true); saveGame(); renderCurrentTab(); } }
     updateStartKaderBtn();
     updateStartStadBtn();
     updateStartTrophyBtn();
