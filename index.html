@@ -6129,7 +6129,7 @@ function renderBrandMark(name, cls = '') {
 
 // Drei Angebote: viel Festgeld, ausgewogen, viel Prämie. Welche Firma was bietet, wechselt je Verein und Saison.
 function getSponsorOffersForSlot(slotKey, lg) {
-  const mult = {1:1.0, 2:0.35, 3:0.13, 4:0.05, 5:0.02}[lg] || 0.1;
+  const mult = {1:1.0, 2:0.35, 3:0.13, 4:0.065, 5:0.035}[lg] || 0.1;
   const prBonus = getSponsorPopFactor();
   const r = v => Math.max(1000, Math.round((v * mult * prBonus) / 1000) * 1000);
   const TERMS = {
@@ -6230,7 +6230,13 @@ function rolloverSponsors() {
     if (c.yearsLeft <= 0 || angry) {
       addNews('finance', '💼', angry ? `${c.name} steigt aus` : `Vertrag mit ${c.name} beendet`, `${angry ? 'Die Firma war unzufrieden und kündigt vorzeitig. ' : ''}Der Platz „${sl.title}“ ist wieder frei.`);
       sp[sl.key] = null;
-    } else { c.mood = Math.round((mood + 60) / 2); c.note = ''; }
+    } else {
+      c.mood = Math.round((mood + 60) / 2); c.note = '';
+      // Auf- und Abstiegsklausel: höchstens 35 % über und mindestens 60 % von dem, was die neue Liga hergibt
+      const mk = getSponsorOffersForSlot(sl.key, getUC().lg), fit = k => Math.round(Math.max(Math.min(...mk.map(o => o[k])) * 0.6, Math.min(Math.max(...mk.map(o => o[k])) * 1.35, c[k])) / 1000) * 1000, was = c.base;
+      c.base = fit('base'); c.bonus = fit('bonus');
+      if (c.base !== was) addNews('finance', '💼', `${c.name} passt den Vertrag an`, `Neue Liga, neue Summe: ${fmtShort(sponPay(c.base))} statt ${fmtShort(sponPay(was))} ${sl.fixLabel}.`);
+    }
   });
   state.sponsor = sp.main ? { name: sp.main.name, base: sp.main.base, win: sp.main.bonus } : null;
 }
@@ -6594,7 +6600,7 @@ function rateSquadPlayer(name, pos, str, age, clubStr, clubId) {
 }
 function calcSalary(str, lg) {
   const salBase = Math.pow(Math.max(1, str - 42), 2.5) * 1150;
-  const f = lg === 1 ? 0.0028 : lg === 2 ? 0.0022 : lg === 3 ? 0.0018 : lg === 4 ? 0.0014 : 0.0011;
+  const f = lg === 1 ? 0.0064 : lg === 2 ? 0.0038 : lg === 3 ? 0.0024 : lg === 4 ? 0.0018 : 0.0012;
   const starMult = str >= 97 ? 2.4 : str >= 95 ? 2.0 : str >= 93 ? 1.75 : str >= 90 ? 1.55 : str >= 85 ? 1.30 : str >= 80 ? 1.12 : 1.0;
   return Math.max(500, Math.round((salBase * f * starMult) / 200) * 200);
 }
@@ -18961,21 +18967,21 @@ function signSponsor(slotKey, offerIdx, fromModal = false) {
    FINANZEN, BANK, GELDANLAGEN & TROPHÄEN-TITELBILDER
    ========================================================================== */
 const BMH_STOCKS_DEF = [
-  { id:'tele',  name:'RetroTel AG',        sector:'Telekom',  price:68,  vol:0.032, drift:0.0025, divRate:0.014 },
-  { id:'brau',  name:'MeisterBräu AG',     sector:'Konsum',   price:52,  vol:0.026, drift:0.0020, divRate:0.016 },
-  { id:'sport', name:'DreiStreifen Sport', sector:'Sport',    price:118, vol:0.048, drift:0.0035, divRate:0.008 },
-  { id:'auto',  name:'SüdMotor Werke',     sector:'Auto',     price:142, vol:0.055, drift:0.0030, divRate:0.010 },
-  { id:'tech',  name:'Chips & Byte SE',    sector:'Tech',     price:95,  vol:0.075, drift:0.0050, divRate:0.000 },
-  { id:'bio',   name:'MedVita BioTech',    sector:'BioTech',  price:38,  vol:0.105, drift:0.0065, divRate:0.000 }
+  { id:'tele',  name:'RetroTel AG',        sector:'Telekom',  price:68,  vol:0.032, drift:0.0008, divRate:0.014 },
+  { id:'brau',  name:'MeisterBräu AG',     sector:'Konsum',   price:52,  vol:0.026, drift:0.0006, divRate:0.016 },
+  { id:'sport', name:'DreiStreifen Sport', sector:'Sport',    price:118, vol:0.048, drift:0.0016, divRate:0.008 },
+  { id:'auto',  name:'SüdMotor Werke',     sector:'Auto',     price:142, vol:0.055, drift:0.0015, divRate:0.010 },
+  { id:'tech',  name:'Chips & Byte SE',    sector:'Tech',     price:95,  vol:0.075, drift:0.0028, divRate:0.000 },
+  { id:'bio',   name:'MedVita BioTech',    sector:'BioTech',  price:38,  vol:0.105, drift:0.0036, divRate:0.000 }
 ];
 
 const BMH_IMMO_DEF = [
-  { id:'garagen',     name:'Garagenhof',           icon:'🚗', price:250000,   rentRate:0.0048, vol:0.010, drift:0.0020, desc:'Günstiger Einstieg, stabile Miete' },
-  { id:'grundstueck', name:'Baugrundstück',        icon:'🌳', price:650000,   rentRate:0.0014, vol:0.018, drift:0.0055, desc:'Wenig Miete, starker Wertzuwachs' },
-  { id:'miethaus',    name:'Mehrfamilienhaus',     icon:'🏠', price:1500000,  rentRate:0.0052, vol:0.012, drift:0.0028, desc:'Solide laufende Mieteinnahmen' },
-  { id:'buero',       name:'Bürogebäude',          icon:'🏢', price:3800000,  rentRate:0.0056, vol:0.015, drift:0.0030, desc:'Gewerbemiete & Steuer-Abschreibung' },
-  { id:'hotel',       name:'Sporthotel am Stadion',icon:'🏨', price:7500000,  rentRate:0.0062, vol:0.016, drift:0.0035, desc:'Hohe Rendite an Spieltagen' },
-  { id:'center',      name:'Einkaufszentrum',      icon:'🏬', price:14000000, rentRate:0.0068, vol:0.018, drift:0.0040, desc:'Premium-Objekt für Top-Klubs' }
+  { id:'garagen',     name:'Garagenhof',           icon:'🚗', price:250000,   rentRate:0.0016, vol:0.010, drift:0.0004, desc:'Günstiger Einstieg, stabile Miete' },
+  { id:'grundstueck', name:'Baugrundstück',        icon:'🌳', price:650000,   rentRate:0.0003, vol:0.018, drift:0.0020, desc:'Wenig Miete, starker Wertzuwachs' },
+  { id:'miethaus',    name:'Mehrfamilienhaus',     icon:'🏠', price:1500000,  rentRate:0.0017, vol:0.012, drift:0.0005, desc:'Solide laufende Mieteinnahmen' },
+  { id:'buero',       name:'Bürogebäude',          icon:'🏢', price:3800000,  rentRate:0.0018, vol:0.015, drift:0.0006, desc:'Gewerbemiete & Steuer-Abschreibung' },
+  { id:'hotel',       name:'Sporthotel am Stadion',icon:'🏨', price:7500000,  rentRate:0.0019, vol:0.016, drift:0.0007, desc:'Hohe Rendite an Spieltagen' },
+  { id:'center',      name:'Einkaufszentrum',      icon:'🏬', price:14000000, rentRate:0.0020, vol:0.018, drift:0.0008, desc:'Premium-Objekt für Top-Klubs' }
 ];
 
 const WIN_BONUS_TIERS = [
@@ -19063,6 +19069,10 @@ function ensureFinances() {
   if (!f.portfolio || typeof f.portfolio !== 'object') f.portfolio = {};
   if (!Array.isArray(f.reMarket) || !f.reMarket.length) f.reMarket = initImmoMarket();
   if (!Array.isArray(f.properties)) f.properties = [];
+  // Zinsen, Mieten und Kurstrends stehen im Spielstand, gelten sollen aber immer die aktuellen Werte
+  f.stockMarket.forEach(x => { const d = BMH_STOCKS_DEF.find(y => y.id === x.id); if (d) { x.drift = d.drift; x.divRate = d.divRate; } });
+  f.reMarket.forEach(x => { const d = BMH_IMMO_DEF.find(y => y.id === x.id); if (d) { x.drift = d.drift; x.rentRate = d.rentRate; } });
+  f.properties.forEach(x => { const d = BMH_IMMO_DEF.find(y => y.id === x.typeId); if (d) x.rentRate = d.rentRate; });
   if (!f.toto) f.toto = { active: null, lastResult: null };
   if (!f.bonuses) f.bonuses = { nextWinTier: 0, keepWinBonus: false, seasonTitleTier: 0 };
   if (!Number.isFinite(f.taxLossCarry)) f.taxLossCarry = 0;
@@ -19529,6 +19539,7 @@ function sellProperty(uid) {
   const profit = netSale - p.buyPrice;
   uc.budget += netSale;
   fin.season.realizedGain += profit;
+  fin.season.investDeduct -= Math.round(p.buyPrice * 0.60); // der Steuervorteil vom Kauf wird beim Verkauf zurückgezahlt
   addLedgerEntry(`${p.icon} Verkauf ${p.name}`, netSale);
   saveGame(); showToast(`${p.icon} ${p.name} verkauft: ${fmtShort(netSale)} (${profit>=0?'+':''}${fmtShort(profit)})`); renderCurrentTab();
 }
@@ -19741,9 +19752,10 @@ function getSeasonTicketOfferPreview(discPct) {
   const discMod = (discPct - 15) * 0.011; // höherer Rabatt -> mehr DK-Käufer
   const fillRate = Math.max(0.08, Math.min(0.68, lgBase + popMod + fanMod + discMod));
 
-  const stSold = Math.min(Math.round(uc.st * 0.72), Math.round(uc.st * fillRate * 1.12));
-  const siSold = Math.min(Math.round(uc.si * 0.68), Math.round(uc.si * fillRate * 0.96));
-  const vpSold = Math.min(Math.round(uc.vp * 0.60), Math.round(uc.vp * fillRate * 0.85));
+  const capDk = uc.st + uc.si + uc.vp, want = getFillableSeats(uc, capDk) / Math.max(1, capDk); // im zu großen Stadion bleiben auch Dauerkarten liegen
+  const stSold = Math.round(Math.min(uc.st * 0.72, uc.st * fillRate * 1.12) * want);
+  const siSold = Math.round(Math.min(uc.si * 0.68, uc.si * fillRate * 0.96) * want);
+  const vpSold = Math.round(Math.min(uc.vp * 0.60, uc.vp * fillRate * 0.85) * want);
   const totalSold = stSold + siSold + vpSold;
   const revenue = stSold * dkPSt + siSold * dkPSi + vpSold * dkPVp;
   return { homeGames, dkPSt, dkPSi, dkPVp, stSold, siSold, vpSold, totalSold, revenue, fillPct: Math.round((totalSold / Math.max(1, uc.st + uc.si + uc.vp)) * 100) };
@@ -19773,6 +19785,23 @@ function executeSeasonTicketSale() {
 
 // Mehr Auslastung durch Parkhaus, Bahnhof und Museum, zusammen höchstens 36 %
 function getAccessBonus(uc) { return Math.min(0.36, Math.max(0, getInfraPower('parkhaus', uc) - 1) * 0.022 + getInfraPower('metro', uc) * 0.028 + getInfraPower('museum', uc) * 0.014); }
+// Einzugsgebiet: So viele Fans wollen ins Stadion. Jede Liga hat einen Mindestwert, Erfolg lässt die Zahl zum Saisonwechsel wachsen (growFanBase).
+const FAN_FLOOR = { 1:30000, 2:17000, 3:8000, 4:3500, 5:1500 }, FAN_MAX = 140000, FAN_EXTRA = 0.15;
+function getFanBase(uc) {
+  const m0 = ensureStadiumData(uc).mix0;
+  if (!Number.isFinite(uc.fanBase)) uc.fanBase = Math.round((m0.st + m0.si + m0.vp) * 1.15);
+  return Math.min(FAN_MAX, Math.max(FAN_FLOOR[uc.lg] || 8000, uc.fanBase));
+}
+// Gute Anbindung holt Fans auch aus dem Umland
+function getFanReach(uc) { return Math.round(getFanBase(uc) * (1 + getAccessBonus(uc))); }
+// Plätze über dem Einzugsgebiet füllen sich nur zu einem kleinen Teil
+function getFillableSeats(uc, cap) { const f = getFanReach(uc); return cap <= f ? cap : Math.round(f + (cap - f) * FAN_EXTRA); }
+function growFanBase(uc, last) {
+  const b = getFanBase(uc), n = Object.values(state.clubs).filter(c => getClubLid(c) === getClubLid(uc)).length || 18, q = last ? last.rank / n : 1;
+  let g = last && last.rank === 1 ? 0.06 : q <= 0.34 ? 0.04 : q <= 0.67 ? 0.02 : 0;
+  if (last && last.lg !== uc.lg) g = last.lg > uc.lg ? 0.08 : -0.06;
+  uc.fanBase = Math.min(FAN_MAX, Math.round(b * (1 + g)));
+}
 function calcExpectedHomeAttendance(clubId, mode = 'league') {
   const hc = getClubInfo(clubId);
   if (!state || clubId !== state.userClubId) {
@@ -19808,13 +19837,13 @@ function calcExpectedHomeAttendance(clubId, mode = 'league') {
 
   const pct = Math.max(0.24, Math.min(1.0, baseByLg + popMod + adMod + fanMod + parkMod + roofMod + techMod + condMod + winterMod + promoMod + priceMod + rankMod + modeBonus));
   const dkMin = (mode === 'league' && m.seasonTickets && m.seasonTickets.sold) ? Math.min(cap, m.seasonTickets.totalSold) : 0;
-  return Math.min(cap, Math.max(dkMin, Math.round(cap * pct)));
+  return Math.min(cap, Math.max(dkMin, Math.round(getFillableSeats(uc, cap) * pct)));
 }
 
 function estimateWeeklyMerchSales(isHome = true) {
   const uc = getUC(), m = ensureMarketing();
   const baseFans = ({ 1:26000, 2:13000, 3:6000, 4:2400, 5:1000 }[uc.lg] || 6000);
-  const shopMult = (1 + Math.max(0, getInfraPower('fanshop', uc) - 1) * 0.28) * (1 + getInfraPower('zoo', uc) * 0.025 + (hasCampusCombo('plusch', uc) ? 0.06 : 0));
+  const shopMult = (1 + Math.max(0, getInfraPower('fanshop', uc) - 1) * 0.28) * (1 + getInfraPower('zoo', uc) * 0.06 + (hasCampusCombo('plusch', uc) ? 0.06 : 0));
   const popMult = 0.65 + (m.popularity / 100) * 0.75;
   const adMult = 1 + (m.adLvl || 0) * 0.09 + (m.nextMerchBoost || 0);
   const rank = getUserRank();
@@ -19945,7 +19974,8 @@ function processWeeklyMarketingTick(isHome, won, draw) {
   const pricePop = avgPriceRatio > 1.25 ? -1.5 : avgPriceRatio < 0.90 ? 1.0 : 0;
   const resPop = won ? 1.8 : draw ? 0.2 : -1.6;
   const prFanPop = ((m.prLvl || 0) * 0.45) + ((m.fanLvl || 0) * 0.45) - 0.5;
-  m.popularity = Math.max(15, Math.min(100, Math.round(m.popularity + resPop + prFanPop + pricePop)));
+  const calm = (m.popularity - 60) * 0.05; // Begeisterung lässt nach, Ärger auch. Oben bleibt nur, wer weiter gewinnt oder in Fans investiert
+  m.popularity = Math.max(15, Math.min(100, Math.floor(m.popularity + resPop + prFanPop + pricePop - calm + Math.random())));
 
   // Cooldowns & Einmal-Boosts abbauen
   if ((m.promoCd || 0) > 0) m.promoCd--;
@@ -23019,7 +23049,7 @@ function renderFinSaveSub(f) {
     <div class="mk-lbl">Einzahlen</div><div class="mk-chips">${[u, u * 4].map(a => `<button ${uc.budget <= 0 ? 'disabled' : ''} onclick="moveTagesgeld(${a})">${fmtShort(a)}</button>`).join('')}</div>
     <div class="mk-lbl">Abheben</div><div class="mk-chips"><button ${f.tagesgeld > 0 ? '' : 'disabled'} onclick="moveTagesgeld(${-u})">${fmtShort(u)}</button><button ${f.tagesgeld > 0 ? '' : 'disabled'} onclick="moveTagesgeld(${-f.tagesgeld})">Alles</button></div></div>
   <div class="mk-box"><h3>Festgeld<strong class="y">${fmtShort(f.festgeld.reduce((a, x) => a + x.amount, 0))}</strong></h3><p class="mk-note">Mehr Zinsen, aber das Geld ist so lange fest. Danach kommt es von selbst zurück.</p><div class="mk-list">
-    ${[[u, 10, 0.0035], [u * 3, 20, 0.0050]].map(([a, w, z]) => `<div class="mk-row two"><span class="mk-who"><strong>${fmtShort(a)} für ${w} Spieltage</strong><small class="g">bringt ${fmtShort(a * z * w)}</small></span><button class="pt-cta" ${uc.budget < a || full ? 'disabled' : ''} onclick="openFestgeld(${a}, ${w}, ${z})">Anlegen</button></div>`).join('')}</div>
+    ${[[u, 10, 0.0016], [u * 3, 20, 0.0021]].map(([a, w, z]) => `<div class="mk-row two"><span class="mk-who"><strong>${fmtShort(a)} für ${w} Spieltage</strong><small class="g">bringt ${fmtShort(a * z * w)}</small></span><button class="pt-cta" ${uc.budget < a || full ? 'disabled' : ''} onclick="openFestgeld(${a}, ${w}, ${z})">Anlegen</button></div>`).join('')}</div>
     ${f.festgeld.length ? `<div class="mk-lbl">Läuft gerade</div>${f.festgeld.map(x => vfLine(`${fmtShort(x.amount)}<br><small>noch ${x.weeksLeft} Spieltage</small>`, `+${fmtShort(x.accrued || 0)}`, 'g')).join('')}` : ''}</div></div>`;
 }
 function renderFinStocksSub(f) {
@@ -27553,7 +27583,7 @@ function getTotalInfraLevels(uc) {
 function getWeeklyHotelIncome(uc, lvl = getInfraPower('hotel', uc)) {
   if (lvl <= 0) return 0;
   const mult = getLgMoneyMult(uc.lg);
-  return Math.round((48000 * lvl * (0.45 + mult * 0.85)) / 500) * 500;
+  return Math.round((40000 * lvl * (0.12 + mult * 0.88)) / 500) * 500;
 }
 
 function getStadiumTechMaint(uc) {
@@ -27763,7 +27793,8 @@ function processWeeklyStadiumTick(isHome, playedMd) {
 /* ---------- STADION VON OBEN, VEREINSGELÄNDE UND ANSICHT ---------- */
 let stadSel = 'nord', stadKind = 'si', stadBig = false, campSel = 'trainings';
 const STAND_TXT = { nord:['Nordtribüne','Fankurve'], sued:['Südtribüne','Gegengerade'], ost:['Osttribüne','Gästeblock'], west:['Westtribüne','Haupttribüne'] };
-const STAND_BUILDS = { st:{ n:'Stehplätze', s:[[2000,600000,3],[10000,2800000,6]] }, si:{ n:'Sitzplätze', s:[[1500,1200000,4],[8000,6000000,7]] }, vp:{ n:'Logen', s:[[300,1500000,4]] }, roof:{ n:'Dach', s:[[0,0,3]] } };
+const getStandCost = (uc, base) => Math.round(base * ({ 1:1, 2:1, 3:0.7, 4:0.5, 5:0.4 }[uc.lg] || 1) / 10000) * 10000; // kleine Ligen bauen einfacher
+const STAND_BUILDS = { st:{ n:'Stehplätze', s:[[2000,1000000,3],[10000,4500000,6]] }, si:{ n:'Sitzplätze', s:[[1500,2000000,4],[8000,9500000,7]] }, vp:{ n:'Logen', s:[[300,2400000,4]] }, roof:{ n:'Dach', s:[[0,0,3]] } };
 const stadNum = v => Math.round(v).toLocaleString('de-DE');
 
 // Kleine Kamera: rechnet Punkte im Gelände (x rechts, y nach hinten, z hoch) in Bildpunkte um
@@ -27837,6 +27868,7 @@ function renderStadiumScene(uc, sel) {
 /* Vereinsgelände: 24 Gebäude in vier Vierteln, je 10 Stufen.
    [Schild, Name, Wirkung als Text (p = Wirkstärke), Namen je Ausbaustand ab Stufe 1, 4, 7 und 10, Spruch] */
 const campNum = (v, d = 1) => v.toFixed(d).replace('.', ',').replace(/,0+$/, '');
+const FAN_SPEND = { imbiss:1.2, fanshop:0.8, restaurant:2.2 }; // Euro je Zuschauer und Stufe
 const CAMPUS_INFO = {
   trainings:['Training','Trainingsplätze',p=>`${campNum(p*5)} % bessere Trainingschancen`,['Bolzplatz','Trainingsplätze','Trainingszentrum','Fußballakademie'],'Platz drei ist eigentlich ein Parkplatz.'],
   med:['Klinik','Klinik',p=>`${campNum(Math.min(75,p*8))} % kürzere Ausfallzeit`,['Sanitätsraum','Ambulanz','Sportklinik','Wunderklinik'],'Der Eisspray-Vorrat reicht bis 2040.'],
@@ -27844,14 +27876,14 @@ const CAMPUS_INFO = {
   sauna:['Sauna','Waldsauna',p=>`${campNum(p*4)} % weniger Moralverlust nach Pleiten`,['Saunafass','Waldsauna','Saunadorf','Dampfpalast'],'Krisensitzung bei 95 Grad, da redet keiner lange.'],
   torwart:['Torwart','Torwartgrube',p=>`${campNum(p*0.5)} % weniger Gegentore`,['Matschloch','Torwartgrube','Paradenpark','Titanenschmiede'],'Erst ab drei Kilo Schlamm gilt es als Training.'],
   elfer:['Elfmeter','Elfmeterkeller',p=>`${campNum(p)} % sicherere Elfmeter`,['Torwand','Elfmeterkeller','Nervenkammer','Elferschule'],'Der Hausmeister hält jeden zweiten.'],
-  imbiss:['Imbiss','Imbiss',p=>`${campNum(p*2.5,2)} € pro Zuschauer`,['Wurstbude','Imbissmeile','Fanküche','Genusstempel'],'Der Senf ist Geheimrezept, die Wurst auch.'],
+  imbiss:['Imbiss','Imbiss',p=>`${campNum(p*FAN_SPEND.imbiss,2)} € pro Zuschauer`,['Wurstbude','Imbissmeile','Fanküche','Genusstempel'],'Der Senf ist Geheimrezept, die Wurst auch.'],
   kneipe:['Kneipe','Fankneipe',p=>`${campNum(Math.min(100,p*8))} % Chance auf 1 Beliebtheit je Heimspiel`,['Stehtisch','Fankneipe','Brauhaus','Kultkneipe'],'Der Wirt weiß die Aufstellung immer vor dir.'],
-  zoo:['Zoo','Maskottchen-Zoo',p=>`${campNum(p*2.5)} % mehr Fanartikel verkauft`,['Kleintierstall','Streichelzoo','Maskottchen-Zoo','Tierparadies'],'Das Maskottchen frisst nur gegnerische Schals.'],
+  zoo:['Zoo','Maskottchen-Zoo',p=>`${campNum(p*6)} % mehr Fanartikel verkauft`,['Kleintierstall','Streichelzoo','Maskottchen-Zoo','Tierparadies'],'Das Maskottchen frisst nur gegnerische Schals.'],
   wiese:['Festwiese','Festwiese',(p,uc)=>`${fmtShort(getFestIncome(uc,p))} je Heimspiel`,['Bierbänke','Festwiese','Festzelt','Volksfest'],'Die Blaskapelle spielt auch nach einem 0:5.'],
   museum:['Museum','Vereinsmuseum',p=>`${campNum(p*1.4)} % mehr Auslastung`,['Vitrine','Vereinsmuseum','Ruhmeshalle','Legendentempel'],'Prunkstück ist ein Stollen von 1954.'],
   choreo:['Fanblock','Fanwerkstatt',p=>`${campNum(Math.min(100,p*10))} % Chance auf 1 Moral je Heimspiel`,['Bastelkeller','Fanwerkstatt','Choreohalle','Fahnenfabrik'],'Einer hält sein Schild garantiert falsch herum.'],
-  fanshop:['Fanshop','Fanshop',p=>`${campNum(p*2,2)} € pro Zuschauer, größeres Lager`,['Schalstand','Fanshop','Fan-Kaufhaus','Megastore'],'Gartenzwerge gehen immer.'],
-  restaurant:['Restaurant','VIP-Restaurant',p=>`${campNum(p*3.5,2)} € pro Zuschauer`,['Vereinsheim','VIP-Restaurant','Feinschmeckerei','Sternelokal'],'Die Häppchen werden kleiner, die Rechnung nicht.'],
+  fanshop:['Fanshop','Fanshop',p=>`${campNum(p*FAN_SPEND.fanshop,2)} € pro Zuschauer, größeres Lager`,['Schalstand','Fanshop','Fan-Kaufhaus','Megastore'],'Gartenzwerge gehen immer.'],
+  restaurant:['Restaurant','VIP-Restaurant',p=>`${campNum(p*FAN_SPEND.restaurant,2)} € pro Zuschauer`,['Vereinsheim','VIP-Restaurant','Feinschmeckerei','Sternelokal'],'Die Häppchen werden kleiner, die Rechnung nicht.'],
   hotel:['Hotel','Vereinshotel',(p,uc)=>`${fmtShort(getWeeklyHotelIncome(uc,p))} je Spieltag und ${campNum(p)} Frische`,['Pension','Vereinshotel','Sporthotel','Grandhotel'],'Gästeteams bekommen das Zimmer am Aufzug.'],
   press:['Medien','Medienzentrum',p=>`${campNum(p)} % höhere Sponsorenangebote`,['Pressezimmer','Medienzentrum','TV-Studio','Sendeturm'],'Der Kaffee ist schlechter als jede Schlagzeile.'],
   tipp:['Tippbude','Tippbude',(p,uc)=>`${fmtShort(getTippIncome(uc,p))} je Heimspiel, bei Pleiten doppelt`,['Lostrommel','Tippbude','Wettbüro','Glückspalast'],'Der einzige Ort, der sich über Pleiten freut.'],
@@ -27888,7 +27920,7 @@ function getInfraPower(k, uc = state ? getUC() : null) { return uc ? infraPowerA
 function hasCampusCombo(id, uc = state ? getUC() : null) { const c = CAMPUS_COMBOS.find(x => x.id === id); return !!uc && getInfraLevel(c.a, uc) >= 3 && getInfraLevel(c.b, uc) >= 3; }
 function getInfraCost(uc, k) {
   const s = getInfraLevel(k, uc) + 1, base = BMH_PERIPHERY_DEF.find(p => p.k === k).baseCost;
-  return Math.max(25000, Math.round(base * (s <= 5 ? s : 5 * Math.pow(1.45, s - 5)) * (0.35 + getLgMoneyMult(uc.lg) * 0.85) / 5000) * 5000);
+  return Math.max(25000, Math.round(base * (s <= 5 ? s : 5 * Math.pow(1.3, s - 5)) * (0.35 + getLgMoneyMult(uc.lg) * 0.85) / 5000) * 5000);
 }
 // Ab Stufe 6 und 9 braucht es die passende Liga oder ein gut ausgebautes Viertel
 function getInfraBlock(uc, k) {
@@ -27897,19 +27929,19 @@ function getInfraBlock(uc, k) {
   if (s >= 6 && uc.lg > 2 && sum < 15) return `Ab 2. Liga oder mit 15 Stufen im Viertel ${n}`;
   return '';
 }
-// Unterhalt je Heimspiel: die vier Startstufen kosten überall gleich viel, alles Weitere richtet sich nach der Liga
+// Unterhalt je Heimspiel, richtet sich nach der Liga
 function getInfraUpkeep(uc) {
   const w = BMH_PERIPHERY_DEF.reduce((s, p) => { const l = getInfraLevel(p.k, uc); return s + (l <= 5 ? l : 5 + 1.5 * (l - 5)); }, 0);
-  return Math.round(14000 * (Math.min(4, w) + Math.max(0, w - 4) * ({ 1:1, 2:0.6, 3:0.35, 4:0.2, 5:0.12 }[uc.lg] || 0.35)) * (1 - Math.min(0.30, 0.03 * getInfraPower('heizwerk', uc))));
+  return Math.round(14000 * (w * ({ 1:1, 2:0.6, 3:0.35, 4:0.2, 5:0.12 }[uc.lg] || 0.35)) * (1 - Math.min(0.30, 0.03 * getInfraPower('heizwerk', uc))));
 }
 const getFestIncome = (uc, p) => Math.round(45000 * p * (0.35 + getLgMoneyMult(uc.lg) * 0.85) / 500) * 500;
-const getTippIncome = (uc, p) => Math.round(25000 * p * (0.35 + getLgMoneyMult(uc.lg) * 0.85) / 500) * 500;
+const getTippIncome = (uc, p) => Math.round(35000 * p * (0.35 + getLgMoneyMult(uc.lg) * 0.85) / 500) * 500;
 // Ticketpreis je Fan: Ausgangspunkt ist der Platz-Mix, mit dem der Verein gestartet ist. Mehr Logen heben den Schnitt, mehr Stehplätze senken ihn.
 function getTicketPerFan(uc) {
   const mix = ensureStadiumData(uc).mix0, avg = s => (s.st * uc.pSt + s.si * uc.pSi + s.vp * uc.pVp) / Math.max(1, s.st + s.si + s.vp);
   return (uc.pSt * 0.35 + uc.pSi * 0.55 + uc.pVp * 0.1) * avg(uc) / Math.max(1, avg(mix));
 }
-function getFanSpend(uc) { return getInfraPower('imbiss', uc) * 2.5 + getInfraPower('fanshop', uc) * 2 + getInfraPower('restaurant', uc) * 3.5 + (hasCampusCombo('braeu', uc) ? 1 : 0); }
+function getFanSpend(uc) { return getInfraPower('imbiss', uc) * FAN_SPEND.imbiss + getInfraPower('fanshop', uc) * FAN_SPEND.fanshop + getInfraPower('restaurant', uc) * FAN_SPEND.restaurant + (hasCampusCombo('braeu', uc) ? 1 : 0); }
 // Alle Einnahmen am Spieltag im eigenen Stadion, vor dem Abzug nach Schwierigkeitsgrad
 function calcMatchdayGate(uc, dayFans, att, lost = false) {
   return Math.round(dayFans * getTicketPerFan(uc)) + Math.round(att * getFanSpend(uc)) + getFestIncome(uc, getInfraPower('wiese', uc)) + getTippIncome(uc, getInfraPower('tipp', uc)) * (lost ? 2 : 1);
@@ -27996,19 +28028,20 @@ function renderStandCard(uc, sd) {
     <div class="vs-mix">${parts.map(p => `<i style="width:${n ? p[1] / n * 100 : 0}%;background:${p[2]}"></i>`).join('')}</div><div class="vs-key">${parts.map(p => `<span style="--c:${p[2]}">${p[0]} <b>${stadNum(p[1])}</b></span>`).join('')}</div>`;
   if (s.build && s.build.weeksLeft > 0) { const b = s.build, done = b.totalWeeks - b.weeksLeft; return `<div class="vs-card">${head}<div class="vs-lbl">Hier wird gebaut</div><div class="vs-bar"><i style="width:${done / b.totalWeeks * 100}%;background:var(--gold-hi)"></i></div><div class="vs-lines">${stadLine('Es entsteht', b.type === 'roof' ? 'ein Dach' : `${stadNum(b.addSeats)} ${STAND_BUILDS[b.type].n}`)}${stadLine('Fertig in', `${b.weeksLeft} ${b.weeksLeft === 1 ? 'Spieltag' : 'Spieltagen'}`)}${stadLine('Solange gesperrt', `${stadNum(n * (b.type === 'roof' ? 0.3 : 0.65))} Plätze`)}</div></div>`; }
   if (stadKind === 'roof' && s.roof) stadKind = 'si';
-  const def = STAND_BUILDS[stadKind], [add, base, weeks] = def.s[stadBig && def.s[1] ? 1 : 0], roof = stadKind === 'roof', real = Math.min(add, rem);
+  const def = STAND_BUILDS[stadKind], [add, full1, weeks] = def.s[stadBig && def.s[1] ? 1 : 0], base = getStandCost(uc, full1), roof = stadKind === 'roof', real = Math.min(add, rem);
   const cost = roof ? Math.max(80000, Math.round((120000 + n * 38) / 10000) * 10000) : Math.round(base * real / add), full = !roof && rem <= 0, poor = uc.budget < cost;
   return `<div class="vs-card">${head}<div class="vs-lbl">Was möchtest du bauen?</div>
     <div class="vs-pick">${Object.keys(STAND_BUILDS).map(k => { const has = k === 'roof' && s.roof; return `<button type="button" class="${stadKind === k ? 'on' : ''}" aria-pressed="${stadKind === k}" ${has ? 'disabled' : ''} onclick="stadKind='${k}';renderCurrentTab()">${has ? 'Dach ✓' : STAND_BUILDS[k].n}</button>`; }).join('')}</div>
     ${def.s[1] ? `<div class="vs-pick">${def.s.map((z, i) => `<button type="button" class="${stadBig === !!i ? 'on' : ''}" aria-pressed="${stadBig === !!i}" onclick="stadBig=${!!i};renderCurrentTab()">${stadNum(z[0])} Plätze</button>`).join('')}</div>` : ''}
-    <div class="vs-lines">${roof ? stadLine('Ergebnis', 'mehr Zuschauer') : stadLine('Danach auf der Tribüne', `${stadNum(n + real)} Plätze`)}${stadLine('Bauzeit', `${weeks} Spieltage`)}${stadLine('Solange gesperrt', `${stadNum(n * (roof ? 0.3 : 0.65))} Plätze`)}${roof ? '' : stadLine('Mehr Einnahmen je Heimspiel', fmtShort(getStandBuildGain(uc, stadSel, stadKind, real)), 'text-green')}${stadLine('Steuerlich absetzbar', fmtShort(cost * 0.6))}</div>
+    <div class="vs-lines">${roof ? stadLine('Ergebnis', 'mehr Zuschauer') : stadLine('Danach auf der Tribüne', `${stadNum(n + real)} Plätze`)}${stadLine('Bauzeit', `${weeks} Spieltage`)}${stadLine('Solange gesperrt', `${stadNum(n * (roof ? 0.3 : 0.65))} Plätze`)}${roof ? '' : stadLine('So viele Fans wollen kommen', stadNum(getFanReach(uc))) + stadLine('Mehr Einnahmen je Heimspiel', fmtShort(getStandBuildGain(uc, stadSel, stadKind, real)), 'text-green')}${stadLine('Steuerlich absetzbar', fmtShort(cost * 0.6))}</div>
+    ${!roof && !full && getPlannedStadiumSeats(uc) + real > getFanReach(uc) ? '<p class="vs-note">Damit hast du mehr Plätze als Fans. Erfolg und gute Anbindung bringen neue.</p>' : ''}
     <button type="button" class="btn btn-gold vs-go" ${full || poor ? 'disabled' : ''} onclick="startStandBuild('${stadSel}','${stadKind}',${add},${base},${weeks})">${full ? 'Stadion ist am Limit' : poor ? `Es fehlen ${fmtShort(cost - uc.budget)}` : `Für ${fmtShort(cost)} bauen`}</button></div>`;
 }
 function renderPriceCard(uc) {
   const g = getHomeGateForecast(uc), std = { pSt:{1:19,2:15,3:12,4:9,5:7}[uc.lg] || 12, pSi:{1:48,2:34,3:24,4:17,5:12}[uc.lg] || 24 };
   const row = (f, n, min, max, step, note) => `<div class="vs-slide"><div class="vs-h"><span><b>${n}</b> <small class="text-muted" style="font-size:12.5px">${note}</small></span><strong id="vs-${f}">${uc[f]} €</strong></div><input type="range" aria-label="Preis ${n}" min="${min}" max="${max}" step="${step}" value="${uc[f]}" oninput="previewTicketPrice('${f}',this.value)" onchange="saveGame();renderCurrentTab()"></div>`;
   return `<div class="vs-card"><h2>Eintrittspreise</h2><p>Zu teure Karten leeren die Ränge. Das siehst du oben im Bild.</p>${row('pSt', 'Stehplatz', 5, 35, 1, `üblich ${std.pSt} €`)}${row('pSi', 'Sitzplatz', 10, 85, 1, `üblich ${std.pSi} €`)}${row('pVp', 'Loge', 25, 280, 5, '')}
-    <div class="vs-lines" style="margin-bottom:0"><div class="vs-line"><span>Zuschauer pro Heimspiel</span><strong id="vs-att">${stadNum(g.att)}</strong></div><div class="vs-line"><span>Einnahmen pro Heimspiel</span><strong id="vs-money" class="text-green">${fmtShort(g.money)}</strong></div></div></div>`;
+    <div class="vs-lines" style="margin-bottom:0"><div class="vs-line"><span>Zuschauer pro Heimspiel</span><strong id="vs-att">${stadNum(g.att)}</strong></div><div class="vs-line"><span>So viele Fans wollen kommen</span><strong>${stadNum(getFanReach(uc))}</strong></div><div class="vs-line"><span>Einnahmen pro Heimspiel</span><strong id="vs-money" class="text-green">${fmtShort(g.money)}</strong></div></div></div>`;
 }
 function renderCareCard(uc, sd) {
   const col = v => v >= 75 ? 'var(--green)' : v >= 55 ? 'var(--gold)' : 'var(--red)', mult = 0.3 + getLgMoneyMult(uc.lg) * 0.8;
@@ -35799,6 +35832,12 @@ function _startNextSeasonImpl() {
       if (loanInEnded.length && c.id === state.userClubId) {
         addNews('squad', '🔄', `Leihende: ${loanInEnded.join(', ')}`, `Leihvertrag ausgelaufen — Rückkehr zum Stammverein.`);
       }
+      // Auf- und Abstiegsklausel in den Spielerverträgen
+      if (promotedIds.has(c.id) || relegatedIds.has(c.id)) {
+        const up = promotedIds.has(c.id), pay = () => c.squad.reduce((s, p) => s + (p.sal || 0), 0), was = pay();
+        c.squad.forEach(p => { const lgSal = calcSalary(p.str, c.lg); p.sal = Math.round((up ? Math.max(p.sal, lgSal * 0.75) : Math.min(p.sal, lgSal * 1.15)) / 100) * 100; });
+        if (c.id === state.userClubId && pay() !== was) addNews('finance', '📝', up ? 'Aufstieg: Die Gehälter steigen' : 'Abstieg: Die Gehälter sinken', `Alle Spielerverträge haben eine Klausel für die neue Liga. Der Kader kostet jetzt ${fmtShort(pay())} statt ${fmtShort(was)} pro Woche.`);
+      }
       const retLoans = ensureClubLoans(c);
       if (retLoans.length) {
         const retNames = [];
@@ -35882,7 +35921,7 @@ function _startNextSeasonImpl() {
 
   state.intlMarket = buildExtendedTransferMarket(state.year, state.clubs);
   state.marketVer = 3;
-  humanClubIds.forEach(id => state.clubs[id] && growClubPull(state.clubs[id]));
+  humanClubIds.forEach(id => { if (state.clubs[id]) { growClubPull(state.clubs[id]); growFanBase(state.clubs[id], lastSeason[id]); } });
   ensureUniquePlayers();
   refillAiBudgets();
   const seed = state.year * 1337 + Math.floor(Math.random() * 999);
@@ -38220,7 +38259,9 @@ const HELP_TOPICS = {
         <li><strong>Girokonto &amp; Dispo:</strong> Fällt das Konto unter 0 €, greifen Dispozinsen pro Spieltag; über dem Dispolimit droht der Strafzins (0,85%/SpT).</li>
         <li><strong>Bonität (AAA–D):</strong> Bestimmt deinen Kreditrahmen und Zinsfaktor. Anlagen, Immobilien und Eigenkapital verbessern das Rating.</li>
         <li><strong>Bilanz-Prognose:</strong> Zeigt deinen geschätzten Saldo pro Spieltag (Einnahmen minus Kader-, Stabs- und Kreditkosten).</li>
-        <li><strong>Steuern:</strong> Am Saisonende fällt auf positive Gewinne Körperschaftsteuer an — Stadionbau &amp; Investitionen mindern die Steuerlast.</li>
+        <li><strong>Steuern:</strong> Am Saisonende fällt auf positive Gewinne Körperschaftsteuer an — Stadionbau &amp; Investitionen mindern die Steuerlast. Wer eine Immobilie verkauft, zahlt den Steuervorteil zurück.</li>
+        <li><strong>Fans und Stadiongröße:</strong> Jeder Verein hat ein Einzugsgebiet. Plätze darüber hinaus bleiben meist leer. Ein Aufstieg, gute Platzierungen, Parkhaus, Bahnhof und Museum bringen mehr Fans.</li>
+        <li><strong>Auf- und Abstieg:</strong> Gehälter und laufende Sponsorenverträge passen sich der neuen Liga an.</li>
       </ul>`
   },
   transfer: {
